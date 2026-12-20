@@ -73,12 +73,38 @@ fn missing_drawing_is_named() {
     assert!(problem(&theme).contains("gone.svg"), "{}", problem(&theme));
 }
 
+fn red_png() -> Vec<u8> {
+    let mut png = std::io::Cursor::new(Vec::new());
+    let red = image::RgbaImage::from_pixel(64, 64, image::Rgba([255, 0, 0, 255]));
+    red.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
 #[test]
-fn other_formats_are_not_supported_yet() {
-    let home = Temporary::new("gif");
-    let theme = home.theme("blob", &THEME.replacen("idle.svg", "idle.gif", 1));
-    fs::write(theme.join("assets/idle.gif"), "GIF89a").unwrap();
-    assert!(problem(&theme).contains("idle.gif: not supported yet"));
+fn wrong_extension_is_read_by_content() {
+    let home = Temporary::new("content");
+    let theme = home.theme("blob", &THEME.replace("idle.svg", "idle.gif"));
+    fs::write(theme.join("assets/idle.gif"), red_png()).unwrap();
+    let out = home.0.join("out");
+    assert_eq!(convert_all(&theme, &out), Ok(vec![]));
+    assert!(out.join("idle.gif/0.png").is_file());
+    fs::write(theme.join("assets/idle.gif"), IDLE).unwrap();
+    assert_eq!(convert_all(&theme, &out), Ok(vec![]));
+}
+
+#[test]
+fn unknown_kinds_of_files_are_named() {
+    let home = Temporary::new("kinds");
+    let theme = home.theme("blob", &THEME.replacen("idle.svg", "idle.mp4", 1));
+    fs::write(theme.join("assets/idle.mp4"), "x").unwrap();
+    assert!(problem(&theme).contains("idle.mp4: not an SVG"));
+
+    let theme = home.theme("cut", &THEME.replace("idle.svg", "idle.png"));
+    for broken in [&red_png()[..40], &[0xff, 0xfe, 0x00][..], b""] {
+        fs::write(theme.join("assets/idle.png"), broken).unwrap();
+        let problem = convert_all(&theme, &home.0.join("out")).unwrap_err();
+        assert!(problem.starts_with("idle.png: "), "{problem}");
+    }
 }
 
 #[test]

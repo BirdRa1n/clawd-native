@@ -3,6 +3,7 @@
 //! An outside theme is converted by a second process: its memory goes away with it, and a drawing
 //! that crashes or never ends cannot take the pet down.
 
+use crate::pictures::{convert_picture, is_picture};
 use crate::{MAX_JSON_BYTES, Theme, parse};
 use clawd_core::State;
 use std::ffi::OsString;
@@ -21,11 +22,13 @@ pub const WINDOW: f64 = 240.0;
 const PIXELS_PER_POINT: f64 = 2.0;
 
 /// Goes up when the same drawing gives another result.
-const CONVERTER: u32 = 1;
+const CONVERTER: u32 = 2;
 const COMPLETE: &str = "complete";
 const DRAWINGS: &str = "assets";
 const MAX_DRAWINGS: usize = 200;
-const MAX_DRAWING_BYTES: usize = 8 * 1024 * 1024;
+const EXTENSIONS: [&str; 7] = ["svg", "gif", "apng", "webp", "png", "jpg", "jpeg"];
+const MAX_SVG_BYTES: usize = 8 * 1024 * 1024;
+const MAX_PICTURE_BYTES: usize = 40 * 1024 * 1024;
 /// Files that are looked at for changes.
 const MAX_FILES: usize = 5_000;
 const MAX_MESSAGE_BYTES: u64 = 4_096;
@@ -86,8 +89,10 @@ pub fn read(folder: &Path) -> Result<Theme, String> {
     }
     let problems: Vec<String> = (files.iter())
         .filter_map(|file| {
-            let problem = if !file.to_lowercase().ends_with(".svg") {
-                "not supported yet, only SVG is".to_string()
+            let extension = Path::new(file).extension().and_then(|end| end.to_str());
+            let extension = extension.unwrap_or_default().to_lowercase();
+            let problem = if !EXTENSIONS.contains(&extension.as_str()) {
+                "not an SVG, GIF, APNG, WebP, PNG or JPG".to_string()
             } else {
                 find_inside(folder, &Path::new(DRAWINGS).join(file))
                     .err()?
@@ -129,21 +134,29 @@ pub fn convert_all(folder: &Path, out: &Path) -> Result<Vec<String>, String> {
     let mut warnings = Vec::new();
     for file in theme.files() {
         let problem = |error: &dyn std::fmt::Display| format!("{file}: {error}");
-        let svg = read_inside(folder, &Path::new(DRAWINGS).join(file), MAX_DRAWING_BYTES)
-            .map_err(|error| problem(&error))?;
+        let name = Path::new(DRAWINGS).join(file);
+        let bytes = read_bytes(folder, &name, MAX_PICTURE_BYTES).map_err(|e| problem(&e))?;
         let scale = |view_box| pixels_per_unit(&theme, file, view_box);
-        let drawing = convert_at(&svg, scale, Some(&assets), &Limits::default())
-            .map_err(|error| problem(&error))?;
+        // The name of a file can be wrong.
+        let (clip, images, lost) = if is_picture(&bytes) {
+            let picture = convert_picture(&bytes, scale).map_err(|error| problem(&error))?;
+            (picture.clip, picture.images, Vec::new())
+        } else {
+            let svg = utf8(bytes, MAX_SVG_BYTES).map_err(|error| problem(&error))?;
+            let drawing = convert_at(&svg, scale, Some(&assets), &Limits::default())
+                .map_err(|error| problem(&error))?;
+            (drawing.clip, drawing.images, drawing.warnings)
+        };
         let write = || -> io::Result<()> {
             let target = out.join(file);
             fs::create_dir_all(&target)?;
-            for (name, png) in &drawing.images {
+            for (name, png) in &images {
                 fs::write(target.join(name), png)?;
             }
-            fs::write(target.join("clip.json"), serde_json::to_vec(&drawing.clip)?)
+            fs::write(target.join("clip.json"), serde_json::to_vec(&clip)?)
         };
         write().map_err(|error| problem(&error))?;
-        warnings.extend(drawing.warnings.iter().map(|warning| problem(warning)));
+        warnings.extend(lost.iter().map(|warning| problem(warning)));
     }
     Ok(warnings)
 }
@@ -324,11 +337,26 @@ fn find_inside(theme: &Path, name: &Path) -> io::Result<PathBuf> {
 }
 
 fn read_inside(theme: &Path, name: &Path, max_bytes: usize) -> io::Result<String> {
-    let mut text = String::new();
+    utf8(read_bytes(theme, name, max_bytes)?, max_bytes)
+}
+
+fn read_bytes(theme: &Path, name: &Path, max_bytes: usize) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
     let file = fs::File::open(find_inside(theme, name)?)?;
-    file.take(max_bytes as u64 + 1).read_to_string(&mut text)?;
-    if text.len() > max_bytes {
-        return Err(io::Error::other(format!("larger than {max_bytes} bytes")));
+    file.take(max_bytes as u64 + 1).read_to_end(&mut bytes)?;
+    if bytes.len() > max_bytes {
+        return Err(too_large(max_bytes));
     }
-    Ok(text)
+    Ok(bytes)
+}
+
+fn utf8(bytes: Vec<u8>, max_bytes: usize) -> io::Result<String> {
+    if bytes.len() > max_bytes {
+        return Err(too_large(max_bytes));
+    }
+    String::from_utf8(bytes).map_err(|_| io::Error::other("not a file of a known kind"))
+}
+
+fn too_large(max_bytes: usize) -> io::Error {
+    io::Error::other(format!("larger than {max_bytes} bytes"))
 }

@@ -9,7 +9,12 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+anim = { path = "../anim" }
 clawd-core = { path = "../core" }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 svg2anim = { path = "../../tools/svg2anim" }
+image = { version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+
+[dev-dependencies]
+png = "=0.18.1"

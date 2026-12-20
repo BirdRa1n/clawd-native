@@ -4,8 +4,10 @@
 mod cache;
 mod check;
 mod layout;
+mod pictures;
 mod schema;
 mod visual;
 
 pub use cache::{Listed, WINDOW, cached, convert_all, list, open, prepare, read};
+pub use pictures::{Picture, convert_picture};
 pub use schema::{Binding, Eyes, Layout, MAX_JSON_BYTES, ObjectScale, Theme, Tier, Timings, parse};

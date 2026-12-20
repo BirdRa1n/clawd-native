@@ -96,6 +96,12 @@ fn main() {
         "once"
     );
 
+    // Below other apps' windows, and back above them, without a restart.
+    hit.set_on_top(false);
+    assert_eq!(window.level(), 0, "the normal level");
+    hit.set_on_top(true);
+    assert_eq!(window.level(), 1000, "the screen saver level");
+
     drop(hit);
     println!("hit_panel: ok");
 }

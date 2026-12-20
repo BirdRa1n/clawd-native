@@ -124,6 +124,11 @@ impl HitPanel {
         self.panel.orderOut(None);
     }
 
+    /// At the pet's level, so it stays over it.
+    pub fn set_on_top(&self, on_top: bool) {
+        super::panel::set_on_top(&self.panel, on_top);
+    }
+
     /// Shows a menu at the cursor, in front of the pet, and waits. Returns which
     /// action was chosen.
     pub fn popup_menu(&self, items: Vec<MenuItem>) -> Option<usize> {

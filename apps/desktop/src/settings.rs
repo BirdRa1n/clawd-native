@@ -87,6 +87,23 @@ impl Settings {
         self.store()
     }
 
+    /// Above every window, fullscreen apps included. On until chosen.
+    pub fn on_top(&self) -> bool {
+        self.values.get("alwaysOnTop").and_then(Value::as_bool) != Some(false)
+    }
+
+    /// Out of the way of fullscreen apps. Off until chosen.
+    pub fn hides_in_fullscreen(&self) -> bool {
+        self.values.get("hideInFullscreen").and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn set_on_top(&mut self, on_top: bool, hides_in_fullscreen: bool) -> io::Result<()> {
+        self.values.insert("alwaysOnTop".into(), on_top.into());
+        let hides = hides_in_fullscreen.into();
+        self.values.insert("hideInFullscreen".into(), hides);
+        self.store()
+    }
+
     /// Mini mode, if the pet was in it.
     pub fn mini(&self) -> Option<MiniSaved> {
         let mini = self.values.get("mini")?;
@@ -201,6 +218,22 @@ mod tests {
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(kept, (12.0, true, Some(120.0)));
         assert_eq!(free, (12.0, false, None));
+    }
+
+    #[test]
+    fn on_top_until_chosen() {
+        let folder = folder("settings-on-top");
+        let path = folder.join("settings.json");
+        let fresh = Settings::load(path.clone());
+        let before = (fresh.on_top(), fresh.hides_in_fullscreen());
+        Settings::load(path.clone())
+            .set_on_top(false, true)
+            .unwrap();
+        let after = Settings::load(path);
+        let after = (after.on_top(), after.hides_in_fullscreen());
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(before, (true, false));
+        assert_eq!(after, (false, true));
     }
 
     #[test]

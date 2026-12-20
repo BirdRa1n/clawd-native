@@ -123,6 +123,8 @@ pub struct Pet {
     on_land: RefCell<Option<OnLand>>,
     /// The drawing turns while thrown.
     turns: Cell<bool>,
+    /// Out of the way of a fullscreen app.
+    hidden: Cell<bool>,
 }
 
 impl Pet {
@@ -178,6 +180,7 @@ impl Pet {
             fall: RefCell::default(),
             on_land: RefCell::default(),
             turns: Cell::new(false),
+            hidden: Cell::new(false),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -205,8 +208,8 @@ impl Pet {
         pet.clock.get_or_init(|| clock);
 
         pet.draw(&skin, on_screen)?;
-        pet.panel.show();
-        pet.hit.get_or_init(|| hit).show();
+        pet.hit.get_or_init(|| hit);
+        pet.show_windows();
         pet.displays.get_or_init(|| displays);
         Ok(pet)
     }
@@ -799,6 +802,45 @@ impl Pet {
 
     /// Mini mode at this edge: no dragging, no eyes following the cursor, and drawings facing
     /// the display.
+    /// Hides or shows both windows. A hidden pet does not draw.
+    pub fn set_hidden(&self, hidden: bool) {
+        if self.hidden.replace(hidden) == hidden {
+            return;
+        }
+        if hidden {
+            self.stop_moving();
+            self.panel.hide();
+            if let Some(hit) = self.hit.get() {
+                hit.hide();
+            }
+        } else {
+            self.show_windows();
+        }
+    }
+
+    pub fn is_hidden(&self) -> bool {
+        self.hidden.get()
+    }
+
+    /// Above every window, or among them. Shown again so the new level takes effect at once.
+    pub fn set_on_top(&self, on_top: bool) {
+        self.panel.set_on_top(on_top);
+        if let Some(hit) = self.hit.get() {
+            hit.set_on_top(on_top);
+        }
+        if !self.hidden.get() {
+            self.show_windows();
+        }
+    }
+
+    /// The clicks' window goes over the drawing's.
+    fn show_windows(&self) {
+        self.panel.show();
+        if let Some(hit) = self.hit.get() {
+            hit.show();
+        }
+    }
+
     pub fn set_mini(&self, edge: Option<Edge>) {
         if self.mini_edge.replace(edge) == edge {
             return;

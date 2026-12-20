@@ -8,16 +8,17 @@ use crate::sounds::{Cue, Sounds};
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{
-    Area, Fall, Fence, FenceStatus, Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove,
-    ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin, State, fits_area,
-    roam_target, selection_to_area,
+    Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
+    Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
+    State, fits_area, roam_target, selection_to_area,
 };
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AreaPicker, CursorMonitor, ExitMonitor, PickerText, StatusItem, Timer, low_power_mode, on_main,
-    prefers_portuguese, read_process, reduce_motion, screens, show_alert,
+    AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor, StatusItem, Timer,
+    fullscreen_in_front, low_power_mode, on_main, prefers_portuguese, read_process, reduce_motion,
+    screens, show_alert,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
 use server::{Report, Server};
@@ -72,6 +73,10 @@ pub struct App {
     /// A pet let go of in the air falls.
     gravity: Cell<bool>,
     sizing: Cell<Sizing>,
+    on_top: Cell<bool>,
+    fullscreen: Cell<FullscreenHide>,
+    /// Asks SkyLight only when the space changes, and only while the options call for it.
+    spaces: OnceCell<SpaceMonitor>,
     /// The drag pose lasts until the fall that followed the drag ends.
     drag_pose_held: Cell<bool>,
 }
@@ -168,6 +173,9 @@ impl App {
                 dragging: Cell::new(false),
                 gravity: Cell::new(false),
                 sizing: Cell::new(sizing),
+                on_top: Cell::new(true),
+                fullscreen: Cell::new(FullscreenHide::new(false, true)),
+                spaces: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
             }
         });
@@ -186,6 +194,19 @@ impl App {
         app.set_asleep(false);
 
         app.pet.set_menu(app.items(), app.choose());
+        let weak = app.this.clone();
+        let spaces = SpaceMonitor::new(mtm, move || {
+            if let Some(app) = weak.upgrade() {
+                let change = app.update_fullscreen(|hide| hide.space_changed(fullscreen_in_front));
+                app.fullscreen_changed(change);
+            }
+        });
+        app.spaces.get_or_init(|| spaces);
+        let (on_top, hides) = {
+            let settings = app.settings.borrow();
+            (settings.on_top(), settings.hides_in_fullscreen())
+        };
+        app.apply_on_top(on_top, hides);
         let weak = app.this.clone();
         app.pet.on_displays(move || {
             if let Some(app) = weak.upgrade() {
@@ -449,6 +470,8 @@ impl App {
                 size: app.sizing.get().share(),
                 keep_size: app.sizing.get().keeps(),
                 displays: bounds.iter().map(|b| [b.w, b.h]).collect(),
+                on_top: app.on_top.get(),
+                hides_in_fullscreen: app.settings.borrow().hides_in_fullscreen(),
                 on_display: platform::nearest_display(frame, &bounds).unwrap_or(0),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
@@ -481,6 +504,19 @@ impl App {
                 }
                 Some(Action::SendToDisplay(at)) => app.send_to_display(at),
                 Some(Action::BringToPrimary) => app.send_to_display(0),
+                Some(Action::OnTop(on)) => {
+                    let hides = app.settings.borrow().hides_in_fullscreen();
+                    report(app.settings.borrow_mut().set_on_top(on, hides));
+                    app.apply_on_top(on, hides);
+                }
+                Some(Action::HideInFullscreen(hides)) => {
+                    report(
+                        app.settings
+                            .borrow_mut()
+                            .set_on_top(app.on_top.get(), hides),
+                    );
+                    app.apply_on_top(app.on_top.get(), hides);
+                }
                 Some(Action::RemoveArea) => {
                     report(app.area_file.remove());
                     app.read_area();
@@ -655,6 +691,7 @@ impl App {
         let hold = if self.dragging.get() || self.pet.is_falling() {
             Hold::Held
         } else if self.mini.borrow().is_on()
+            || self.pet.is_hidden()
             || state != State::Idle
             || self.asleep.get()
             || self.reactions.borrow().file().is_some()
@@ -747,6 +784,41 @@ impl App {
             self.pet.save_place();
         }
         changed
+    }
+
+    fn apply_on_top(&self, on_top: bool, hides: bool) {
+        self.on_top.set(on_top);
+        self.pet.set_on_top(on_top);
+        let change =
+            self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
+        self.fullscreen_changed(change);
+    }
+
+    fn update_fullscreen(
+        &self,
+        change: impl FnOnce(&mut FullscreenHide) -> Option<bool>,
+    ) -> Option<bool> {
+        let mut hide = self.fullscreen.get();
+        let changed = change(&mut hide);
+        self.fullscreen.set(hide);
+        changed
+    }
+
+    /// Hides the pet while a fullscreen app is in front, and shows it after.
+    fn fullscreen_changed(&self, hidden: Option<bool>) {
+        let Some(hidden) = hidden else { return };
+        let now = self.now();
+        if hidden {
+            // A walk ends where it is; it starts again once the pet is back.
+            self.end_walk(Hold::Blocked, now);
+            self.pet.set_hidden(true);
+            self.pet.save_place();
+        } else {
+            self.pet.set_hidden(false);
+            // Gravity: whatever stopped in the air drops.
+            self.start_fall(None);
+        }
+        self.refresh(None, now);
     }
 
     /// To the middle of this display, at the size chosen for it; with gravity, it then falls.

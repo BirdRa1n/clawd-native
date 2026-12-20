@@ -64,12 +64,14 @@ Edge pinning moves to stage 5. Upstream it is `allowEdgePinning`, a switch in th
 
 ### Task 3: on top and fullscreen
 
-**Files:** create `crates/platform/src/macos/fullscreen.rs`; change `crates/platform/src/macos/panel.rs`, `hit_panel.rs`, `apps/desktop/src/{app,menu,settings}.rs`.
+**Files:** create `crates/core/src/fullscreen.rs`, `crates/platform/src/macos/fullscreen.rs`; change `crates/platform/src/macos/panel.rs`, `hit_panel.rs`, `apps/desktop/src/{app,menu,pet,settings}.rs`.
 
-*Always on Top*, on by default; off puts the pet at the normal window level (the original needs a restart on macOS; we should not). *Hide in Fullscreen*, off by default, with SkyLight as upstream (`SLSMainConnectionID`, `SLSGetActiveSpace`, `SLSSpaceGetType`), never polling faster than once a second and stopping while the pet is hidden for another reason.
+*Always on Top*, on by default; off puts both of the pet's windows at the normal window level, at once (the original needs a restart on macOS; we do not). *Hide in Fullscreen*, off by default, with SkyLight as upstream (`SLSMainConnectionID`, `SLSGetActiveSpace`, `SLSSpaceGetType`, a space of type 4 is fullscreen), loaded with `dlopen` once, on first use; any failure means "not fullscreen". As upstream, a pet that is not on top hides in fullscreen too, so the menu shows *Hide in Fullscreen* only while the pet is on top.
 
-- [ ] **Step 1:** write the level and hiding tests with a fake probe. Run. Expected: failure.
-- [ ] **Step 2:** implement, check with a fullscreen app on screen, measure the probe. Commit `feat: on top and fullscreen`.
+No polling: the app asks SkyLight only when macOS reports that the active space changed (`NSWorkspaceActiveSpaceDidChangeNotification`), which entering and leaving fullscreen both do, and only while the options call for it. A hidden pet stops walking and falling and does not draw; it shows again, and drops if gravity is on, when the fullscreen app leaves. Like upstream, SkyLight's active space is the one of the display in use: a fullscreen app on another display may not hide the pet.
+
+- [x] **Step 1:** wrote `the_probe_is_not_called_while_off`, `hides_in_fullscreen_and_comes_back`, `not_on_top_hides_too`, `a_change_of_options_looks_again` with a fake probe, the level checks in the `hit_panel` and `pet_panel` tests, `on_top_until_chosen` and the menu test `hide_in_fullscreen_only_while_on_top`. They failed to build. The menu tests that counted positions now find items by name.
+- [x] **Step 2:** implemented; all tests pass. Checked with a fullscreen window of our own: with the option on, the pet is gone while it is fullscreen and back after; with it off, it stays over the fullscreen app. With *Always on Top* off, both windows sit at level 0 and hide in fullscreen; by default they are at level 1000. Measured 11 MB and 0% CPU both at rest with the option on and while hidden. WindowServer read 45% during that run, but 46% without the pet too: it came from another app.
 
 ### Task 4: colours
 

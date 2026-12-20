@@ -119,5 +119,10 @@ fn main() {
     pet.squash(0.25, [10.0, 19.0]);
     assert_eq!(squash(), Some(0.24), "a new one replaces it");
 
+    pet.set_on_top(false);
+    assert_eq!(window.level(), 0, "the normal level");
+    pet.set_on_top(true);
+    assert_eq!(window.level(), 1000, "the screen saver level");
+
     println!("pet_panel: ok");
 }

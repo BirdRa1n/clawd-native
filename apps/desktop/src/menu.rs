@@ -21,6 +21,9 @@ pub enum Action {
     /// To the middle of this display, counted as `Moving::displays` counts them.
     SendToDisplay(usize),
     BringToPrimary,
+    /// Above every window, or among them.
+    OnTop(bool),
+    HideInFullscreen(bool),
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
@@ -45,6 +48,8 @@ pub struct Moving {
     pub displays: Vec<[f64; 2]>,
     /// The one the pet is on.
     pub on_display: usize,
+    pub on_top: bool,
+    pub hides_in_fullscreen: bool,
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
@@ -94,6 +99,17 @@ impl Menu {
                 menu.add_submenu("Send to Display", displays);
             }
             menu.add("Bring to Primary Display", Action::BringToPrimary);
+        }
+        let on_top = moving.on_top;
+        menu.add_checked("Always on Top", on_top, Action::OnTop(!on_top));
+        // Below other windows, it hides in fullscreen anyway.
+        if on_top {
+            let hides = moving.hides_in_fullscreen;
+            menu.add_checked(
+                "Hide in Fullscreen",
+                hides,
+                Action::HideInFullscreen(!hides),
+            );
         }
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
@@ -314,6 +330,31 @@ mod tests {
     }
 
     #[test]
+    fn hide_in_fullscreen_only_while_on_top() {
+        let moving = |on_top| Moving {
+            on_top,
+            hides_in_fullscreen: true,
+            ..Moving::default()
+        };
+        let menu = Menu::new(false, false, Vec::new(), "", None, moving(true));
+        let shown = titles(&menu.items);
+        assert!(shown.contains(&("Always on Top", true)));
+        assert!(shown.contains(&("Hide in Fullscreen", true)));
+        assert!(menu.actions.contains(&Action::OnTop(false)));
+        assert!(menu.actions.contains(&Action::HideInFullscreen(false)));
+
+        let menu = Menu::new(false, false, Vec::new(), "", None, moving(false));
+        let shown = titles(&menu.items);
+        assert!(shown.contains(&("Always on Top", false)));
+        assert!(
+            !shown
+                .iter()
+                .any(|(title, _)| *title == "Hide in Fullscreen")
+        );
+        assert!(menu.actions.contains(&Action::OnTop(true)));
+    }
+
+    #[test]
     fn gravity_turns_on_and_off() {
         let menu = |gravity| {
             let moving = Moving {
@@ -384,7 +425,10 @@ mod tests {
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
             // Between *Open Themes Folder* and *Quit*.
-            actions[12..actions.len() - 1].to_vec()
+            let folder = (actions.iter())
+                .position(|action| *action == Action::OpenThemesFolder)
+                .expect("the themes folder");
+            actions[folder + 1..actions.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -411,8 +455,8 @@ mod tests {
             let menu = Menu::new(false, muted, Vec::new(), "", None, Moving::default());
             let title = "Mute Sounds".to_string();
             let checked = muted;
-            assert_eq!(menu.items[5], MenuItem::Action { title, checked });
-            assert_eq!(menu.actions[10], Action::Mute(!muted));
+            assert!(menu.items.contains(&MenuItem::Action { title, checked }));
+            assert!(menu.actions.contains(&Action::Mute(!muted)));
         }
     }
 
@@ -425,9 +469,11 @@ mod tests {
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
         let menu = Menu::new(false, true, themes, "b", None, Moving::default());
-        let MenuItem::Submenu { items, .. } = &menu.items[6] else {
-            panic!("a submenu");
-        };
+        let themes = (menu.items.iter()).find_map(|item| match item {
+            MenuItem::Submenu { title, items } if title == "Theme" => Some(items),
+            _ => None,
+        });
+        let items = themes.expect("a Theme submenu");
         let shown: Vec<_> = (items.iter())
             .map(|item| match item {
                 MenuItem::Action { title, checked } => (title.as_str(), *checked),
@@ -456,6 +502,7 @@ mod tests {
                 Action::Size(18),
                 Action::KeepSize(true),
                 Action::BringToPrimary,
+                Action::OnTop(true),
                 Action::Mute(false),
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),

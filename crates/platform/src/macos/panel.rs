@@ -7,7 +7,7 @@ use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSPanel, NSScreenSaverWindowLevel, NSView,
+    NSBackingStoreType, NSColor, NSNormalWindowLevel, NSPanel, NSScreenSaverWindowLevel, NSView,
     NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceDidWakeNotification,
     NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
@@ -46,6 +46,15 @@ pub(super) fn floating_panel(mtm: MainThreadMarker, frame: Rect) -> Retained<NSP
             | NSWindowCollectionBehavior::IgnoresCycle,
     );
     panel
+}
+
+/// Above every window, fullscreen apps included, or among the other apps' windows.
+pub(super) fn set_on_top(panel: &NSPanel, on_top: bool) {
+    panel.setLevel(if on_top {
+        NSScreenSaverWindowLevel
+    } else {
+        NSNormalWindowLevel
+    });
 }
 
 /// Why the animation is standing still. Any one is enough.
@@ -126,6 +135,11 @@ impl PetPanel {
     pub fn hide(&self) {
         self.inner.panel.orderOut(None);
         self.inner.pause(reason::HIDDEN, true);
+    }
+
+    /// Above every window or among them; it can change at any time.
+    pub fn set_on_top(&self, on_top: bool) {
+        set_on_top(&self.inner.panel, on_top);
     }
 
     /// Stops or resumes the animation from the same frame.

@@ -63,7 +63,8 @@
       "mini-sleep": ["side-sleep.svg"],
       "mini-sleep-peek": ["side-sleep-peek.svg"]
     },
-    "sleepPeek": { "delayMs": 400, "durationMs": 300 }
+    "sleepPeek": { "delayMs": 400, "durationMs": 300 },
+    "glyphFlips": { "z": 34 }
   },
   "hitBoxes": { "default": { "x": 12, "y": 10, "w": 40, "h": 48 } }
 }

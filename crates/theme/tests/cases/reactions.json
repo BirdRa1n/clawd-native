@@ -266,13 +266,17 @@
   "idleAnimations": [
    {
     "file": "look.svg",
-    "duration": 6500
+    "duration": 6500,
+    "mirrorOnRightSide": false
    },
    {
     "file": "nap.svg",
-    "duration": 1000
+    "duration": 1000,
+    "mirrorOnRightSide": true
    }
   ],
+  "mirroredFiles": {},
+  "roamFlipAssets": false,
   "transitions": {
    "working.svg": [
     150,

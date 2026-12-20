@@ -311,3 +311,69 @@ fn mini_drawings_and_rules() {
     assert_eq!(defaults.mini_files(MiniState::SleepPeek), ["a.svg"]);
     assert_eq!(defaults.mini_files(MiniState::Working), ["a.svg"]);
 }
+
+#[test]
+fn mirrored_like_the_original() {
+    use clawd_core::Edge;
+    use theme::Facing;
+    let mut checked = 0;
+    for (name, case) in common::cases() {
+        let Some(entries) = case.get("mirrored").and_then(Value::as_array) else {
+            continue;
+        };
+        let theme = theme::parse(&name, &case["theme"].to_string()).unwrap();
+        for entry in entries {
+            let text = |key: &str| entry[key].as_str().unwrap();
+            let flag = |key: &str| entry[key].as_bool().unwrap();
+            let facing = Facing {
+                mini_mode: flag("miniMode"),
+                mini_edge: if text("miniEdge") == "left" {
+                    Edge::Left
+                } else {
+                    Edge::Right
+                },
+                roam_heading_left: flag("roamHeadingLeft"),
+                file: text("file"),
+                on_right_half: flag("petOnRightSide"),
+            };
+            let mirrored = theme.is_mirrored(text("state"), &facing);
+            assert_eq!(mirrored, flag("mirrored"), "{name}: {entry}");
+            assert_eq!(
+                theme.mirrored_file(text("file"), mirrored),
+                text("shows"),
+                "{name}: {entry}"
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked > 100, "{checked}");
+}
+
+#[test]
+fn text_stays_readable() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../assets/themes/pebble/theme.json"
+    );
+    let pebble = parse("pebble", &std::fs::read_to_string(path).unwrap()).unwrap();
+    // The sleeping "z" is turned back inside its own width, from 14 to 20: it stays in place.
+    let flips: Vec<_> = pebble.glyph_flips().collect();
+    assert_eq!(flips, [("z", 34.0)]);
+    let svg = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../assets/themes/pebble/assets/side-sleep.svg"
+    );
+    assert!(
+        std::fs::read_to_string(svg)
+            .unwrap()
+            .contains(r#"<g id="z"><path d="M14 18 H20 L14 24 H20""#)
+    );
+
+    let mut json = smallest();
+    json["mirroredFiles"] = json!({"sign.svg": "sign-left.svg"});
+    let signs = theme(json);
+    assert_eq!(signs.mirrored_file("sign.svg", false), "sign.svg");
+    assert_eq!(signs.mirrored_file("sign.svg", true), "sign-left.svg");
+    assert_eq!(signs.mirrored_file("other.svg", true), "other.svg");
+    assert!(signs.files().contains(&"sign-left.svg"));
+}

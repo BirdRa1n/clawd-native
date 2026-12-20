@@ -67,8 +67,10 @@ Mini states: *enter*, *enter-sleep*, *crabwalk*, *idle*, *peek*, *peek-hold*, *w
 
 On the left edge, and for `idleAnimations[].mirrorOnRightSide` on the right half of the screen, the drawing is mirrored. Eyes, shadow, click area and poke sides must follow. `miniMode.glyphFlips` keeps text readable; `roamFlipAssets` names the drawings that face the other way.
 
-- [ ] **Step 1:** write `mirrored_eyes_still_look_at_the_cursor`, `mirrored_click_area`, `text_stays_readable`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: mirrored drawings`.
+- [x] **Step 1:** write `mirrored_eyes_still_look_at_the_cursor`, `mirrored_click_area`, `text_stays_readable`. Run. Expected: failure.
+- [x] **Step 2:** implement, run again. Expected: pass. Commit `feat: mirrored drawings`.
+
+  Done 2026-12-20. The rule is the original's, checked in 144 situations recorded from it (`mirrored_like_the_original`), with `mirroredFiles` variants and `glyphFlips`. The window turns around its middle; the click area and the eyes follow. Two choices of ours: the click area is mirrored too (the original keeps it unturned), and a click still reports the side of the screen, since reactions are not mirrored. Free roam will pass the walk's heading in task 4. Checked on screen at the left edge, awake, peeking and asleep with the "z".
 
 ### Task 4: free roam
 

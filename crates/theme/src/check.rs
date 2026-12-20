@@ -75,6 +75,12 @@ pub fn check(theme: &Map<String, Value>) -> Vec<String> {
         }
     }
     check_hints(theme, &mut errors);
+    if let Some(flip) = theme
+        .get("roamFlipAssets")
+        .filter(|flip| !flip.is_boolean())
+    {
+        errors.push(format!("roamFlipAssets must be a boolean, got {flip}"));
+    }
     let idle = theme.get("idleAnimations").and_then(Value::as_array);
     for (i, drawing) in idle.into_iter().flatten().enumerate() {
         if let Some(mirror) = drawing.get("mirrorOnRightSide").filter(|m| !m.is_boolean()) {
@@ -83,12 +89,42 @@ pub fn check(theme: &Map<String, Value>) -> Vec<String> {
             ));
         }
     }
+    check_mirrored_files(theme.get("mirroredFiles"), &mut errors);
     check_fallbacks(theme, &mut errors);
     check_mini(theme, &mut errors);
     if field("layout").is_some_and(|layout| !layout.get("contentBox").is_some_and(has_sides)) {
         errors.push("layout.contentBox must include x, y, width, height".into());
     }
     errors
+}
+
+fn check_mirrored_files(files: Option<&Value>, errors: &mut Vec<String>) {
+    let Some(files) = files else { return };
+    let Some(files) = files.as_object() else {
+        errors.push(format!(
+            "mirroredFiles must be an object mapping a file to its mirrored-display variant, got {files}"
+        ));
+        return;
+    };
+    let base = |name: &str| {
+        name.rsplit(['/', '\\'])
+            .next()
+            .unwrap_or_default()
+            .to_string()
+    };
+    for (from, to) in files {
+        match to.as_str().map(base).filter(|to| !to.is_empty()) {
+            None => errors.push(format!(
+                "mirroredFiles[\"{from}\"] must be a file name, got {to}"
+            )),
+            Some(to) if to == base(from) => {
+                errors.push(format!(
+                    "mirroredFiles[\"{from}\"] must name a different file"
+                ));
+            }
+            Some(_) => {}
+        }
+    }
 }
 
 fn check_states(theme: &Map<String, Value>, states: Option<&Value>, errors: &mut Vec<String>) {

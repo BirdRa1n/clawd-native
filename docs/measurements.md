@@ -143,3 +143,5 @@ Release build, `HOME` set to a temporary folder whose settings put the Pebble pe
 | Pebble, right edge | 11 MB | 0.00% | 5.0 (5.0 to 6.0) |
 
 The cursor is watched while in mini mode, also during Do Not Disturb, so the pet can peek. Walking in and peeking cost what moving the window costs, measured above, for at most a few seconds.
+
+Mirrored at the left edge, same method: 11 MB, 0.00% of our process, WindowServer increase 5.0 (4.0 to 13.0). Turning the drawing costs nothing while it rests.

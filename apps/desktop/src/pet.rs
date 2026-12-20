@@ -15,7 +15,7 @@ use std::io;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use theme::WINDOW;
+use theme::{Facing, WINDOW};
 
 const SIZE: [f64; 2] = [WINDOW, WINDOW];
 
@@ -35,6 +35,8 @@ struct OnScreen {
     over: Option<String>,
     /// Mini mode's drawing, instead of the state's.
     mini: Option<MiniState>,
+    /// Turned around the middle of the window.
+    mirrored: bool,
 }
 
 impl OnScreen {
@@ -45,6 +47,11 @@ impl OnScreen {
     /// The state whose rules place the drawing.
     fn state(&self) -> State {
         self.mini.map_or(self.shown.state, MiniState::as_state)
+    }
+
+    /// The drawing loaded: a mirrored one may have a variant with its text turned back.
+    fn drawn<'a>(&'a self, skin: &'a Skin) -> &'a str {
+        skin.theme.mirrored_file(self.file(), self.mirrored)
     }
 }
 
@@ -92,8 +99,8 @@ pub struct Pet {
     on_arrive: RefCell<Option<OnArrive>>,
     started: Instant,
     on_displays: OnceCell<OnDisplays>,
-    /// In mini mode the pet cannot be dragged.
-    mini_input: Cell<bool>,
+    /// In mini mode, the edge. The pet cannot be dragged there.
+    mini_edge: Cell<Option<Edge>>,
     /// The x where the window is cut, and the side of the display it is on.
     seam: Cell<Option<(f64, Edge)>>,
 }
@@ -112,6 +119,7 @@ impl Pet {
             resting: pick(skin.theme.files_for(shown)),
             over: None,
             mini: None,
+            mirrored: false,
         };
         let pet = Rc::new(Self {
             mtm,
@@ -134,7 +142,7 @@ impl Pet {
             on_arrive: RefCell::default(),
             started: Instant::now(),
             on_displays: OnceCell::new(),
-            mini_input: Cell::new(false),
+            mini_edge: Cell::new(None),
             seam: Cell::new(None),
         });
 
@@ -226,13 +234,18 @@ impl Pet {
             pick(files)
         };
         let canvas = |on_screen: &OnScreen| canvas(&skin, on_screen);
-        let after = OnScreen {
+        let mut after = OnScreen {
             shown,
             resting,
             over,
             mini,
+            mirrored: false,
         };
-        if after.file() == before.file() && canvas(&after) == canvas(&before) {
+        after.mirrored = self.is_mirrored(&skin, &after);
+        if after.drawn(&skin) == before.drawn(&skin)
+            && after.mirrored == before.mirrored
+            && canvas(&after) == canvas(&before)
+        {
             self.on_screen.replace(after);
             return Ok(());
         }
@@ -246,12 +259,14 @@ impl Pet {
             let on_screen = self.on_screen.borrow();
             (on_screen.shown, on_screen.mini)
         };
-        let on_screen = OnScreen {
+        let mut on_screen = OnScreen {
             shown,
             resting: pick(files(&skin, shown, mini)),
             over: None,
             mini,
+            mirrored: false,
         };
+        on_screen.mirrored = self.is_mirrored(&skin, &on_screen);
         self.stop_moving();
         // First, because drawing also turns the eyes.
         let before = self.skin.replace(skin.clone());
@@ -260,7 +275,7 @@ impl Pet {
             return Err(error);
         }
         // The body may have another size.
-        if !self.mini_input.get() {
+        if self.mini_edge.get().is_none() {
             self.keep_on_screen();
         }
         Ok(())
@@ -313,8 +328,50 @@ impl Pet {
         self.skin.borrow().theme.id.clone()
     }
 
+    /// Whether the drawing faces the other way, here and now.
+    fn is_mirrored(&self, skin: &Skin, on_screen: &OnScreen) -> bool {
+        let state = on_screen
+            .mini
+            .map_or(on_screen.shown.state.name(), MiniState::name);
+        let edge = self.mini_edge.get();
+        let facing = Facing {
+            mini_mode: edge.is_some(),
+            mini_edge: edge.unwrap_or(Edge::Right),
+            roam_heading_left: false,
+            file: on_screen.file(),
+            on_right_half: self.on_right_half(),
+        };
+        skin.theme.is_mirrored(state, &facing)
+    }
+
+    /// Of the display the middle of the window is on.
+    fn on_right_half(&self) -> bool {
+        let Rect { x, y, w, h } = self.frame.get();
+        let [x, y] = [x + w / 2.0, y + h / 2.0];
+        let areas = work_areas(self.mtm);
+        let contains = |a: &&Rect| (a.x..a.x + a.w).contains(&x) && (a.y..a.y + a.h).contains(&y);
+        let distance = |a: &Rect| (a.x + a.w / 2.0 - x).hypot(a.y + a.h / 2.0 - y);
+        let nearest = (areas.iter().find(contains)).or_else(|| {
+            areas
+                .iter()
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+        });
+        nearest.is_some_and(|area| x > area.x + area.w / 2.0)
+    }
+
+    /// After the pet moved to the other half, or in or out of mini mode.
+    fn face_again(&self) {
+        let skin = self.skin.borrow().clone();
+        let mut on_screen = self.on_screen.borrow().clone();
+        let mirrored = self.is_mirrored(&skin, &on_screen);
+        if mirrored != on_screen.mirrored {
+            on_screen.mirrored = mirrored;
+            report(self.draw(&skin, on_screen));
+        }
+    }
+
     fn draw(&self, skin: &Skin, on_screen: OnScreen) -> io::Result<()> {
-        let dir = skin.clips.join(on_screen.file());
+        let dir = skin.clips.join(on_screen.drawn(skin));
         let clip: Clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
         let fades = |file| {
             skin.theme
@@ -328,6 +385,9 @@ impl Pet {
             after: fades(on_screen.file())[0],
         };
         let area = canvas(skin, &on_screen);
+        let turn_back = (skin.theme.glyph_flips()).map(|(id, width)| (id.to_owned(), width));
+        self.panel
+            .set_mirrored(on_screen.mirrored.then(|| turn_back.collect()));
         self.panel.end_rest();
         self.rest.set((self.rest.get().0, false));
         self.panel.load(&clip, &dir, area, fade)?;
@@ -348,7 +408,7 @@ impl Pet {
             input,
             PetInput::DragStart | PetInput::DragMove(_) | PetInput::DragEnd
         );
-        if is_drag && self.mini_input.get() {
+        if is_drag && self.mini_edge.get().is_some() {
             return;
         }
         match input {
@@ -388,6 +448,7 @@ impl Pet {
             PetInput::DragEnd => {
                 self.keep_on_screen();
                 self.save_place();
+                self.face_again();
                 // Last: it may start mini mode from the place where the pet landed.
                 self.touched(Touch::DragEnd);
             }
@@ -533,12 +594,16 @@ impl Pet {
         [x, y, w, h]
     }
 
-    /// Mini mode: no dragging, no eyes following the cursor.
-    pub fn set_mini_input(&self, on: bool) {
-        self.mini_input.set(on);
-        if on {
+    /// Mini mode at this edge: no dragging, no eyes following the cursor, and drawings facing
+    /// the display.
+    pub fn set_mini(&self, edge: Option<Edge>) {
+        if self.mini_edge.replace(edge) == edge {
+            return;
+        }
+        if edge.is_some() {
             self.looking.set([0.0; 2]);
         }
+        self.face_again();
     }
 
     /// Cuts the window at this x of the screen, keeping the side toward `edge`'s display.
@@ -585,8 +650,12 @@ impl Pet {
     fn click_area(&self) -> Rect {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
+        // From the drawing's own file: a variant only turns its text.
         let area = theme.hit_rect(on_screen.state(), on_screen.file(), WINDOW);
-        let (mut area, frame) = (rect(area), self.frame.get());
+        let (mut area, frame) = (
+            mirrored_rect(rect(area), on_screen.mirrored),
+            self.frame.get(),
+        );
         if let Some([left, right]) = self.visible_part() {
             let start = area.x.max(left);
             area.w = (area.x + area.w).min(right) - start;
@@ -605,7 +674,8 @@ impl Pet {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
         let frame = self.frame.get();
-        let [x, y] = theme.eye_center(on_screen.state(), on_screen.file(), WINDOW);
+        let center = theme.eye_center(on_screen.state(), on_screen.file(), WINDOW);
+        let [x, y] = mirrored_point(center, on_screen.mirrored);
         [cursor[0] - frame.x - x, cursor[1] - frame.y - y]
     }
 
@@ -613,12 +683,13 @@ impl Pet {
     pub fn look(&self, cursor: [f64; 2]) {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
-        let mini = on_screen.mini.is_some() || self.mini_input.get();
+        let mini = on_screen.mini.is_some() || self.mini_edge.get().is_some();
         if mini || on_screen.over.is_some() || !theme.follows_cursor(on_screen.state()) {
             return;
         }
         let eyes = &theme.eye_tracking;
         let offset = eye_offset(self.distance(cursor), [0.0; 2], eyes.max_offset);
+        let offset = drawn_offset(offset, on_screen.mirrored);
         if self.looking.replace(offset) != offset {
             let [x, y] = body_offset(offset, eyes.body_scale);
             let (width, moves) = shadow(x, eyes.shadow_stretch, eyes.shadow_shift);
@@ -635,9 +706,29 @@ fn body(skin: &Skin) -> Rect {
     rect(skin.theme.hit_rect(State::Idle, idle, WINDOW))
 }
 
+/// Where the drawing goes before it is turned: turning it moves everything with it.
 fn canvas(skin: &Skin, on_screen: &OnScreen) -> Rect {
     let state = on_screen.state();
-    rect(skin.theme.canvas_rect(state, on_screen.file(), WINDOW))
+    rect(skin.theme.canvas_rect(state, on_screen.drawn(skin), WINDOW))
+}
+
+/// Turned around the middle of the window.
+fn mirrored_rect(area: Rect, mirrored: bool) -> Rect {
+    let x = if mirrored {
+        WINDOW - area.x - area.w
+    } else {
+        area.x
+    };
+    Rect { x, ..area }
+}
+
+fn mirrored_point([x, y]: [f64; 2], mirrored: bool) -> [f64; 2] {
+    [if mirrored { WINDOW - x } else { x }, y]
+}
+
+/// How far the layers move in their own drawing for the eyes to move by `offset` on screen.
+fn drawn_offset([x, y]: [f64; 2], mirrored: bool) -> [f64; 2] {
+    [if mirrored { -x } else { x }, y]
 }
 
 fn rect([x, y, w, h]: [f64; 4]) -> Rect {
@@ -657,4 +748,45 @@ fn pick(files: &[String]) -> String {
 pub fn random() -> f64 {
     // The standard library has no random numbers, but its hash maps start with one.
     (RandomState::new().hash_one(0) >> 11) as f64 / (1_u64 << 53) as f64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mirrored_click_area() {
+        let area = Rect {
+            x: 50.0,
+            y: 100.0,
+            w: 60.0,
+            h: 40.0,
+        };
+        assert_eq!(mirrored_rect(area, false), area);
+        let turned = mirrored_rect(area, true);
+        assert_eq!(
+            [turned.x, turned.y, turned.w, turned.h],
+            [130.0, 100.0, 60.0, 40.0]
+        );
+        assert_eq!(mirrored_rect(turned, true), area);
+        // The middle of the window stays.
+        let middle = Rect {
+            x: 100.0,
+            w: 40.0,
+            ..area
+        };
+        assert_eq!(mirrored_rect(middle, true), middle);
+    }
+
+    #[test]
+    fn mirrored_eyes_still_look_at_the_cursor() {
+        // The cursor is to the right of the eyes, on screen.
+        let offset = [3.0, -1.0];
+        assert_eq!(drawn_offset(offset, false), offset);
+        // A mirrored drawing turns its own right into the screen's left, so it moves the other way.
+        assert_eq!(drawn_offset(offset, true), [-3.0, -1.0]);
+        // The eyes are found where they are drawn.
+        assert_eq!(mirrored_point([40.0, 80.0], true), [200.0, 80.0]);
+        assert_eq!(mirrored_point([40.0, 80.0], false), [40.0, 80.0]);
+    }
 }

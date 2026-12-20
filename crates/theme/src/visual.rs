@@ -3,7 +3,9 @@
 
 use crate::check::{MAX_HOPS, MAY_FALL_BACK};
 use crate::{Theme, Tier};
-use clawd_core::{Drag, MiniRules, MiniState, Peek, Reaction, ReactionRules, Rules, Shown, State};
+use clawd_core::{
+    Drag, Edge, MiniRules, MiniState, Peek, Reaction, ReactionRules, Rules, Shown, State,
+};
 use std::collections::BTreeMap;
 
 /// How long reactions play if the theme does not say.
@@ -187,4 +189,83 @@ fn count(tier: &Tier) -> usize {
 
 fn ms(time: f64) -> u64 {
     time.round() as u64
+}
+
+/// What decides which way a drawing faces, as the original names it.
+#[derive(Clone, Copy, Debug)]
+pub struct Facing<'a> {
+    pub mini_mode: bool,
+    pub mini_edge: Edge,
+    /// While roaming.
+    pub roam_heading_left: bool,
+    /// The drawing on screen, before `mirrored_file`.
+    pub file: &'a str,
+    /// The pet is on the right half of its display.
+    pub on_right_half: bool,
+}
+
+impl Theme {
+    /// Whether the drawing of this state, by the original's name, is shown turned around.
+    /// Everything follows it: the eyes, the click area and the shadow.
+    pub fn is_mirrored(&self, state: &str, facing: &Facing) -> bool {
+        // The walk toward the edge already faces like the edge.
+        let walking_in = !facing.mini_mode && state == "mini-crabwalk";
+        let at_left = (facing.mini_mode || walking_in) && facing.mini_edge == Edge::Left;
+        at_left != self.faces_the_other_way(state, facing, walking_in)
+    }
+
+    /// The drawing to show: a mirrored one may have a variant with its text turned back.
+    pub fn mirrored_file<'a>(&'a self, file: &'a str, mirrored: bool) -> &'a str {
+        let variant = mirrored.then(|| self.mirrored_files.get(file)).flatten();
+        variant.map_or(file, String::as_str)
+    }
+
+    /// The layers to turn back while mirrored, with their widths.
+    pub fn glyph_flips(&self) -> impl Iterator<Item = (&str, f64)> {
+        let flips = self.mini_mode.iter().flat_map(|mini| &mini.glyph_flips);
+        flips.map(|(id, width)| (id.as_str(), *width))
+    }
+
+    fn faces_the_other_way(&self, state: &str, facing: &Facing, walking_in: bool) -> bool {
+        match state {
+            "roam" => self.has_own_roam() && (facing.roam_heading_left != self.roam_flip_assets),
+            "idle" => {
+                facing.on_right_half && self.right_side_mirror_files().any(|f| f == facing.file)
+            }
+            _ if state.starts_with("mini-") => {
+                let flips = self.mini_mode.as_ref().is_some_and(|mini| mini.flip_assets);
+                flips && (facing.mini_mode || walking_in)
+            }
+            _ => false,
+        }
+    }
+
+    /// Not just the idle drawing standing in for it.
+    fn has_own_roam(&self) -> bool {
+        let files = |name: &str| self.states.get(name).map(|state| state.files.as_slice());
+        let (Some(roam), idle) = (files("roam"), files("idle").unwrap_or_default()) else {
+            return false;
+        };
+        !roam.is_empty() && !(roam.len() == 1 && idle.first() == roam.first())
+    }
+
+    /// Idle drawings turned on the right half, and their variants.
+    fn right_side_mirror_files(&self) -> impl Iterator<Item = &str> {
+        let follows = self.states.get("idle").and_then(|idle| idle.files.first());
+        let drawings = self
+            .idle_animations
+            .iter()
+            .filter(|d| d.mirror_on_right_side);
+        drawings.flat_map(move |drawing| {
+            let variant = self.mirrored_file(&drawing.file, true);
+            // The drawing that follows the cursor keeps looking where the cursor is.
+            let follow =
+                Some(&drawing.file) == follows || Some(variant) == follows.map(String::as_str);
+            let both = [
+                Some(drawing.file.as_str()),
+                (variant != drawing.file).then_some(variant),
+            ];
+            both.into_iter().flatten().filter(move |_| !follow)
+        })
+    }
 }

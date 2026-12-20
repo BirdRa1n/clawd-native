@@ -166,6 +166,8 @@
   },
   "reactions": {},
   "idleAnimations": [],
+  "mirroredFiles": {},
+  "roamFlipAssets": false,
   "transitions": {},
   "displayHintMap": {},
   "completionVisualMap": {},
@@ -210,7 +212,9 @@
     "offsetRatio": null,
     "delayMs": 0,
     "durationMs": 200
-   }
+   },
+   "flipAssets": false,
+   "glyphFlips": {}
   }
  },
  "shown": [

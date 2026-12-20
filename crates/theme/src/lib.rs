@@ -7,6 +7,7 @@ mod layout;
 mod pictures;
 mod schema;
 mod visual;
+pub use visual::Facing;
 
 pub use cache::{Listed, WINDOW, cached, convert_all, find_sound, list, open, prepare, read};
 pub use pictures::{Picture, convert_picture};

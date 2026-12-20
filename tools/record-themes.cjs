@@ -117,6 +117,31 @@ const CASES = {
     sleepPeek: { delayMs: 600 },
     timings: { minDisplay: { "mini-alert": 3000 }, autoReturn: { "mini-alert": 3000, "mini-happy": 2000 } },
   } }),
+  mirror_fields: base({
+    states: { idle: ["idle.svg"], roam: ["walk.svg"], working: ["work.svg"], thinking: ["t.svg"], sleeping: ["s.svg"] },
+    idleAnimations: [
+      { file: "look.svg", duration: 3000 },
+      { file: "bubble.svg", duration: 4000, mirrorOnRightSide: true },
+      { file: "idle.svg", duration: 2000, mirrorOnRightSide: true },
+      { file: "sign.svg", duration: 2000, mirrorOnRightSide: true },
+    ],
+    mirroredFiles: { "sign.svg": "sign-left.svg", "dir/m-happy.svg": "m-happy-left.svg" },
+    roamFlipAssets: true,
+    miniMode: { flipAssets: true, glyphFlips: { z: 4, "z-small": 3, bad: "x" }, states: {
+      "mini-idle": ["m-idle.svg"], "mini-enter": ["m-enter.svg"], "mini-enter-sleep": ["m-enter.svg"],
+      "mini-crabwalk": ["m-walk.svg"], "mini-peek": ["m-peek.svg"], "mini-alert": ["m-alert.svg"],
+      "mini-happy": ["m-happy.svg"], "mini-sleep": ["m-sleep.svg"],
+    } },
+  }),
+  mirror_roam_from_idle: base({
+    states: { idle: ["idle.svg"], roam: ["idle.svg"], working: ["w.svg"], thinking: ["t.svg"], sleeping: ["s.svg"] },
+  }),
+  mirror_bad: base({
+    roamFlipAssets: "yes",
+    idleAnimations: [{ file: "a.svg", duration: 1000, mirrorOnRightSide: 1 }],
+    mirroredFiles: { "a.svg": 3, "b.svg": "dir/b.svg", "c.svg": "", "d.svg": "e.svg" },
+  }),
+  mirror_files_not_object: base({ mirroredFiles: ["a.svg"] }),
   mini_defaults: base({ miniMode: { states: {
     "mini-idle": ["a.svg"], "mini-enter": ["a.svg"], "mini-enter-sleep": ["a.svg"], "mini-crabwalk": ["a.svg"],
     "mini-peek": ["a.svg"], "mini-alert": ["a.svg"], "mini-happy": ["a.svg"], "mini-sleep": ["a.svg"],
@@ -183,7 +208,11 @@ function describe(theme, tierFiles) {
     reactions: Object.fromEntries(Object.entries(theme.reactions || {}).filter(([, r]) => typeof r === "object").map(([name, r]) => [name, {
       files: r.files || (r.file ? [r.file] : []), left: r.fileLeft || null, right: r.fileRight || null, duration: r.duration || null,
     }])),
-    idleAnimations: theme.idleAnimations.map(({ file, duration }) => ({ file, duration })),
+    idleAnimations: theme.idleAnimations.map(({ file, duration, mirrorOnRightSide }) => ({
+      file, duration, mirrorOnRightSide: mirrorOnRightSide === true,
+    })),
+    mirroredFiles: theme.mirroredFiles,
+    roamFlipAssets: theme.roamFlipAssets,
     transitions: map(theme.transitions || {}, (fade) => [fade.in || 0, fade.out || 0]),
     displayHintMap: theme.displayHintMap,
     completionVisualMap: theme.completionVisualMap,
@@ -206,6 +235,9 @@ function describeMini(mini) {
     states: mini.states || {},
     peek: motion(awake),
     sleepPeek: motion(mini.sleepPeek || {}, awake),
+    flipAssets: !!mini.flipAssets,
+    // The renderer writes each width into a transform; only numbers draw anything.
+    glyphFlips: Object.fromEntries(Object.entries(mini.glyphFlips || {}).filter(([, w]) => Number.isFinite(w))),
   };
 }
 
@@ -228,10 +260,44 @@ function main() {
       const full = schema.mergeDefaults(theme, name, false);
       result.filled = describe(full, schema.getTierFiles);
       result.shown = show(full, { visuals, hitboxes, geometry });
+      if (name.startsWith("mirror") || name === "mini_complete") {
+        result.mirrored = mirrored(full, load("mirrored-files"));
+      }
     }
     fs.writeFileSync(path.join(out, `${name}.json`), `${JSON.stringify(result, null, 1)}\n`);
     console.log(name.padEnd(24), errors.length ? errors.join(" | ") : "ok");
   }
+}
+
+/** Whether the drawing is mirrored, and which file is shown, in every situation that matters. */
+function mirrored(theme, { isVisualMirrored, resolveMirroredFile }) {
+  const idle = theme.idleAnimations.map((a) => a.file);
+  const mini = (state) => ((theme.miniMode && theme.miniMode.states) || {})[state] || [];
+  const files = {
+    idle: [theme.states.idle[0], ...idle],
+    roam: (theme.states.roam && theme.states.roam.files) || theme.states.roam || [],
+    working: [(theme.states.working || [])[0]].filter(Boolean),
+    "mini-idle": mini("mini-idle"),
+    "mini-crabwalk": mini("mini-crabwalk"),
+    "mini-happy": mini("mini-happy"),
+  };
+  const entries = [];
+  for (const [state, list] of Object.entries(files)) {
+    for (const file of [...new Set(list)]) {
+      for (const miniMode of [false, true]) {
+        for (const miniEdge of ["left", "right"]) {
+          for (const roamHeadingLeft of [false, true]) {
+            for (const petOnRightSide of [false, true]) {
+              const context = { miniMode, miniEdge, roamHeadingLeft, file, petOnRightSide };
+              const flip = isVisualMirrored(theme, state, context);
+              entries.push({ state, ...context, mirrored: flip, shows: resolveMirroredFile(theme, file, flip) });
+            }
+          }
+        }
+      }
+    }
+  }
+  return entries;
 }
 
 /** For each state and count: the candidates, and where the first one and its click area go. */

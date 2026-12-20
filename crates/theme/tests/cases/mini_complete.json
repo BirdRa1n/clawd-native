@@ -196,6 +196,8 @@
   },
   "reactions": {},
   "idleAnimations": [],
+  "mirroredFiles": {},
+  "roamFlipAssets": false,
   "transitions": {},
   "displayHintMap": {},
   "completionVisualMap": {},
@@ -249,7 +251,9 @@
     "offsetRatio": 0.2,
     "delayMs": 600,
     "durationMs": 300
-   }
+   },
+   "flipAssets": false,
+   "glyphFlips": {}
   }
  },
  "shown": [
@@ -537,6 +541,968 @@
     82.875,
     58.5
    ]
+  }
+ ],
+ "mirrored": [
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "roam",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "idle.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "working",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "working.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "working.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-idle",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-idle.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-idle.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-crabwalk",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-walk.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-walk.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": false,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": true,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "left",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": true,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": false,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": false,
+   "mirrored": false,
+   "shows": "m-happy.svg"
+  },
+  {
+   "state": "mini-happy",
+   "miniMode": true,
+   "miniEdge": "right",
+   "roamHeadingLeft": true,
+   "file": "m-happy.svg",
+   "petOnRightSide": true,
+   "mirrored": false,
+   "shows": "m-happy.svg"
   }
  ]
 }

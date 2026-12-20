@@ -1,0 +1,51 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ]
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  },
+  "roamFlipAssets": "yes",
+  "idleAnimations": [
+   {
+    "file": "a.svg",
+    "duration": 1000,
+    "mirrorOnRightSide": 1
+   }
+  ],
+  "mirroredFiles": {
+   "a.svg": 3,
+   "b.svg": "dir/b.svg",
+   "c.svg": "",
+   "d.svg": "e.svg"
+  }
+ },
+ "errors": [
+  "roamFlipAssets must be a boolean, got \"yes\"",
+  "idleAnimations[0].mirrorOnRightSide must be a boolean, got 1",
+  "mirroredFiles[\"a.svg\"] must be a file name, got 3",
+  "mirroredFiles[\"b.svg\"] must name a different file",
+  "mirroredFiles[\"c.svg\"] must be a file name, got \"\""
+ ]
+}

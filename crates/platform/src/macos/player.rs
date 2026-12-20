@@ -73,6 +73,8 @@ pub struct Player {
     clock: Clock,
     /// The drawing before, while it fades out.
     leaving: Weak<CALayer>,
+    /// Turned around the middle of the window, with the layers turned back in their own width.
+    mirror: Option<Vec<(String, f64)>>,
 }
 
 impl Player {
@@ -100,6 +102,7 @@ impl Player {
             tree: Tree::default(),
             clock: Clock::Stopped { at_ms: 0.0 },
             leaving: Weak::default(),
+            mirror: None,
         }
     }
 
@@ -142,6 +145,7 @@ impl Player {
             self.view_box = clip.view_box;
             self.area = area;
             self.tree = tree;
+            self.turn_back();
             self.freeze(0.0);
             self.fit(size, scale);
             if running {
@@ -180,6 +184,39 @@ impl Player {
                 self.play();
             }
         });
+    }
+
+    /// Turns the drawing around the middle of the window, this one and the next ones. `turn_back`
+    /// names layers, such as text, turned again inside the width given, so they read.
+    pub fn set_mirrored(&mut self, turn_back: Option<Vec<(String, f64)>>) {
+        if self.mirror == turn_back {
+            return;
+        }
+        self.mirror = turn_back;
+        without_implicit_animation(|| {
+            let turn = match self.mirror {
+                // Around the anchor, the middle of the window.
+                Some(_) => CATransform3D::new_scale(-1.0, 1.0, 1.0),
+                None => CATransform3D::new_scale(1.0, 1.0, 1.0),
+            };
+            self.flipped.setSublayerTransform(turn);
+            self.turn_back();
+        });
+    }
+
+    fn turn_back(&self) {
+        let widths: HashMap<&str, f64> = (self.mirror.iter().flatten())
+            .map(|(id, width)| (id.as_str(), *width))
+            .collect();
+        for (id, (wrapper, _)) in &self.tree.named {
+            let turn = match widths.get(id.as_str()) {
+                Some(width) => CATransform3D::new_scale(-1.0, 1.0, 1.0)
+                    .concat(CATransform3D::new_translation(*width, 0.0, 0.0)),
+                None if wrapper.transform().m11 < 0.0 => CATransform3D::new_scale(1.0, 1.0, 1.0),
+                None => continue,
+            };
+            wrapper.setTransform(turn);
+        }
     }
 
     /// Moves a named layer, in viewBox units, on top of whatever it is playing.

@@ -202,6 +202,11 @@ impl PetPanel {
         FrameClock::new(&self.inner.panel, on_frame)
     }
 
+    /// Turns the drawing around the middle of the window; see `Player::set_mirrored`.
+    pub fn set_mirrored(&self, turn_back: Option<Vec<(String, f64)>>) {
+        self.inner.player.borrow_mut().set_mirrored(turn_back);
+    }
+
     /// Moves a named layer by viewBox units without disturbing its animation.
     pub fn set_layer_offset(&self, id: &str, dx: f64, dy: f64) {
         self.inner.player.borrow().set_offset(id, dx, dy);

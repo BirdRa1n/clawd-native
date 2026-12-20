@@ -210,6 +210,8 @@
   },
   "reactions": {},
   "idleAnimations": [],
+  "mirroredFiles": {},
+  "roamFlipAssets": false,
   "transitions": {},
   "displayHintMap": {},
   "completionVisualMap": {},

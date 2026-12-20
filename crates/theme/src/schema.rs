@@ -40,6 +40,10 @@ pub struct Theme {
     /// By the original's names: `double`, `annoyed`, `clickLeft`, `clickRight` and `drag`.
     pub reactions: BTreeMap<String, Reacting>,
     pub idle_animations: Vec<IdleDrawing>,
+    /// A drawing to show instead while mirrored, with its text already turned around.
+    pub mirrored_files: BTreeMap<String, String>,
+    /// The roam drawing faces left, not right.
+    pub roam_flip_assets: bool,
     /// How long a drawing fades in and out, in milliseconds.
     pub transitions: BTreeMap<String, [f64; 2]>,
     /// Drawings for what an agent says it does.
@@ -80,9 +84,12 @@ pub struct Reacting {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct IdleDrawing {
     pub file: String,
     pub duration: f64,
+    /// Turned around while the pet is on the right half of its display.
+    pub mirror_on_right_side: bool,
 }
 
 /// The pet hidden at the side of a display.
@@ -96,6 +103,10 @@ pub struct MiniMode {
     pub peek: PeekMotion,
     /// While asleep. What it does not say comes from `peek`.
     pub sleep_peek: PeekMotion,
+    /// The drawings face the other way, so they are mirrored at the right edge.
+    pub flip_assets: bool,
+    /// Layers turned back while mirrored, so their text reads, with the width they turn in.
+    pub glyph_flips: BTreeMap<String, f64>,
 }
 
 /// In milliseconds.
@@ -204,6 +215,7 @@ impl Theme {
             .flat_map(|mini| mini.states.values().flatten());
         let mut files: Vec<&str> = files
             .chain(mini)
+            .chain(self.mirrored_files.values())
             .chain(self.extra_files())
             .map(String::as_str)
             .collect();
@@ -290,9 +302,19 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
                     duration: duration
                         .filter(|time| *time > 0.0)
                         .unwrap_or(IDLE_DRAWING_MS),
+                    mirror_on_right_side: drawing.get("mirrorOnRightSide")
+                        == Some(&Value::Bool(true)),
                 })
             })
             .collect(),
+        mirrored_files: entries(raw.get("mirroredFiles"), file_name)
+            .into_iter()
+            .filter_map(|(from, to)| {
+                let from = file_name(&Value::String(from))?;
+                (from != to).then_some((from, to))
+            })
+            .collect(),
+        roam_flip_assets: raw.get("roamFlipAssets").is_some_and(is_truthy),
         transitions: by_file(raw.get("transitions"), |fade| {
             let side = |name| fade.get(name).and_then(finite).unwrap_or(0.0);
             fade.is_object()
@@ -381,6 +403,8 @@ fn fill_mini(raw: &Value) -> MiniMode {
         }),
         peek,
         sleep_peek: fill_peek(raw.get("sleepPeek"), Some(peek)),
+        flip_assets: raw.get("flipAssets").is_some_and(is_truthy),
+        glyph_flips: entries(raw.get("glyphFlips"), finite),
     }
 }
 

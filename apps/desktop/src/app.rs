@@ -138,7 +138,7 @@ impl App {
             let size = window_size(app.pet.window());
             let (mini, at) = Mini::restore(rules, saved, size, &app.screens());
             app.mini.replace(mini);
-            app.pet.set_mini_input(true);
+            app.pet.set_mini(Some(app.mini.borrow().edge()));
             app.pet.place_at(at);
             app.update_seam();
         }
@@ -556,7 +556,7 @@ impl App {
             mini.set_rules(rules);
             mini.walk_from(self.pet.window(), &self.screens())
         };
-        self.pet.set_mini_input(true);
+        self.pet.set_mini(Some(self.mini.borrow().edge()));
         self.update(|machine, _| Some(machine.shown()));
         let weak = self.this.clone();
         self.pet.go(
@@ -587,7 +587,7 @@ impl App {
             mini.drop_at(self.pet.window(), &self.screens())
         };
         let Some(entry) = entry else { return };
-        self.pet.set_mini_input(true);
+        self.pet.set_mini(Some(self.mini.borrow().edge()));
         self.update_seam();
         let weak = self.this.clone();
         self.pet.go(
@@ -634,7 +634,7 @@ impl App {
     fn left_mini(&self) {
         self.mini.borrow_mut().left();
         self.follow_cursor();
-        self.pet.set_mini_input(false);
+        self.pet.set_mini(None);
         self.pet.set_seam(None);
         self.pet.keep_on_screen();
         self.pet.save_place();
@@ -664,6 +664,7 @@ impl App {
                 .borrow_mut()
                 .display_changed(size, &self.screens());
             self.pet.place_at(at);
+            self.pet.set_mini(Some(self.mini.borrow().edge()));
             self.update_seam();
             self.save_mini();
             self.update(|machine, _| Some(machine.shown()));

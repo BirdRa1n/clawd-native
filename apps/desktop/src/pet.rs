@@ -37,6 +37,8 @@ struct OnScreen {
     mini: Option<MiniState>,
     /// Turned around the middle of the window.
     mirrored: bool,
+    /// A walk of free roam, heading left or not, shown instead of *idle*.
+    walk: Option<bool>,
 }
 
 impl OnScreen {
@@ -49,6 +51,11 @@ impl OnScreen {
         self.mini.map_or(self.shown.state, MiniState::as_state)
     }
 
+    /// The walk's drawing, only over a resting *idle*.
+    fn walks(&self) -> bool {
+        self.walk.is_some() && self.mini.is_none() && self.shown.state == State::Idle
+    }
+
     /// The drawing loaded: a mirrored one may have a variant with its text turned back.
     fn drawn<'a>(&'a self, skin: &'a Skin) -> &'a str {
         skin.theme.mirrored_file(self.file(), self.mirrored)
@@ -56,9 +63,10 @@ impl OnScreen {
 }
 
 /// The drawings to choose from.
-fn files(skin: &Skin, shown: Shown, mini: Option<MiniState>) -> &[String] {
+fn files(skin: &Skin, shown: Shown, mini: Option<MiniState>, walk: Option<bool>) -> &[String] {
     match mini {
         Some(mini) => skin.theme.mini_files(mini),
+        None if walk.is_some() && shown.state == State::Idle => skin.theme.roam_files(),
         None => skin.theme.files_for(shown),
     }
 }
@@ -103,6 +111,8 @@ pub struct Pet {
     mini_edge: Cell<Option<Edge>>,
     /// The x where the window is cut, and the side of the display it is on.
     seam: Cell<Option<(f64, Edge)>>,
+    /// While free roam walks, whether it heads left.
+    walk: Cell<Option<bool>>,
 }
 
 impl Pet {
@@ -120,6 +130,7 @@ impl Pet {
             over: None,
             mini: None,
             mirrored: false,
+            walk: None,
         };
         let pet = Rc::new(Self {
             mtm,
@@ -144,6 +155,7 @@ impl Pet {
             on_displays: OnceCell::new(),
             mini_edge: Cell::new(None),
             seam: Cell::new(None),
+            walk: Cell::new(None),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -222,11 +234,12 @@ impl Pet {
     ) -> io::Result<()> {
         let skin = self.skin.borrow().clone();
         let before = self.on_screen.borrow().clone();
-        let files = files(&skin, shown, mini);
+        let walk = self.walk.get();
+        let files = files(&skin, shown, mini, walk);
         // One of several drawings stays until the state or the choice changes.
         let same_choice = before.shown.state == shown.state
             && before.mini == mini
-            && self::files(&skin, before.shown, before.mini) == files
+            && self::files(&skin, before.shown, before.mini, before.walk) == files
             && files.contains(&before.resting);
         let resting = if same_choice {
             before.resting.clone()
@@ -240,6 +253,7 @@ impl Pet {
             over,
             mini,
             mirrored: false,
+            walk,
         };
         after.mirrored = self.is_mirrored(&skin, &after);
         if after.drawn(&skin) == before.drawn(&skin)
@@ -255,16 +269,17 @@ impl Pet {
     /// Changes the theme. The state stays, and so does the pet's place. If the theme cannot be
     /// drawn, everything stays.
     pub fn set_skin(&self, skin: Skin) -> io::Result<()> {
-        let (shown, mini) = {
+        let (shown, mini, walk) = {
             let on_screen = self.on_screen.borrow();
-            (on_screen.shown, on_screen.mini)
+            (on_screen.shown, on_screen.mini, on_screen.walk)
         };
         let mut on_screen = OnScreen {
             shown,
-            resting: pick(files(&skin, shown, mini)),
+            resting: pick(files(&skin, shown, mini, walk)),
             over: None,
             mini,
             mirrored: false,
+            walk,
         };
         on_screen.mirrored = self.is_mirrored(&skin, &on_screen);
         self.stop_moving();
@@ -330,14 +345,16 @@ impl Pet {
 
     /// Whether the drawing faces the other way, here and now.
     fn is_mirrored(&self, skin: &Skin, on_screen: &OnScreen) -> bool {
-        let state = on_screen
-            .mini
-            .map_or(on_screen.shown.state.name(), MiniState::name);
+        let state = match on_screen.mini {
+            Some(mini) => mini.name(),
+            None if on_screen.walks() => "roam",
+            None => on_screen.shown.state.name(),
+        };
         let edge = self.mini_edge.get();
         let facing = Facing {
             mini_mode: edge.is_some(),
             mini_edge: edge.unwrap_or(Edge::Right),
-            roam_heading_left: false,
+            roam_heading_left: on_screen.walk == Some(true),
             file: on_screen.file(),
             on_right_half: self.on_right_half(),
         };
@@ -469,8 +486,17 @@ impl Pet {
         }
     }
 
+    /// Free roam walks, heading left or not; the next `show` draws it.
+    pub fn set_walk(&self, walk: Option<bool>) {
+        self.walk.set(walk);
+    }
+
+    /// The walk on screen is not the one set.
+    pub fn walk_changed(&self) -> bool {
+        self.on_screen.borrow().walk != self.walk.get()
+    }
+
     /// Whether the window follows a path.
-    #[expect(dead_code, reason = "free roam uses it")]
     pub fn is_moving(&self) -> bool {
         self.mover.borrow().is_moving()
     }

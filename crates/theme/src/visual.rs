@@ -214,6 +214,17 @@ impl Theme {
         at_left != self.faces_the_other_way(state, facing, walking_in)
     }
 
+    /// The drawings of a walk of free roam: the theme's own, its fallback's, or the idle one.
+    pub fn roam_files(&self) -> &[String] {
+        let files = self.borrowed_files("roam");
+        // Without one, the drawing that follows the cursor, as the original binds it.
+        if std::ptr::eq(files, self.own_files("idle")) {
+            self.files_for(State::Idle.into())
+        } else {
+            files
+        }
+    }
+
     /// The drawing to show: a mirrored one may have a variant with its text turned back.
     pub fn mirrored_file<'a>(&'a self, file: &'a str, mirrored: bool) -> &'a str {
         let variant = mirrored.then(|| self.mirrored_files.get(file)).flatten();

@@ -145,3 +145,14 @@ Release build, `HOME` set to a temporary folder whose settings put the Pebble pe
 The cursor is watched while in mini mode, also during Do Not Disturb, so the pet can peek. Walking in and peeking cost what moving the window costs, measured above, for at most a few seconds.
 
 Mirrored at the left edge, same method: 11 MB, 0.00% of our process, WindowServer increase 5.0 (4.0 to 13.0). Turning the drawing costs nothing while it rests.
+
+### Free roam (2026-12-20)
+
+Release build, Pebble, `tools/measure.sh <pid> 30` from 2 s after the start, one round each. With roam on, the pet walked for about half of the time.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Free roam on | 12 MB | 2.50% | 15.3% |
+| Free roam off | 11 MB | 0.03% | 7.7% |
+
+The cost is that of moving the window, measured above, while the pet walks. Free roam is off by default.

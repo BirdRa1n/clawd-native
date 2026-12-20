@@ -48,6 +48,16 @@ impl Settings {
         self.store()
     }
 
+    /// Free roam, off until chosen.
+    pub fn roams(&self) -> bool {
+        self.values.get("roam").and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn set_roams(&mut self, on: bool) -> io::Result<()> {
+        self.values.insert("roam".into(), on.into());
+        self.store()
+    }
+
     /// Mini mode, if the pet was in it.
     pub fn mini(&self) -> Option<MiniSaved> {
         let mini = self.values.get("mini")?;
@@ -128,6 +138,17 @@ mod tests {
         let muted = Settings::load(path).is_muted();
         fs::remove_dir_all(&folder).unwrap();
         assert!(muted);
+    }
+
+    #[test]
+    fn free_roam_is_off_until_chosen() {
+        let folder = folder("settings-roam");
+        let path = folder.join("settings.json");
+        assert!(!Settings::load(path.clone()).roams());
+        Settings::load(path.clone()).set_roams(true).unwrap();
+        let roams = Settings::load(path).roams();
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(roams);
     }
 
     #[test]

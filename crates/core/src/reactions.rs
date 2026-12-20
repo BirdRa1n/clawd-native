@@ -74,6 +74,8 @@ pub struct Reactions {
     clicks: Option<Clicks>,
     still_since: u64,
     idle_played: bool,
+    /// The pet walks: nothing plays over the walk.
+    held: bool,
 }
 
 impl Reactions {
@@ -87,6 +89,7 @@ impl Reactions {
             clicks: None,
             still_since: now_ms,
             idle_played: false,
+            held: false,
         }
     }
 
@@ -103,6 +106,15 @@ impl Reactions {
     pub fn set_rules(&mut self, rules: ReactionRules, now_ms: u64) {
         self.rules = rules;
         self.start_over(now_ms);
+    }
+
+    /// While the pet walks on its own. Ends what plays, and the wait for an idle drawing starts
+    /// again after.
+    pub fn hold(&mut self, on: bool, now_ms: u64) {
+        if self.held != on {
+            self.held = on;
+            self.start_over(now_ms);
+        }
     }
 
     pub fn set_do_not_disturb(&mut self, on: bool, now_ms: u64) {
@@ -202,7 +214,7 @@ impl Reactions {
     }
 
     fn can_play(&self) -> bool {
-        self.state == State::Idle && !self.do_not_disturb && self.playing.is_none()
+        self.state == State::Idle && !self.do_not_disturb && !self.held && self.playing.is_none()
     }
 
     fn run_due(&mut self, due: u64) {

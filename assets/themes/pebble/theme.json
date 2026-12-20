@@ -23,7 +23,8 @@
     "collapsing": ["sleep.svg"],
     "sleeping": ["sleep.svg"],
     "waking": ["waking.svg"],
-    "dizzy": ["dizzy.svg"]
+    "dizzy": ["dizzy.svg"],
+    "roam": ["walk.svg"]
   },
   "workingTiers": [
     { "minSessions": 3, "file": "working-3.svg" },

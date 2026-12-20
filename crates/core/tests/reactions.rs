@@ -270,3 +270,15 @@ fn dizzy_only_when_idle_and_for_a_while() {
     assert_eq!(shown, Some(State::Thinking.into()), "work comes first");
     assert_eq!(machine.on_dizzy(7_000), None);
 }
+
+#[test]
+fn no_idle_drawing_while_walking() {
+    let mut pet = reactions(0.0);
+    pet.hold(true, 1_000);
+    assert_eq!(pet.next_wake(), None);
+    pet.tick(IDLE_AFTER + 5_000);
+    assert_eq!(pet.file(), None);
+    // The wait starts when the walk ends.
+    pet.hold(false, 30_000);
+    assert_eq!(pet.next_wake(), Some(30_000 + IDLE_AFTER));
+}

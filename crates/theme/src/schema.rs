@@ -205,7 +205,7 @@ impl Theme {
     pub fn files(&self) -> Vec<&str> {
         // States that are not supported yet need no drawing.
         let states = self.states.iter();
-        let states = states.filter(|(name, _)| State::from_name(name).is_some());
+        let states = states.filter(|(name, _)| State::from_name(name).is_some() || *name == "roam");
         let states = states.map(|(_, state)| &state.files);
         let tiers = self.working_tiers.iter().chain(&self.juggling_tiers);
         let files = states.chain(tiers.map(|tier| &tier.files)).flatten();

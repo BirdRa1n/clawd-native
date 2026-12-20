@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble" walking, facing right: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 56px; animation: bob 600ms ease-in-out infinite; }
+    #back { animation: foot 600ms step-end infinite; }
+    #front { animation: foot 600ms step-end -300ms infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-1.5px) rotate(4deg); } }
+    @keyframes foot { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="back"><ellipse cx="23" cy="56.5" rx="4" ry="2.2" fill="#2f6f80"/></g>
+  <g id="front"><ellipse cx="40" cy="56.5" rx="4" ry="2.2" fill="#2f6f80"/></g>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><ellipse cx="33" cy="40" rx="2.5" ry="4"/><ellipse cx="44" cy="40" rx="2.5" ry="4"/></g>
+  </g>
+</svg>

@@ -9,6 +9,8 @@ pub enum Action {
     Mute(bool),
     /// Enter, or leave.
     Mini(bool),
+    /// Turn free roam on, or off.
+    Roam(bool),
     UseTheme(String),
     ExplainTheme(String),
     OpenThemesFolder,
@@ -34,6 +36,7 @@ impl Menu {
         current: &str,
         hooks: Option<&HookStatus>,
         mini: Option<bool>,
+        roams: bool,
     ) -> Self {
         let mut menu = Self::default();
         if asleep {
@@ -44,6 +47,7 @@ impl Menu {
         if let Some(on) = mini {
             menu.add_checked("Mini Mode", on, Action::Mini(!on));
         }
+        menu.add_checked("Free Roam", roams, Action::Roam(!roams));
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
         match hooks {
@@ -105,12 +109,30 @@ mod tests {
     use super::*;
 
     fn menu(asleep: bool, hooks: Option<&HookStatus>) -> Menu {
-        Menu::new(asleep, false, Vec::new(), "", hooks, None)
+        Menu::new(asleep, false, Vec::new(), "", hooks, None, false)
+    }
+
+    #[test]
+    fn free_roam_can_be_turned_on_and_off() {
+        let menu = |roams| Menu::new(false, false, Vec::new(), "", None, None, roams);
+        let checked = |menu: &Menu, action| {
+            let index = menu
+                .actions
+                .iter()
+                .position(|a| *a == action)
+                .expect("the item");
+            match &menu.items[index] {
+                MenuItem::Action { checked, .. } => *checked,
+                MenuItem::Submenu { .. } => panic!("not an item"),
+            }
+        };
+        assert!(!checked(&menu(false), Action::Roam(true)));
+        assert!(checked(&menu(true), Action::Roam(false)));
     }
 
     #[test]
     fn mini_mode_only_with_a_theme_that_has_it() {
-        let with = |mini| Menu::new(false, false, Vec::new(), "", None, mini);
+        let with = |mini| Menu::new(false, false, Vec::new(), "", None, mini, false);
         assert!(!with(None).actions.contains(&Action::Mini(true)));
         assert!(!with(None).actions.contains(&Action::Mini(false)));
         let off = with(Some(false));
@@ -130,7 +152,7 @@ mod tests {
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
             // Between *Open Themes Folder* and *Quit*.
-            actions[3..actions.len() - 1].to_vec()
+            actions[4..actions.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -154,11 +176,11 @@ mod tests {
     #[test]
     fn mute_has_a_mark() {
         for muted in [false, true] {
-            let menu = Menu::new(false, muted, Vec::new(), "", None, None);
+            let menu = Menu::new(false, muted, Vec::new(), "", None, None, false);
             let title = "Mute Sounds".to_string();
             let checked = muted;
-            assert_eq!(menu.items[1], MenuItem::Action { title, checked });
-            assert_eq!(menu.actions[1], Action::Mute(!muted));
+            assert_eq!(menu.items[2], MenuItem::Action { title, checked });
+            assert_eq!(menu.actions[2], Action::Mute(!muted));
         }
     }
 
@@ -170,8 +192,8 @@ mod tests {
             problem: problem.map(String::from),
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
-        let menu = Menu::new(false, true, themes, "b", None, None);
-        let MenuItem::Submenu { items, .. } = &menu.items[2] else {
+        let menu = Menu::new(false, true, themes, "b", None, None, false);
+        let MenuItem::Submenu { items, .. } = &menu.items[3] else {
             panic!("a submenu");
         };
         let shown: Vec<_> = (items.iter())
@@ -193,6 +215,7 @@ mod tests {
             menu.actions,
             [
                 Action::Sleep,
+                Action::Roam(true),
                 Action::Mute(false),
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),

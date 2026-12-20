@@ -168,7 +168,7 @@ fn find_image(layer: &serde_json::Value) -> Option<String> {
 #[test]
 fn unknown_states_do_not_count() {
     let home = Temporary::new("unknown");
-    let json = THEME.replace(r#""states": {"#, r#""states": {"roam": ["walk.gif"], "#);
+    let json = THEME.replace(r#""states": {"#, r#""states": {"napping": ["nap.gif"], "#);
     assert!(read(&home.theme("blob", &json)).is_ok());
 }
 

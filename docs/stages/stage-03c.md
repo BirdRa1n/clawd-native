@@ -78,8 +78,10 @@ On the left edge, and for `idleAnimations[].mirrorOnRightSide` on the right half
 
 Off by default. First walk 8 s after *idle* starts, then 4 s after each walk, at 80 points per second, at least 100 points far, 15% away from the edges of the work area. The walk shows *roam*, or *idle* if the theme has none. It ends at once when anything else happens. With gravity on, only sideways.
 
-- [ ] **Step 1:** write `first_walk_after_8_s`, `work_ends_the_walk`, `targets_stay_inside`, `small_screens_have_no_target`, `sideways_with_gravity`, with given random numbers. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: free roam`.
+- [x] **Step 1:** write `first_walk_after_8_s`, `work_ends_the_walk`, `targets_stay_inside`, `small_screens_have_no_target`, `sideways_with_gravity`, with given random numbers. Run. Expected: failure.
+- [x] **Step 2:** implement, run again. Expected: pass. Commit `feat: free roam`.
+
+  Done 2026-12-20. Target picking and timing follow the original's `roam.js` (eight tries, then the farthest corner; a drag holds the wait, anything else starts it over). Idle drawings wait while the pet walks. Pebble got an original `walk.svg`, mirrored when heading left. The *Free Roam* item is saved in `settings.json`. The original's skip of a walk just before the sleep timeout is left out: our pet leaves *idle* then anyway. Checked on screen: first walk at 8 s, the next 4 s after it ends.
 
 ### Task 4b: the roam area
 

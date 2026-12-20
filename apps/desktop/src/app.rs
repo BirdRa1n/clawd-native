@@ -7,7 +7,8 @@ use crate::sounds::{Cue, Sounds};
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{
-    Machine, Mini, MiniRules, MiniState, Path, PeekMove, Reactions, Screen, Shown, Spin, State,
+    Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam,
+    SHORTEST_WALK_MS, Screen, Shown, Spin, State, roam_target,
 };
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
@@ -59,6 +60,9 @@ pub struct App {
     /// The theme's rules for it, `None` without mini mode.
     mini_rules: Cell<Option<MiniRules>>,
     mini: RefCell<Mini>,
+    roam: RefCell<Roam>,
+    /// The mouse drags the pet.
+    dragging: Cell<bool>,
 }
 
 /// For a theme without mini mode, until another theme has it.
@@ -131,6 +135,8 @@ impl App {
                 server: RefCell::default(),
                 mini_rules: Cell::new(None),
                 mini: RefCell::new(Mini::new(NO_MINI)),
+                roam: RefCell::new(Roam::new()),
+                dragging: Cell::new(false),
             }
         });
         app.mini_rules.set(app.read_mini_rules());
@@ -142,6 +148,7 @@ impl App {
             app.pet.place_at(at);
             app.update_seam();
         }
+        app.roam.borrow_mut().set_on(app.settings.borrow().roams());
         app.set_asleep(false);
 
         app.pet.set_menu(app.items(), app.choose());
@@ -227,6 +234,16 @@ impl App {
 
     fn touched(&self, touch: Touch) {
         let now = self.now();
+        match touch {
+            Touch::Drag(_) => self.dragging.set(true),
+            Touch::DragEnd => self.dragging.set(false),
+            Touch::Click(_) | Touch::RightClick => {}
+        }
+        match touch {
+            Touch::Drag(_) => self.end_walk(Hold::Held, now),
+            Touch::Click(_) => self.end_walk(Hold::Blocked, now),
+            Touch::DragEnd | Touch::RightClick => {}
+        }
         if self.mini.borrow().is_on() {
             // A click brings the pet back; it cannot be dragged there.
             if matches!(touch, Touch::Click(_)) {
@@ -290,6 +307,7 @@ impl App {
         if let Some(peek) = peek {
             self.peek(peek);
         }
+        self.roam_step(state.state, now);
         let in_mini = self.mini.borrow().is_on();
         let over = (self.reactions.borrow().file())
             .filter(|_| !in_mini)
@@ -298,7 +316,11 @@ impl App {
         if let Some(cue) = appears.and_then(|shown| Cue::of(shown.state)) {
             self.play(cue, now);
         }
-        if shown.is_some() || !self.pet.is_over(over.as_deref()) || self.pet.mini() != mini {
+        if shown.is_some()
+            || !self.pet.is_over(over.as_deref())
+            || self.pet.mini() != mini
+            || self.pet.walk_changed()
+        {
             let result = self.pet.show(state, over, mini);
             if result.is_err() {
                 // Otherwise it would be tried again with every move of the cursor.
@@ -313,7 +335,8 @@ impl App {
             let rests = self.pet.rest(low_power_mode());
             let rests = rests.map(|left| now + left.as_millis() as u64 + 1);
             let mini = self.mini.borrow().next_wake();
-            let wakes = [machine.next_wake(), reactions, rests, mini];
+            let roam = self.roam.borrow().next_wake();
+            let wakes = [machine.next_wake(), reactions, rests, mini, roam];
             (wakes.into_iter().flatten().min(), machine.version())
         };
         // A wake-up that moved later, as with every cursor move, is planned again when it fires.
@@ -370,7 +393,8 @@ impl App {
             let themes = app.themes.list();
             let mini = (app.mini_rules.get()).map(|_| app.mini.borrow().is_on());
             let theme = app.pet.theme();
-            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), mini);
+            let roams = app.roam.borrow().is_on();
+            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), mini, roams);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -387,6 +411,7 @@ impl App {
                 Some(Action::Mute(muted)) => {
                     report(app.settings.borrow_mut().set_muted(muted));
                 }
+                Some(Action::Roam(on)) => app.set_roams(on),
                 Some(Action::Mini(true)) => app.walk_into_mini(),
                 Some(Action::Mini(false)) => app.leave_mini(),
                 Some(Action::UseTheme(id)) => app.use_theme(id, true),
@@ -543,6 +568,93 @@ impl App {
         Some(rules)
     }
 
+    fn set_roams(&self, on: bool) {
+        report(self.settings.borrow_mut().set_roams(on));
+        let now = self.now();
+        if self.roam.borrow_mut().set_on(on) {
+            self.walk_stopped(now);
+        }
+        self.refresh(None, now);
+    }
+
+    /// Starts or ends a walk of free roam, as things allow.
+    fn roam_step(&self, state: State, now: u64) {
+        let hold = if self.dragging.get() {
+            Hold::Held
+        } else if self.mini.borrow().is_on()
+            || state != State::Idle
+            || self.asleep.get()
+            || self.reactions.borrow().file().is_some()
+        {
+            Hold::Blocked
+        } else {
+            Hold::Free
+        };
+        let stops = self.roam.borrow_mut().allow(hold, now);
+        if stops {
+            self.pet.stop_moving();
+            self.walk_stopped(now);
+        }
+        // Something else moved the pet: a new display, another theme.
+        let walking = self.roam.borrow().is_walking();
+        if walking && !self.pet.is_moving() {
+            self.roam.borrow_mut().arrived(now);
+            self.walk_stopped(now);
+        }
+        if self.roam.borrow().is_due(now) {
+            self.start_walk(now);
+        }
+    }
+
+    fn start_walk(&self, now: u64) {
+        let window = self.pet.window();
+        let [x, y, w, h] = window;
+        let middle = [x + w / 2.0, y + h / 2.0];
+        let screens = self.screens();
+        let inside = |screen: &&Screen| {
+            let [sx, sy, sw, sh] = screen.bounds;
+            (sx..sx + sw).contains(&middle[0]) && (sy..sy + sh).contains(&middle[1])
+        };
+        let work = screens
+            .iter()
+            .find(inside)
+            .or(screens.first())
+            .map(|s| s.work);
+        let to = work.and_then(|work| roam_target(window, work, false, random));
+        let to = to.map(|to| self.pet.on_screen_place(to));
+        self.roam.borrow_mut().start(to, now);
+        let Some(to) = to else { return };
+        self.pet.set_walk(Some(to[0] < x));
+        self.reactions.borrow_mut().hold(true, now);
+        let weak = self.this.clone();
+        self.pet.go(
+            |from, at| Path::walk(from, to, at, ROAM_POINTS_PER_S, SHORTEST_WALK_MS),
+            move || {
+                if let Some(app) = weak.upgrade() {
+                    let now = app.now();
+                    app.roam.borrow_mut().arrived(now);
+                    app.walk_stopped(now);
+                    app.pet.save_place();
+                    app.refresh(None, now);
+                }
+            },
+        );
+    }
+
+    /// Before something else moves the pet.
+    fn end_walk(&self, hold: Hold, now: u64) {
+        if self.roam.borrow_mut().allow(hold, now) {
+            self.pet.stop_moving();
+            self.walk_stopped(now);
+            self.pet.save_place();
+        }
+    }
+
+    fn walk_stopped(&self, now: u64) {
+        self.pet.set_walk(None);
+        self.reactions.borrow_mut().hold(false, now);
+    }
+
     fn walk_into_mini(&self) {
         let Some(rules) = self.mini_rules.get() else {
             return;
@@ -550,6 +662,7 @@ impl App {
         if self.mini.borrow().is_on() {
             return;
         }
+        self.end_walk(Hold::Blocked, self.now());
         self.pet.stop_moving();
         let walk = {
             let mut mini = self.mini.borrow_mut();

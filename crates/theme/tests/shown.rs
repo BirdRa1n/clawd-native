@@ -377,3 +377,16 @@ fn text_stays_readable() {
     assert_eq!(signs.mirrored_file("other.svg", true), "other.svg");
     assert!(signs.files().contains(&"sign-left.svg"));
 }
+
+#[test]
+fn roam_shows_its_own_drawing_or_idle() {
+    let mut json = smallest();
+    assert_eq!(theme(json.clone()).roam_files(), ["i.svg"]);
+    json["states"]["error"] = json!(["e.svg"]);
+    json["states"]["roam"] = json!({"fallbackTo": "error"});
+    assert_eq!(theme(json.clone()).roam_files(), ["e.svg"]);
+    json["states"]["roam"] = json!(["walk.svg"]);
+    let walking = theme(json);
+    assert_eq!(walking.roam_files(), ["walk.svg"]);
+    assert!(walking.files().contains(&"walk.svg"));
+}

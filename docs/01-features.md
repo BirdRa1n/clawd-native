@@ -24,7 +24,7 @@ Survey of clawd-on-desk 1.7.0. Each area has an ID used by the [plan](04-plan.md
 - Enter and exit transitions, animation restart and fallback image on failure.
 - Formats: SVG (CSS, SMIL, and script only in built-in themes), GIF, APNG, WebP, PNG and JPG.
 - 23 Clawd-theme animations are sampled at 24 steps per second.
-- Double click pokes, 4 clicks annoy, dragging has its own animation. Click window: 400 ms; drag starts after 3 px.
+- 2 or 3 clicks poke, on the side of the first one; half of those play *annoyed* when the theme has it. 4 clicks play *double*. Dragging has its own animation. Click window: 400 ms; drag starts after 3 px.
 - Circling the pet twice with the cursor makes it dizzy; 12 s cooldown.
 - Test results (optional): confetti on pass, shake on failure.
 - Idle activities (optional): plays other animations at low, medium or high frequency.

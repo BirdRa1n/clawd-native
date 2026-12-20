@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft. Review it with the owner before task 1.
+**Status:** built on branch `stage-03`. Only the owner's check (task 7, step 3) is open. Decisions taken on the way are at the end.
 
 **Goal:** the animations cost less than 5% of a core, and the pet can change its look through a theme folder.
 
@@ -77,12 +77,12 @@ pub fn redraws_per_second(clip: &Clip, pixels_per_unit: f64) -> f64;
 
 Rules: a duration rounds to the closest tick and keeps at least 2 ticks, or 1 if it has a single pose. Jumps (`step-end`) round to a tick too. `steps` loses its `fps` parameter.
 
-- [ ] **Step 1:** write the tests `parts_change_together` (loops of 500, 1600 and 1800 ms with a delay of -250 ms: at most 12 redraws per second), `short_loops_keep_moving` (100 ms), `one_time_ends_in_its_last_pose`, `still_clip_costs_nothing` and, in `svg2anim` and over every drawing in `assets/test-pet`, `no_drawing_exceeds_the_clock`.
-- [ ] **Step 2:** run `cargo test -p anim -p svg2anim`. Expected: failure. Implement, apply `on_ticks` in `Player::load`, run again. Expected: pass.
-- [ ] **Step 3:** add a third argument to `measure.sh` that alternates windows with the pet visible and hidden and prints the median and the range.
-- [ ] **Step 4:** measure idle, working with 1 and 3 sessions, juggling with 2, and error, on the commit before and after. Record in `docs/measurements.md`. Expected after: median at most 5% in each. If not, stop and find out what else redraws.
+- [x] **Step 1:** write the tests `parts_change_together` (loops of 500, 1600 and 1800 ms with a delay of -250 ms: at most 12 redraws per second), `short_loops_keep_moving` (100 ms), `one_time_ends_in_its_last_pose`, `still_clip_costs_nothing` and, in `svg2anim` and over every drawing in `assets/test-pet`, `no_drawing_exceeds_the_clock`.
+- [x] **Step 2:** run `cargo test -p anim -p svg2anim`. Expected: failure. Implement, apply `on_ticks` in `Player::load`, run again. Expected: pass.
+- [x] **Step 3:** add a third argument to `measure.sh` that alternates windows with the pet visible and hidden and prints the median and the range.
+- [x] **Step 4:** measure idle, working with 1 and 3 sessions, juggling with 2, and error, on the commit before and after. Record in `docs/measurements.md`. Expected after: median at most 5% in each. If not, stop and find out what else redraws.
 - [ ] **Step 5 (owner):** look at the same drawings at 12 and 24 changes per second, side by side, and say whether 12 looks good. If not, only short one-time animations go to 24.
-- [ ] **Step 6:** commit `perf(anim): move every part on one clock`.
+- [x] **Step 6:** commit `perf(anim): move every part on one clock`.
 
 ### Task 2: converter ready for other people's drawings
 
@@ -97,11 +97,11 @@ pub fn convert(svg: &str, pixels_per_unit: f64, folder: Option<&Path>, limits: &
 
 `folder` is where `<image>` may read PNG and WebP, as in the original's `collectSafeRasterRefs`. Without it, none is read. Today the converter leaves the library's default in place, which opens any path on the computer.
 
-- [ ] **Step 1:** write the hostile tests: `does_not_read_outside_the_folder` (absolute path, `../`, `file:`, encoded `%2e%2e`, and a link inside the folder), `does_not_expand_entities`, `refuses_deep_nesting`, `refuses_huge_output`, `ignores_scripts_and_events`.
-- [ ] **Step 2:** write one test for each known converter problem in `CONTINUE-HERE.md`: art far outside the canvas, `rotate(720deg) translateX()`, `visibility: visible` with opacity, `url('#id')`, `!important`. Add `non_square_canvas_keeps_proportions` for playback.
-- [ ] **Step 3:** run `cargo test -p svg2anim`. Expected: each fails for its own reason. Implement, run again. Expected: pass.
-- [ ] **Step 4:** run `svg2anim --check` on the original's folder, in memory only. Expected: 0 failed and at least the 36 clean files of stage 1.
-- [ ] **Step 5:** commit `feat(svg2anim): convert untrusted drawings`.
+- [x] **Step 1:** write the hostile tests: `does_not_read_outside_the_folder` (absolute path, `../`, `file:`, encoded `%2e%2e`, and a link inside the folder), `does_not_expand_entities`, `refuses_deep_nesting`, `refuses_huge_output`, `ignores_scripts_and_events`.
+- [x] **Step 2:** write one test for each known converter problem in `CONTINUE-HERE.md`: art far outside the canvas, `rotate(720deg) translateX()`, `visibility: visible` with opacity, `url('#id')`, `!important`. Add `non_square_canvas_keeps_proportions` for playback.
+- [x] **Step 3:** run `cargo test -p svg2anim`. Expected: each fails for its own reason. Implement, run again. Expected: pass.
+- [x] **Step 4:** run `svg2anim --check` on the original's folder, in memory only. Expected: 0 failed and at least the 36 clean files of stage 1.
+- [x] **Step 5:** commit `feat(svg2anim): convert untrusted drawings`.
 
 ### Task 3: read and check `theme.json`
 
@@ -119,9 +119,9 @@ impl Theme { pub fn files(&self) -> Vec<&str>; }
 
 As in stage 2, the original is the reference: the tool gives invented themes to `validateTheme` and `mergeDefaults` and records the messages and the filled-in values. Ours must match, message by message. Left out until their part: accessories, mini mode, variants, `updateVisuals` and `rendering`.
 
-- [ ] **Step 1:** record these cases: `smallest_valid`, `missing_everything`, `wrong_schema_version`, `missing_required_state`, `fallback_cycle`, `fallback_too_long`, `fallback_to_nothing`, `fallback_not_allowed`, `full_sleep_incomplete`, `direct_sleep`, `eyes_on_a_gif`, `tiers_out_of_order`, `paths_in_file_names`, `layout_without_box`. Run twice. Expected: identical files.
-- [ ] **Step 2:** write the replay test and `wrong_types_are_errors_not_panics` (a number, list or null in each field) and `refuses_more_than_512_kb`. Run `cargo test -p theme`. Expected: failure.
-- [ ] **Step 3:** implement, run again. Expected: pass. Commit `feat(theme): read and check theme.json`.
+- [x] **Step 1:** record these cases: `smallest_valid`, `missing_everything`, `wrong_schema_version`, `missing_required_state`, `fallback_cycle`, `fallback_too_long`, `fallback_to_nothing`, `fallback_not_allowed`, `full_sleep_incomplete`, `direct_sleep`, `eyes_on_a_gif`, `tiers_out_of_order`, `paths_in_file_names`, `layout_without_box`. Run twice. Expected: identical files.
+- [x] **Step 2:** write the replay test and `wrong_types_are_errors_not_panics` (a number, list or null in each field) and `refuses_more_than_512_kb`. Run `cargo test -p theme`. Expected: failure.
+- [x] **Step 3:** implement, run again. Expected: pass. Commit `feat(theme): read and check theme.json`.
 
 ### Task 4: which drawing, how long and where
 
@@ -143,9 +143,9 @@ impl Theme {
 
 `Rules` gains `direct_sleep: bool`. `Player` takes the canvas rectangle instead of filling the window. A position is valid when the body, not the transparent window, is on a display.
 
-- [ ] **Step 1:** extend the recordings with `resolveVisualBinding`, the tiers and `getAssetRectScreen` for `layout` and `objectScale` themes, a wide canvas and a negative origin.
-- [ ] **Step 2:** write the replay tests, plus `sleeps_directly` in `core` and `body_can_touch_the_edge` in `platform`. Run. Expected: failure.
-- [ ] **Step 3:** implement, run again. Expected: pass, and the recordings of stage 2 unchanged. Commit `feat(theme): choose and place the drawing`.
+- [x] **Step 1:** extend the recordings with `resolveVisualBinding`, the tiers and `getAssetRectScreen` for `layout` and `objectScale` themes, a wide canvas and a negative origin.
+- [x] **Step 2:** write the replay tests, plus `sleeps_directly` in `core` and `body_can_touch_the_edge` in `platform`. Run. Expected: failure.
+- [x] **Step 3:** implement, run again. Expected: pass, and the recordings of stage 2 unchanged. Commit `feat(theme): choose and place the drawing`.
 
 ### Task 5: convert outside themes into a cache
 
@@ -164,8 +164,8 @@ pub fn cached(theme: &Path, cache: &Path) -> Option<PathBuf>;
 
 The app runs itself as `clawd-native convert-theme <folder> <out>`, stops it after 30 s and only accepts a complete result, which is renamed into place at the end. The memory of the conversion goes away with that process, and a drawing that crashes it cannot take the pet down. The cache key is the converter version plus name, size and date of each file. Drawings are converted at the resolution they need in a 240-point window on a 2x display. Folders that start with a dot are skipped. GIF and the other image formats are reported as "not supported yet" until part 2.
 
-- [ ] **Step 1:** write the tests `second_start_reads_the_cache`, `edited_drawing_is_converted_again`, `half_written_cache_is_ignored`, `slow_conversion_is_stopped`, `crash_is_reported`, `missing_drawing_is_named`, `ids_cannot_leave_the_folder`.
-- [ ] **Step 2:** run. Expected: failure. Implement, run again. Expected: pass. Commit `feat(theme): convert outside themes once`.
+- [x] **Step 1:** write the tests `second_start_reads_the_cache`, `edited_drawing_is_converted_again`, `half_written_cache_is_ignored`, `slow_conversion_is_stopped`, `crash_is_reported`, `missing_drawing_is_named`, `ids_cannot_leave_the_folder`.
+- [x] **Step 2:** run. Expected: failure. Implement, run again. Expected: pass. Commit `feat(theme): convert outside themes once`.
 
 ### Task 6: Pebble becomes a theme, and the menu offers others
 
@@ -175,18 +175,32 @@ The menu gains *Theme*, with the built-in themes, the outside ones, and *Open Th
 
 The window becomes larger than the body, as in the original, so that drawings have room. It stays at 240 points until part 4 brings the size setting, which keeps Pebble as large on screen as it is today: about twice the original's default, whose window is 9% of the display's long side.
 
-- [ ] **Step 1:** write the tests `pebble_passes_the_checks`, `every_state_has_a_drawing` for both themes, `remembers_the_theme`, `missing_theme_falls_back_to_pebble`, `broken_settings_file_is_kept_aside`, `menu_marks_the_current_theme`, `switching_keeps_state_and_position`.
-- [ ] **Step 2:** run. Expected: failure. Implement, run again. Expected: pass.
-- [ ] **Step 3:** photograph every state of both themes in the real app with invented events, as in stage 2. Expected: same size and place as before for Pebble.
-- [ ] **Step 4:** commit `feat(desktop): change themes from the menu`.
+- [x] **Step 1:** write the tests `pebble_passes_the_checks`, `every_state_has_a_drawing` for both themes, `remembers_the_theme`, `missing_theme_falls_back_to_pebble`, `broken_settings_file_is_kept_aside`, `menu_marks_the_current_theme`, `switching_keeps_state_and_position`.
+- [x] **Step 2:** run. Expected: failure. Implement, run again. Expected: pass.
+- [x] **Step 3:** photograph every state of both themes in the real app with invented events, as in stage 2. Expected: same size and place as before for Pebble.
+- [x] **Step 4:** commit `feat(desktop): change themes from the menu`.
 
 ### Task 7: accept
 
 - [ ] **Step 1:** measure memory and CPU again: idle, working, asleep, and right after a theme change. Expected: at most 20 MB, and the targets above.
-- [ ] **Step 2:** in a temporary home, try a valid outside theme, a broken one and a hostile one in the real app.
+- [x] **Step 2:** in a temporary home, try a valid outside theme, a broken one and a hostile one in the real app.
 - [ ] **Step 3 (owner):** switch themes while Claude Code works, restart the app, and copy a theme folder in by hand.
-- [ ] **Step 4:** correct `docs/01-features.md`, update `CONTINUE-HERE.md`, write `docs/stages/stage-03b.md` and commit `docs: record stage 3 part 1`.
+- [x] **Step 4:** correct `docs/01-features.md`, update `CONTINUE-HERE.md`, write `docs/stages/stage-03b.md` and commit `docs: record stage 3 part 1`.
 
 ## Out of scope
 
 Everything in parts 2 to 4 above. Settings screens (stage 5), the remote theme catalog and Codex Pets (stage 10), Windows (stage 6).
+
+## Decisions taken while building
+
+- Pictures embedded in a drawing as data are allowed, except SVG. The original drops all of them.
+- A `DOCTYPE` without an internal subset is accepted, because drawing programs write it. With one, the drawing is refused.
+- `Theme::files_for(shown)` returns all candidates instead of `file_for` choosing one: the app keeps its random choice while the list stays the same.
+- `canvas_rect` and `hit_rect` also need the state, because the original places drawings whose eyes move differently when the theme has no layout. They return areas relative to the window.
+- The click area is cut to the window. In the original a theme can make it as large as it likes.
+- A theme is refused if less than 8 of the window's 240 points of a drawing would be seen, or if a canvas is more than 50 windows large.
+- Drawings are in `<theme>/assets/`, as in the original. The menu bar icon moved to `assets/menu-bar.svg`.
+- `pet.json` also keeps the size of the window, so that the pet's feet stay in place when the size changes.
+- An outside theme with the ID of a built-in one is not listed.
+- `eyeTracking.ids` is not read: the layers are always `eyes-js` and `body-js`.
+- The program grew from 1.2 to 5.4 MB, because it now contains the converter.

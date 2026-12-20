@@ -1,0 +1,397 @@
+{
+ "overrides": [
+  {
+   "id": "WIN",
+   "rules": [
+    "^src/(win-hit-window-activation|win-drag-watchdog|win-cloak-recovery|win-fullscreen-detect|mac-window|mac-hide|mac-fullscreen-detect|display-edge|window-opacity-transition|floating-window-runtime|pet-window-runtime|pet-geometry-main|pet-interaction-ipc|drag-position|hit-renderer|hit-geometry|visible-margins|work-area|size-utils|linux-x11-cursor|linux-x11-input-hint|linux-kwin-cursor|kwin-scripting|topmost-runtime)\\.js$"
+   ]
+  },
+  {
+   "id": "SYS",
+   "rules": [
+    "^src/(main|menu|login-item|taskbar|mac-dock|tray|meeting-mode|win-auto-start-desktop-guard|system-wake-recovery|log-|tick)"
+   ]
+  },
+  {
+   "id": "STATE",
+   "rules": [
+    "^src/(state|session-(key|alias|ipc)|subagent-lifecycle|host-boot-time|start-after)"
+   ]
+  },
+  {
+   "id": "ANIM",
+   "rules": [
+    "^src/(renderer|animation-cycle|displayed-visual-projection|idle-visual|idle-activity|test-reaction|renderer-config-channel|mirrored-files|pet-visual-swap-policy|index|styles)[.\\w-]*$"
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "id": "PKG",
+   "name": "Empacotamento, distribuição e scripts de manutenção",
+   "stage": 12,
+   "rules": [
+    "^(scripts|build|ci|distribution|tools)/(?!create-theme|validate-theme)",
+    "native-package-target",
+    "package-koffi-smoke",
+    "koffi-package-contract",
+    "appimage",
+    "^launch\\.js$",
+    "linux-ozone",
+    "release|winget|workflow|audit|native-inventory|after-pack|koffi-smoke|packag|contributors|electron-install|nsis|installer-diag|apt-|issue-|readme|asset-policy|repository|github|docs-|changelog",
+    "agents-md-budget|contribution-template|dependency-security|koffi-(exit|lockfile)|macos-signing|run-tests"
+   ]
+  },
+  {
+   "id": "I18N",
+   "name": "Idiomas (inglês e pt-BR)",
+   "stage": 5,
+   "rules": [
+    "(^|/)(i18n|settings-i18n)",
+    "i18n",
+    "language-picker",
+    "locale"
+   ]
+  },
+  {
+   "id": "RSSH",
+   "name": "SSH remoto",
+   "stage": 9,
+   "rules": [
+    "remote-ssh",
+    "remote-process-metadata",
+    "ssh-",
+    "remote-deploy"
+   ]
+  },
+  {
+   "id": "WSL",
+   "name": "WSL",
+   "stage": 9,
+   "rules": [
+    "wsl"
+   ]
+  },
+  {
+   "id": "TG",
+   "name": "Telegram (aprovação, resposta e notificações)",
+   "stage": 8,
+   "rules": [
+    "telegram",
+    "windows-console-input"
+   ]
+  },
+  {
+   "id": "FEISHU",
+   "name": "Feishu / Lark",
+   "stage": 8,
+   "rules": [
+    "feishu|lark"
+   ]
+  },
+  {
+   "id": "SLACK",
+   "name": "Slack",
+   "stage": 8,
+   "rules": [
+    "slack"
+   ]
+  },
+  {
+   "id": "NTFY",
+   "name": "Ponte ntfy e saídas de segredo",
+   "stage": 8,
+   "rules": [
+    "ntfy",
+    "secret-redact"
+   ]
+  },
+  {
+   "id": "MOB",
+   "name": "Acompanhamento pelo celular (PWA na rede local)",
+   "stage": 8,
+   "rules": [
+    "mobile",
+    "^pwa/",
+    "pwa"
+   ]
+  },
+  {
+   "id": "DISC",
+   "name": "Discord Rich Presence",
+   "stage": 8,
+   "rules": [
+    "discord|presence"
+   ]
+  },
+  {
+   "id": "QUOTA",
+   "name": "Cotas, anéis, saldo e lembretes",
+   "stage": 10,
+   "rules": [
+    "quota",
+    "deepseek-balance",
+    "rate-limits",
+    "account-quota",
+    "balance"
+   ]
+  },
+  {
+   "id": "RECAP",
+   "name": "Rastros (retrospectiva local)",
+   "stage": 10,
+   "rules": [
+    "recap"
+   ]
+  },
+  {
+   "id": "HIST",
+   "name": "Histórico e retomada de sessões",
+   "stage": 10,
+   "rules": [
+    "session-history",
+    "session-recovery",
+    "recovery-lease",
+    "launch-claude",
+    "resume"
+   ]
+  },
+  {
+   "id": "COMP",
+   "name": "Vários pets",
+   "stage": 10,
+   "rules": [
+    "companion"
+   ]
+  },
+  {
+   "id": "CPET",
+   "name": "Importação de Codex Pet",
+   "stage": 10,
+   "rules": [
+    "codex-pet"
+   ]
+  },
+  {
+   "id": "OTHEME",
+   "name": "Temas oficiais e da comunidade (download)",
+   "stage": 10,
+   "rules": [
+    "official-theme",
+    "managed-theme"
+   ]
+  },
+  {
+   "id": "UPD",
+   "name": "Atualizações do app",
+   "stage": 12,
+   "rules": [
+    "updater|update-bubble|update-install-format|windows-update-guard|update-"
+   ]
+  },
+  {
+   "id": "DOC",
+   "name": "Doctor (diagnóstico e reparo)",
+   "stage": 7,
+   "rules": [
+    "doctor"
+   ]
+  },
+  {
+   "id": "TUT",
+   "name": "Guia de primeiros passos",
+   "stage": 5,
+   "rules": [
+    "tutorial"
+   ]
+  },
+  {
+   "id": "SHORT",
+   "name": "Atalhos globais",
+   "stage": 4,
+   "rules": [
+    "shortcut"
+   ]
+  },
+  {
+   "id": "ACC",
+   "name": "Cores, acessórios e roupas de feriado",
+   "stage": 3,
+   "rules": [
+    "accessor|pet-customization|holiday|tint"
+   ]
+  },
+  {
+   "id": "REVIEW",
+   "name": "Automação de permissões, revisão e lembretes",
+   "stage": 4,
+   "rules": [
+    "permission-(automation|review|reminder)",
+    "session-automation",
+    "session-trust",
+    "destructive"
+   ]
+  },
+  {
+   "id": "PERM",
+   "name": "Balões de permissão, perguntas e planos",
+   "stage": 4,
+   "rules": [
+    "permission",
+    "bubble",
+    "question",
+    "elicitation",
+    "approval-reminder",
+    "passive-notify",
+    "ask-reminder",
+    "turn-ask"
+   ]
+  },
+  {
+   "id": "DASH",
+   "name": "Painel de sessões e seleção rápida",
+   "stage": 5,
+   "rules": [
+    "dashboard",
+    "quick-select"
+   ]
+  },
+  {
+   "id": "HUD",
+   "name": "HUD de sessões e marcador de atenção",
+   "stage": 4,
+   "rules": [
+    "session-hud|hud|status-badge|session-status|displayed-sessions"
+   ]
+  },
+  {
+   "id": "FOCUS",
+   "name": "Foco de terminal, editor e app de origem",
+   "stage": 4,
+   "rules": [
+    "focus",
+    "extensions/",
+    "vscode",
+    "terminal",
+    "pid|process-(app|ancestry|chain|tree|names)|win-process|shared-process|tmux|cmux|iterm|ghostty|kitty|wezterm|warp|orca"
+   ]
+  },
+  {
+   "id": "AG-CLAUDE",
+   "name": "Integração Claude Code",
+   "stage": 2,
+   "rules": [
+    "claude",
+    "clawd-hook",
+    "^hooks/(install|uninstall|auto-start)\\.js$",
+    "ccswitch|cc-switch",
+    "(^|/)(install|uninstall|auto-start)"
+   ]
+  },
+  {
+   "id": "AG-CODEX",
+   "name": "Integração Codex",
+   "stage": 2,
+   "rules": [
+    "codex"
+   ]
+  },
+  {
+   "id": "AG-OUTROS",
+   "name": "Demais 27 agentes",
+   "stage": 7,
+   "rules": [
+    "copilot|gemini|antigravity|cursor-(hook|install|agent|session)|codebuddy|workbuddy|kiro|kimi|qwen|qoder|zcode|codewhale|opencode|mimo|(^|/)(pi|omp)([-./]|$)|openclaw|hermes|reasonix|dsh|deepseek|traecode|minimax|grok|custom-app|custom-agent|cursor"
+   ]
+  },
+  {
+   "id": "AG-BASE",
+   "name": "Registro, instalação e sincronização de agentes",
+   "stage": 2,
+   "rules": [
+    "registry",
+    "agent-|integration",
+    "json-utils|server-config|state-payload-size|context-usage|hook-|hooks-|jsonl-session-title|transcript-path|cleanup-integrations",
+    "^agents/",
+    "^hooks/",
+    "^agents$|icon-canonical|file-identity"
+   ]
+  },
+  {
+   "id": "SRV",
+   "name": "Servidor HTTP local",
+   "stage": 2,
+   "rules": [
+    "server|runtime-port|port-hint|http",
+    "local-port"
+   ]
+  },
+  {
+   "id": "THEME",
+   "name": "Temas, variantes e criação de temas",
+   "stage": 3,
+   "rules": [
+    "theme",
+    "svg-sanit|sanitizer"
+   ]
+  },
+  {
+   "id": "OVER",
+   "name": "Troca de animações e sons",
+   "stage": 5,
+   "rules": [
+    "anim-overrides|animation-overrides|anim-map|settings-animation"
+   ]
+  },
+  {
+   "id": "SET",
+   "name": "Janela e motor de configurações",
+   "stage": 5,
+   "rules": [
+    "settings|prefs|text-scale"
+   ]
+  },
+  {
+   "id": "MOVE",
+   "name": "Movimento: mini, passeio, cerca e gravidade",
+   "stage": 3,
+   "rules": [
+    "mini|roam|gravity",
+    "crabwalk"
+   ]
+  },
+  {
+   "id": "ANIM",
+   "name": "Renderização, estados visuais e reações",
+   "stage": 3,
+   "rules": [
+    "renderer|animation|visual|idle|test-reaction|clawd-svg|cloudling|calico|svg|sound|preload|styles\\.css|index\\.html|eye|mirrored|assets?-",
+    "object-channel|outlaw"
+   ]
+  },
+  {
+   "id": "WIN",
+   "name": "Janelas, posição, tela cheia e vários monitores",
+   "stage": 1,
+   "rules": [
+    "window|hit-|hit\\.html|topmost|drag|display|work-area|visible-margins|size-utils|pet-geometry|pet-interaction|fullscreen|win-|mac-|opacity|linux|kwin|wayland|x11|taskbar|login-item|edge|bounds"
+   ]
+  },
+  {
+   "id": "SYS",
+   "name": "Menus, bandeja, reunião, energia e ciclo de vida",
+   "stage": 4,
+   "rules": [
+    "menu|tray|meeting|wake|dock|taskbar|tick|keep-awake|power|log-|open-folder|single-instance|startup|quit|main"
+   ]
+  },
+  {
+   "id": "STATE",
+   "name": "Máquina de estados e sessões",
+   "stage": 2,
+   "rules": [
+    "state|session|subagent|turn|host-boot|pending-loads|lifecycle|liveness|stale|dnd"
+   ]
+  }
+ ]
+}

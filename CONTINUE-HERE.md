@@ -5,7 +5,7 @@
 ## Status
 
 - [x] Stage 0: survey, plan and repository
-- [x] Stage 1: native test pet (branch `stage-01`; a few checks by the owner remain)
+- [x] Stage 1: native test pet (merged into `main`; a few checks by the owner remain)
 - [ ] **Stage 2: core, server and Claude Code (next)**
 - [ ] Stages 3 to 12
 

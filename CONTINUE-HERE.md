@@ -8,10 +8,10 @@
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
-- [ ] **Stage 3: themes and character** (part 1, light animation and themes, is merged into `main`; part 2, reactions and formats, is built on the branch `stage-03b` and waits for the owner)
+- [ ] **Stage 3: themes and character** (part 1, light animation and themes, is merged into `main`; part 2, reactions and formats, is merged into `main` too)
 - [ ] Stages 4 to 12
 
-**Next action:** the owner tries [part 2](docs/stages/stage-03b.md) (task 6, step 2), then merge `stage-03b`. After that, review the plan of [part 3](docs/stages/stage-03c.md) with the owner, who has two questions to answer there. Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** review the plan of [part 3](docs/stages/stage-03c.md) with the owner, who has two questions to answer there. The owner approved the merge of [part 2](docs/stages/stage-03b.md) without reporting the result of its checks (task 6, step 2). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -92,6 +92,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 3 part 1 built: one clock at 12 changes per second, safer converter, themes with cache and menu, second theme *Pebble Dots*, independent review and fixes |
 | 2026-12-20 | The owner ran part 1 and reported that it worked. Merged into `main` |
 | 2026-12-20 | Stage 3 part 2 built: reactions, idle drawings, GIF/APNG/WebP/PNG/JPG themes, fades, display hints, own sounds, low power, independent review and fixes. Clicks and drags were checked in a copy of the app that sends mouse events to its own window. Part 3 planned |
+| 2026-12-20 | Stage 3 part 2 merged into `main` |
 
 ## Known small problems
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** built on branch `stage-03b`. The checks by the owner (task 6, step 2) are open.
+**Status:** merged into `main`. The checks by the owner (task 6, step 2) are open.
 
 **Goal:** the pet reacts to clicks, dragging and a circling cursor, does small things when idle, makes sounds, and can wear themes made of pictures.
 

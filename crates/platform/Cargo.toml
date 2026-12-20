@@ -57,3 +57,7 @@ harness = false
 [[test]]
 name = "area_picker"
 harness = false
+
+[[test]]
+name = "appearance"
+harness = false

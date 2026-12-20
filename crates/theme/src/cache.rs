@@ -4,7 +4,7 @@
 //! that crashes or never ends cannot take the pet down.
 
 use crate::pictures::{convert_picture, is_picture};
-use crate::{MAX_JSON_BYTES, Theme, parse};
+use crate::{MAX_JSON_BYTES, Theme};
 use clawd_core::State;
 use std::ffi::OsString;
 use std::fmt::Write as _;
@@ -81,10 +81,16 @@ pub fn open(themes: &Path, id: &str) -> Result<(Theme, PathBuf), String> {
 
 /// Reads and checks a theme folder. The error is for people.
 pub fn read(folder: &Path) -> Result<Theme, String> {
+    read_variant(folder, None)
+}
+
+/// As `read`, with one of its variants: `None` or an unknown one is the default.
+pub fn read_variant(folder: &Path, variant: Option<&str>) -> Result<Theme, String> {
     let id = folder.file_name().and_then(|name| name.to_str());
     let json = read_inside(folder, Path::new("theme.json"), MAX_JSON_BYTES)
         .map_err(|error| format!("theme.json: {error}"))?;
-    let theme = parse(id.unwrap_or_default(), &json).map_err(|errors| summary(&errors))?;
+    let theme = crate::parse_variant(id.unwrap_or_default(), &json, variant)
+        .map_err(|errors| summary(&errors))?;
     let files = theme.files();
     if files.len() > MAX_DRAWINGS {
         return Err(format!("more than {MAX_DRAWINGS} drawings"));
@@ -131,14 +137,45 @@ fn summary(problems: &[String]) -> String {
 
 /// Converts every drawing of a theme to `out/<file name>/`, and returns what gets lost.
 pub fn convert_all(folder: &Path, out: &Path) -> Result<Vec<String>, String> {
+    convert_look(folder, out, false)
+}
+
+/// As `convert_all`, from the theme's dark drawings when `dark`. A theme without a usable dark
+/// look is an error then.
+pub fn convert_look(folder: &Path, out: &Path, dark: bool) -> Result<Vec<String>, String> {
+    let drawings = match dark {
+        false => DRAWINGS.to_string(),
+        true => dark_assets(folder)?.ok_or("the theme has no dark look")?,
+    };
     let theme = read(folder)?;
-    let assets = folder.join(DRAWINGS);
+    // Every variant's drawings, each measured as that variant shows it.
+    let mut themes = vec![theme.clone()];
+    for variant in theme
+        .variants
+        .iter()
+        .filter(|variant| variant.id != theme.variant)
+    {
+        themes.push(read_variant(folder, Some(&variant.id))?);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let files = themes.iter().flat_map(|theme| {
+        let files = theme.files().into_iter().map(String::from);
+        files.map(move |file| (file, theme))
+    });
+    let files: Vec<(String, &Theme)> = files
+        .filter(|(file, _)| seen.insert(file.clone()))
+        .collect();
+    if files.len() > MAX_DRAWINGS {
+        return Err(format!("more than {MAX_DRAWINGS} drawings"));
+    }
+    let assets = folder.join(&drawings);
     let mut warnings = Vec::new();
-    for file in theme.files() {
+    for (file, theme) in &files {
+        let file = file.as_str();
         let problem = |error: &dyn std::fmt::Display| format!("{file}: {error}");
-        let name = Path::new(DRAWINGS).join(file);
+        let name = Path::new(&drawings).join(file);
         let bytes = read_bytes(folder, &name, MAX_PICTURE_BYTES).map_err(|e| problem(&e))?;
-        let scale = |view_box| pixels_per_unit(&theme, file, view_box);
+        let scale = |view_box| pixels_per_unit(theme, file, view_box);
         // The name of a file can be wrong.
         let (clip, images, lost) = if is_picture(&bytes) {
             let picture = convert_picture(&bytes, scale).map_err(|error| problem(&error))?;
@@ -161,6 +198,84 @@ pub fn convert_all(folder: &Path, out: &Path) -> Result<Vec<String>, String> {
         warnings.extend(lost.iter().map(|warning| problem(warning)));
     }
     Ok(warnings)
+}
+
+/// The folder of a theme's dark drawings, as upstream `theme-appearance.js` checks it:
+/// `appearance.dark.assetsDir` names one plain folder beside `assets/`, and every file of
+/// `assets/` has a real file of the same name inside it. `None` when the theme declares no dark
+/// look; an error says why a declared one cannot be used.
+pub fn dark_assets(folder: &Path) -> Result<Option<String>, String> {
+    let json = read_inside(folder, Path::new("theme.json"), MAX_JSON_BYTES)
+        .map_err(|error| format!("theme.json: {error}"))?;
+    let raw: serde_json::Value = serde_json::from_str(&json).map_err(|error| error.to_string())?;
+    let appearance = match raw.get("appearance") {
+        None | Some(serde_json::Value::Null) => return Ok(None),
+        Some(appearance) => appearance
+            .as_object()
+            .ok_or("appearance must be an object")?,
+    };
+    let dark = (appearance.get("dark").and_then(|dark| dark.as_object()))
+        .ok_or("appearance.dark must be an object")?;
+    let name = dark
+        .get("assetsDir")
+        .and_then(|dir| dir.as_str())
+        .unwrap_or_default();
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let first = name
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric());
+    if !first || name.len() > 64 || !name.chars().all(plain) {
+        return Err("appearance.dark.assetsDir must be a single directory name".into());
+    }
+    if name.eq_ignore_ascii_case(DRAWINGS) {
+        return Err("appearance.dark.assetsDir must not reuse assets/".into());
+    }
+    let real_folder = |dir: &Path| {
+        fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir() && !meta.file_type().is_symlink())
+    };
+    let (light, dark) = (folder.join(DRAWINGS), folder.join(name));
+    if !real_folder(&light) {
+        return Err("assets/ is not a real directory".into());
+    }
+    if !real_folder(&dark) {
+        return Err(format!("{name}/ is not a real directory"));
+    }
+    let dark_root = fs::canonicalize(&dark).map_err(|_| format!("{name}/ cannot be resolved"))?;
+    for relative in plain_files(&light) {
+        let mirrored = dark.join(&relative);
+        let is_file = fs::symlink_metadata(&mirrored)
+            .is_ok_and(|meta| meta.is_file() && !meta.file_type().is_symlink());
+        let shown = relative.display();
+        if !is_file {
+            return Err(format!("{name}/ is missing {shown}"));
+        }
+        let inside = fs::canonicalize(&mirrored).is_ok_and(|real| real.starts_with(&dark_root));
+        if !inside {
+            return Err(format!("{name}/{shown} escapes the theme package"));
+        }
+    }
+    Ok(Some(name.to_string()))
+}
+
+/// Paths of the real files below `root`, relative to it. Links are left out.
+fn plain_files(root: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut folders = vec![PathBuf::new()];
+    while let Some(relative) = folders.pop() {
+        let Ok(entries) = fs::read_dir(root.join(&relative)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = relative.join(entry.file_name());
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => folders.push(path),
+                Ok(kind) if kind.is_file() => files.push(path),
+                _ => {}
+            }
+        }
+    }
+    files
 }
 
 /// What the largest use of a drawing needs.
@@ -283,8 +398,9 @@ fn remove(folder: &Path) -> io::Result<()> {
 
 /// Changes when a file of the theme does.
 fn fingerprint(theme: &Path) -> String {
-    let mut files = vec![theme.join("theme.json")];
-    let mut folders = vec![theme.join(DRAWINGS)];
+    // The whole package: the dark drawings live beside `assets/`.
+    let mut files = Vec::new();
+    let mut folders = vec![theme.to_path_buf()];
     while let Some(folder) = folders.pop() {
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             if files.len() + folders.len() >= MAX_FILES {

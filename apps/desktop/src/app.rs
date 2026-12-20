@@ -5,7 +5,7 @@ use crate::report;
 use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
-use crate::themes::{Skin, Themes};
+use crate::themes::{Look, Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
@@ -16,9 +16,9 @@ use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor, StatusItem, Timer,
-    fullscreen_in_front, low_power_mode, on_main, prefers_portuguese, read_process, reduce_motion,
-    screens, show_alert,
+    AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
+    StatusItem, Timer, choose_file, fullscreen_in_front, low_power_mode, on_main,
+    prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
 use server::{Report, Server};
@@ -77,6 +77,8 @@ pub struct App {
     fullscreen: Cell<FullscreenHide>,
     /// Asks SkyLight only when the space changes, and only while the options call for it.
     spaces: OnceCell<SpaceMonitor>,
+    /// Shows a theme's dark drawings when the system turns dark.
+    appearance: OnceCell<AppearanceMonitor>,
     /// The drag pose lasts until the fall that followed the drag ends.
     drag_pose_held: Cell<bool>,
 }
@@ -111,7 +113,7 @@ impl App {
         let themes = Themes::new(&own);
         let mut settings = Settings::load(own.join("settings.json"));
         let chosen = settings.theme().map(str::to_owned);
-        let ready = chosen.as_deref().and_then(|id| themes.ready(id));
+        let ready = (chosen.as_deref()).and_then(|id| themes.ready(id, &look_for(&settings, id)));
         // Waits for the conversion with the built-in theme.
         let later = chosen.filter(|_| ready.is_none());
         let skin = ready.unwrap_or_else(Skin::fallback);
@@ -176,6 +178,7 @@ impl App {
                 on_top: Cell::new(true),
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
+                appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
             }
         });
@@ -202,6 +205,13 @@ impl App {
             }
         });
         app.spaces.get_or_init(|| spaces);
+        let weak = app.this.clone();
+        let appearance = AppearanceMonitor::new(move || {
+            if let Some(app) = weak.upgrade() {
+                app.appearance_changed();
+            }
+        });
+        app.appearance.get_or_init(|| appearance);
         let (on_top, hides) = {
             let settings = app.settings.borrow();
             (settings.on_top(), settings.hides_in_fullscreen())
@@ -478,6 +488,13 @@ impl App {
                     let tint = app.settings.borrow().tint(&skin.theme.id);
                     skin.theme.tints.then_some(tint)
                 },
+                variants: app.pet.skin().theme.variants,
+                variant: app.pet.skin().theme.variant,
+                appearance: {
+                    let skin = app.pet.skin();
+                    let look = app.settings.borrow().appearance(&skin.theme.id);
+                    app.themes.has_dark(&skin).then_some(look)
+                },
                 on_display: platform::nearest_display(frame, &bounds).unwrap_or(0),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
@@ -536,6 +553,17 @@ impl App {
                 Some(Action::Mini(false)) => app.leave_mini(),
                 Some(Action::UseTheme(id)) => app.use_theme(id, true),
                 Some(Action::ExplainTheme(id)) => app.explain_theme(&id),
+                Some(Action::Variant(variant)) => {
+                    let id = app.pet.theme();
+                    report(app.settings.borrow_mut().set_variant(&id, &variant));
+                    app.use_theme(id, true);
+                }
+                Some(Action::Appearance(look)) => {
+                    let id = app.pet.theme();
+                    report(app.settings.borrow_mut().set_appearance(&id, look));
+                    app.use_theme(id, true);
+                }
+                Some(Action::ImportTheme) => app.import_theme(),
                 Some(Action::OpenThemesFolder) => app.open_themes_folder(),
                 Some(Action::InstallHooks) => app.install_hooks(),
                 Some(Action::RemoveHooks) => app.remove_hooks(),
@@ -550,13 +578,14 @@ impl App {
     /// then it is remembered, and a problem is explained.
     fn use_theme(&self, id: String, chosen: bool) {
         self.wanted.replace(id.clone());
-        if let Some(skin) = self.themes.ready(&id) {
+        let look = look_for(&self.settings.borrow(), &id);
+        if let Some(skin) = self.themes.ready(&id, &look) {
             self.theme_prepared(&id, Ok(skin), chosen);
             return;
         }
         let (themes, remote) = (self.themes.clone(), self.remote());
         std::thread::spawn(move || {
-            let result = themes.prepare(&id);
+            let result = themes.prepare(&id, &look);
             with_app(remote, move |app| app.theme_prepared(&id, result, chosen));
         });
     }
@@ -604,6 +633,35 @@ impl App {
         {
             show_alert(self.mtm, "This theme cannot be used", &problem);
         }
+    }
+
+    /// The system turned light or dark: a theme that follows it changes drawings.
+    fn appearance_changed(&self) {
+        let skin = self.pet.skin();
+        let follows =
+            self.settings.borrow().appearance(&skin.theme.id) == theme::Appearance::System;
+        if follows && self.themes.has_dark(&skin) {
+            self.use_theme(skin.theme.id, false);
+        }
+    }
+
+    /// Asks for a `.zip`, unpacks it into the themes folder and shows it.
+    fn import_theme(&self) {
+        let (themes, remote) = (self.themes.clone(), self.remote());
+        choose_file(
+            self.mtm,
+            "Choose a theme package (.zip)",
+            "zip",
+            move |zip| {
+                std::thread::spawn(move || {
+                    let result = theme::import_zip(&zip, &themes.folder);
+                    with_app(remote, move |app| match result {
+                        Ok(imported) => app.use_theme(imported.id, true),
+                        Err(problem) => show_alert(app.mtm, "The theme was not imported", &problem),
+                    });
+                });
+            },
+        );
     }
 
     fn open_themes_folder(&self) {
@@ -1246,4 +1304,12 @@ fn receive(
     with_app(remote, move |app| {
         app.update(|machine, now| machine.on_event(event, now));
     });
+}
+
+/// How the theme is to be shown, from what was chosen for it.
+fn look_for(settings: &Settings, id: &str) -> Look {
+    Look {
+        variant: settings.variant(id).map(str::to_owned),
+        dark: settings.appearance(id).is_dark(system_is_dark()),
+    }
 }

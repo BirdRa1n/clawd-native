@@ -186,3 +186,91 @@ fn long_problems_are_shortened() {
     assert!(text.len() < 2_000, "{}", text.len());
     assert!(text.contains("and 145 more"), "{text}");
 }
+
+#[test]
+fn converts_the_drawings_of_every_variant() {
+    let home = Temporary::new("variants");
+    let json = THEME.replace(
+        r#""sleepSequence""#,
+        r#""variants": {"busy": {"workingTiers": [{"minSessions": 1, "file": "busy.svg"}]}},
+        "sleepSequence""#,
+    );
+    let folder = home.theme("blob", &json);
+    fs::write(folder.join("assets/busy.svg"), IDLE).unwrap();
+    let out = home.0.join("out");
+    assert_eq!(convert_all(&folder, &out), Ok(Vec::new()));
+    assert!(out.join("idle.svg/clip.json").is_file());
+    assert!(
+        out.join("busy.svg/clip.json").is_file(),
+        "only the variant uses it"
+    );
+}
+
+const DARK_IDLE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="12" y="10" width="40" height="48" fill="#003"/></svg>"##;
+
+fn dark_theme(home: &Temporary, dir: &str) -> PathBuf {
+    let json = THEME.replace(
+        r#""sleepSequence""#,
+        &format!(r#""appearance": {{"dark": {{"assetsDir": "{dir}"}}}}, "sleepSequence""#),
+    );
+    home.theme("blob", &json)
+}
+
+#[test]
+fn dark_needs_a_full_mirror() {
+    use theme::dark_assets;
+    let home = Temporary::new("dark");
+    let plain = home.theme("plain", THEME);
+    assert_eq!(dark_assets(&plain), Ok(None), "not declared");
+
+    let folder = dark_theme(&home, "night");
+    assert!(dark_assets(&folder).is_err(), "no folder");
+    fs::create_dir_all(folder.join("night")).unwrap();
+    assert!(
+        dark_assets(&folder).unwrap_err().contains("idle.svg"),
+        "a file missing"
+    );
+    fs::write(folder.join("night/idle.svg"), DARK_IDLE).unwrap();
+    assert_eq!(dark_assets(&folder), Ok(Some("night".into())));
+    // Every file of assets/, drawings or not.
+    fs::create_dir_all(folder.join("assets/sub")).unwrap();
+    fs::write(folder.join("assets/sub/extra.png"), "x").unwrap();
+    assert!(dark_assets(&folder).is_err());
+    fs::create_dir_all(folder.join("night/sub")).unwrap();
+    std::os::unix::fs::symlink("/etc/hosts", folder.join("night/sub/extra.png")).unwrap();
+    assert!(dark_assets(&folder).is_err(), "a link is not a file");
+    fs::remove_file(folder.join("night/sub/extra.png")).unwrap();
+    fs::write(folder.join("night/sub/extra.png"), "x").unwrap();
+    assert_eq!(dark_assets(&folder), Ok(Some("night".into())));
+
+    for dir in ["assets", "ASSETS", "../night", "a/b", ".night", ""] {
+        let home = Temporary::new("dark-name");
+        let folder = dark_theme(&home, dir);
+        assert!(dark_assets(&folder).is_err(), "{dir:?}");
+    }
+}
+
+#[test]
+fn converts_the_dark_look_from_its_folder() {
+    let home = Temporary::new("dark-convert");
+    let folder = dark_theme(&home, "night");
+    fs::create_dir_all(folder.join("night")).unwrap();
+    fs::write(folder.join("night/idle.svg"), DARK_IDLE).unwrap();
+    let (light, dark) = (home.0.join("light"), home.0.join("dark"));
+    assert_eq!(theme::convert_look(&folder, &light, false), Ok(Vec::new()));
+    assert_eq!(theme::convert_look(&folder, &dark, true), Ok(Vec::new()));
+    let png = |out: &Path| {
+        let dir = out.join("idle.svg");
+        let name = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .find(|path| path.extension().is_some_and(|e| e == "png"))
+            .unwrap();
+        fs::read(name).unwrap()
+    };
+    assert_ne!(png(&light), png(&dark));
+    // A theme without a dark look has nothing to convert for it.
+    let plain = home.theme("plain", THEME);
+    assert!(theme::convert_look(&plain, &home.0.join("none"), true).is_err());
+}

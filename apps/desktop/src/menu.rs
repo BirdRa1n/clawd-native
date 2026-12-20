@@ -28,6 +28,10 @@ pub enum Action {
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
+    /// One of the shown theme's variants.
+    Variant(String),
+    Appearance(theme::Appearance),
+    ImportTheme,
     OpenThemesFolder,
     InstallHooks,
     RemoveHooks,
@@ -53,6 +57,11 @@ pub struct Moving {
     pub hides_in_fullscreen: bool,
     /// `None` when the theme does not allow colours.
     pub tint: Option<theme::Tint>,
+    /// The shown theme's variants, the default first.
+    pub variants: Vec<theme::Variant>,
+    pub variant: String,
+    /// `None` when the theme has no dark drawings.
+    pub appearance: Option<theme::Appearance>,
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
@@ -122,7 +131,7 @@ impl Menu {
             );
         }
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
-        menu.add_submenu("Theme", Self::themes(themes, current));
+        menu.add_submenu("Theme", Self::themes(themes, current, &moving));
         match hooks {
             None => {}
             Some(HookStatus::Missing) => {
@@ -173,7 +182,7 @@ impl Menu {
         menu
     }
 
-    fn themes(themes: Vec<Listed>, current: &str) -> Self {
+    fn themes(themes: Vec<Listed>, current: &str, moving: &Moving) -> Self {
         let mut menu = Self::default();
         for Listed { id, name, problem } in themes {
             if problem.is_some() {
@@ -182,6 +191,22 @@ impl Menu {
             }
             menu.add_checked(&name, id == current, Action::UseTheme(id));
         }
+        if moving.variants.len() > 1 {
+            let mut variants = Self::default();
+            for theme::Variant { id, name } in &moving.variants {
+                let action = Action::Variant(id.clone());
+                variants.add_checked(name, *id == moving.variant, action);
+            }
+            menu.add_submenu("Variant", variants);
+        }
+        if let Some(current) = moving.appearance {
+            let mut looks = Self::default();
+            for look in theme::Appearance::ALL {
+                looks.add_checked(look.label(), look == current, Action::Appearance(look));
+            }
+            menu.add_submenu("Appearance", looks);
+        }
+        menu.add("Import Theme…", Action::ImportTheme);
         menu.add("Open Themes Folder", Action::OpenThemesFolder);
         menu
     }
@@ -364,6 +389,53 @@ mod tests {
         assert!(menu.actions.contains(&Action::OnTop(true)));
     }
 
+    fn submenu<'a>(items: &'a [MenuItem], name: &str) -> Option<&'a [MenuItem]> {
+        items.iter().find_map(|item| match item {
+            MenuItem::Submenu { title, items } if title == name => Some(&items[..]),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn variants_appearance_and_import_under_theme() {
+        use theme::{Appearance, Variant};
+        let variant = |id: &str, name: &str| Variant {
+            id: id.into(),
+            name: name.into(),
+        };
+        let moving = Moving {
+            variants: vec![variant("default", "Plain"), variant("slow", "Slow")],
+            variant: "slow".into(),
+            appearance: Some(Appearance::Dark),
+            ..Moving::default()
+        };
+        let menu = Menu::new(false, false, Vec::new(), "", None, moving);
+        let theme = submenu(&menu.items, "Theme").expect("a Theme submenu");
+        let variants = submenu(theme, "Variant").expect("a Variant submenu");
+        assert_eq!(titles(variants), [("Plain", false), ("Slow", true)]);
+        let looks = submenu(theme, "Appearance").expect("an Appearance submenu");
+        assert_eq!(
+            titles(looks),
+            [("Follow System", false), ("Light", false), ("Dark", true)]
+        );
+        assert!(titles(theme).contains(&("Import Theme…", false)));
+        for action in [
+            Action::Variant("default".into()),
+            Action::Appearance(Appearance::System),
+            Action::ImportTheme,
+        ] {
+            assert!(menu.actions.contains(&action), "{action:?}");
+        }
+        // One variant and no dark look: nothing to choose.
+        let plain = Moving {
+            variants: vec![variant("default", "Plain")],
+            ..Moving::default()
+        };
+        let menu = Menu::new(false, false, Vec::new(), "", None, plain);
+        let theme = submenu(&menu.items, "Theme").unwrap();
+        assert!(submenu(theme, "Variant").is_none() && submenu(theme, "Appearance").is_none());
+    }
+
     #[test]
     fn colors_only_for_themes_that_allow_them() {
         use theme::Tint;
@@ -524,6 +596,7 @@ mod tests {
                 ("A", false),
                 ("B", true),
                 ("C: Problem…", false),
+                ("Import Theme…", false),
                 ("Open Themes Folder", false)
             ]
         );
@@ -545,6 +618,7 @@ mod tests {
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),
                 Action::ExplainTheme("c".into()),
+                Action::ImportTheme,
                 Action::OpenThemesFolder,
                 Action::Quit
             ]

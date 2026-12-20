@@ -37,14 +37,14 @@ fn main() -> std::io::Result<()> {
     let mut arguments = std::env::args_os().skip(1);
     if arguments.next().is_some_and(|mode| mode == "convert-theme") {
         let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
-            let usage = "usage: convert-theme <folder> <out> [seconds]";
+            let usage = "usage: convert-theme <folder> <out> [seconds] [--dark]";
             return Err(std::io::Error::other(usage));
         };
-        let seconds = arguments
-            .next()
-            .and_then(|text| text.to_str()?.parse().ok());
+        let rest: Vec<_> = arguments.collect();
+        let dark = rest.iter().any(|argument| argument == "--dark");
+        let seconds = (rest.iter()).find_map(|text| text.to_str()?.parse().ok());
         limit_conversion(seconds.map_or(themes::CONVERSION_LIMIT, Duration::from_secs));
-        match theme::convert_all(folder.as_ref(), out.as_ref()) {
+        match theme::convert_look(folder.as_ref(), out.as_ref(), dark) {
             Ok(_) => return Ok(()),
             Err(problem) => {
                 eprintln!("{problem}");

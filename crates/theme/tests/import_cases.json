@@ -1,0 +1,613 @@
+[
+ {
+  "name": "at the root",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwUGAAAAAAIAAgB1AAAAOgEAAAAA",
+  "imported": "package",
+  "left": [
+   "package"
+  ]
+ },
+ {
+  "name": "in one folder",
+  "entries": [
+   {
+    "name": "blob/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "blob/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAPAAAAYmxvYi90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABQAAABibG9iL2Fzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAAA8AAAAAAAAAAAAAAAAAAAAAAGJsb2IvdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAUAAAAAAAAAAAAAAAAALwAAABibG9iL2Fzc2V0cy9pZGxlLnN2Z1BLBQYAAAAAAgACAH8AAABEAQAAAAA=",
+  "imported": "blob",
+  "left": [
+   "blob"
+  ]
+ },
+ {
+  "name": "folder entries too",
+  "entries": [
+   {
+    "name": "blob/",
+    "data": ""
+   },
+   {
+    "name": "blob/assets/",
+    "data": ""
+   },
+   {
+    "name": "blob/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "blob/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAAAAAAAAAgAAAAAAAAAFAAAAYmxvYi8DAFBLAwQUAAAICAAAAAAAAAAAAAIAAAAAAAAADAAAAGJsb2IvYXNzZXRzLwMAUEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAPAAAAYmxvYi90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABQAAABibG9iL2Fzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsBAhQAFAAACAgAAAAAAAAAAAACAAAAAAAAAAUAAAAAAAAAAAAAAAAAAAAAAGJsb2IvUEsBAhQAFAAACAgAAAAAAAAAAAACAAAAAAAAAAwAAAAAAAAAAAAAAAAAJQAAAGJsb2IvYXNzZXRzL1BLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAPAAAAAAAAAAAAAAAAAFEAAABibG9iL3RoZW1lLmpzb25QSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAAFAAAAAAAAAAAAAAAAAANAQAAYmxvYi9hc3NldHMvaWRsZS5zdmdQSwUGAAAAAAQABADsAAAAlQEAAAAA",
+  "imported": "blob",
+  "left": [
+   "blob"
+  ]
+ },
+ {
+  "name": "stored, not deflated",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes",
+    "method": 0
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>",
+    "method": 0
+   }
+  ],
+  "zip": "UEsDBBQAAAgAAAAAAADzQpau5gAAAOYAAAAKAAAAdGhlbWUuanNvbnsic2NoZW1hVmVyc2lvbiI6MSwibmFtZSI6IkJsb2IiLCJ2ZXJzaW9uIjoiMSIsInZpZXdCb3giOnsieCI6MCwieSI6MCwid2lkdGgiOjY0LCJoZWlnaHQiOjY0fSwic3RhdGVzIjp7ImlkbGUiOlsiaWRsZS5zdmciXSwid29ya2luZyI6WyJpZGxlLnN2ZyJdLCJ0aGlua2luZyI6WyJpZGxlLnN2ZyJdLCJzbGVlcGluZyI6WyJpZGxlLnN2ZyJdfSwic2xlZXBTZXF1ZW5jZSI6eyJtb2RlIjoiZGlyZWN0In19UEsDBBQAAAgAAAAAAAAKJS1zXgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjkiIGhlaWdodD0iOSIvPjwvc3ZnPlBLAQIUABQAAAgAAAAAAADzQpau5gAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAAAAAAAAAolLXNeAAAAXgAAAA8AAAAAAAAAAAAAAAAADgEAAGFzc2V0cy9pZGxlLnN2Z1BLBQYAAAAAAgACAHUAAACZAQAAAAA=",
+  "imported": "package",
+  "left": [
+   "package"
+  ]
+ },
+ {
+  "name": "other files outside the folder",
+  "entries": [
+   {
+    "name": "blob/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "blob/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "readme.txt",
+    "data": "hi"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAPAAAAYmxvYi90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABQAAABibG9iL2Fzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsDBBQAAAgIAAAAAACsKpPYBAAAAAIAAAAKAAAAcmVhZG1lLnR4dMvIBABQSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAADwAAAAAAAAAAAAAAAAAAAAAAYmxvYi90aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAABQAAAAAAAAAAAAAAAAAvAAAAGJsb2IvYXNzZXRzL2lkbGUuc3ZnUEsBAhQAFAAACAgAAAAAAKwqk9gEAAAAAgAAAAoAAAAAAAAAAAAAAAAARAEAAHJlYWRtZS50eHRQSwUGAAAAAAMAAwC3AAAAcAEAAAAA",
+  "imported": "blob",
+  "left": [
+   "blob"
+  ]
+ },
+ {
+  "name": "an extra file",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/extra.png",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAABAAAABhc3NldHMvZXh0cmEucG5nqwAAUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAAAoAAAAAAAAAAAAAAAAAAAAAAHRoZW1lLmpzb25QSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAADwAAAAAAAAAAAAAAAAC3AAAAYXNzZXRzL2lkbGUuc3ZnUEsBAhQAFAAACAgAAAAAAIMW3IwDAAAAAQAAABAAAAAAAAAAAAAAAAAAOgEAAGFzc2V0cy9leHRyYS5wbmdQSwUGAAAAAAMAAwCzAAAAawEAAAAA",
+  "imported": "package",
+  "left": [
+   "package"
+  ]
+ },
+ {
+  "name": "leading slash",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "/assets/x.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAAA0AAAAvYXNzZXRzL3guc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAADQAAAAAAAAAAAAAAAAA6AQAAL2Fzc2V0cy94LnN2Z1BLBQYAAAAAAwADALAAAAC7AQAAAAA=",
+  "imported": "package",
+  "left": [
+   "package"
+  ]
+ },
+ {
+  "name": "parent folder",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "../evil.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAAAsAAAAuLi9ldmlsLnN2Z6sAAFBLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAACDFtyMAwAAAAEAAAALAAAAAAAAAAAAAAAAADoBAAAuLi9ldmlsLnN2Z1BLBQYAAAAAAwADAK4AAABmAQAAAAA=",
+  "refused": "unsafe zip entry path: ../evil.svg",
+  "left": []
+ },
+ {
+  "name": "parent folder inside",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/../../evil.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAABUAAABhc3NldHMvLi4vLi4vZXZpbC5zdmerAABQSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwECFAAUAAAICAAAAAAAgxbcjAMAAAABAAAAFQAAAAAAAAAAAAAAAAA6AQAAYXNzZXRzLy4uLy4uL2V2aWwuc3ZnUEsFBgAAAAADAAMAuAAAAHABAAAAAA==",
+  "refused": "unsafe zip entry path: assets/../../evil.svg",
+  "left": []
+ },
+ {
+  "name": "backslash parent",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "..\\evil.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAAAsAAAAuLlxldmlsLnN2Z6sAAFBLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAACDFtyMAwAAAAEAAAALAAAAAAAAAAAAAAAAADoBAAAuLlxldmlsLnN2Z1BLBQYAAAAAAwADAK4AAABmAQAAAAA=",
+  "refused": "unsafe zip entry path: ..\\evil.svg",
+  "left": []
+ },
+ {
+  "name": "dot segment",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/./x.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAAA4AAABhc3NldHMvLi94LnN2Z6sAAFBLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAACDFtyMAwAAAAEAAAAOAAAAAAAAAAAAAAAAADoBAABhc3NldHMvLi94LnN2Z1BLBQYAAAAAAwADALEAAABpAQAAAAA=",
+  "refused": "unsafe zip entry path: assets/./x.svg",
+  "left": []
+ },
+ {
+  "name": "two theme.json",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "other/theme.json",
+    "data": "230 bytes"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAPNClq6PAAAA5gAAABAAAABvdGhlci90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAAEAAAAAAAAAAAAAAAAAA6AQAAb3RoZXIvdGhlbWUuanNvblBLBQYAAAAAAwADALMAAAD3AQAAAAA=",
+  "refused": "theme zip must contain exactly one theme.json at the root or inside one top-level folder",
+  "left": []
+ },
+ {
+  "name": "theme.json too deep",
+  "entries": [
+   {
+    "name": "a/b/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "a/b/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAOAAAAYS9iL3RoZW1lLmpzb25tj8EKwjAQRP9lzkEsiIcc+wuCF/FQk6FZbBNtYlsp+XdJ0Yt6md15s7DMgmgc++bIIUrw0JWCb3pCo+7CBQrjJ0FVnHCqwwy9YIbeKjxXncQmB73fKThK61LZs0JMTWIs12I7Qp/WuYlji7PCFIar+PYbJyf+H48defvh+R0ceH/QG5ZnfbClgZWBJiHnF1BLAwQUAAAICAAAAAAACiUtc1YAAABeAAAAEwAAAGEvYi9hc3NldHMvaWRsZS5zdmcVy1EKgCAMANCrjB2gjZKgUD+6SokKlaHDdfzo7/0823qE9zrv5jCJPCuRqg46DaVGGpmZWo8IPQfdyuuQgWE2MBv0toZdQPMhyeGCkEKOSX6St3/zH1BLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAOAAAAAAAAAAAAAAAAAAAAAABhL2IvdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAATAAAAAAAAAAAAAAAAALsAAABhL2IvYXNzZXRzL2lkbGUuc3ZnUEsFBgAAAAACAAIAfQAAAEIBAAAAAA==",
+  "refused": "theme zip must contain exactly one theme.json at the root or inside one top-level folder",
+  "left": []
+ },
+ {
+  "name": "no theme.json",
+  "entries": [
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAADwAAAAAAAAAAAAAAAAAAAAAAYXNzZXRzL2lkbGUuc3ZnUEsFBgAAAAABAAEAPQAAAIMAAAAAAA==",
+  "refused": "theme zip must contain exactly one theme.json at the root or inside one top-level folder",
+  "left": []
+ },
+ {
+  "name": "same name in two cases",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/IDLE.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAABhc3NldHMvSURMRS5zdmcVy1EKgCAMANCrjB2gjZKgUD+6SokKlaHDdfzo7/0823qE9zrv5jCJPCuRqg46DaVGGpmZWo8IPQfdyuuQgWE2MBv0toZdQPMhyeGCkEKOSX6St3/zH1BLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAADoBAABhc3NldHMvSURMRS5zdmdQSwUGAAAAAAMAAwCyAAAAvQEAAAAA",
+  "refused": "duplicate theme zip entry: assets/IDLE.svg",
+  "left": []
+ },
+ {
+  "name": "same name with a trailing dot",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/idle.svg.",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABAAAABhc3NldHMvaWRsZS5zdmcuFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAAEAAAAAAAAAAAAAAAAAA6AQAAYXNzZXRzL2lkbGUuc3ZnLlBLBQYAAAAAAwADALMAAAC+AQAAAAA=",
+  "refused": "duplicate theme zip entry: assets/idle.svg.",
+  "left": []
+ },
+ {
+  "name": "device name",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/con.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAAA4AAABhc3NldHMvY29uLnN2Z6sAAFBLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAACDFtyMAwAAAAEAAAAOAAAAAAAAAAAAAAAAADoBAABhc3NldHMvY29uLnN2Z1BLBQYAAAAAAwADALEAAABpAQAAAAA=",
+  "refused": "unsafe Windows device name in theme zip entry: assets/con.svg",
+  "left": []
+ },
+ {
+  "name": "colon",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/a:b.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAAA4AAABhc3NldHMvYTpiLnN2Z6sAAFBLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAACDFtyMAwAAAAEAAAAOAAAAAAAAAAAAAAAAADoBAABhc3NldHMvYTpiLnN2Z1BLBQYAAAAAAwADALEAAABpAQAAAAA=",
+  "refused": "unsafe theme zip entry path: assets/a:b.svg",
+  "left": []
+ },
+ {
+  "name": "control character",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "assets/a\u0001.svg",
+    "data": "x"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAIMW3IwDAAAAAQAAAA0AAABhc3NldHMvYQEuc3ZnqwAAUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAAAoAAAAAAAAAAAAAAAAAAAAAAHRoZW1lLmpzb25QSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAADwAAAAAAAAAAAAAAAAC3AAAAYXNzZXRzL2lkbGUuc3ZnUEsBAhQAFAAACAgAAAAAAIMW3IwDAAAAAQAAAA0AAAAAAAAAAAAAAAAAOgEAAGFzc2V0cy9hAS5zdmdQSwUGAAAAAAMAAwCwAAAAaAEAAAAA",
+  "refused": "unsafe theme zip entry path: assets/a\u0001.svg",
+  "left": []
+ },
+ {
+  "name": "official marker",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": ".clawd-official-theme.json",
+    "data": "{}"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwMEFAAACAgAAAAAAEO/pqMEAAAAAgAAABoAAAAuY2xhd2Qtb2ZmaWNpYWwtdGhlbWUuanNvbquuBQBQSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwECFAAUAAAICAAAAAAAQ7+mowQAAAACAAAAGgAAAAAAAAAAAAAAAAA6AQAALmNsYXdkLW9mZmljaWFsLXRoZW1lLmpzb25QSwUGAAAAAAMAAwC9AAAAdgEAAAAA",
+  "refused": "theme zip contains reserved official theme ownership marker: .clawd-official-theme.json",
+  "left": []
+ },
+ {
+  "name": "official marker in a folder",
+  "entries": [
+   {
+    "name": "blob/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "blob/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   },
+   {
+    "name": "blob/assets/.clawd-official-theme.json",
+    "data": "{}"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAPAAAAYmxvYi90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABQAAABibG9iL2Fzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsDBBQAAAgIAAAAAABDv6ajBAAAAAIAAAAmAAAAYmxvYi9hc3NldHMvLmNsYXdkLW9mZmljaWFsLXRoZW1lLmpzb26rrgUAUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAAA8AAAAAAAAAAAAAAAAAAAAAAGJsb2IvdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAUAAAAAAAAAAAAAAAAALwAAABibG9iL2Fzc2V0cy9pZGxlLnN2Z1BLAQIUABQAAAgIAAAAAABDv6ajBAAAAAIAAAAmAAAAAAAAAAAAAAAAAEQBAABibG9iL2Fzc2V0cy8uY2xhd2Qtb2ZmaWNpYWwtdGhlbWUuanNvblBLBQYAAAAAAwADANMAAACMAQAAAAA=",
+  "refused": "theme zip contains reserved official theme ownership marker: blob/assets/.clawd-official-theme.json",
+  "left": []
+ },
+ {
+  "name": "missing drawing",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAAAoAAAAAAAAAAAAAAAAAAAAAAHRoZW1lLmpzb25QSwUGAAAAAAEAAQA4AAAAtwAAAAAA",
+  "refused": "theme zip is missing asset file: idle.svg",
+  "left": []
+ },
+ {
+  "name": "broken theme.json",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "{"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAAA5R9UVAwAAAAEAAAAKAAAAdGhlbWUuanNvbqsGAFBLAwQUAAAICAAAAAAACiUtc1YAAABeAAAADwAAAGFzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsBAhQAFAAACAgAAAAAADlH1RUDAAAAAQAAAAoAAAAAAAAAAAAAAAAAAAAAAHRoZW1lLmpzb25QSwECFAAUAAAICAAAAAAACiUtc1YAAABeAAAADwAAAAAAAAAAAAAAAAArAAAAYXNzZXRzL2lkbGUuc3ZnUEsFBgAAAAACAAIAdQAAAK4AAAAAAA==",
+  "refused": "invalid theme.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+  "left": []
+ },
+ {
+  "name": "invalid theme",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "{}"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAABDv6ajBAAAAAIAAAAKAAAAdGhlbWUuanNvbquuBQBQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAABhc3NldHMvaWRsZS5zdmcVy1EKgCAMANCrjB2gjZKgUD+6SokKlaHDdfzo7/0823qE9zrv5jCJPCuRqg46DaVGGpmZWo8IPQfdyuuQgWE2MBv0toZdQPMhyeGCkEKOSX6St3/zH1BLAQIUABQAAAgIAAAAAABDv6ajBAAAAAIAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAgAAAAAAAolLXNWAAAAXgAAAA8AAAAAAAAAAAAAAAAALAAAAGFzc2V0cy9pZGxlLnN2Z1BLBQYAAAAAAgACAHUAAACvAAAAAAA=",
+  "refused": "theme.json validation failed: schemaVersion must be 1, got undefined; missing required field: name; missing required field: version; missing or incomplete viewBox (need x, y, width, height); missing required field: states",
+  "left": []
+ },
+ {
+  "name": "encrypted",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes",
+    "flags": 2049
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>",
+    "flags": 2049
+   }
+  ],
+  "zip": "UEsDBBQAAQgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAQgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAEICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAQgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwUGAAAAAAIAAgB1AAAAOgEAAAAA",
+  "refused": "encrypted zip entries are not supported: theme.json",
+  "left": []
+ },
+ {
+  "name": "unknown compression",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>",
+    "method": 12
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgMAAAAAAAKJS1zXgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjkiIGhlaWdodD0iOSIvPjwvc3ZnPlBLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAAAAAAAAAAAAAAAAAAAB0aGVtZS5qc29uUEsBAhQAFAAACAwAAAAAAAolLXNeAAAAXgAAAA8AAAAAAAAAAAAAAAAAtwAAAGFzc2V0cy9pZGxlLnN2Z1BLBQYAAAAAAgACAHUAAABCAQAAAAA=",
+  "refused": "unsupported zip compression method 12 for assets/idle.svg",
+  "left": []
+ },
+ {
+  "name": "wrong size",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>",
+    "size": 5
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAAUAAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAAUAAAAPAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwUGAAAAAAIAAgB1AAAAOgEAAAAA",
+  "refused": "zip entry size mismatch: assets/idle.svg",
+  "left": []
+ },
+ {
+  "name": "zip64 marker",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>",
+    "size": 4294967295
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAKAAAAdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAP////8PAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAP////8PAAAAAAAAAAAAAAAAALcAAABhc3NldHMvaWRsZS5zdmdQSwUGAAAAAAIAAgB1AAAAOgEAAAAA",
+  "refused": "zip64 packages are not supported",
+  "left": []
+ },
+ {
+  "name": "theme.json too large",
+  "entries": [
+   {
+    "name": "theme.json",
+    "data": "614626 bytes"
+   },
+   {
+    "name": "assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADywFH7/AIAAOJgCQAKAAAAdGhlbWUuanNvbu3NsUoDQRAG4HeZ+hADYrGlryDYiEVIhtxicqd3ZxIJ9+5ywUqtrb6vmJ35Z2AvMW7aPKyfchhr30VZNdGtDxklzgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8i2jimMNY+y5KrJap5umhP0e5xDnKbROf13qq26mNcn/XRJt1105LPzcxTuspx+W6bvcZ5fn63ozHXbw0ceqH19rtfsZTW7u/8nGf+fYrn78Xj/n+kd0ml88O/TajxLYOuZlinr8AUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA8sBR+/wCAADiYAkACgAAAAAAAAAAAAAAAAAAAAAAdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAPAAAAAAAAAAAAAAAAACQDAABhc3NldHMvaWRsZS5zdmdQSwUGAAAAAAIAAgB1AAAApwMAAAAA",
+  "refused": "theme.json exceeds 524288 bytes",
+  "left": []
+ },
+ {
+  "name": "reserved id",
+  "entries": [
+   {
+    "name": "clawd/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "clawd/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAQAAAAY2xhd2QvdGhlbWUuanNvbm2PwQrCMBBE/2XOQSyIhxz7C4IX8VCToVlsE21iWyn5d0nRi3qZ3XmzsMyCaBz75sghSvDQlYJvekKj7sIFCuMnQVWccKrDDL1ght4qPFedxCYHvd8pOErrUtmzQkxNYizXYjtCn9a5iWOLs8IUhqv49hsnJ/4fjx15++H5HRx4f9Ablmd9sKWBlYEmIecXUEsDBBQAAAgIAAAAAAAKJS1zVgAAAF4AAAAVAAAAY2xhd2QvYXNzZXRzL2lkbGUuc3ZnFctRCoAgDADQq4wdoI2SoFA/ukqJCpWhw3X86O/9PNt6hPc67+YwiTwrkaoOOg2lRhqZmVqPCD0H3crrkIFhNjAb9LaGXUDzIcnhgpBCjkl+krd/8x9QSwECFAAUAAAICAAAAAAA80KWro8AAADmAAAAEAAAAAAAAAAAAAAAAAAAAAAAY2xhd2QvdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAVAAAAAAAAAAAAAAAAAL0AAABjbGF3ZC9hc3NldHMvaWRsZS5zdmdQSwUGAAAAAAIAAgCBAAAARgEAAAAA",
+  "refused": "theme id \"clawd\" is reserved",
+  "left": []
+ },
+ {
+  "name": "reserved id other case",
+  "entries": [
+   {
+    "name": "Calico/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "Calico/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAARAAAAQ2FsaWNvL3RoZW1lLmpzb25tj8EKwjAQRP9lzkEsiIcc+wuCF/FQk6FZbBNtYlsp+XdJ0Yt6md15s7DMgmgc++bIIUrw0JWCb3pCo+7CBQrjJ0FVnHCqwwy9YIbeKjxXncQmB73fKThK61LZs0JMTWIs12I7Qp/WuYlji7PCFIar+PYbJyf+H48defvh+R0ceH/QG5ZnfbClgZWBJiHnF1BLAwQUAAAICAAAAAAACiUtc1YAAABeAAAAFgAAAENhbGljby9hc3NldHMvaWRsZS5zdmcVy1EKgCAMANCrjB2gjZKgUD+6SokKlaHDdfzo7/0823qE9zrv5jCJPCuRqg46DaVGGpmZWo8IPQfdyuuQgWE2MBv0toZdQPMhyeGCkEKOSX6St3/zH1BLAQIUABQAAAgIAAAAAADzQpaujwAAAOYAAAARAAAAAAAAAAAAAAAAAAAAAABDYWxpY28vdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAWAAAAAAAAAAAAAAAAAL4AAABDYWxpY28vYXNzZXRzL2lkbGUuc3ZnUEsFBgAAAAACAAIAgwAAAEgBAAAAAA==",
+  "refused": "theme id \"Calico\" is reserved",
+  "left": []
+ },
+ {
+  "name": "id cleaned",
+  "entries": [
+   {
+    "name": "my theme!?/theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "my theme!?/assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAVAAAAbXkgdGhlbWUhPy90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABoAAABteSB0aGVtZSE/L2Fzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAABUAAAAAAAAAAAAAAAAAAAAAAG15IHRoZW1lIT8vdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAaAAAAAAAAAAAAAAAAAMIAAABteSB0aGVtZSE/L2Fzc2V0cy9pZGxlLnN2Z1BLBQYAAAAAAgACAIsAAABQAQAAAAA=",
+  "imported": "my-theme!",
+  "left": [
+   "my-theme!"
+  ]
+ },
+ {
+  "name": "id only dots",
+  "entries": [
+   {
+    "name": "..../theme.json",
+    "data": "230 bytes"
+   },
+   {
+    "name": "..../assets/idle.svg",
+    "data": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"9\" height=\"9\"/></svg>"
+   }
+  ],
+  "zip": "UEsDBBQAAAgIAAAAAADzQpaujwAAAOYAAAAPAAAALi4uLi90aGVtZS5qc29ubY/BCsIwEET/Zc5BLIiHHPsLghfxUJOhWWwTbWJbKfl3SdGLepndebOwzIJoHPvmyCFK8NCVgm96QqPuwgUK4ydBVZxwqsMMvWCG3io8V53EJge93yk4SutS2bNCTE1iLNdiO0Kf1rmJY4uzwhSGq/j2Gycn/h+PHXn74fkdHHh/0BuWZ32wpYGVgSYh5xdQSwMEFAAACAgAAAAAAAolLXNWAAAAXgAAABQAAAAuLi4uL2Fzc2V0cy9pZGxlLnN2ZxXLUQqAIAwA0KuMHaCNkqBQP7pKiQqVocN1/Ojv/TzbeoT3Ou/mMIk8K5GqDjoNpUYamZlajwg9B93K65CBYTYwG/S2hl1A8yHJ4YKQQo5JfpK3f/MfUEsBAhQAFAAACAgAAAAAAPNClq6PAAAA5gAAAA8AAAAAAAAAAAAAAAAAAAAAAC4uLi4vdGhlbWUuanNvblBLAQIUABQAAAgIAAAAAAAKJS1zVgAAAF4AAAAUAAAAAAAAAAAAAAAAALwAAAAuLi4uL2Fzc2V0cy9pZGxlLnN2Z1BLBQYAAAAAAgACAH8AAABEAQAAAAA=",
+  "refused": "could not derive a theme folder name from the package",
+  "left": []
+ }
+]

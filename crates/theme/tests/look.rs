@@ -95,3 +95,18 @@ fn only_themes_that_allow_it_are_tinted() {
         assert_eq!(steps(Tint::Matcha, pebble, true, true), vaporwave);
     }
 }
+
+#[test]
+fn dark_follows_the_system() {
+    use theme::Appearance;
+    assert_eq!(Appearance::from_setting(None), Appearance::System);
+    assert_eq!(Appearance::from_setting(Some("dark")), Appearance::Dark);
+    assert_eq!(Appearance::from_setting(Some("light")), Appearance::Light);
+    assert_eq!(Appearance::from_setting(Some("night")), Appearance::System);
+    assert!(Appearance::System.is_dark(true));
+    assert!(!Appearance::System.is_dark(false));
+    assert!(Appearance::Dark.is_dark(false));
+    assert!(!Appearance::Light.is_dark(true));
+    assert_eq!(Appearance::System.setting(), None, "no entry, as upstream");
+    assert_eq!(Appearance::Dark.setting(), Some("dark"));
+}

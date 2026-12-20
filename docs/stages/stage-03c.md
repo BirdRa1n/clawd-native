@@ -110,17 +110,20 @@ Off by default. Falls at 2800 points/s² up to 2400 points/s. The landing squash
 - [x] **Step 1:** write the recording, `paths_match_the_original`, `a_drag_catches_the_pet`, `resting_before_release_drops`. Run. Expected: failure.
   - `tools/record-gravity.cjs` drives `gravity.js` with a fake clock and timer: 24 whole falls and throws (walls, the top, late frames, a catch, a display change), 12 releases and 9 single steps, in `crates/core/tests/gravity_cases.json`. All of them match, position by position and to a tenth of a degree.
 - [x] **Step 2:** implement, run again. Expected: pass. Commit `feat: gravity and throws`.
-  - The physics is in `crates/core/src/gravity.rs`; the window follows it on the frame clock of the path mover. The drawing turns around the middle of its body and squashes onto its feet line, both skipped with Reduce Motion and in Do Not Disturb, as in the original.
+  - The physics is in `crates/core/src/gravity.rs`; the window follows it on the frame clock of the path mover. The drawing turns around the middle of its body and squashes onto its feet line, both skipped in Do Not Disturb, as in the original.
   - The drag pose lasts until the fall ends. A drag catches the pet in the air. With gravity on, free roam walks along the floor only. A display change drops the pet onto the new floor.
   - Unlike the original, a click on a falling pet does not catch it: the fall goes on.
+  - With Reduce Motion the pet goes straight onto the floor and is never thrown, as this plan's constraints ask; the original still lets it fly, without the spin.
   - Seen on screen: a drop to the floor above the Dock, and a throw to the right turning clockwise. Throwing every 2.5 s costs 4% of our process and WindowServer 24.5% while it lasts; at rest with gravity on, 0% and 7% ([measurements](../measurements.md)).
   - The release rules, the step in the air and the pose at a wall come from VS Code through the original, under the MIT license; the notice is in `NOTICE.md` and in the module.
 
 ### Task 6: accept
 
-- [ ] **Step 1:** measure standing, walking and mini mode. Expected: 0% of our process while standing, the targets of part 1 otherwise.
+- [x] **Step 1:** measure standing, walking and mini mode. Expected: 0% of our process while standing, the targets of part 1 otherwise.
+  - 2026-12-20, release build of `aa586dd`, 25 s each: standing 0.04% of our process and WindowServer 6.8% in all; free roam on 2.72% and 15.2%; resting in mini mode 0.00% and 6.4%; 12 MB each time. Walking stays above the 5% WindowServer target while the pet moves, as measured in task 1 ([measurements](../measurements.md)).
 - [ ] **Step 2 (owner):** mini mode on both sides and between two displays, a walk, a walk inside a chosen area, a fall and a throw.
-- [ ] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03d.md` and commit `docs: record stage 3 part 3`.
+- [x] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03d.md` and commit `docs: record stage 3 part 3`.
+  - Part 4's plan is a draft with four questions for the owner.
 
 ## Out of scope
 

@@ -11,7 +11,7 @@
 - [ ] **Stage 3: themes and character** (part 1, light animation and themes, is merged into `main`; part 2, reactions and formats, is merged into `main` too)
 - [ ] Stages 4 to 12
 
-**Next action:** continue [part 3](docs/stages/stage-03c.md) (movement) on the branch `stage-03c` with task 6, the owner's acceptance. Tasks 2 (mini mode), 3 (mirrored drawings), 4 (free roam), 4b (the roam area, chosen in a native AppKit picker) and 5 (gravity and throws) are done; the cut at a border between two displays was only tested in `core`, since this machine has one display. The owner answered its questions: *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** the owner tries [part 3](docs/stages/stage-03c.md) (task 6, step 2) from `target/release`: mini mode on both sides, a walk, a walk inside a chosen area, a fall and a throw. Then the owner answers the four questions of [part 4](docs/stages/stage-03d.md) (accessories art, size control, fullscreen detection, final art) before it starts. Everything of part 3 is built on the branch `stage-03c`, not pushed or merged; the cut at a border between two displays was only tested in `core`, since this machine has one display. The owner answered its questions: *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -109,6 +109,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 3 part 3, task 4: free roam, off by default, with Pebble's own walk. While on, it costs about 2.5% of our process and doubles WindowServer's share, from walking |
 | 2026-12-20 | Stage 3 part 3, task 4b: the roam area, in the original's file format, chosen on a screen over the display. Nothing is left running after it closes |
 | 2026-12-20 | Stage 3 part 3, task 5: gravity and throws, off by default, matching the original's paths in 24 recorded falls. Throwing costs what moving the window costs, only while the pet is in the air |
+| 2026-12-20 | Stage 3 part 3, task 6: final measurements (0.04% standing, 0% in mini mode); part 4 drafted with questions for the owner |
 
 ## Known small problems
 

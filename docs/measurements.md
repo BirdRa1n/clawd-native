@@ -178,3 +178,13 @@ Release build, Pebble, gravity on, `tools/measure.sh <pid> 20`, one round each.
 | At rest | 11 MB | 0.00% | 7.0% |
 
 The cost is that of moving the window, measured above, while the pet is in the air. Gravity is off by default.
+
+### End of stage 3 part 3 (2026-12-20)
+
+Release build of `aa586dd`, Pebble, `tools/measure.sh <pid> 25`, one round each, in one run of the app.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Standing | 12 MB | 0.04% | 6.8% |
+| Free roam on | 12 MB | 2.72% | 15.2% |
+| Resting in mini mode | 12 MB | 0.00% | 6.4% |

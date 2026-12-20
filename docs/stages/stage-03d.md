@@ -1,0 +1,101 @@
+# Stage 3, part 4: looks and displays Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** draft, written 2026-12-20 at the end of [part 3](stage-03c.md). Not reviewed with the owner yet: the questions below come first.
+
+**Goal:** the pet can change size, colour and outfit, follows the owner across displays, and stays out of the way of fullscreen apps.
+
+**Architecture:** size, colour, accessories and appearance are per-theme choices in `settings.json`, kept as ids only; the values they map to live in the code, as in the original, so no setting can carry a filter or a path. Colours are Core Image filters on the layer that holds the drawing, so the window server applies them and our process stays idle. Accessories are layers of their own above the body, outside the filter. Display rules are pure functions in `platform/src/placement.rs` and `core`, tested without a screen.
+
+**Tech Stack:** as in [part 3](stage-03c.md). Core Image filters through `CALayer.filters`. `zip` reading for theme import, with the size and path limits of the original.
+
+**Spec:** [ACC, PET and THEME features](../01-features.md), upstream `src/size-utils.js`, `src/settings-size-slider.js`, `src/pet-customization-catalog.js`, `src/pet-accessory-*.js`, `src/holiday-accessory.js`, `src/theme-variants.js`, `src/theme-appearance.js`, `src/settings-theme-importer.js`, `src/mac-fullscreen-detect.js`, `src/topmost-runtime.js` and `src/display-edge.js`, all at commit `e911c8b0`.
+
+## Questions for the owner
+
+1. **Accessories.** The original's 9 hats and the cigarette are its art, which this project never copies. Draw our own (as with Pebble's walk), leave accessories for later, or drop them?
+2. **Size control.** Until the settings window (stage 5): a *Size* submenu with a few steps (for example 6, 9, 12, 15 and 18% of the display's long side), or wait for the slider?
+3. **Fullscreen.** The original finds fullscreen apps with a private macOS framework (SkyLight). Use only public API (less exact: it sees the frontmost app's fullscreen window, not the Space), use SkyLight as the original does, or leave the option out?
+4. **Final art.** The overview lists "final art" here. Is that a finished Pebble from you, or should this part only make sure a new set of drawings can replace Pebble's without code changes?
+
+## Global Constraints
+
+- Everything in parts [1](stage-03.md) to [3](stage-03c.md).
+- Settings keep ids only. An unknown id means the default, never an error, and is left in the file.
+- A colour filter changes nothing while the drawing stands still: 0% of our process at rest, measured with each filter.
+- A size change keeps the middle of the pet's lower edge where it was, as the window size change of part 1 does, and never leaves the body off the display.
+- Theme `.zip` import keeps the original's limits (80 MiB file, 40 MiB per entry, 160 MiB unpacked, 512 KiB `theme.json`), refuses links, absolute paths, `.` and `..` parts and the characters the original refuses, and runs the checks of part 1 before anything is shown.
+- No upstream art, in the code or in tests.
+
+## Review Focus
+
+1. A display with another scale or orientation (portrait) while the size follows the display, and with *keep size* on.
+2. A filter on a theme with a mirrored drawing, a mini drawing and an accessory: the accessory keeps its colours.
+3. A `.zip` that tries to escape its folder, or is a bomb.
+4. The pet on a display that is unplugged while it is sent to another.
+
+---
+
+### Task 1: size
+
+**Files:** change `crates/platform/src/placement.rs` and tests, `apps/desktop/src/{app,pet,menu,settings}.rs`, the player's fitting in `crates/platform/src/macos/player.rs`.
+
+The size is a share of the display's long side (default 9%, as `P:9` upstream), lifted 1.6 times on portrait displays up to 60% of their width. *Keep size across displays* freezes the size in points when the pet changes display. Pebble's drawings were made for 240 points; the window follows the size and the drawing scales with it.
+
+- [ ] **Step 1:** record `getProportionalPixelSize` and the slider mapping with a Node tool; write `size_matches_the_original`, `portrait_is_lifted`, `keep_size_freezes_points`, `resize_keeps_the_feet`. Run. Expected: failure.
+- [ ] **Step 2:** implement, with the menu control the owner chooses. Run again. Expected: pass.
+- [ ] **Step 3:** check mini mode, a walk and a fall at the smallest and largest size on screen; measure. Commit `feat: pet size`.
+
+### Task 2: displays
+
+**Files:** change `apps/desktop/src/{app,menu}.rs`, `crates/platform/src/placement.rs`.
+
+*Send to Display* (one item per other display, centered, then dropped by gravity if it is on) and *Bring to Primary Display*. Edge pinning as upstream `display-edge.js` describes it, sharing the seam rule mini mode already uses.
+
+- [ ] **Step 1:** write `send_to_display_centers`, `bring_back_to_primary`, `seam_is_shared_with_mini`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again, commit `feat: send the pet to another display`.
+
+### Task 3: on top and fullscreen
+
+**Files:** create `crates/platform/src/macos/fullscreen.rs`; change `crates/platform/src/macos/panel.rs`, `hit_panel.rs`, `apps/desktop/src/{app,menu,settings}.rs`.
+
+*Always on Top*, on by default; off puts the pet at the normal window level (the original needs a restart on macOS; we should not). *Hide in Fullscreen*, as the owner decides in question 3, never polling faster than once a second and stopping while the pet is hidden for another reason.
+
+- [ ] **Step 1:** write the level and hiding tests with a fake probe. Run. Expected: failure.
+- [ ] **Step 2:** implement, check with a fullscreen app on screen, measure the probe. Commit `feat: on top and fullscreen`.
+
+### Task 4: colours
+
+**Files:** create `crates/theme/src/look.rs`; change `crates/platform/src/macos/player.rs`, `apps/desktop/src/{app,menu,settings}.rs`.
+
+The five filters of the original (Midnight, Gold, Vaporwave, Matcha, Monochrome), rebuilt from their CSS (`hue-rotate`, `saturate`, `sepia`, `brightness`, `contrast`, `grayscale`) as Core Image filters, kept per theme, with the original's per-theme swaps.
+
+- [ ] **Step 1:** write `filters_follow_the_css` (colour matrices compared with the CSS filter formulas on sample colours), `unknown_filter_is_none`, `kept_per_theme`. Run. Expected: failure.
+- [ ] **Step 2:** implement, photograph each filter on screen, measure at rest. Commit `feat: colour filters`.
+
+### Task 5: accessories and holidays
+
+Only if the owner wants them (question 1), with our own art. One head slot and one mouth slot, placed by the original's layout rules (`pet-accessory-layout.js`), mirrored with the body and outside the colour filter. The holiday outfits (Halloween, Christmas, New Year) replace the head slot on those dates without changing the saved choice.
+
+- [ ] **Step 1:** record the layout and the holiday windows; write `layout_matches_the_original`, `holiday_keeps_the_choice`, `accessory_ignores_the_filter`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again, commit `feat: accessories`.
+
+### Task 6: variants, dark look and import
+
+**Files:** create `crates/theme/src/variants.rs`, `crates/theme/src/import.rs`; change `apps/desktop/src/{themes,menu}.rs`.
+
+Theme variants with the original's allow-list of fields and merge rules; the dark look of a theme, following the system appearance; `.zip` import into the themes folder.
+
+- [ ] **Step 1:** record `theme-variants.js` merges and the importer's refusals; write `variants_match_the_original`, `dark_follows_the_system`, `zip_escapes_are_refused`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again, commit `feat: theme variants and import`.
+
+### Task 7: accept
+
+- [ ] **Step 1:** measure at rest with each filter, at the smallest and largest size, and in fullscreen.
+- [ ] **Step 2 (owner):** sizes, a second display, a filter, an outfit, a fullscreen app, and importing a theme.
+- [ ] **Step 3:** update `CONTINUE-HERE.md` and commit `docs: record stage 3 part 4`.
+
+## Out of scope
+
+Extra pets (stage 6), the remote theme catalog and Codex Pet import (later stages), the Windows-only rules of `topmost-runtime.js` (recovery of an invisible window, the drag watchdog), and the settings window itself (stage 5).

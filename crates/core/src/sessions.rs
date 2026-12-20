@@ -39,6 +39,8 @@ pub(crate) struct Session {
     pub celebrated: bool,
     /// The last thing that happened was the end of a turn or a failure.
     pub ended: bool,
+    /// The kind of work, if a theme has a drawing for it.
+    pub hint: Option<String>,
 }
 
 impl Session {
@@ -61,6 +63,7 @@ impl Session {
             completes_at: None,
             celebrated: false,
             ended: false,
+            hint: None,
         }
     }
 

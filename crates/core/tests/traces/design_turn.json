@@ -1,0 +1,35 @@
+{
+  "until": 60000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":100,"op":"event","event":{"session":"a","name":"UserPromptExpansion","state":"thinking","hint":"claude-design"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":3500,"op":"event","event":{"session":"a","name":"PostToolUse","state":"working","tool":"Bash"}},
+    {"at":5000,"op":"event","event":{"session":"a","name":"PostToolUseFailure","state":"error","tool":"Bash"}},
+    {"at":12000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":14000,"op":"event","event":{"session":"a","name":"Notification","state":"notification"}},
+    {"at":20000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":24000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":32000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking","hint":null}},
+    {"at":34000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":36000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":990,"state":"thinking","tier":1,"hint":true},
+    {"at":2000,"state":"working","tier":1,"hint":true},
+    {"at":5000,"state":"error","tier":1},
+    {"at":9990,"state":"idle","tier":1},
+    {"at":12000,"state":"working","tier":1,"hint":true},
+    {"at":14000,"state":"notification","tier":1},
+    {"at":18990,"state":"idle","tier":1},
+    {"at":20000,"state":"working","tier":1,"hint":true},
+    {"at":24000,"state":"attention","tier":1,"hint":true},
+    {"at":27990,"state":"idle","tier":1},
+    {"at":32000,"state":"thinking","tier":1},
+    {"at":34000,"state":"working","tier":1},
+    {"at":36000,"state":"attention","tier":1},
+    {"at":39990,"state":"idle","tier":1}
+  ]
+}

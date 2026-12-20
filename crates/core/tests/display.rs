@@ -108,6 +108,7 @@ fn a_new_variant_waits_for_the_minimum_too() {
     let two = Shown {
         state: State::Working,
         tier: 2,
+        hint: None,
     };
     display.request(State::Working.into(), 0);
     display.set_base(two);

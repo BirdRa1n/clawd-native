@@ -1,6 +1,6 @@
 use anim::{
-    Clip, Easing, ImageRef, Key, Layer, Pose, Property, TICKS_PER_SECOND, Track, largest_scale,
-    on_ticks, reach, redraws_per_second, steps,
+    Clip, Easing, ImageRef, Key, Layer, Pose, Property, TICKS_PER_SECOND, Track, fade,
+    largest_scale, on_ticks, reach, redraws_per_second, steps,
 };
 
 fn track(duration_ms: f64, keys: &[(f64, f64, Easing)]) -> Track {
@@ -226,4 +226,25 @@ fn more_poses_than_ticks_are_spread_out() {
         .collect();
     assert_eq!(poses.len(), 12);
     assert!(poses[11] >= 22.0, "it gets to the end: {poses:?}");
+}
+
+#[test]
+fn fade_uses_the_clock() {
+    assert_eq!(fade(0.0, true), None);
+    let appears = fade(250.0, true).unwrap();
+    assert_eq!(appears.duration_ms, 250.0);
+    let opacity: Vec<_> = steps(&appears, 0.0, 1.0)
+        .into_iter()
+        .map(|(at, pose)| ((at * 3.0 * 100.0).round(), pose.opacity))
+        .collect();
+    // Three ticks: invisible, starting slowly, and there.
+    assert_eq!(opacity[0], (0.0, 0.0));
+    assert!(
+        opacity[1].0 == 100.0 && opacity[1].1 < 1.0 / 3.0,
+        "{opacity:?}"
+    );
+    assert_eq!(opacity[2], (200.0, 1.0));
+    let leaves = fade(1_000.0, false).unwrap();
+    assert!(steps(&leaves, 0.0, 1.0).len() <= 12);
+    assert_eq!(steps(&leaves, 0.0, 1.0).last().unwrap().1.opacity, 0.0);
 }

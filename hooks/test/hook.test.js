@@ -137,6 +137,20 @@ test("a manual compaction ends in idle", async () => {
   assert.equal((await report("PostCompact", { trigger: "manual" })).state, "idle");
 });
 
+test("only /design is named", async () => {
+  const typed = { expansion_type: "slash_command", command_name: "design" };
+  const body = await report("UserPromptExpansion", { ...typed, command_args: "secret" });
+  assert.deepEqual([body.state, body.display_hint], ["thinking", "claude-design"]);
+  assert.ok(!JSON.stringify(body).includes("secret"));
+  received = [];
+  assert.equal(await report("UserPromptExpansion", { ...typed, command_name: "review" }), undefined);
+  assert.equal(await report("UserPromptExpansion", { ...typed, expansion_type: "skill" }), undefined);
+
+  assert.equal((await report("UserPromptSubmit", { prompt: "secret" })).display_hint, null);
+  received = [];
+  assert.ok(!("display_hint" in await report("UserPromptSubmit", { prompt: " /design a logo" })));
+});
+
 test("a batch names its tools", async () => {
   const tool_calls = [{ tool_use_id: "a", tool_input: "x" }, { tool_use_id: "b" }];
   const body = await report("PostToolBatch", { prompt_id: "p", tool_calls });

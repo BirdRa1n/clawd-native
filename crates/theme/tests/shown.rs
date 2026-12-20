@@ -64,6 +64,7 @@ fn shows_the_drawings_of_the_original_in_the_same_place() {
             let shown = Shown {
                 state,
                 tier: tier.unwrap_or(1),
+                hint: None,
             };
             let place = format!("{name}, {state:?} {count}");
             let files = theme.files_for(shown);
@@ -223,4 +224,34 @@ fn eyes_follow_only_where_the_theme_says() {
     let [x, y, w, h] = theme.canvas_rect(State::Working, "w.svg", SIDE);
     let center = theme.eye_center(State::Working, "w.svg", SIDE);
     assert_eq!(center, [x + w * 0.5, y + h * 0.625]);
+}
+
+#[test]
+fn a_hint_has_its_own_drawing() {
+    let mut json = smallest();
+    json["displayHintMap"] = json!({"design": "pencil.svg", "read": "book.svg"});
+    json["completionVisualMap"] = json!({"design": "hearts.svg"});
+    let drawn = |json: &Value, state: State, name: &str| {
+        let theme = theme(json.clone());
+        let hint = theme.rules().hints.iter().position(|hint| hint == name);
+        theme.files_for(Shown {
+            hint,
+            ..state.into()
+        })[0]
+            .clone()
+    };
+    for state in [
+        State::Thinking,
+        State::Working,
+        State::Executing,
+        State::Juggling,
+    ] {
+        assert_eq!(drawn(&json, state, "design"), "pencil.svg");
+        assert_eq!(drawn(&json, state, "read"), "book.svg");
+    }
+    assert_eq!(drawn(&json, State::Attention, "design"), "hearts.svg");
+    assert_eq!(drawn(&json, State::Attention, "read"), "i.svg");
+    assert_eq!(drawn(&json, State::Error, "design"), "i.svg");
+    json["states"]["executing"] = json!(["run.svg"]);
+    assert_eq!(drawn(&json, State::Executing, "design"), "run.svg");
 }

@@ -26,6 +26,10 @@ pub struct Rules {
     pub open_eyes: u64,
     /// Zero if it has no drawing for waking up.
     pub wake: u64,
+    /// Kinds of work that have a drawing.
+    pub hints: Vec<String>,
+    /// Those of them that also have one for the end of the work.
+    pub completion_hints: Vec<String>,
 }
 
 impl Default for Rules {
@@ -61,6 +65,8 @@ impl Default for Rules {
             collapse: 0,
             open_eyes: 350,
             wake: 1_500,
+            hints: Vec::new(),
+            completion_hints: Vec::new(),
         }
     }
 }
@@ -123,10 +129,13 @@ impl Display {
         self.base = base;
     }
 
-    /// Shows the variant of the base at once, if that state is on screen.
+    /// For new rules. Shows the variant of the base at once, if that state is on screen.
     pub fn refresh_variant(&mut self) {
         if self.shown.state == self.base.state {
-            self.shown.tier = self.base.tier;
+            self.shown = self.base;
+        } else {
+            // Positions in the old rules.
+            self.shown.hint = None;
         }
     }
 

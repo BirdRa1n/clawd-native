@@ -15,11 +15,14 @@ const SWEEP_MS = 10_000;
 // The original looks at the cursor every 200 ms and acts on what it saw the time before.
 const CURSOR_DELAY_MS = 400;
 
+const DESIGN = "claude-design";
+
 const at = (ms, fields) => ({ at: ms, ...fields });
 const event = (ms, name, state, fields = {}) =>
   at(ms, { op: "event", event: { session: "a", name, state, ...fields } });
 const start = (ms, fields) => event(ms, "SessionStart", "idle", { start_source: "startup", ...fields });
 const prompt = (ms, fields) => event(ms, "UserPromptSubmit", "thinking", fields);
+const design = (ms, fields) => event(ms, "UserPromptExpansion", "thinking", { hint: DESIGN, ...fields });
 const pre = (ms, fields) => event(ms, "PreToolUse", "working", { tool: "Bash", ...fields });
 const post = (ms, fields) => event(ms, "PostToolUse", "working", { tool: "Bash", ...fields });
 const stop = (ms, fields) => event(ms, "Stop", "attention", { final_text: true, ...fields });
@@ -103,6 +106,22 @@ const SCENARIOS = {
   duplicate_stop: { until: 25_000, steps: [
     prompt(0), stop(3_000), stop(4_000), stop(12_000), prompt(15_000), stop(18_000),
   ] },
+  design_turn: { until: 60_000, steps: [
+    prompt(0), design(100), pre(2_000), post(3_500),
+    event(5_000, "PostToolUseFailure", "error", { tool: "Bash" }), pre(12_000),
+    event(14_000, "Notification", "notification"), pre(20_000),
+    stop(24_000), prompt(32_000, { hint: null }), pre(34_000), stop(36_000),
+  ] },
+  design_given_up: { until: 20_000, steps: [
+    design(0), pre(2_000), prompt(5_000, { hint: null }), pre(7_000), stop(9_000),
+  ] },
+  design_with_others: { until: 60_000, steps: [
+    prompt(0, { session: "b" }), design(2_000), pre(5_000, { session: "b" }), pre(8_000),
+    pre(11_000, { session: "b" }), event(14_000, "SubagentStart", "juggling", { subagent: "s1" }),
+    event(17_000, "SubagentStop", "working", { subagent: "s1" }),
+    stop(20_000, { background_tasks: 1 }), stop(30_000, { session: "b" }),
+  ] },
+  unknown_hint: { until: 10_000, steps: [prompt(0, { hint: "nothing" }), pre(2_000, { hint: "nothing" })] },
   headless: { until: 20_000, steps: [
     prompt(0, { headless: true }), pre(2_000, { headless: true }), stop(5_000, { headless: true }),
     prompt(12_000, { session: "b" }),
@@ -126,6 +145,10 @@ const SCENARIOS = {
     at(150_000, { op: "gone", pid: 32 }),
   ] },
 };
+
+function isDesign(theme, file) {
+  return [theme.displayHintMap[DESIGN], theme.completionVisualMap[DESIGN]].includes(file);
+}
 
 function tierOf(theme, state, file) {
   const tiers = state === "juggling" ? theme.jugglingTiers
@@ -159,9 +182,10 @@ function record(source, theme, { until, steps, pids = [] }) {
     sendToRenderer: (channel, state, file) => {
       if (channel !== "state-change") return;
       const entry = { at: now, state, tier: tierOf(theme, state, file) };
+      if (isDesign(theme, file)) entry.hint = true;
       const last = shown.at(-1) || { state: "idle", tier: 1 };
       // The same picture again only restarts the animation.
-      if (last.state !== state || last.tier !== entry.tier) shown.push(entry);
+      if (last.state !== state || last.tier !== entry.tier || last.hint !== entry.hint) shown.push(entry);
     },
   };
   const api = require(path.join(source, "src", "state.js"))(ctx);
@@ -189,6 +213,7 @@ function record(source, theme, { until, steps, pids = [] }) {
         backgroundTasksCount: e.background_tasks || 0,
         ...(e.background_subagents === undefined ? {} : { backgroundSubagentsCount: e.background_subagents }),
         stopHookActive: e.hook_active === true,
+        displayHint: e.hint,
       });
     }
   };
@@ -237,7 +262,7 @@ function main() {
     const list = (entries) => `[\n${entries.map(line).join(",\n")}\n  ]`;
     fs.writeFileSync(path.join(out, `${name}.json`),
       `{\n  "until": ${until},\n  "tolerance_ms": ${tolerance_ms},\n  "steps": ${list(steps)},\n  "shown": ${list(shown)}\n}\n`);
-    console.log(name.padEnd(24), shown.map((s) => `${s.at}:${s.state}${s.tier > 1 ? `x${s.tier}` : ""}`).join(" "));
+    console.log(name.padEnd(24), shown.map((s) => `${s.at}:${s.state}${s.tier > 1 ? `x${s.tier}` : ""}${s.hint ? "*" : ""}`).join(" "));
   }
 }
 

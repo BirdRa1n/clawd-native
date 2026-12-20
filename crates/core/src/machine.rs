@@ -1,6 +1,6 @@
 use crate::sessions::{Session, Stale};
 use crate::turns::{Phase, Turns};
-use crate::{Display, Event, Rules, Shown, State};
+use crate::{Display, Event, Hint, Rules, Shown, State};
 use std::collections::{BTreeSet, VecDeque};
 
 const MAX_SESSIONS: usize = 20;
@@ -193,8 +193,13 @@ impl Machine {
             session.updated_at = now_ms;
             session.celebrated = true;
             session.ended = true;
+            let hint = completion(self.display.rules(), session.hint.take().as_deref());
             self.display.set_base(self.base());
-            self.display.request(State::Attention.into(), now_ms);
+            let done = Shown {
+                hint,
+                ..State::Attention.into()
+            };
+            self.display.request(done, now_ms);
             return;
         }
         match session.stale() {
@@ -208,6 +213,7 @@ impl Machine {
                 session.completes_at = None;
                 session.background_subagents = false;
                 session.forget_subagents();
+                session.hint = None;
             }
         }
         self.settle(now_ms);
@@ -232,6 +238,11 @@ impl Machine {
             return State::Idle.into();
         };
         let rules = self.display.rules();
+        // What the latest session with that state says.
+        let hint = visible()
+            .filter(|session| state.is_busy() && session.state == state)
+            .max_by_key(|session| session.updated_at)
+            .and_then(|session| position(&rules.hints, session.hint.as_deref()?));
         let (tiers, count) = match state {
             State::Working | State::Executing => {
                 let busy = visible().filter(|session| session.state.is_busy());
@@ -242,12 +253,13 @@ impl Machine {
                 let count = juggling.map(|session| session.subagents.len().max(1)).sum();
                 (&rules.juggling_tiers, count)
             }
-            _ => return state.into(),
+            _ => (&Vec::new(), 1),
         };
         let tier = tiers.iter().copied().filter(|tier| *tier <= count).max();
         Shown {
             state,
             tier: tier.unwrap_or(1),
+            hint,
         }
     }
 
@@ -330,6 +342,7 @@ impl Machine {
             && state == State::Attention
             && session.state == State::Idle
             && session.celebrated;
+        let hint = session.hint.take();
         let outcome = update(
             session,
             &event,
@@ -339,13 +352,22 @@ impl Machine {
             already_celebrated,
             now_ms,
         );
+        let rules = self.display.rules();
+        let is_done = event.is_claude() && is_main && name == "Stop" && state == State::Attention;
+        let completion = completion(rules, hint.as_deref()).filter(|_| is_done);
+        session.hint = next_hint(rules, hint, event.hint.clone(), session.state, || {
+            event.is_claude() && is_main && interrupts(&event)
+        });
         if outcome == Outcome::Forget {
             self.sessions.remove(index);
         }
         let base = self.base();
         self.display.set_base(base);
         let cue = match outcome {
-            Outcome::Show(state) if state.is_one_shot() && !already_celebrated => state.into(),
+            Outcome::Show(state) if state.is_one_shot() && !already_celebrated => Shown {
+                hint: completion.filter(|_| state == State::Attention),
+                ..state.into()
+            },
             _ => base,
         };
         self.display.request(cue, now_ms);
@@ -378,6 +400,46 @@ impl Machine {
         let session = Session::new(&event.session, &event.agent, now_ms);
         self.sessions.push(session);
         self.sessions.len() - 1
+    }
+}
+
+fn position(hints: &[String], hint: &str) -> Option<usize> {
+    hints.iter().position(|known| known == hint)
+}
+
+/// The drawing for the end of this kind of work, if the theme has one.
+fn completion(rules: &Rules, hint: Option<&str>) -> Option<usize> {
+    let hint = hint?;
+    position(&rules.completion_hints, hint)?;
+    position(&rules.hints, hint)
+}
+
+fn next_hint(
+    rules: &Rules,
+    before: Option<String>,
+    new: Hint,
+    state: State,
+    is_interrupted: impl FnOnce() -> bool,
+) -> Option<String> {
+    // Some events show something else for a moment, but the work goes on.
+    let goes_on = || completion(rules, before.as_deref()).is_some() && is_interrupted();
+    if !state.is_busy() && !goes_on() {
+        return None;
+    }
+    match new {
+        Hint::Set(hint) if position(&rules.hints, &hint).is_some() => Some(hint),
+        Hint::Clear => None,
+        _ => before,
+    }
+}
+
+fn interrupts(event: &Event) -> bool {
+    match event.name.as_str() {
+        "SessionStart" => event.start_source.as_deref() == Some("compact"),
+        name => matches!(
+            name,
+            "PostToolUseFailure" | "Notification" | "Elicitation" | "PreCompact" | "WorktreeCreate"
+        ),
     }
 }
 

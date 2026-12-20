@@ -143,7 +143,7 @@ fn writes_one_entry_per_event() {
     install(&folder.0, &hook()).unwrap();
     let json = folder.json();
     let hooks = json["hooks"].as_object().unwrap();
-    assert_eq!(hooks.len(), 15);
+    assert_eq!(hooks.len(), 16);
     assert!(
         !hooks.contains_key("WorktreeCreate"),
         "it would break `claude -w`"
@@ -176,9 +176,10 @@ fn old_versions_only_get_events_they_know() {
     assert_eq!(events(None).len(), 11);
     assert_eq!(events(Some(Version(2, 1, 75))).len(), 11);
     assert_eq!(events(Some(Version(2, 1, 78))).len(), 14);
+    assert_eq!(events(Some(Version(2, 1, 264))).len(), 14);
     let older = events(Some(Version(2, 1, 279)));
     assert!(!older.contains(&"PostToolBatch".to_owned()));
-    assert_eq!(events(Some(Version(3, 0, 0))).len(), 15);
+    assert_eq!(events(Some(Version(3, 0, 0))).len(), 16);
 }
 
 #[test]

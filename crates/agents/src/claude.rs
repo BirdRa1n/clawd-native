@@ -18,7 +18,7 @@ const TIMEOUT_SECONDS: u32 = 5;
 
 /// `WorktreeCreate` is missing on purpose: that hook has to create the worktree, so listening
 /// to it breaks `claude -w`.
-const EVENTS: [(&str, Version); 15] = [
+const EVENTS: [(&str, Version); 16] = [
     ("SessionStart", ALWAYS),
     ("SessionEnd", ALWAYS),
     ("UserPromptSubmit", ALWAYS),
@@ -33,6 +33,7 @@ const EVENTS: [(&str, Version); 15] = [
     ("PreCompact", Version(2, 1, 76)),
     ("PostCompact", Version(2, 1, 76)),
     ("StopFailure", Version(2, 1, 78)),
+    ("UserPromptExpansion", Version(2, 1, 265)),
     ("PostToolBatch", Version(2, 1, 280)),
 ];
 const ALWAYS: Version = Version(0, 0, 0);

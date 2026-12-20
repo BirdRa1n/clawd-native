@@ -308,7 +308,11 @@ impl App {
             Ok((rules, reactions)) => {
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
-                self.update(|machine, now| machine.set_rules(rules, now));
+                self.update(|machine, now| {
+                    machine.set_rules(rules, now);
+                    // The new theme may have a drawing for the kind of work.
+                    Some(machine.shown())
+                });
                 if chosen {
                     report(self.settings.borrow_mut().set_theme(id));
                 }

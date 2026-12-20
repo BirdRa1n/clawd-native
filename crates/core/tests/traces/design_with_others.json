@@ -1,0 +1,28 @@
+{
+  "until": 60000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"b","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"UserPromptExpansion","state":"thinking","hint":"claude-design"}},
+    {"at":5000,"op":"event","event":{"session":"b","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":8000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":11000,"op":"event","event":{"session":"b","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":14000,"op":"event","event":{"session":"a","name":"SubagentStart","state":"juggling","subagent":"s1"}},
+    {"at":17000,"op":"event","event":{"session":"a","name":"SubagentStop","state":"working","subagent":"s1"}},
+    {"at":20000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true,"background_tasks":1}},
+    {"at":30000,"op":"event","event":{"session":"b","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"thinking","tier":1,"hint":true},
+    {"at":5000,"state":"working","tier":2},
+    {"at":8000,"state":"working","tier":1,"hint":true},
+    {"at":11000,"state":"working","tier":2},
+    {"at":14000,"state":"juggling","tier":1,"hint":true},
+    {"at":17000,"state":"working","tier":1,"hint":true},
+    {"at":21990,"state":"attention","tier":1,"hint":true},
+    {"at":25990,"state":"working","tier":1},
+    {"at":30000,"state":"attention","tier":1},
+    {"at":33990,"state":"idle","tier":1}
+  ]
+}

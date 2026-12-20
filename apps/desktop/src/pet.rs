@@ -3,7 +3,7 @@ use crate::themes::Skin;
 use anim::{body_offset, eye_offset, shadow};
 use clawd_core::{Shown, Side, State};
 use objc2::MainThreadMarker;
-use platform::macos::{DisplayMonitor, HitPanel, PetPanel, cursor_position, work_areas};
+use platform::macos::{DisplayMonitor, Fade, HitPanel, PetPanel, cursor_position, work_areas};
 use platform::{MenuItem, PetInput, Rect, Saved, load_saved, place, store_saved};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
@@ -193,7 +193,19 @@ impl Pet {
     fn draw(&self, skin: &Skin, on_screen: OnScreen) -> io::Result<()> {
         let dir = skin.clips.join(on_screen.file());
         let clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
-        self.panel.load(&clip, &dir, canvas(skin, &on_screen))?;
+        let fades = |file| {
+            skin.theme
+                .transitions
+                .get(file)
+                .copied()
+                .unwrap_or_default()
+        };
+        let fade = Fade {
+            before: fades(self.on_screen.borrow().file())[1],
+            after: fades(on_screen.file())[0],
+        };
+        let area = canvas(skin, &on_screen);
+        self.panel.load(&clip, &dir, area, fade)?;
         self.on_screen.replace(on_screen);
         // The new layers look straight ahead.
         self.looking.set([0.0; 2]);

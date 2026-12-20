@@ -1,4 +1,4 @@
-use clawd_core::State;
+use clawd_core::{Hint, State};
 use server::{Report, Server};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -151,6 +151,24 @@ fn posts_an_event() {
     );
     assert_eq!((event.background_tasks, event.session_crons), (2, 1));
     assert_eq!(event.background_subagents, Some(0));
+}
+
+#[test]
+fn a_null_hint_is_not_a_missing_one() {
+    let _alone = alone();
+    let home = Home::new();
+    let (server, reports) = start(&home.0);
+    for (field, hint) in [
+        ("", Hint::Keep),
+        (r#","display_hint":null"#, Hint::Clear),
+        (r#","display_hint":"design""#, Hint::Set("design".into())),
+    ] {
+        let body = format!(
+            r#"{{"state":"thinking","event":"UserPromptSubmit","session_id":"a","agent_id":"claude-code"{field}}}"#
+        );
+        post(server.port(), &plain(server.port()), &body);
+        assert_eq!(reports.try_recv().unwrap().event.hint, hint, "{field}");
+    }
 }
 
 #[test]

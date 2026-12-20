@@ -16,6 +16,9 @@ impl Theme {
     /// The drawings to choose from, never empty.
     pub fn files_for(&self, shown: Shown) -> &[String] {
         let state = shown.state;
+        if let Some(file) = shown.hint.and_then(|hint| self.hinted_file(state, hint)) {
+            return std::slice::from_ref(file);
+        }
         let working_art = matches!(state, State::Working)
             || state == State::Executing && self.own_files("executing").is_empty();
         let (name, tiers) = match state {
@@ -29,6 +32,17 @@ impl Theme {
         match tiers.iter().find(|tier| count(tier) <= shown.tier) {
             Some(tier) => &tier.files,
             None => self.borrowed_files(name),
+        }
+    }
+
+    /// The drawing for a kind of work, by its position in the rules.
+    fn hinted_file(&self, state: State, hint: usize) -> Option<&String> {
+        let (name, file) = self.display_hint_map.iter().nth(hint)?;
+        match state {
+            State::Attention => self.completion_visual_map.get(name),
+            State::Executing if !self.own_files("executing").is_empty() => None,
+            State::Working | State::Executing | State::Juggling | State::Thinking => Some(file),
+            _ => None,
         }
     }
 
@@ -90,6 +104,8 @@ impl Theme {
             } else {
                 ms(timings.wake_duration)
             },
+            hints: self.display_hint_map.keys().cloned().collect(),
+            completion_hints: self.completion_visual_map.keys().cloned().collect(),
             ..Rules::default()
         }
     }

@@ -28,6 +28,7 @@ const STATES = {
   SessionStart: "idle",
   SessionEnd: "sleeping",
   UserPromptSubmit: "thinking",
+  UserPromptExpansion: "thinking",
   PreToolUse: "working",
   PostToolUse: "working",
   PostToolBatch: "thinking",
@@ -70,6 +71,17 @@ function buildBody(event, payload, env) {
       break;
     case "SessionEnd":
       if (payload.reason === "clear") body.state = "sweeping";
+      break;
+    case "UserPromptSubmit":
+      // Says that the work is something else, but never what.
+      if (typeof payload.prompt === "string" && !/^\s*\/design(?:\s|$)/.test(payload.prompt)) {
+        body.display_hint = null;
+      }
+      break;
+    case "UserPromptExpansion":
+      // Only for `/design`, typed by the user.
+      if (payload.expansion_type !== "slash_command" || payload.command_name !== "design") return null;
+      body.display_hint = "claude-design";
       break;
     case "PreToolUse":
       // Some versions do not report the start of a subagent.

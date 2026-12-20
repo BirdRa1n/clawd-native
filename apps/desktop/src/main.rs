@@ -59,6 +59,7 @@ fn main() -> std::io::Result<()> {
         let shown = clawd_core::State::from_name(state).map(|state| clawd_core::Shown {
             state,
             tier: sessions.first().and_then(|n| n.parse().ok()).unwrap_or(1),
+            hint: None,
         });
         let shown = shown.ok_or_else(|| std::io::Error::other("unknown state"))?;
         let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;

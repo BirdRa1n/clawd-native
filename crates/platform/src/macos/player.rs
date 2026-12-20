@@ -7,9 +7,10 @@
 use super::keyframes::{KeyframeSpec, to_specs};
 use crate::Rect;
 use anim::{
-    Clip, Layer, Pose, Track, VISIBLE_PIXELS, largest_scale, on_ticks, reach, sample, steps,
+    Clip, Layer, Pose, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks, reach, sample, steps,
 };
-use objc2::rc::Retained;
+use block2::RcBlock;
+use objc2::rc::{Retained, Weak};
 use objc2::runtime::AnyObject;
 use objc2_app_kit::NSBitmapImageRep;
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
@@ -38,6 +39,15 @@ struct Tree {
     named: HashMap<String, (Retained<CALayer>, [f64; 2])>,
 }
 
+/// How long a change of drawing takes, in milliseconds.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fade {
+    /// For the old drawing to go away.
+    pub before: f64,
+    /// For the new one to appear.
+    pub after: f64,
+}
+
 enum Clock {
     /// Media time, in seconds, when the clip was at zero.
     Running {
@@ -61,6 +71,8 @@ pub struct Player {
     pixels_per_unit: f64,
     tree: Tree,
     clock: Clock,
+    /// The drawing before, while it fades out.
+    leaving: Weak<CALayer>,
 }
 
 impl Player {
@@ -69,8 +81,7 @@ impl Player {
         let flipped = CALayer::new();
         flipped.setGeometryFlipped(true);
         host.addSublayer(&flipped);
-        let canvas = CALayer::new();
-        canvas.setMasksToBounds(true);
+        let canvas = canvas_layer();
         flipped.addSublayer(&canvas);
         let stage = CALayer::new();
         canvas.addSublayer(&stage);
@@ -88,11 +99,12 @@ impl Player {
             pixels_per_unit: 1.0,
             tree: Tree::default(),
             clock: Clock::Stopped { at_ms: 0.0 },
+            leaving: Weak::default(),
         }
     }
 
     /// Replaces the clip and starts it from zero, keeping the paused state. `area` is where its
-    /// canvas goes.
+    /// canvas goes, and `fade_ms` how long it takes to appear. An error changes nothing.
     pub fn load(
         &mut self,
         clip: &Clip,
@@ -100,6 +112,7 @@ impl Player {
         area: Rect,
         size: CGSize,
         scale: f64,
+        fade_ms: Fade,
     ) -> io::Result<()> {
         let mut tree = Tree::default();
         let root = build(&on_ticks(clip).root, dir, 1.0, &mut tree)?;
@@ -107,8 +120,24 @@ impl Player {
         stage.addSublayer(&root);
         let running = matches!(self.clock, Clock::Running { .. });
         without_implicit_animation(|| {
-            self.stage.removeFromSuperlayer();
-            self.canvas.addSublayer(&stage);
+            if let Some(leaving) = self.leaving.load() {
+                leaving.removeFromSuperlayer();
+            }
+            // The old drawing may belong somewhere else.
+            let canvas = canvas_layer();
+            canvas.addSublayer(&stage);
+            self.flipped.addSublayer(&canvas);
+            let old = std::mem::replace(&mut self.canvas, canvas);
+            let fade_out = fade(fade_ms.before, false).filter(|_| running);
+            if let Some(track) = fade_out {
+                play_once(&old, &track, Some(old.clone()));
+                self.leaving = Weak::from_retained(&old);
+            } else {
+                old.removeFromSuperlayer();
+            }
+            if let Some(track) = fade(fade_ms.after, true).filter(|_| running) {
+                play_once(&self.canvas, &track, None);
+            }
             self.stage = stage;
             self.view_box = clip.view_box;
             self.area = area;
@@ -244,6 +273,37 @@ fn animation(spec: &KeyframeSpec, track: &Track, start: f64) -> Retained<CAKeyfr
         animation.setRemovedOnCompletion(false);
     }
     animation
+}
+
+fn canvas_layer() -> Retained<CALayer> {
+    let canvas = CALayer::new();
+    canvas.setMasksToBounds(true);
+    canvas
+}
+
+/// Plays a track that changes the opacity, then takes `gone` off the screen.
+fn play_once(layer: &CALayer, track: &Track, gone: Option<Retained<CALayer>>) {
+    CATransaction::begin();
+    let is_leaving = gone.is_some();
+    let finished = RcBlock::new(move || {
+        if let Some(gone) = &gone {
+            gone.removeFromSuperlayer();
+        }
+    });
+    if is_leaving {
+        // SAFETY: Core Animation calls it once, on the main thread.
+        unsafe { CATransaction::setCompletionBlock(Some(&finished)) };
+        layer.setOpacity(0.0);
+    }
+    let steps = steps(track, 0.0, 1.0);
+    for spec in to_specs(track, &steps, &Pose::IDENTITY, 1) {
+        let animation = animation(&spec, track, CACurrentMediaTime());
+        // It ends where the layer stays.
+        animation.setRemovedOnCompletion(true);
+        let key = NSString::from_str("fade");
+        layer.addAnimation_forKey(&animation, Some(&key));
+    }
+    CATransaction::commit();
 }
 
 fn without_implicit_animation(change: impl FnOnce()) {

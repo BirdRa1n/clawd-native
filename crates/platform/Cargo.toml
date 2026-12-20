@@ -44,3 +44,7 @@ harness = false
 [[test]]
 name = "status_item"
 harness = false
+
+[[test]]
+name = "pet_panel"
+harness = false

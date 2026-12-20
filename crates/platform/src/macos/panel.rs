@@ -1,4 +1,4 @@
-use super::player::Player;
+use super::player::{Fade, Player};
 use super::to_appkit;
 use crate::Rect;
 use block2::RcBlock;
@@ -142,7 +142,7 @@ impl PetPanel {
 
     /// Shows the clip written by `svg2anim` to `dir`, from its first frame. `area` is the place
     /// of its canvas, relative to the window.
-    pub fn load(&self, clip: &anim::Clip, dir: &Path, area: Rect) -> io::Result<()> {
+    pub fn load(&self, clip: &anim::Clip, dir: &Path, area: Rect, fade_ms: Fade) -> io::Result<()> {
         let panel = &self.inner.panel;
         let mut player = self.inner.player.borrow_mut();
         player.load(
@@ -151,6 +151,7 @@ impl PetPanel {
             area,
             panel.frame().size,
             panel.backingScaleFactor(),
+            fade_ms,
         )
     }
 

@@ -3,7 +3,10 @@
 //! The screen is redrawn whenever any part changes, so parts that change at the same moment
 //! cost one redraw instead of one each.
 
-use crate::{Clip, Easing, Key, Layer, MAX_STEPS, Track, largest_scale, pose_at, reach, steps};
+use crate::{
+    Clip, Easing, Key, Layer, MAX_STEPS, Pose, Property, Track, largest_scale, pose_at, reach,
+    steps,
+};
 use std::collections::BTreeSet;
 
 pub const TICKS_PER_SECOND: f64 = 12.0;
@@ -15,6 +18,31 @@ pub fn on_ticks(clip: &Clip) -> Clip {
         root: layer_on_ticks(&clip.root),
         ..clip.clone()
     }
+}
+
+/// A drawing that appears, or goes away, within this time. `None` if that is at once.
+pub fn fade(duration_ms: f64, appears: bool) -> Option<Track> {
+    const EASE_IN: Easing = Easing::CubicBezier([0.42, 0.0, 1.0, 1.0]);
+    const EASE_OUT: Easing = Easing::CubicBezier([0.0, 0.0, 0.58, 1.0]);
+    let key = |at, opacity| Key {
+        at,
+        pose: Pose {
+            opacity,
+            ..Pose::IDENTITY
+        },
+        easing: if appears { EASE_IN } else { EASE_OUT },
+    };
+    let (from, to) = if appears { (0.0, 1.0) } else { (1.0, 0.0) };
+    let track = Track {
+        property: Property::Opacity,
+        delay_ms: 0.0,
+        duration_ms,
+        iterations: Some(1.0),
+        alternate: false,
+        fill_forwards: true,
+        keys: vec![key(0.0, from), key(1.0, to)],
+    };
+    (duration_ms > 0.0).then(|| track_on_ticks(&track))
 }
 
 fn ticks(ms: f64) -> f64 {

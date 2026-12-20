@@ -110,10 +110,16 @@ pub struct Shown {
     /// Which variant of the state: the number of sessions or subagents it starts at, 1 if it has
     /// no variants.
     pub tier: usize,
+    /// The kind of work, as a position in [`Rules::hints`](crate::Rules::hints).
+    pub hint: Option<usize>,
 }
 
 impl From<State> for Shown {
     fn from(state: State) -> Self {
-        Self { state, tier: 1 }
+        Self {
+            state,
+            tier: 1,
+            hint: None,
+        }
     }
 }

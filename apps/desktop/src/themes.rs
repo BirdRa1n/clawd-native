@@ -105,7 +105,10 @@ mod tests {
             let mut files = std::collections::BTreeSet::new();
             for state in State::ALL {
                 for tier in 1..=3 {
-                    for file in skin.theme.files_for(Shown { state, tier }) {
+                    for file in skin.theme.files_for(Shown {
+                        tier,
+                        ..state.into()
+                    }) {
                         assert!(skin.clips.join(file).join("clip.json").is_file(), "{file}");
                         files.insert(file.clone());
                     }

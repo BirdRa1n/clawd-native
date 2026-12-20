@@ -1,5 +1,15 @@
 use crate::State;
 
+/// What an event says about the kind of work, for themes with a drawing for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Hint {
+    /// Nothing: what was said before still counts.
+    #[default]
+    Keep,
+    Clear,
+    Set(String),
+}
+
 /// One thing an agent reported. `agent_pid` and `source_pid` (the terminal or app it runs in) must
 /// only be given for processes that are alive.
 #[derive(Clone, Debug)]
@@ -34,6 +44,7 @@ pub struct Event {
     pub session_crons: u32,
     /// A stop hook refused the stop, so the agent goes on.
     pub stop_hook_active: bool,
+    pub hint: Hint,
 }
 
 impl Event {
@@ -59,6 +70,7 @@ impl Event {
             background_subagents: None,
             session_crons: 0,
             stop_hook_active: false,
+            hint: Hint::Keep,
         }
     }
 

@@ -1,5 +1,5 @@
-use clawd_core::{Event, State};
-use serde::Deserialize;
+use clawd_core::{Event, Hint, State};
+use serde::{Deserialize, Deserializer};
 
 const MAX_ID: usize = 512;
 const MAX_BATCH: usize = 256;
@@ -38,6 +38,14 @@ struct Body {
     session_crons_count: u32,
     #[serde(default)]
     stop_hook_active: bool,
+    #[serde(default, deserialize_with = "hint")]
+    display_hint: Hint,
+}
+
+/// `null` takes back what was said before, and a missing field says nothing.
+fn hint<'de, D: Deserializer<'de>>(input: D) -> Result<Hint, D::Error> {
+    let text = Option::<String>::deserialize(input)?;
+    Ok(text.map_or(Hint::Clear, Hint::Set))
 }
 
 impl Report {
@@ -53,10 +61,15 @@ impl Report {
             &body.subagent_id,
             &body.session_start_source,
         ];
+        let hint = match &body.display_hint {
+            Hint::Set(hint) => Some(hint),
+            Hint::Keep | Hint::Clear => None,
+        };
         let fine = ids
             .into_iter()
             .chain(optional.into_iter().flatten())
             .chain(&body.tool_use_ids)
+            .chain(hint)
             .all(|id| is_id(id));
         if body.tool_use_ids.len() > MAX_BATCH || !fine {
             return Err(());
@@ -78,6 +91,7 @@ impl Report {
             background_subagents: body.background_subagents_count,
             session_crons: body.session_crons_count,
             stop_hook_active: body.stop_hook_active,
+            hint: body.display_hint,
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
         Ok(Some(Self {

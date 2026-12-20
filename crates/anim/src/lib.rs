@@ -4,7 +4,7 @@ mod eyes;
 mod ticks;
 
 pub use eyes::{body_offset, eye_offset, shadow};
-pub use ticks::{TICKS_PER_SECOND, on_ticks, redraws_per_second};
+pub use ticks::{TICKS_PER_SECOND, fade, on_ticks, redraws_per_second};
 
 use serde::{Deserialize, Serialize};
 
@@ -216,7 +216,7 @@ pub fn steps(track: &Track, reach: f64, tolerance: f64) -> Vec<(f64, Pose)> {
     if track.iterations.is_some() && steps[steps.len() - 1].1 != last.pose {
         // The final pose may stay on screen, so it gets the last frame.
         let at = 1.0 - 1.0 / frames.max(2.0);
-        if steps.len() > 1 && steps[steps.len() - 1].0 >= at {
+        if steps.len() > 1 && steps[steps.len() - 1].0 >= at - 1e-9 {
             steps.pop();
         }
         steps.push((at, last.pose));

@@ -48,3 +48,7 @@ harness = false
 [[test]]
 name = "pet_panel"
 harness = false
+
+[[test]]
+name = "frame_clock"
+harness = false

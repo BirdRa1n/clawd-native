@@ -6,6 +6,7 @@
 mod display;
 mod event;
 mod machine;
+mod movement;
 mod reactions;
 mod sessions;
 mod state;
@@ -14,5 +15,6 @@ mod turns;
 pub use display::{Display, Rules};
 pub use event::{Event, Hint};
 pub use machine::{Machine, SessionView, Snapshot};
+pub use movement::{JUMP_HEIGHT, JUMP_MS, Mover, Path};
 pub use reactions::{Drag, Reaction, ReactionRules, Reactions, Side, Spin};
 pub use state::{Shown, State};

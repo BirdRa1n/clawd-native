@@ -121,3 +121,15 @@ Memory meets the target of 60 MB at rest. **A GIF that fills the window misses t
 With an earlier limit of 32 MiB of pixels per file instead of 28, the 120-frame theme took 63 MB after several changes of state, with a peak of 95 MB while two drawings faded into each other. This was not repeated with the final limit.
 
 Converting a theme of three 600-frame GIFs takes 7.4 s and at most 219 MB, in the second process, which then ends.
+
+## Stage 3, part 3: moving the window (2026-12-20)
+
+Same machine, in use, release build of the branch `stage-03c` with a temporary loop that walks the Pebble pet 400 points back and forth at 80 points per second, without pause. `HOME` set to a temporary folder. `tools/measure.sh <pid> 10` three times from 4 s after the start, and `tools/measure.sh compare 4 8` for WindowServer (median and range, in % of one core).
+
+| Frames per second while moving | Memory | Our process | WindowServer increase |
+|---|---|---|---|
+| 60 (the display's own rate) | 11 to 12 MB | 7.7 to 8.4% | 31.2 (30.0 to 32.5) |
+| **30 (chosen)** | 11 to 12 MB | 6.2 to 6.5% | 22.5 (21.2 to 25.0) |
+| 30, without moving the click window | 11 to 12 MB | 5.6 to 5.7% | not measured |
+
+Almost all of it is the cost of moving a window: our process spends it in Core Animation commits and in calls to the window server, not in our code. The click window is a small part. **Both numbers are above the 5% target, but only while the pet walks**: the frame clock stops with the movement, and free roam is off by default and pauses 4 s between walks. A layer that moves inside a window the size of the display would avoid moving windows, but would keep a large transparent window over the desktop; not tried.

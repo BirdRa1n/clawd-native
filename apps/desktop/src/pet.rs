@@ -1,9 +1,12 @@
 use crate::report;
 use crate::themes::Skin;
 use anim::{Clip, body_offset, eye_offset, rest_after, shadow};
-use clawd_core::{Shown, Side, State};
+use clawd_core::{Mover, Path, Shown, Side, State};
 use objc2::MainThreadMarker;
-use platform::macos::{DisplayMonitor, Fade, HitPanel, PetPanel, cursor_position, work_areas};
+use platform::macos::{
+    DisplayMonitor, Fade, FrameClock, HitPanel, PetPanel, cursor_position, reduce_motion,
+    work_areas,
+};
 use platform::{MenuItem, PetInput, Rect, Saved, load_saved, place, store_saved};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
@@ -19,6 +22,7 @@ const SIZE: [f64; 2] = [WINDOW, WINDOW];
 type Items = Box<dyn Fn() -> Vec<MenuItem>>;
 type Choose = Box<dyn Fn(usize)>;
 type OnTouch = Box<dyn Fn(Touch)>;
+type OnArrive = Box<dyn FnOnce()>;
 
 /// What the window shows.
 #[derive(Clone, PartialEq)]
@@ -66,6 +70,11 @@ pub struct Pet {
     /// How long after that the drawing may stand still, and whether it does.
     rest: Cell<(Option<f64>, bool)>,
     saved_at: PathBuf,
+    /// Only while the window follows a path.
+    clock: OnceCell<FrameClock>,
+    mover: RefCell<Mover>,
+    on_arrive: RefCell<Option<OnArrive>>,
+    started: Instant,
 }
 
 impl Pet {
@@ -98,6 +107,10 @@ impl Pet {
             drawn: Cell::new(Instant::now()),
             rest: Cell::default(),
             saved_at,
+            clock: OnceCell::new(),
+            mover: RefCell::new(Mover::new([frame.x, frame.y])),
+            on_arrive: RefCell::default(),
+            started: Instant::now(),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -109,9 +122,17 @@ impl Pet {
         let weak = Rc::downgrade(&pet);
         let displays = DisplayMonitor::new(mtm, move || {
             if let Some(pet) = weak.upgrade() {
+                pet.stop_moving();
                 pet.move_to(pet.frame.get());
             }
         });
+        let weak = Rc::downgrade(&pet);
+        let clock = pet.panel.frame_clock(move || {
+            if let Some(pet) = weak.upgrade() {
+                pet.next_frame();
+            }
+        });
+        pet.clock.get_or_init(|| clock);
 
         pet.draw(&skin, on_screen)?;
         pet.panel.show();
@@ -180,6 +201,7 @@ impl Pet {
             resting: pick(skin.theme.files_for(shown)),
             over: None,
         };
+        self.stop_moving();
         // First, because drawing also turns the eyes.
         let before = self.skin.replace(skin.clone());
         if let Err(error) = self.draw(&skin, on_screen) {
@@ -280,6 +302,7 @@ impl Pet {
                 self.touched(Touch::Click(side));
             }
             PetInput::DragStart => {
+                self.stop_moving();
                 self.drag_from.set(self.frame.get());
                 self.dragged.set((0.0, None));
                 self.touched(Touch::Drag(None));
@@ -323,6 +346,82 @@ impl Pet {
         if let Some(react) = self.on_touch.get() {
             react(touch);
         }
+    }
+
+    /// Whether the window follows a path.
+    #[expect(dead_code, reason = "mini mode and free roam use it")]
+    pub fn is_moving(&self) -> bool {
+        self.mover.borrow().is_moving()
+    }
+
+    #[expect(dead_code, reason = "mini mode and free roam use it")]
+    /// Follows a path from where the window is. `path` gets that place and the time; `on_arrive`
+    /// runs at its end, unless something stops it first. With Reduce Motion it goes straight to the end.
+    pub fn go(&self, path: impl FnOnce([f64; 2], f64) -> Path, on_arrive: impl FnOnce() + 'static) {
+        let now = self.ms();
+        let Rect { x, y, .. } = self.frame.get();
+        let mut mover = self.mover.borrow_mut();
+        mover.place([x, y]);
+        mover.go(path, now);
+        if reduce_motion() {
+            let end = mover.stop(f64::INFINITY);
+            mover.place(end);
+        }
+        let moving = mover.is_moving();
+        let end = mover.position(f64::INFINITY);
+        drop(mover);
+        if moving {
+            self.on_arrive.replace(Some(Box::new(on_arrive)));
+            if let Some(clock) = self.clock.get() {
+                clock.start();
+            }
+        } else {
+            self.stop_moving();
+            self.set_frame(Rect {
+                x: end[0],
+                y: end[1],
+                ..self.frame.get()
+            });
+            on_arrive();
+        }
+    }
+
+    /// Ends the path where the window is now, without its `on_arrive`.
+    pub fn stop_moving(&self) {
+        let now = self.ms();
+        self.mover.borrow_mut().stop(now);
+        self.on_arrive.take();
+        if let Some(clock) = self.clock.get() {
+            clock.stop();
+        }
+    }
+
+    fn next_frame(&self) {
+        let now = self.ms();
+        let (at, moving) = {
+            let mut mover = self.mover.borrow_mut();
+            (mover.frame(now), mover.is_moving())
+        };
+        if let Some([x, y]) = at {
+            self.set_frame(Rect {
+                x,
+                y,
+                ..self.frame.get()
+            });
+            self.look(cursor_position(self.mtm));
+        }
+        if !moving {
+            if let Some(clock) = self.clock.get() {
+                clock.stop();
+            }
+            if let Some(arrive) = self.on_arrive.take() {
+                arrive();
+            }
+        }
+    }
+
+    fn ms(&self) -> f64 {
+        self.started.elapsed().as_secs_f64() * 1000.0
     }
 
     /// Moves to the closest place with the body fully on a display.

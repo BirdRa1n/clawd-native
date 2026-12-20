@@ -1,3 +1,4 @@
+use super::display_link::FrameClock;
 use super::player::{Fade, Player};
 use super::to_appkit;
 use crate::Rect;
@@ -170,6 +171,11 @@ impl PetPanel {
         )
     }
 
+    /// Calls back once per frame of the display the pet is on, while it runs.
+    pub fn frame_clock(&self, on_frame: impl Fn() + 'static) -> FrameClock {
+        FrameClock::new(&self.inner.panel, on_frame)
+    }
+
     /// Moves a named layer by viewBox units without disturbing its animation.
     pub fn set_layer_offset(&self, id: &str, dx: f64, dy: f64) {
         self.inner.player.borrow().set_offset(id, dx, dy);
@@ -235,6 +241,11 @@ fn observe(inner: &Rc<Inner>) -> Vec<Observer> {
             ),
         ]
     }
+}
+
+/// Whether the user asked macOS to reduce motion.
+pub fn reduce_motion() -> bool {
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
 }
 
 /// Whether the user turned on macOS's Low Power Mode.

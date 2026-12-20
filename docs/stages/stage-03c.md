@@ -41,9 +41,11 @@
 
 `slide(from, to, ms)` eases with `t * (2 - t)`. `jump` adds an arc of 40 points, 350 ms. The window, the click area and the eyes follow the same position.
 
-- [ ] **Step 1:** write `slide_starts_and_ends_exactly`, `jump_peaks_at_40`, `a_new_path_starts_where_the_old_one_was`, `late_frames_do_not_overshoot`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again. Expected: pass.
-- [ ] **Step 3:** measure a 10 s walk: our process and WindowServer. Write it down. If our process passes 5%, move at 30 per second. Commit `feat: move the pet along a path`.
+- [x] **Step 1:** write `slide_starts_and_ends_exactly`, `jump_peaks_at_40`, `a_new_path_starts_where_the_old_one_was`, `late_frames_do_not_overshoot`. Run. Expected: failure.
+- [x] **Step 2:** implement, run again. Expected: pass.
+- [x] **Step 3:** measure a 10 s walk: our process and WindowServer. Write it down. If our process passes 5%, move at 30 per second. Commit `feat: move the pet along a path`.
+
+  Result: 6.2 to 6.5% for our process and 22.5% more for WindowServer at 30 per second, against 8% and 31% at 60; almost all of it is the cost of moving a window. The clock runs at 30. See [measurements](../measurements.md).
 
 ### Task 2: mini mode
 

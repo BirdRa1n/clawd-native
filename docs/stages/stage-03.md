@@ -184,7 +184,7 @@ The window becomes larger than the body, as in the original, so that drawings ha
 
 - [x] **Step 1:** measure memory and CPU again: idle, working, asleep, and right after a theme change. Expected: at most 20 MB, and the targets above.
 - [x] **Step 2:** in a temporary home, try a valid outside theme, a broken one and a hostile one in the real app.
-- [ ] **Step 3 (owner):** switch themes while Claude Code works, restart the app, and copy a theme folder in by hand.
+- [x] **Step 3 (owner):** switch themes while Claude Code works, restart the app, and copy a theme folder in by hand. (2026-12-20: the owner ran the app and reported that it worked, without details for each item.)
 - [x] **Step 4:** correct `docs/01-features.md`, update `CONTINUE-HERE.md`, write `docs/stages/stage-03b.md` and commit `docs: record stage 3 part 1`.
 
 ## Out of scope

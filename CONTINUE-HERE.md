@@ -8,10 +8,10 @@
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
-- [ ] **Stage 3: themes and character** (part 1, light animation and themes, is built on branch `stage-03`, waiting for the owner's check and merge)
+- [ ] **Stage 3: themes and character** (part 1, light animation and themes, is merged into `main`; the owner ran it and it worked)
 - [ ] Stages 4 to 12
 
-**Next action:** the owner checks [part 1](docs/stages/stage-03.md) (task 1 step 5 and task 7 step 3) and decides about the merge. Then review the plan of [part 2](docs/stages/stage-03b.md) with them. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** review the plan of [part 2](docs/stages/stage-03b.md) with the owner, who has two questions to answer there. Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -89,6 +89,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 2 merged into `main`. Codex (stage 2b) put on hold: the owner does not have it |
 | 2026-12-20 | Stage 3 split into four parts; part 1 (light animation and themes) planned |
 | 2026-12-20 | Stage 3 part 1 built: one clock at 12 changes per second, safer converter, themes with cache and menu, second theme *Pebble Dots*, independent review and fixes |
+| 2026-12-20 | The owner ran part 1 and reported that it worked. Merged into `main` |
 
 ## Known small problems
 

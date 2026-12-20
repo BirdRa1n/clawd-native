@@ -11,7 +11,7 @@
 - [ ] **Stage 3: themes and character** (part 1, light animation and themes, is merged into `main`; part 2, reactions and formats, is merged into `main` too)
 - [ ] Stages 4 to 12
 
-**Next action:** continue [part 3](docs/stages/stage-03c.md) (movement) on the branch `stage-03c` with task 2, mini mode. The owner answered its questions: the roam area picker is built in this part (new task 4b), as a native AppKit overlay; *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** continue [part 3](docs/stages/stage-03c.md) (movement) on the branch `stage-03c` with task 3, mirrored drawings (at the left edge the mini pet shows its back until then). Task 2, mini mode, is done; the cut at a border between two displays was only tested in `core`, since this machine has one display. The owner answered its questions: the roam area picker is built in this part (new task 4b), as a native AppKit overlay; *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -104,6 +104,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 3 part 2 merged into `main` |
 | 2026-12-20 | The owner tried part 2 and reported that everything worked |
 | 2026-12-20 | Part 3 reviewed with the owner (roam area picker now, in AppKit; movement items in the menu). Task 1: paths in `core`, a frame clock at 30 per second that only runs while the pet moves, measured |
+| 2026-12-20 | Stage 3 part 3, task 2: mini mode, with Pebble's own side drawings, saved across starts. Resting in it costs 0% of our process and 5% of WindowServer |
 
 ## Known small problems
 

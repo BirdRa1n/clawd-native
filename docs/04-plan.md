@@ -44,6 +44,7 @@ Detailed plan: [stage-01.md](stages/stage-01.md).
 **Acceptance:** a real session of each tool changes the pet correctly; user configuration is intact after install and removal; the same event sequence yields the same states as the original.
 
 ### 3. Complete pet
+In four parts; the first is planned in [stage-03.md](stages/stage-03.md).
 1. `theme.json` and fallbacks. 2. Full converter plus APNG/GIF/WebP. 3. Visual swap by generation. 4. Eyes, clicks and dragging. 5. Mini, roam, fence and gravity. 6. Colours, accessories and holidays. 7. Sounds and low power. 8. Fullscreen, size across displays, edges and optional topmost. 9. Own or authorised art.
 **Acceptance:** one own theme covers every state; an invalid theme does not crash the app; a malicious SVG runs nothing.
 

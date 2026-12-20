@@ -11,7 +11,7 @@
 - [ ] **Stage 3: themes and character (next)**
 - [ ] Stages 4 to 12
 
-**Next action:** write `docs/stages/stage-03.md` from [the plan](docs/04-plan.md) and review it with the owner. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** review [docs/stages/stage-03.md](docs/stages/stage-03.md) with the owner, then start its task 1. Stage 3 has four parts, and this file plans the first. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -87,6 +87,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 2 for Claude Code: 19 recordings of the original replayed by the core, local server, hooks with installer, 14 new drawings and the app |
 | 2026-12-20 | The owner installed the hooks from the menu, ran a real Claude Code session and reported that everything worked |
 | 2026-12-20 | Stage 2 merged into `main`. Codex (stage 2b) put on hold: the owner does not have it |
+| 2026-12-20 | Stage 3 split into four parts; part 1 (light animation and themes) planned |
 
 ## Known small problems
 
@@ -94,7 +95,7 @@ Found in the stage 1 review and left for stage 3, before other themes are accept
 
 - Converter: artwork far outside the viewBox makes the file fail; about 20,000 nested groups overflow the stack; `rotate(720deg) translateX()` becomes spinning in place; `visibility: visible` ignores the element's own opacity; `url('#id')` with single quotes is dropped; `!important` has no priority.
 - Playback: very short finite tracks can get steps out of order; a fade can stop at 3% instead of 0; a viewBox that is not square is stretched.
-- **The working animation costs about 7.5% of a core in WindowServer**, over the 5% target. Tune the steps or the drawing in stage 3. See [measurements](docs/measurements.md).
+- **The working animation costs about 7.5% of a core in WindowServer**, over the 5% target. Cause found: the parts of a drawing change at different moments, up to 60 times per second with many sessions. Fixed in task 1 of [stage 3](docs/stages/stage-03.md). See [measurements](docs/measurements.md).
 - A `claude -p` run whose process ends within 2 s of its last event is not celebrated. The original, which checks processes every 10 s, usually does.
 - Opening the app from a terminal and from the Finder can find different Node.js versions, and then the menu offers a repair that is not needed.
 - If `settings.json` is a link, only has our hooks and the backup was deleted, removing the hooks deletes the linked file and leaves the link broken.

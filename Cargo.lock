@@ -136,7 +136,6 @@ dependencies = [
  "platform",
  "serde_json",
  "server",
- "svg2anim",
  "theme",
 ]
 

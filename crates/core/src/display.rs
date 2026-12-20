@@ -99,6 +99,11 @@ impl Display {
         &self.rules
     }
 
+    /// What is on screen stays. The new times count from the next change on.
+    pub fn set_rules(&mut self, rules: Rules) {
+        self.rules = rules;
+    }
+
     pub fn shown(&self) -> Shown {
         self.shown
     }
@@ -106,6 +111,13 @@ impl Display {
     /// Says what to go back to. Changes nothing on screen by itself.
     pub fn set_base(&mut self, base: Shown) {
         self.base = base;
+    }
+
+    /// Shows the variant of the base at once, if that state is on screen.
+    pub fn refresh_variant(&mut self) {
+        if self.shown.state == self.base.state {
+            self.shown.tier = self.base.tier;
+        }
     }
 
     /// Asks for a state. Like the other methods, returns what changed on screen, if anything.

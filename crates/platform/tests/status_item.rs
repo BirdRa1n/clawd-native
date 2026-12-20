@@ -14,6 +14,7 @@ fn main() {
     use objc2_foundation::{
         NSNotification, NSNotificationCenter, NSRunLoop, NSRunLoopCommonModes, NSTimer,
     };
+    use platform::MenuItem;
     use platform::macos::StatusItem;
     use std::cell::{Cell, RefCell};
     use std::ptr::NonNull;
@@ -27,7 +28,7 @@ fn main() {
 
     let mtm = MainThreadMarker::new().expect("main thread");
     let app = NSApplication::sharedApplication(mtm);
-    let icon = include_bytes!("../../../assets/test-pet/menu-bar.svg");
+    let icon = include_bytes!("../../../assets/menu-bar.svg");
     let awake = Rc::new(Cell::new(true));
     let chosen = Rc::new(RefCell::new(Vec::new()));
     let (now, log) = (awake.clone(), chosen.clone());
@@ -38,6 +39,16 @@ fn main() {
         move || {
             vec![
                 if now.get() { "Sleep" } else { "Wake" }.into(),
+                MenuItem::Submenu {
+                    title: "Theme".into(),
+                    items: vec![
+                        "One".into(),
+                        MenuItem::Action {
+                            title: "Two".into(),
+                            checked: true,
+                        },
+                    ],
+                },
                 "Quit".into(),
             ]
         },
@@ -95,14 +106,20 @@ fn main() {
     };
 
     let (titles, menu) = open();
-    assert_eq!(titles, ["Sleep", "Quit"]);
+    assert_eq!(titles, ["Sleep", "Theme", "Quit"]);
     assert!(chosen.borrow().is_empty(), "closing chooses nothing");
-    menu.performActionForItemAtIndex(1);
-    assert_eq!(chosen.take(), [1]);
+    menu.performActionForItemAtIndex(2);
+    assert_eq!(chosen.take(), [3], "the submenu has actions 1 and 2");
+    let themes = menu.itemAtIndex(1).and_then(|item| item.submenu());
+    let themes = themes.expect("a submenu");
+    let checked = themes.itemArray().into_iter().map(|item| item.state());
+    assert_eq!(checked.collect::<Vec<_>>(), [0, 1]);
+    themes.performActionForItemAtIndex(1);
+    assert_eq!(chosen.take(), [2]);
 
     // The titles follow the state each time the menu opens.
     awake.set(false);
-    assert_eq!(open().0, ["Wake", "Quit"]);
+    assert_eq!(open().0, ["Wake", "Theme", "Quit"]);
 
     // SAFETY: the token came from this notification center.
     unsafe { NSNotificationCenter::defaultCenter().removeObserver((*observer).as_ref()) };

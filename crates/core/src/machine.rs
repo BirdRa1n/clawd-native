@@ -90,6 +90,15 @@ impl Machine {
         })
     }
 
+    /// For another theme. The sessions and the state on screen stay.
+    pub fn set_rules(&mut self, rules: Rules, now_ms: u64) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            machine.display.set_rules(rules);
+            machine.display.set_base(machine.base());
+            machine.display.refresh_variant();
+        })
+    }
+
     /// When to call `tick`, if nothing else happens before. This is the only timer the app needs.
     pub fn next_wake(&self) -> Option<u64> {
         let sessions = self.next_session_wake().map(|(at, _)| at);

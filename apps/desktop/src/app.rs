@@ -1,17 +1,18 @@
-use crate::clips::clip_for;
 use crate::hooks::Places;
-use crate::menu::{self, Action};
+use crate::menu::{Action, Menu};
 use crate::pet::Pet;
 use crate::report;
+use crate::settings::Settings;
+use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
-use clawd_core::{Machine, Rules, Shown};
+use clawd_core::{Machine, Shown, State};
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
-use platform::find_owner;
 use platform::macos::{
     CursorMonitor, ExitMonitor, StatusItem, Timer, on_main, read_process, show_alert,
 };
+use platform::{MenuItem, find_owner};
 use server::{Report, Server};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -26,6 +27,10 @@ pub struct App {
     this: Weak<Self>,
     places: Places,
     pet: Rc<Pet>,
+    themes: Themes,
+    settings: RefCell<Settings>,
+    /// The theme that was chosen last, which may still be converted.
+    wanted: RefCell<String>,
     machine: RefCell<Machine>,
     started: Instant,
     timer: Timer,
@@ -51,7 +56,16 @@ impl App {
     pub fn start(mtm: MainThreadMarker) -> io::Result<Rc<Self>> {
         let home = std::env::home_dir().ok_or_else(|| io::Error::other("no home folder"))?;
         let places = Places::new(home.clone());
-        let pet = Pet::new(mtm, home.join(".clawd-native/pet.json"), "idle")?;
+        let own = home.join(".clawd-native");
+        let themes = Themes::new(&own);
+        let settings = Settings::load(own.join("settings.json"));
+        let chosen = settings.theme().map(str::to_owned);
+        let ready = chosen.as_deref().and_then(|id| themes.ready(id));
+        // Waits for the conversion with the built-in theme.
+        let later = chosen.filter(|_| ready.is_none());
+        let skin = ready.unwrap_or_else(Skin::fallback);
+        let rules = skin.theme.rules();
+        let pet = Pet::new(mtm, own.join("pet.json"), skin, State::Idle.into())?;
         let app = Rc::new_cyclic(|this: &Weak<Self>| {
             let weak = this.clone();
             let on_fire = move || {
@@ -64,8 +78,11 @@ impl App {
                 mtm,
                 this: this.clone(),
                 places: places.clone(),
+                wanted: RefCell::new(pet.theme()),
                 pet,
-                machine: RefCell::new(Machine::new(Rules::default(), 0)),
+                themes,
+                settings: RefCell::new(settings),
+                machine: RefCell::new(Machine::new(rules, 0)),
                 started: Instant::now(),
                 timer: Timer::new(mtm, on_fire),
                 wakes_at: Cell::default(),
@@ -79,10 +96,9 @@ impl App {
             }
         });
 
-        let (titles, choose) = (app.titles(), app.choose());
-        app.pet.set_menu(titles, choose);
-        let icon = include_bytes!("../../../assets/test-pet/menu-bar.svg");
-        let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.titles(), app.choose())
+        app.pet.set_menu(app.items(), app.choose());
+        let icon = include_bytes!("../../../assets/menu-bar.svg");
+        let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.items(), app.choose())
             .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
         app.status_item.get_or_init(|| status_item);
 
@@ -91,6 +107,10 @@ impl App {
         app.server.replace(Some(server));
         app.set_asleep(false);
         app.update(Machine::tick);
+
+        if let Some(id) = later {
+            app.use_theme(id, false);
+        }
 
         let remote = app.remote();
         std::thread::spawn(move || {
@@ -126,7 +146,7 @@ impl App {
             (shown, machine.next_wake(), machine.version())
         };
         if let Some(shown) = shown {
-            report(self.pet.show(clip_for(shown)));
+            report(self.pet.show(shown));
         }
         // A wake-up that moved later, as with every cursor move, is planned again when it fires.
         if let Some(wake) = wake
@@ -163,20 +183,17 @@ impl App {
     }
 
     /// The same menu opens from the pet and from the menu bar.
-    fn titles(&self) -> impl Fn() -> Vec<String> + 'static {
+    fn items(&self) -> impl Fn() -> Vec<MenuItem> + 'static {
         let weak = self.this.clone();
         move || {
             let Some(app) = weak.upgrade() else {
                 return Vec::new();
             };
             let asleep = app.cursor.borrow().is_none();
-            let items = menu::items(asleep, app.hook_status().as_ref());
-            let (titles, actions) = items
-                .into_iter()
-                .map(|(title, action)| (title.to_owned(), action))
-                .unzip();
-            app.actions.replace(actions);
-            titles
+            let hooks = app.hook_status();
+            let menu = Menu::new(asleep, app.themes.list(), &app.pet.theme(), hooks.as_ref());
+            app.actions.replace(menu.actions);
+            menu.items
         }
     }
 
@@ -184,10 +201,13 @@ impl App {
         let weak = self.this.clone();
         move |index| {
             let Some(app) = weak.upgrade() else { return };
-            let action = app.actions.borrow().get(index).copied();
+            let action = app.actions.borrow().get(index).cloned();
             match action {
                 Some(Action::Sleep) => app.set_asleep(true),
                 Some(Action::Wake) => app.set_asleep(false),
+                Some(Action::UseTheme(id)) => app.use_theme(id, true),
+                Some(Action::ExplainTheme(id)) => app.explain_theme(&id),
+                Some(Action::OpenThemesFolder) => app.open_themes_folder(),
                 Some(Action::InstallHooks) => app.install_hooks(),
                 Some(Action::RemoveHooks) => app.remove_hooks(),
                 Some(Action::ExplainHooks) => app.explain_hooks(),
@@ -195,6 +215,70 @@ impl App {
                 None => {}
             }
         }
+    }
+
+    /// Shows a theme as soon as it is converted. `chosen` is whether the user just asked for it:
+    /// then it is remembered, and a problem is explained.
+    fn use_theme(&self, id: String, chosen: bool) {
+        self.wanted.replace(id.clone());
+        if let Some(skin) = self.themes.ready(&id) {
+            self.theme_prepared(&id, Ok(skin), chosen);
+            return;
+        }
+        let (themes, remote) = (self.themes.clone(), self.remote());
+        std::thread::spawn(move || {
+            let result = themes.prepare(&id);
+            with_app(remote, move |app| app.theme_prepared(&id, result, chosen));
+        });
+    }
+
+    fn theme_prepared(&self, id: &str, result: Result<Skin, String>, chosen: bool) {
+        // Another one was chosen in the meantime.
+        if *self.wanted.borrow() != id {
+            return;
+        }
+        let shown = result.and_then(|skin| {
+            let rules = skin.theme.rules();
+            self.pet.set_skin(skin).map_err(|error| error.to_string())?;
+            Ok(rules)
+        });
+        match shown {
+            Ok(rules) => {
+                self.update(|machine, now| machine.set_rules(rules, now));
+                if chosen {
+                    report(self.settings.borrow_mut().set_theme(id));
+                }
+            }
+            Err(problem) => {
+                self.wanted.replace(self.pet.theme());
+                if chosen {
+                    show_alert(self.mtm, "The theme was not changed", &problem);
+                } else {
+                    eprintln!("theme {id}: {problem}");
+                }
+            }
+        }
+    }
+
+    fn explain_theme(&self, id: &str) {
+        if let Some(problem) = (self.themes.list().into_iter())
+            .find(|theme| theme.id == id)
+            .and_then(|theme| theme.problem)
+        {
+            show_alert(self.mtm, "This theme cannot be used", &problem);
+        }
+    }
+
+    fn open_themes_folder(&self) {
+        let folder = &self.themes.folder;
+        let open = || {
+            std::fs::create_dir_all(folder)?;
+            // Returns at once.
+            std::process::Command::new("/usr/bin/open")
+                .arg(folder)
+                .status()
+        };
+        report(open().map(drop));
     }
 
     fn install_hooks(&self) {

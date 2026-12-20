@@ -4,10 +4,12 @@
 mod gesture;
 #[cfg(target_os = "macos")]
 pub mod macos;
+mod menu_item;
 mod placement;
 mod process;
 
 pub use gesture::{Gesture, PetInput};
+pub use menu_item::MenuItem;
 pub use placement::{Saved, load_saved, place, store_saved};
 pub use process::{Owner, Process, find_owner};
 

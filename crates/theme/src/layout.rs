@@ -74,16 +74,22 @@ impl Theme {
         inside(self.on_screen(state, file, *body, side), side).unwrap_or([0.0, 0.0, side, side])
     }
 
-    /// Where a point of the drawing is, such as the middle between the eyes.
-    pub fn point_on_screen(
-        &self,
-        state: State,
-        file: &str,
-        point: [f64; 2],
-        side: f64,
-    ) -> [f64; 2] {
-        let [x, y, ..] = self.on_screen(state, file, [point[0], point[1], 0.0, 0.0], side);
-        [x, y]
+    /// Whether the eyes of the drawing follow the cursor.
+    pub fn follows_cursor(&self, state: State) -> bool {
+        let eyes = &self.eye_tracking;
+        let follows = |name: &str| eyes.enabled && eyes.states.iter().any(|state| state == name);
+        let no_own_files = || {
+            let own = self.states.get("executing");
+            own.is_none_or(|state| state.files.is_empty())
+        };
+        follows(state.name()) || state == State::Executing && follows("working") && no_own_files()
+    }
+
+    /// The middle between the eyes, in points from the top left corner of the window.
+    pub fn eye_center(&self, state: State, file: &str, side: f64) -> [f64; 2] {
+        let [x, y, width, height] = self.canvas_rect(state, file, side);
+        let eyes = &self.eye_tracking;
+        [x + width * eyes.eye_ratio_x, y + height * eyes.eye_ratio_y]
     }
 
     /// The canvas of a drawing, in its own units.
@@ -109,14 +115,8 @@ impl Theme {
         if !file.to_lowercase().ends_with(".svg") {
             return false;
         }
-        let eyes = &self.eye_tracking;
-        let follows = |name: &str| eyes.enabled && eyes.states.iter().any(|state| state == name);
-        let like_working = state == State::Executing
-            && follows("working")
-            && (self.states.get("executing")).is_none_or(|state| state.files.is_empty());
         self.all_documents
-            || follows(state.name())
-            || like_working
+            || self.follows_cursor(state)
             || self.document_files.iter().any(|name| name == file)
     }
 

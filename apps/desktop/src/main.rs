@@ -1,18 +1,21 @@
 //! The pet. For `tools/measure.sh`, `clawd-native asleep` starts in Do Not Disturb, and
-//! `clawd-native show <state> [sessions]` only shows one drawing, without hooks or menu.
+//! `clawd-native show <state> [sessions]` only shows one drawing, without hooks or menu, of
+//! the built-in theme in `CLAWD_THEME`.
 //!
 //! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme.
 
 #[cfg(target_os = "macos")]
 mod app;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-mod clips;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod hooks;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod menu;
 #[cfg(target_os = "macos")]
 mod pet;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod settings;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod themes;
 
 #[cfg(not(target_os = "macos"))]
 fn main() {
@@ -52,7 +55,9 @@ fn main() -> std::io::Result<()> {
         let shown = shown.ok_or_else(|| std::io::Error::other("unknown state"))?;
         let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
         let saved_at = home.join(".clawd-native/pet.json");
-        let _pet = pet::Pet::new(mtm, saved_at, clips::clip_for(shown))?;
+        let id = std::env::var("CLAWD_THEME").unwrap_or_default();
+        let skin = themes::Skin::built_in(&id).unwrap_or_else(themes::Skin::fallback);
+        let _pet = pet::Pet::new(mtm, saved_at, skin, shown)?;
         application.run();
         return Ok(());
     }

@@ -233,3 +233,27 @@ fn nothing_late_revives_an_ended_session() {
         assert_eq!(machine.snapshot().sessions.len(), 1, "resumed");
     }
 }
+
+#[test]
+fn new_rules_keep_the_state() {
+    let mut machine = machine();
+    for session in ["a", "b"] {
+        machine.on_event(
+            Event::new("claude-code", session, "PreToolUse", State::Working),
+            0,
+        );
+    }
+    let before = machine.tick(5_000).unwrap_or(machine.shown());
+    assert_eq!((before.state, before.tier), (State::Working, 2));
+
+    let rules = Rules {
+        working_tiers: vec![1],
+        yawn_after: 10,
+        ..Rules::default()
+    };
+    let after = machine.set_rules(rules, 5_000).unwrap();
+    assert_eq!((after.state, after.tier), (State::Working, 1));
+    let after = machine.set_rules(Rules::default(), 5_000).unwrap();
+    assert_eq!(after.tier, 2, "the variants are counted again");
+    assert_eq!(machine.snapshot().sessions.len(), 2);
+}

@@ -1,4 +1,5 @@
 use super::menu::{MenuTarget, new_menu};
+use crate::MenuItem;
 use objc2::rc::Retained;
 use objc2::{AllocAnyThread, MainThreadMarker};
 use objc2_app_kit::{NSImage, NSSquareStatusItemLength, NSStatusBar, NSStatusItem};
@@ -13,12 +14,12 @@ pub struct StatusItem {
 
 impl StatusItem {
     /// `icon` is an image file of at most 18 points, SVG included; only its shape is used.
-    /// `titles` is asked each time the menu opens. Returns `None` if the icon cannot be read.
+    /// `items` is asked each time the menu opens. Returns `None` if the icon cannot be read.
     pub fn new(
         mtm: MainThreadMarker,
         icon: &[u8],
         name: &str,
-        titles: impl Fn() -> Vec<String> + 'static,
+        items: impl Fn() -> Vec<MenuItem> + 'static,
         on_choose: impl Fn(usize) + 'static,
     ) -> Option<Self> {
         let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(icon))?;
@@ -31,7 +32,7 @@ impl StatusItem {
             button.setImage(Some(&image));
             button.setToolTip(Some(&name));
         }
-        let (menu, target) = new_menu(mtm, titles, on_choose);
+        let (menu, target) = new_menu(mtm, items, on_choose);
         item.setMenu(Some(&menu));
         Some(Self {
             item,

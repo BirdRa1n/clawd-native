@@ -1,13 +1,14 @@
+use crate::MenuItem;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
-use objc2_app_kit::{NSMenu, NSMenuDelegate, NSMenuItem, NSView};
+use objc2_app_kit::{NSControlStateValueOn, NSMenu, NSMenuDelegate, NSMenuItem, NSView};
 use objc2_foundation::{NSObject, NSObjectProtocol, NSString};
 use std::cell::Cell;
 use std::rc::Rc;
 
 pub(super) struct Ivars {
-    titles: Box<dyn Fn() -> Vec<String>>,
+    items: Box<dyn Fn() -> Vec<MenuItem>>,
     on_choose: Box<dyn Fn(usize)>,
 }
 
@@ -28,18 +29,7 @@ define_class!(
         #[unsafe(method(menuNeedsUpdate:))]
         fn menu_needs_update(&self, menu: &NSMenu) {
             menu.removeAllItems();
-            for (tag, title) in (0..).zip((self.ivars().titles)()) {
-                // SAFETY: `choose:` exists on the target and takes the menu item.
-                unsafe {
-                    let item = menu.addItemWithTitle_action_keyEquivalent(
-                        &NSString::from_str(&title),
-                        Some(sel!(choose:)),
-                        &NSString::new(),
-                    );
-                    item.setTarget(Some(self));
-                    item.setTag(tag);
-                }
-            }
+            self.fill(menu, (self.ivars().items)(), &mut 0);
         }
     }
 
@@ -53,15 +43,49 @@ define_class!(
     }
 );
 
-/// A menu that asks for its titles each time it opens and reports the index of the chosen one.
+impl MenuTarget {
+    fn fill(&self, menu: &NSMenu, items: Vec<MenuItem>, next_tag: &mut isize) {
+        let add = |title: &str, action| {
+            // SAFETY: the only action is `choose:`, which the target has.
+            unsafe {
+                menu.addItemWithTitle_action_keyEquivalent(
+                    &NSString::from_str(title),
+                    action,
+                    &NSString::new(),
+                )
+            }
+        };
+        for item in items {
+            match item {
+                MenuItem::Action { title, checked } => {
+                    let item = add(&title, Some(sel!(choose:)));
+                    // SAFETY: `choose:` takes the menu item.
+                    unsafe { item.setTarget(Some(self)) };
+                    item.setTag(*next_tag);
+                    *next_tag += 1;
+                    if checked {
+                        item.setState(NSControlStateValueOn);
+                    }
+                }
+                MenuItem::Submenu { title, items } => {
+                    let submenu = NSMenu::new(self.mtm());
+                    self.fill(&submenu, items, next_tag);
+                    add(&title, None).setSubmenu(Some(&submenu));
+                }
+            }
+        }
+    }
+}
+
+/// A menu that asks for its items each time it opens and reports which action was chosen.
 /// It only works while the target is alive.
 pub(super) fn new_menu(
     mtm: MainThreadMarker,
-    titles: impl Fn() -> Vec<String> + 'static,
+    items: impl Fn() -> Vec<MenuItem> + 'static,
     on_choose: impl Fn(usize) + 'static,
 ) -> (Retained<NSMenu>, Retained<MenuTarget>) {
     let target = MenuTarget::alloc(mtm).set_ivars(Ivars {
-        titles: Box::new(titles),
+        items: Box::new(items),
         on_choose: Box::new(on_choose),
     });
     // SAFETY: the designated initializer of NSObject.
@@ -71,13 +95,13 @@ pub(super) fn new_menu(
     (menu, target)
 }
 
-/// Shows a menu at the cursor and waits. Returns the index of the chosen title.
-pub(super) fn popup_menu(view: &NSView, titles: Vec<String>) -> Option<usize> {
+/// Shows a menu at the cursor and waits. Returns which action was chosen.
+pub(super) fn popup_menu(view: &NSView, items: Vec<MenuItem>) -> Option<usize> {
     let chosen = Rc::new(Cell::new(None));
     let result = chosen.clone();
     let (menu, _target) = new_menu(
         view.mtm(),
-        move || titles.clone(),
+        move || items.clone(),
         move |index| result.set(Some(index)),
     );
     // Opened from the view, the menu takes its window's level. Otherwise it would be behind it.

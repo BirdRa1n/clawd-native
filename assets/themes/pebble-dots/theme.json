@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "Pebble Dots",
+  "version": "1.0.0",
+  "viewBox": { "x": 0, "y": 0, "width": 64, "height": 64 },
+  "layout": {
+    "contentBox": { "x": 12, "y": 10, "width": 40, "height": 48 },
+    "visibleHeightRatio": 0.4
+  },
+  "eyeTracking": { "enabled": true, "states": ["idle"], "eyeRatioX": 0.5, "eyeRatioY": 0.625 },
+  "states": {
+    "idle": ["idle.svg"],
+    "thinking": ["thinking.svg"],
+    "working": ["working.svg"],
+    "sleeping": ["sleeping.svg"]
+  },
+  "sleepSequence": { "mode": "direct" },
+  "hitBoxes": { "default": { "x": 12, "y": 10, "w": 40, "h": 48 } }
+}

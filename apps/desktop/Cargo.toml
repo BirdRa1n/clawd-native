@@ -27,5 +27,4 @@ objc2 = "=0.6.5"
 objc2-app-kit = "=0.3.2"
 
 [build-dependencies]
-serde_json = "=1.0.157"
-svg2anim = { path = "../../tools/svg2anim" }
+theme = { path = "../../crates/theme" }

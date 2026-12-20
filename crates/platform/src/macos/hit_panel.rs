@@ -1,7 +1,7 @@
 use super::menu::popup_menu;
 use super::panel::floating_panel;
 use super::{cursor_position, to_appkit};
-use crate::{Gesture, PetInput, Rect};
+use crate::{Gesture, MenuItem, PetInput, Rect};
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{NSEvent, NSPanel, NSView};
@@ -102,10 +102,10 @@ impl HitPanel {
         self.panel.orderOut(None);
     }
 
-    /// Shows a menu at the cursor, in front of the pet, and waits. Returns the index of the
-    /// chosen title.
-    pub fn popup_menu(&self, titles: Vec<String>) -> Option<usize> {
-        popup_menu(&*self.panel.contentView()?, titles)
+    /// Shows a menu at the cursor, in front of the pet, and waits. Returns which
+    /// action was chosen.
+    pub fn popup_menu(&self, items: Vec<MenuItem>) -> Option<usize> {
+        popup_menu(&*self.panel.contentView()?, items)
     }
 
     pub fn set_frame(&self, frame: Rect) {

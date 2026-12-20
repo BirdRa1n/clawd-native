@@ -2,8 +2,8 @@ use anim::{Easing, Layer, Pose, Property, sample};
 use resvg::{tiny_skia, usvg};
 use svg2anim::{ConvertError, Limits, Output};
 
-const IDLE: &str = include_str!("../../../assets/test-pet/idle.svg");
-const SLEEP: &str = include_str!("../../../assets/test-pet/sleep.svg");
+const IDLE: &str = include_str!("../../../assets/themes/pebble/assets/idle.svg");
+const SLEEP: &str = include_str!("../../../assets/themes/pebble/assets/sleep.svg");
 const SCALE: f64 = 4.0;
 
 fn convert(svg: &str, pixels_per_unit: f64) -> Result<Output, ConvertError> {
@@ -431,7 +431,10 @@ fn mask_outside_defs_is_not_artwork() {
 
 #[test]
 fn no_drawing_exceeds_the_clock() {
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/test-pet");
+    let folder = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../assets/themes/pebble/assets"
+    );
     let mut seen = 0;
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();

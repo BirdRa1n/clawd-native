@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "name": "Pebble",
+  "version": "1.0.0",
+  "viewBox": { "x": 0, "y": 0, "width": 64, "height": 64 },
+  "layout": {
+    "contentBox": { "x": 12, "y": 10, "width": 40, "height": 48 },
+    "visibleHeightRatio": 0.4
+  },
+  "eyeTracking": { "enabled": true, "states": ["idle"], "eyeRatioX": 0.5, "eyeRatioY": 0.625 },
+  "states": {
+    "idle": ["idle.svg"],
+    "thinking": ["thinking.svg"],
+    "working": ["working.svg"],
+    "juggling": ["juggling.svg"],
+    "attention": ["attention.svg"],
+    "error": ["error.svg"],
+    "notification": ["notification.svg"],
+    "sweeping": ["sweeping.svg"],
+    "carrying": ["carrying.svg"],
+    "yawning": ["yawning.svg"],
+    "dozing": ["dozing.svg"],
+    "collapsing": ["sleep.svg"],
+    "sleeping": ["sleep.svg"],
+    "waking": ["waking.svg"]
+  },
+  "workingTiers": [
+    { "minSessions": 3, "file": "working-3.svg" },
+    { "minSessions": 2, "file": "working-2.svg" },
+    { "minSessions": 1, "file": "working.svg" }
+  ],
+  "jugglingTiers": [
+    { "minSessions": 2, "file": "juggling-2.svg" },
+    { "minSessions": 1, "file": "juggling.svg" }
+  ],
+  "sleepSequence": { "mode": "full" },
+  "timings": {
+    "minDisplay": { "notification": 5000 },
+    "autoReturn": { "notification": 5000 }
+  },
+  "hitBoxes": { "default": { "x": 12, "y": 10, "w": 40, "h": 48 } }
+}

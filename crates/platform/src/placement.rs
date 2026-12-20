@@ -8,11 +8,21 @@ use std::{fs, io};
 /// Gap from the screen edges before the pet is ever moved.
 const MARGIN: f64 = 20.0;
 
-/// Top left corner of the pet.
+/// Side of the window when it was not saved yet.
+const FIRST_SIDE: f64 = 128.0;
+
+/// Top left corner of the pet's window.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Saved {
     pub x: f64,
     pub y: f64,
+    /// Of the window, which is a square.
+    #[serde(default = "first_side")]
+    pub side: f64,
+}
+
+fn first_side() -> f64 {
+    FIRST_SIDE
 }
 
 /// Keeps the body of the pet fully inside the display closest to it. The window around it, which
@@ -20,12 +30,14 @@ pub struct Saved {
 /// first in `work_areas` and holds a pet that was never moved.
 pub fn place(saved: Option<Saved>, size: [f64; 2], body: Rect, work_areas: &[Rect]) -> Rect {
     let [w, h] = size;
+    // With another size of window, the middle of its lower edge stays where it was.
+    let corner = saved.map(|Saved { x, y, side }| (x + (side - w) / 2.0, y + side - h));
     let Some(primary) = work_areas.first() else {
-        let Saved { x, y } = saved.unwrap_or(Saved { x: 0.0, y: 0.0 });
+        let (x, y) = corner.unwrap_or_default();
         return Rect { x, y, w, h };
     };
-    let (x, y) = match saved {
-        Some(Saved { x, y }) => (x + body.x, y + body.y),
+    let (x, y) = match corner {
+        Some((x, y)) => (x + body.x, y + body.y),
         None => (
             primary.x + primary.w - body.w - MARGIN,
             primary.y + primary.h - body.h - MARGIN,

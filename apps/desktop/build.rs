@@ -1,35 +1,17 @@
-//! Converts the test character once per build.
+//! Converts the built-in themes once per build.
 
 use std::path::Path;
 
 fn main() {
     let out = std::env::var("OUT_DIR").unwrap();
-    let folder = Path::new("../../assets/test-pet");
-    println!("cargo::rerun-if-changed={}", folder.display());
-    for source in std::fs::read_dir(folder).unwrap() {
-        let source = source.unwrap().path();
-        let name = source.file_stem().unwrap().to_str().unwrap();
-        if name == "menu-bar" {
+    let themes = Path::new("../../assets/themes");
+    println!("cargo::rerun-if-changed={}", themes.display());
+    for theme in std::fs::read_dir(themes).unwrap() {
+        let theme = theme.unwrap().path();
+        let Some(id) = theme.file_name().filter(|_| theme.is_dir()) else {
             continue;
-        }
-        // 2 points per unit on a 2x display.
-        let output = svg2anim::convert(
-            &std::fs::read_to_string(&source).unwrap(),
-            4.0,
-            None,
-            &svg2anim::Limits::default(),
-        )
-        .unwrap();
-        assert!(output.warnings.is_empty(), "{name}: {:?}", output.warnings);
-        let dir = Path::new(&out).join(name);
-        std::fs::create_dir_all(&dir).unwrap();
-        for (file, png) in &output.images {
-            std::fs::write(dir.join(file), png).unwrap();
-        }
-        std::fs::write(
-            dir.join("clip.json"),
-            serde_json::to_vec(&output.clip).unwrap(),
-        )
-        .unwrap();
+        };
+        let lost = theme::convert_all(&theme, &Path::new(&out).join(id)).unwrap();
+        assert!(lost.is_empty(), "{id:?}: {lost:?}");
     }
 }

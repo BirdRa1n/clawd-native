@@ -12,6 +12,7 @@ const ALL: Rect = rect(0.0, 0.0, 128.0, 128.0);
 const FAR: Saved = Saved {
     x: 3000.0,
     y: 500.0,
+    side: 128.0,
 };
 
 #[test]
@@ -76,6 +77,7 @@ fn dropping_over_the_dock_stays_on_that_display() {
     let saved = Saved {
         x: 2600.0,
         y: 1300.0,
+        side: 128.0,
     };
     assert_eq!(
         place(Some(saved), SIZE, ALL, &[PRIMARY, with_dock]),
@@ -88,6 +90,7 @@ fn dropping_past_the_outer_edge_stays_on_that_display() {
     let saved = Saved {
         x: 3990.0,
         y: 500.0,
+        side: 128.0,
     };
     assert_eq!(
         place(Some(saved), SIZE, ALL, &[PRIMARY, SECONDARY]),
@@ -101,11 +104,22 @@ const BODY: Rect = rect(80.0, 130.0, 80.0, 100.0);
 
 #[test]
 fn body_can_touch_the_edge() {
-    let at = |x, y| place(Some(Saved { x, y }), ROOMY, BODY, &[PRIMARY]);
+    let at = |x, y| place(Some(Saved { x, y, side: 240.0 }), ROOMY, BODY, &[PRIMARY]);
     assert_eq!(at(-80.0, -130.0), rect(-80.0, -130.0, 240.0, 240.0));
     assert_eq!(at(1280.0, 670.0), rect(1280.0, 670.0, 240.0, 240.0));
     assert_eq!(at(-500.0, -500.0), rect(-80.0, -130.0, 240.0, 240.0));
     assert_eq!(at(5000.0, 5000.0), rect(1280.0, 670.0, 240.0, 240.0));
+}
+
+#[test]
+fn another_window_size_keeps_the_feet_in_place() {
+    // Written before the window had room around the body.
+    let path = std::env::temp_dir().join(format!("clawd-old-{}.json", std::process::id()));
+    std::fs::write(&path, r#"{"x":600.0,"y":400.0}"#).unwrap();
+    let saved = load_saved(&path);
+    std::fs::remove_file(&path).unwrap();
+    let placed = place(saved, ROOMY, BODY, &[PRIMARY]);
+    assert_eq!(placed, rect(544.0, 288.0, 240.0, 240.0));
 }
 
 #[test]
@@ -121,6 +135,7 @@ fn the_body_decides_the_display() {
     let saved = Saved {
         x: 1260.0,
         y: 100.0,
+        side: 240.0,
     };
     let placed = place(Some(saved), ROOMY, body, &[PRIMARY, SECONDARY]);
     assert_eq!(placed, rect(1260.0, 100.0, 240.0, 240.0));

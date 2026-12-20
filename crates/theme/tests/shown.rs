@@ -154,3 +154,18 @@ fn a_click_area_never_leaves_the_window() {
         [0.0, 0.0, SIDE, SIDE]
     );
 }
+
+#[test]
+fn eyes_follow_only_where_the_theme_says() {
+    let mut json = smallest();
+    json["eyeTracking"] = json!({"enabled": true, "states": ["working"], "eyeRatioY": 0.625});
+    let theme = theme(json);
+    let follows: Vec<_> = State::ALL
+        .into_iter()
+        .filter(|s| theme.follows_cursor(*s))
+        .collect();
+    assert_eq!(follows, [State::Executing, State::Working]);
+    let [x, y, w, h] = theme.canvas_rect(State::Working, "w.svg", SIDE);
+    let center = theme.eye_center(State::Working, "w.svg", SIDE);
+    assert_eq!(center, [x + w * 0.5, y + h * 0.625]);
+}

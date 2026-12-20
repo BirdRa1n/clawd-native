@@ -172,6 +172,7 @@ Permissions and questions (stage 4), themes (stage 3), settings screens (stage 5
 - The hook is one file, copied to `~/.clawd-native/hooks/` on install, and only contacts the port in `runtime.json`.
 - The end of a process is reported by the system, not polled. Deadlines are exact, so some states come up to 10 s earlier than in the original, which checks on a timer.
 - Forgetting an old session does not wake a sleeping pet.
-- Headless sessions (`claude -p`) are invisible while they work but celebrate at the end, as in the original.
+- Headless sessions (`claude -p`) are invisible while they work but celebrate at the end, as in the original, if the process lives 2 s longer.
 - Left out: guessing the end of a turn from the transcript after a question (stage 4), and restoring sessions after the app restarts.
 - The GPUI test screen was removed. It is at commit `d915ca6`, in `apps/prototype/src/screen.rs`.
+- After `SessionEnd`, only `SessionStart` or a new prompt brings the session back. The original lets a late `Stop` or notification do it.

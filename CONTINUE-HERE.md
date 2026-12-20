@@ -90,5 +90,10 @@ Found in the stage 1 review and left for stage 3, before other themes are accept
 
 - Converter: artwork far outside the viewBox makes the file fail; about 20,000 nested groups overflow the stack; `rotate(720deg) translateX()` becomes spinning in place; `visibility: visible` ignores the element's own opacity; `url('#id')` with single quotes is dropped; `!important` has no priority.
 - Playback: very short finite tracks can get steps out of order; a fade can stop at 3% instead of 0; a viewBox that is not square is stretched.
+- **The working animation costs about 7.5% of a core in WindowServer**, over the 5% target. Tune the steps or the drawing in stage 3. See [measurements](docs/measurements.md).
+- A `claude -p` run whose process ends within 2 s of its last event is not celebrated. The original, which checks processes every 10 s, usually does.
+- Opening the app from a terminal and from the Finder can find different Node.js versions, and then the menu offers a repair that is not needed.
+- If `settings.json` is a link, only has our hooks and the backup was deleted, removing the hooks deletes the linked file and leaves the link broken.
+- While the hooks are installed, whole numbers beyond 64 bits in `settings.json` lose precision. Removing the hooks restores them if nothing else changed.
 - Starting the app twice gives two pets, and only the last one gets the events. A single instance comes with the settings.
 - The drawings are read from the build folder, so the program only runs on the computer that built it, until packaging (stage 12).

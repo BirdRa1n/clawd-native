@@ -65,3 +65,17 @@ One measuring step is about 0.8%, so the asleep result cannot be told apart from
 About 11 MB stays after the first screen closes. It does not grow with more screens, so it looks like a cache, not a leak. The pet kept animating and the app in front kept the focus. The executable grows from 0.7 to 8.8 MB.
 
 Not measured: several pets, other displays, battery use, energy impact, CPU while the cursor moves.
+
+## Stage 2 app (2026-12-20)
+
+Same machine, on battery and in use, release build of commit `54ca70a`, `HOME` set to a temporary folder. `tools/measure.sh <pid> 45`, 20 s or more after launch, three rounds; median shown, range in brackets. "Working" is one session running a tool, reported through the real hook.
+
+| State | Memory | Our process |
+|---|---|---|
+| Working | 11 MB | 0.67% (0.00 to 0.87) |
+| Idle, right after a turn | 11 MB (one round 18) | 0.67% (0.60 to 1.98) |
+| Asleep (`clawd-native asleep`) | 11 MB | 0.00% (0.00 to 0.04) |
+
+Asleep is 0%. Awake, the pet's eyes follow the cursor, which probably explains the rest; it was not measured apart.
+
+WindowServer increase while working, seven alternating 12 s windows with and without the pet: **median 7.5%, range -0.9 to 8.3%**. That misses the target of 5%. The idle animation cost 3.3% in stage 1. The working drawing moves more parts at once, and has not been tuned.

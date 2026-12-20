@@ -1,0 +1,9 @@
+//! Themes: which drawing a state shows, for how long and where. The format is clawd-on-desk's
+//! `theme.json`, version 1.
+
+mod check;
+mod layout;
+mod schema;
+mod visual;
+
+pub use schema::{Binding, Eyes, Layout, MAX_JSON_BYTES, ObjectScale, Theme, Tier, Timings, parse};

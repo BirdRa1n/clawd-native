@@ -1,0 +1,37 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ],
+   "error": {
+    "fallbackTo": "nowhere"
+   }
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  }
+ },
+ "errors": [
+  "states.error.fallbackTo target \"nowhere\" does not exist",
+  "states.error.fallbackTo chain does not terminate in real files"
+ ]
+}

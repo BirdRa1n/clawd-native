@@ -1,0 +1,506 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": -15,
+   "y": -25,
+   "width": 45,
+   "height": 45
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ]
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  },
+  "layout": {
+   "contentBox": {
+    "x": -4,
+    "y": -3,
+    "width": 23,
+    "height": 20
+   },
+   "centerX": 7.5,
+   "baselineY": 17,
+   "centerXRatio": 0.45,
+   "visibleHeightRatio": 0.58,
+   "baselineBottomRatio": 0.1
+  },
+  "objectScale": {
+   "fileScales": {
+    "working.svg": 1.2
+   },
+   "fileOffsets": {
+    "thinking.svg": {
+     "x": 3,
+     "y": -4
+    }
+   }
+  },
+  "hitBoxes": {
+   "default": {
+    "x": -1,
+    "y": 5,
+    "w": 17,
+    "h": 12
+   },
+   "wide": {
+    "x": -3,
+    "y": 3,
+    "w": 21,
+    "h": 14
+   }
+  },
+  "wideHitboxFiles": [
+   "working.svg"
+  ],
+  "sleepingHitboxFiles": [
+   "sleeping.svg"
+  ],
+  "fileViewBoxes": {
+   "sleeping.svg": {
+    "x": -20,
+    "y": -25,
+    "width": 60,
+    "height": 45
+   }
+  }
+ },
+ "errors": [],
+ "filled": {
+  "name": "Test",
+  "viewBox": [
+   -15,
+   -25,
+   45,
+   45
+  ],
+  "states": {
+   "idle": {
+    "files": [
+     "idle.svg"
+    ],
+    "fallbackTo": null
+   },
+   "working": {
+    "files": [
+     "working.svg"
+    ],
+    "fallbackTo": null
+   },
+   "thinking": {
+    "files": [
+     "thinking.svg"
+    ],
+    "fallbackTo": null
+   },
+   "sleeping": {
+    "files": [
+     "sleeping.svg"
+    ],
+    "fallbackTo": null
+   }
+  },
+  "workingTiers": [],
+  "jugglingTiers": [],
+  "directSleep": true,
+  "timings": {
+   "minDisplay": {
+    "attention": 4000,
+    "error": 5000,
+    "sweeping": 5500,
+    "notification": 2500,
+    "carrying": 3000,
+    "working": 1000,
+    "thinking": 1000
+   },
+   "autoReturn": {
+    "attention": 4000,
+    "error": 5000,
+    "sweeping": 300000,
+    "notification": 2500,
+    "carrying": 3000
+   },
+   "yawnDuration": 3000,
+   "wakeDuration": 1500,
+   "deepSleepTimeout": 600000,
+   "mouseSleepTimeout": 60000,
+   "collapseDuration": 0,
+   "dndSkipYawn": false
+  },
+  "layout": {
+   "contentBox": [
+    -4,
+    -3,
+    23,
+    20
+   ],
+   "centerX": 7.5,
+   "baselineY": 17,
+   "centerXRatio": 0.45,
+   "visibleHeightRatio": 0.58,
+   "baselineBottomRatio": 0.1
+  },
+  "objectScale": {
+   "widthRatio": 1.9,
+   "heightRatio": 1.3,
+   "offsetX": -0.45,
+   "objBottom": -0.050000000000000044,
+   "imgWidthRatio": 1.3,
+   "imgOffsetX": -0.15000000000000008,
+   "imgBottom": -0.050000000000000044,
+   "fileScales": {
+    "working.svg": 1.2
+   },
+   "fileOffsets": {
+    "thinking.svg": [
+     3,
+     -4
+    ]
+   }
+  },
+  "hitBoxes": {
+   "default": [
+    -1,
+    5,
+    17,
+    12
+   ],
+   "sleeping": [
+    -2,
+    9,
+    19,
+    7
+   ],
+   "wide": [
+    -3,
+    3,
+    21,
+    14
+   ]
+  },
+  "fileHitBoxes": {},
+  "fileViewBoxes": {
+   "sleeping.svg": [
+    -20,
+    -25,
+    60,
+    45
+   ]
+  },
+  "wideHitboxFiles": [
+   "working.svg"
+  ],
+  "sleepingHitboxFiles": [
+   "sleeping.svg"
+  ],
+  "eyeTracking": {
+   "enabled": false,
+   "states": [],
+   "eyeRatioX": 0.5,
+   "eyeRatioY": 0.5,
+   "maxOffset": 3,
+   "bodyScale": 0.33
+  }
+ },
+ "shown": [
+  {
+   "state": "idle",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "thinking",
+   "count": 1,
+   "files": [
+    "thinking.svg"
+   ],
+   "canvas": [
+    -45.59999999999999,
+    -72.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    51.84000000000001,
+    136.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "working",
+   "count": 1,
+   "files": [
+    "working.svg"
+   ],
+   "canvas": [
+    -79.91999999999997,
+    -134.784,
+    375.84,
+    375.84
+   ],
+   "hit": [
+    20.30400000000003,
+    99.072,
+    175.392,
+    116.928
+   ]
+  },
+  {
+   "state": "executing",
+   "count": 1,
+   "files": [
+    "working.svg"
+   ],
+   "canvas": [
+    -79.91999999999997,
+    -134.784,
+    375.84,
+    375.84
+   ],
+   "hit": [
+    20.30400000000003,
+    99.072,
+    175.392,
+    116.928
+   ]
+  },
+  {
+   "state": "juggling",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "attention",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "error",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "notification",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "sweeping",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "carrying",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "yawning",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "dozing",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "collapsing",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  },
+  {
+   "state": "sleeping",
+   "count": 1,
+   "files": [
+    "sleeping.svg"
+   ],
+   "canvas": [
+    -83.39999999999999,
+    -76.32,
+    417.59999999999997,
+    313.2
+   ],
+   "hit": [
+    41.879999999999995,
+    160.32,
+    132.24,
+    48.72000000000003
+   ]
+  },
+  {
+   "state": "waking",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -48.59999999999999,
+    -76.32,
+    313.2,
+    313.2
+   ],
+   "hit": [
+    48.84000000000001,
+    132.48000000000002,
+    118.32,
+    83.51999999999998
+   ]
+  }
+ ]
+}

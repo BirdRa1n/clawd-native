@@ -1,0 +1,36 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ],
+   "juggling": {
+    "fallbackTo": "working"
+   }
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  }
+ },
+ "errors": [
+  "states.juggling.fallbackTo is only allowed on error/attention/notification/sweeping/carrying/sleeping/roam"
+ ]
+}

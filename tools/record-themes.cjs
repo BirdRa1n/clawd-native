@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+// Records how the original checks and fills in invented themes, and what it shows with them.
+// Usage: node tools/record-themes.cjs <path to clawd-on-desk>
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const box = (x, y, width, height) => ({ x, y, width, height });
+const base = (changes = {}) => ({
+  schemaVersion: 1,
+  name: "Test",
+  version: "1.0.0",
+  viewBox: box(0, 0, 64, 64),
+  states: {
+    idle: ["idle.svg"],
+    working: ["working.svg"],
+    thinking: ["thinking.svg"],
+    sleeping: ["sleeping.svg"],
+  },
+  sleepSequence: { mode: "direct" },
+  ...changes,
+});
+const states = (more, changes = {}) => base({ ...changes, states: { ...base().states, ...more } });
+
+const CASES = {
+  smallest_valid: base(),
+  missing_everything: {},
+  wrong_schema_version: base({ schemaVersion: "1" }),
+  missing_required_state: states({ thinking: [], working: undefined }),
+  states_as_objects: states({ error: { files: ["a.svg"] }, carrying: { files: [], fallbackTo: "error" }, _comment: "x" }),
+  fallback_chain: states({ sweeping: { fallbackTo: "carrying" }, carrying: { fallbackTo: "error" }, error: { fallbackTo: "working" } }),
+  fallback_cycle: states({ error: { fallbackTo: "attention" }, attention: { fallbackTo: "error" } }),
+  fallback_too_long: states({
+    error: { fallbackTo: "attention" }, attention: { fallbackTo: "notification" },
+    notification: { fallbackTo: "sweeping" }, sweeping: { fallbackTo: "carrying" }, carrying: ["c.svg"],
+  }),
+  fallback_to_nothing: states({ error: { fallbackTo: "nowhere" } }),
+  fallback_not_allowed: states({ juggling: { fallbackTo: "working" } }),
+  full_sleep_incomplete: base({ sleepSequence: { mode: "full" } }),
+  full_sleep: states(
+    { yawning: ["y.svg"], dozing: ["d.svg"], collapsing: ["c.svg"], waking: ["w.svg"] },
+    { sleepSequence: undefined, timings: { yawnDuration: 2000, collapseDuration: 800, mouseSleepTimeout: 30000, dndSkipYawn: true } },
+  ),
+  direct_sleep: states({ waking: ["w.svg"] }),
+  bad_sleep_mode: base({ sleepSequence: { mode: "deep" } }),
+  eyes_on_a_gif: states({ idle: ["idle.gif"] }, { eyeTracking: { enabled: true, states: ["idle"] } }),
+  eyes_without_states: base({ eyeTracking: { enabled: true } }),
+  eyes: base({ eyeTracking: { enabled: true, states: ["idle"], eyeRatioX: 0.4, maxOffset: 2 } }),
+  tiers_out_of_order: states({ juggling: ["j.svg"] }, {
+    workingTiers: [{ minSessions: 1, file: "one.svg" }, { minSessions: 4, files: ["four.svg", "five.svg"], file: "old.svg" }, { minSessions: 2, file: "two.svg" }],
+    jugglingTiers: [{ minSessions: 2, file: "many.svg" }],
+  }),
+  empty_tier: base({ workingTiers: [{ minSessions: 1, files: [] }, { minSessions: 2, files: ["a.svg", ""] }] }),
+  several_drawings: states({ thinking: ["a.svg", "b.svg"], executing: ["run.svg"] }),
+  paths_in_file_names: states({ idle: ["../../etc/idle.svg"], error: ["C:\\art\\error.svg"] }, {
+    workingTiers: [{ minSessions: 1, file: "/tmp/one.svg" }],
+    sleepingHitboxFiles: ["../sleeping.svg"],
+    fileHitBoxes: { "a/working.svg": { x: 1, y: 2, w: 3, h: 4 }, "bad.svg": { x: 1 }, "flat.svg": { x: 0, y: 0, w: 0, h: 1 } },
+    fileViewBoxes: { "b/thinking.svg": box(1, 2, 3, 4), "bad.svg": box(0, 0, -1, 1) },
+  }),
+  layout_without_box: base({ layout: { centerX: 3 } }),
+  layout: base({ layout: { contentBox: box(12, 10, 40, 48), visibleHeightRatio: 0.4 } }),
+  layout_complete: base({
+    viewBox: box(-15, -25, 45, 45),
+    layout: { contentBox: box(-4, -3, 23, 20), centerX: 7.5, baselineY: 17, centerXRatio: 0.45, visibleHeightRatio: 0.58, baselineBottomRatio: 0.1 },
+    objectScale: { fileScales: { "working.svg": 1.2 }, fileOffsets: { "thinking.svg": { x: 3, y: -4 } } },
+    hitBoxes: { default: { x: -1, y: 5, w: 17, h: 12 }, wide: { x: -3, y: 3, w: 21, h: 14 } },
+    wideHitboxFiles: ["working.svg"],
+    sleepingHitboxFiles: ["sleeping.svg"],
+    fileViewBoxes: { "sleeping.svg": box(-20, -25, 60, 45) },
+  }),
+  wide_canvas: base({ viewBox: box(0, 0, 200, 50), layout: { contentBox: box(80, 5, 40, 40) } }),
+  object_scale: base({
+    viewBox: box(-10, 0, 100, 80),
+    eyeTracking: { enabled: true, states: ["idle"] },
+    objectScale: { fileScales: { "working.svg": 0.5 }, fileOffsets: { "idle.svg": { x: 5, y: 6 } } },
+  }),
+  object_scale_explicit: base({ objectScale: { widthRatio: 1, heightRatio: 1, offsetX: 0, offsetY: 0, imgWidthRatio: 0.9, imgOffsetX: 0.05, objBottom: 0.1, imgBottom: 0.2 } }),
+  missing_canvas_side: base({ viewBox: { x: 0, y: 0, width: 64 } }),
+};
+
+const SIDE = 240;
+const list = (b) => b && [b.x, b.y, b.width, b.height];
+const hit = (b) => b && [b.x, b.y, b.w, b.h];
+const map = (object, change) => Object.fromEntries(Object.entries(object).map(([k, v]) => [k, change(v)]));
+
+/** The filled-in values this project uses. */
+function describe(theme, tierFiles) {
+  const tiers = (group) => (group || []).map((tier) => ({ from: tier.minSessions, files: tierFiles(tier) }));
+  const t = theme.timings;
+  const e = theme.eyeTracking;
+  const o = theme.objectScale;
+  const l = theme.layout;
+  return {
+    name: theme.name,
+    viewBox: list(theme.viewBox),
+    states: map(theme._stateBindings, ({ files, fallbackTo }) => ({ files, fallbackTo })),
+    workingTiers: tiers(theme.workingTiers),
+    jugglingTiers: tiers(theme.jugglingTiers),
+    directSleep: theme.sleepSequence.mode === "direct",
+    timings: {
+      minDisplay: t.minDisplay, autoReturn: t.autoReturn, yawnDuration: t.yawnDuration,
+      wakeDuration: t.wakeDuration, deepSleepTimeout: t.deepSleepTimeout,
+      mouseSleepTimeout: t.mouseSleepTimeout, collapseDuration: t.collapseDuration || 0,
+      dndSkipYawn: !!t.dndSkipYawn,
+    },
+    layout: l && {
+      contentBox: list(l.contentBox), centerX: l.centerX, baselineY: l.baselineY, centerXRatio: l.centerXRatio,
+      visibleHeightRatio: l.visibleHeightRatio, baselineBottomRatio: l.baselineBottomRatio,
+    },
+    objectScale: {
+      widthRatio: o.widthRatio, heightRatio: o.heightRatio, offsetX: o.offsetX,
+      objBottom: o.objBottom ?? 1 - o.offsetY - o.heightRatio,
+      imgWidthRatio: o.imgWidthRatio, imgOffsetX: o.imgOffsetX, imgBottom: o.imgBottom,
+      fileScales: o.fileScales || {}, fileOffsets: map(o.fileOffsets || {}, (p) => [p.x || 0, p.y || 0]),
+    },
+    hitBoxes: map(theme.hitBoxes, hit),
+    fileHitBoxes: map(theme.fileHitBoxes, hit),
+    fileViewBoxes: map(theme.fileViewBoxes, list),
+    wideHitboxFiles: theme.wideHitboxFiles,
+    sleepingHitboxFiles: theme.sleepingHitboxFiles,
+    eyeTracking: {
+      enabled: !!e.enabled, states: e.states, eyeRatioX: e.eyeRatioX, eyeRatioY: e.eyeRatioY,
+      maxOffset: e.maxOffset, bodyScale: e.bodyScale,
+    },
+  };
+}
+
+function main() {
+  const source = process.argv[2] && path.resolve(process.argv[2]);
+  if (!source) throw new Error("usage: node tools/record-themes.cjs <path to clawd-on-desk>");
+  const load = (name) => require(path.join(source, "src", name));
+  const schema = load("theme-schema");
+  const visuals = load("state-visual-resolver");
+  const hitboxes = load("state-hitbox-resolver");
+  const geometry = load("hit-geometry");
+  const out = path.join(__dirname, "..", "crates", "theme", "tests", "cases");
+  fs.mkdirSync(out, { recursive: true });
+  console.warn = () => {};
+  for (const [name, raw] of Object.entries(CASES)) {
+    const theme = JSON.parse(JSON.stringify(raw));
+    const errors = schema.validateTheme(theme);
+    const result = { theme: raw, errors };
+    if (errors.length === 0) {
+      const full = schema.mergeDefaults(theme, name, false);
+      result.filled = describe(full, schema.getTierFiles);
+      result.shown = show(full, { visuals, hitboxes, geometry });
+    }
+    fs.writeFileSync(path.join(out, `${name}.json`), `${JSON.stringify(result, null, 1)}\n`);
+    console.log(name.padEnd(24), errors.length ? errors.join(" | ") : "ok");
+  }
+}
+
+/** For each state and count: the candidates, and where the first one and its click area go. */
+function show(theme, { visuals, hitboxes, geometry }) {
+  const bindings = visuals.buildStateBindings(theme);
+  const runtime = hitboxes.createHitboxRuntime(theme);
+  const bounds = { x: 0, y: 0, width: SIDE, height: SIDE };
+  const all = ["idle", "thinking", "working", "executing", "juggling", "attention", "error", "notification",
+    "sweeping", "carrying", "yawning", "dozing", "collapsing", "sleeping", "waking"];
+  const entries = [];
+  for (const state of all) {
+    const tiered = { working: theme.workingTiers, executing: theme.workingTiers, juggling: theme.jugglingTiers }[state];
+    const own = (bindings[state]?.files.length ?? 0) > 0;
+    for (const count of tiered ? [1, 2, 3, 5] : [1]) {
+      // `pick` sees every candidate; one is drawn at random in the app.
+      let files = [];
+      const pick = (found) => { files = found; return found[0] || null; };
+      const options = { theme, stateSvgs: theme.states, pickVisualFile: (_, found) => pick(found) };
+      const busy = new Map(Array.from({ length: count }, (_, i) => [i, { state: state === "juggling" ? "juggling" : "working" }]));
+      const usesTiers = tiered && !(state === "executing" && own);
+      let file = usesTiers
+        ? (state === "juggling" ? visuals.getJugglingSvg : visuals.getWorkingSvg)({ ...options, sessions: busy })
+        : null;
+      if (!file) file = visuals.resolveVisualBinding(state, bindings, { pickStateFile: pick });
+      const art = geometry.getAssetRectScreen(theme, bounds, state, file);
+      const click = geometry.getHitRectScreen(theme, bounds, state, file, hitboxes.resolveHitBoxForSvg(file, runtime));
+      entries.push({
+        state, count, files: [...files],
+        canvas: [art.x, art.y, art.w, art.h],
+        hit: [click.left, click.top, click.right - click.left, click.bottom - click.top],
+      });
+    }
+  }
+  return entries;
+}
+
+main();

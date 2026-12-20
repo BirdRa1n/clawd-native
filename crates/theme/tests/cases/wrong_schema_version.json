@@ -1,0 +1,33 @@
+{
+ "theme": {
+  "schemaVersion": "1",
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ]
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  }
+ },
+ "errors": [
+  "schemaVersion must be 1, got 1"
+ ]
+}

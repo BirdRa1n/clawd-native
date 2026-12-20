@@ -1,0 +1,10 @@
+{
+ "theme": {},
+ "errors": [
+  "schemaVersion must be 1, got undefined",
+  "missing required field: name",
+  "missing required field: version",
+  "missing or incomplete viewBox (need x, y, width, height)",
+  "missing required field: states"
+ ]
+}

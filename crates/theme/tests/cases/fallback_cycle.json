@@ -1,0 +1,42 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ],
+   "error": {
+    "fallbackTo": "attention"
+   },
+   "attention": {
+    "fallbackTo": "error"
+   }
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  }
+ },
+ "errors": [
+  "states.error.fallbackTo forms a cycle",
+  "states.error.fallbackTo chain does not terminate in real files",
+  "states.attention.fallbackTo forms a cycle",
+  "states.attention.fallbackTo chain does not terminate in real files"
+ ]
+}

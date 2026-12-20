@@ -2,13 +2,11 @@
 
 /// Points the cursor may wander before a press becomes a drag.
 const DRAG_THRESHOLD: f64 = 3.0;
-const DOUBLE_CLICK_SECONDS: f64 = 0.4;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PetInput {
-    /// Sent at once; a second click in time follows as `DoubleClick`.
-    Click,
-    DoubleClick,
+    /// Where on the display.
+    Click([f64; 2]),
     RightClick,
     DragStart,
     /// Travel since the press, in points.
@@ -20,7 +18,6 @@ pub enum PetInput {
 pub struct Gesture {
     pressed_at: Option<[f64; 2]>,
     dragging: bool,
-    last_click: Option<f64>,
 }
 
 impl Gesture {
@@ -41,24 +38,20 @@ impl Gesture {
             return Vec::new();
         }
         self.dragging = true;
-        self.last_click = None;
         vec![PetInput::DragStart, PetInput::DragMove(travel)]
     }
 
-    /// `now` in seconds, from any steady clock.
-    pub fn release(&mut self, now: f64) -> Option<PetInput> {
-        self.pressed_at.take()?;
-        if std::mem::take(&mut self.dragging) {
-            return Some(PetInput::DragEnd);
-        }
-        if self
-            .last_click
-            .take()
-            .is_some_and(|last| now - last <= DOUBLE_CLICK_SECONDS)
-        {
-            return Some(PetInput::DoubleClick);
-        }
-        self.last_click = Some(now);
-        Some(PetInput::Click)
+    pub fn release(&mut self) -> Option<PetInput> {
+        let start = self.pressed_at.take()?;
+        Some(if std::mem::take(&mut self.dragging) {
+            PetInput::DragEnd
+        } else {
+            PetInput::Click(start)
+        })
+    }
+
+    /// Something else took the mouse. Ends a drag, and the press is not a click.
+    pub fn cancel(&mut self) -> Option<PetInput> {
+        self.release().filter(|input| *input == PetInput::DragEnd)
     }
 }

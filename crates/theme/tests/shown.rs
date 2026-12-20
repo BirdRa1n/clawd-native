@@ -129,6 +129,56 @@ fn the_full_sleep_waits_for_the_eyes_to_close() {
 }
 
 #[test]
+fn reactions_become_rules() {
+    let (_, case) = cases().into_iter().find(|(n, _)| n == "reactions").unwrap();
+    let theme = theme(case["theme"].clone());
+    let rules = theme.reaction_rules();
+    let names = |reaction: &Option<clawd_core::Reaction>| {
+        let reaction = reaction.as_ref().unwrap();
+        (reaction.files.join(" "), reaction.duration)
+    };
+    assert_eq!(names(&rules.double), ("jump.svg spin.svg".into(), 3_000));
+    assert_eq!(names(&rules.annoyed), ("annoyed.svg".into(), 3_500));
+    assert_eq!(names(&rules.click_left), ("poke-left.svg".into(), 2_000));
+    assert_eq!(names(&rules.click_right), ("poke-right.svg".into(), 2_500));
+    assert_eq!(rules.drag.any.as_deref(), Some("drag.svg"));
+    assert_eq!(rules.drag.left.as_deref(), Some("left.svg"));
+    assert_eq!((rules.idle.len(), rules.idle_after), (2, 9_250));
+    assert_eq!(theme.rules().auto_return[&State::Dizzy], 4_000);
+    for file in [
+        "jump.svg",
+        "left.svg",
+        "look.svg",
+        "designing.svg",
+        "hearts.svg",
+        "dizzy.svg",
+    ] {
+        assert!(theme.files().contains(&file), "{file} is converted");
+    }
+}
+
+#[test]
+fn dizzy_needs_a_drawing_and_a_time() {
+    let mut json = smallest();
+    json["timings"] = json!({"autoReturn": {"dizzy": 4_000}});
+    assert!(
+        !theme(json.clone())
+            .rules()
+            .auto_return
+            .contains_key(&State::Dizzy)
+    );
+    json["states"]["dizzy"] = json!(["d.svg"]);
+    assert!(
+        theme(json.clone())
+            .rules()
+            .auto_return
+            .contains_key(&State::Dizzy)
+    );
+    json["timings"] = json!({});
+    assert!(!theme(json).rules().auto_return.contains_key(&State::Dizzy));
+}
+
+#[test]
 fn a_theme_cannot_put_the_pet_out_of_sight() {
     for layout in [
         json!({"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}, "centerXRatio": 9}),
@@ -141,8 +191,9 @@ fn a_theme_cannot_put_the_pet_out_of_sight() {
         json["layout"] = layout.clone();
         assert!(parse("t", &json.to_string()).is_err(), "{layout}");
     }
-    for file in ["w.svg", "s.svg"] {
+    for file in ["w.svg", "s.svg", "jump.svg"] {
         let mut json = smallest();
+        json["reactions"] = json!({"double": {"file": "jump.svg"}});
         json["objectScale"] = json!({"fileOffsets": {file: {"x": 5000}}});
         assert!(parse("t", &json.to_string()).is_err(), "{file}");
     }

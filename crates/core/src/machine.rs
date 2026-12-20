@@ -66,6 +66,16 @@ impl Machine {
         })
     }
 
+    /// The cursor went around it. Only an idle pet cares, and only if the theme says for how long.
+    pub fn on_dizzy(&mut self, now_ms: u64) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            let times = &machine.display.rules().auto_return;
+            if times.contains_key(&State::Dizzy) && machine.shown().state == State::Idle {
+                machine.display.request(State::Dizzy.into(), now_ms);
+            }
+        })
+    }
+
     pub fn on_process_gone(&mut self, pid: u32, now_ms: u64) -> Option<Shown> {
         self.change(now_ms, |machine| {
             let before = machine.sessions.len();

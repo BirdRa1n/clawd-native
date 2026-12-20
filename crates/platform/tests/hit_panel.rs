@@ -30,13 +30,14 @@ fn main() {
     assert!(!window.ignoresMouseEvents());
     assert!(!window.canBecomeMainWindow());
 
-    let send = |kind, x: f64, y: f64, time: f64| {
+    let modified = |kind, x: f64, y: f64, time: f64, modifiers| {
         let event = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
-            kind, NSPoint::new(x, y), NSEventModifierFlags::empty(), time, window.windowNumber(), None, 0, 1, 1.0,
+            kind, NSPoint::new(x, y), modifiers, time, window.windowNumber(), None, 0, 1, 1.0,
         )
         .expect("a mouse event");
         window.sendEvent(&event);
     };
+    let send = |kind, x, y, time| modified(kind, x, y, time, NSEventModifierFlags::empty());
     let (down, dragged, up) = (
         NSEventType::LeftMouseDown,
         NSEventType::LeftMouseDragged,
@@ -47,7 +48,11 @@ fn main() {
     send(up, 40.0, 40.0, 1.1);
     send(down, 40.0, 40.0, 1.2);
     send(up, 40.0, 40.0, 1.3);
-    assert_eq!(seen.take(), [PetInput::Click, PetInput::DoubleClick]);
+    let clicks = seen.take();
+    let [PetInput::Click(first), PetInput::Click(second)] = clicks[..] else {
+        panic!("two clicks, not {clicks:?}");
+    };
+    assert_eq!((first, second), ([340.0, 340.0], [340.0, 340.0]));
 
     // AppKit's y grows upwards, ours downwards.
     send(down, 40.0, 40.0, 5.0);
@@ -62,6 +67,24 @@ fn main() {
 
     send(NSEventType::RightMouseDown, 40.0, 40.0, 6.0);
     assert_eq!(seen.take(), [PetInput::RightClick]);
+    modified(down, 40.0, 40.0, 7.0, NSEventModifierFlags::Control);
+    send(up, 40.0, 40.0, 7.1);
+    assert_eq!(
+        seen.take(),
+        [PetInput::RightClick],
+        "as everywhere on a Mac"
+    );
+
+    send(down, 40.0, 40.0, 8.0);
+    send(dragged, 60.0, 40.0, 8.1);
+    send(NSEventType::RightMouseDown, 60.0, 40.0, 8.2);
+    send(dragged, 70.0, 40.0, 8.3);
+    let inputs = seen.take();
+    assert_eq!(
+        inputs[2..],
+        [PetInput::DragEnd, PetInput::RightClick],
+        "the menu takes the mouse"
+    );
 
     drop(hit);
     println!("hit_panel: ok");

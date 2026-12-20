@@ -96,6 +96,7 @@
    "wakeDuration": 1500,
    "deepSleepTimeout": 600000,
    "mouseSleepTimeout": 60000,
+   "mouseIdleTimeout": 20000,
    "collapseDuration": 0,
    "dndSkipYawn": false
   },
@@ -141,7 +142,18 @@
    "eyeRatioX": 0.5,
    "eyeRatioY": 0.5,
    "maxOffset": 3,
-   "bodyScale": 0.33
+   "bodyScale": 0.33,
+   "shadowStretch": 0.15,
+   "shadowShift": 0.3
+  },
+  "reactions": {},
+  "idleAnimations": [],
+  "transitions": {},
+  "displayHintMap": {},
+  "completionVisualMap": {},
+  "sounds": {
+   "complete": "complete.mp3",
+   "confirm": "confirm.mp3"
   }
  },
  "shown": [

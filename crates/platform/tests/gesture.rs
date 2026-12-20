@@ -5,21 +5,7 @@ fn small_movement_is_a_click() {
     let mut gesture = Gesture::default();
     gesture.press([10.0, 10.0]);
     assert_eq!(gesture.moved([12.0, 12.0]), []);
-    assert_eq!(gesture.release(0.0), Some(PetInput::Click));
-}
-
-#[test]
-fn second_click_within_the_window_is_double() {
-    let mut gesture = Gesture::default();
-    let mut click = |at| {
-        gesture.press([0.0, 0.0]);
-        gesture.release(at)
-    };
-    assert_eq!(click(1.0), Some(PetInput::Click));
-    assert_eq!(click(1.3), Some(PetInput::DoubleClick));
-    // The pair is spent: a third one starts over.
-    assert_eq!(click(1.5), Some(PetInput::Click));
-    assert_eq!(click(2.0), Some(PetInput::Click));
+    assert_eq!(gesture.release(), Some(PetInput::Click([10.0, 10.0])));
 }
 
 #[test]
@@ -34,12 +20,25 @@ fn drag_starts_after_the_threshold_and_is_not_a_click() {
         gesture.moved([10.0, 10.0]),
         [PetInput::DragMove([0.0, 0.0])]
     );
-    assert_eq!(gesture.release(0.0), Some(PetInput::DragEnd));
+    assert_eq!(gesture.release(), Some(PetInput::DragEnd));
 }
 
 #[test]
 fn events_without_a_press_are_ignored() {
     let mut gesture = Gesture::default();
     assert_eq!(gesture.moved([50.0, 50.0]), []);
-    assert_eq!(gesture.release(0.0), None);
+    assert_eq!(gesture.release(), None);
+}
+
+/// An open menu swallows the release of the button.
+#[test]
+fn a_menu_ends_the_drag() {
+    let mut gesture = Gesture::default();
+    gesture.press([0.0, 0.0]);
+    gesture.moved([9.0, 0.0]);
+    assert_eq!(gesture.cancel(), Some(PetInput::DragEnd));
+    assert_eq!(gesture.moved([20.0, 0.0]), []);
+    gesture.press([0.0, 0.0]);
+    assert_eq!(gesture.cancel(), None);
+    assert_eq!(gesture.release(), None, "not a click either");
 }

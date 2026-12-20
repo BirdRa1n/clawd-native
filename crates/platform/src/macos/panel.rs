@@ -158,6 +158,11 @@ impl PetPanel {
     pub fn set_layer_offset(&self, id: &str, dx: f64, dy: f64) {
         self.inner.player.borrow().set_offset(id, dx, dy);
     }
+
+    /// Makes a named layer this many times wider and moves it by `dx` viewBox units.
+    pub fn set_layer_stretch(&self, id: &str, width: f64, dx: f64) {
+        self.inner.player.borrow().set_stretch(id, width, dx);
+    }
 }
 
 impl Drop for PetPanel {

@@ -111,7 +111,10 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(files.len(), if id == DEFAULT { 16 } else { 4 }, "{files:?}");
+            assert_eq!(files.len(), if id == DEFAULT { 17 } else { 4 }, "{files:?}");
+            for file in skin.theme.files() {
+                assert!(skin.clips.join(file).join("clip.json").is_file(), "{file}");
+            }
         }
     }
 
@@ -126,6 +129,7 @@ mod tests {
         let mut rules = pebble.rules();
         rules.working_tiers = sorted(rules.working_tiers);
         rules.juggling_tiers = sorted(rules.juggling_tiers);
+        assert_eq!(rules.auto_return.remove(&State::Dizzy), Some(4_000));
         assert_eq!(format!("{rules:?}"), format!("{:?}", Rules::default()));
         // Two points per unit, with the feet at the bottom of the window.
         let canvas = pebble.canvas_rect(State::Idle, "idle.svg", theme::WINDOW);

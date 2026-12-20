@@ -136,6 +136,7 @@ impl Theme {
             .flatten()
             .chain(tiers(State::Working, &self.working_tiers))
             .chain(tiers(State::Juggling, &self.juggling_tiers))
+            .chain(self.extra_files().map(|file| (State::Idle, file.clone())))
             .filter(|(state, file)| {
                 let canvas = self.canvas_rect(*state, file, SIDE);
                 let art = match &self.layout {

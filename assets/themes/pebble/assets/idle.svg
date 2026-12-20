@@ -2,6 +2,7 @@
   <!-- "Pebble": original test character for this project. AGPL-3.0-only. -->
   <style>
     #body-js { transform-origin: 32px 56px; animation: breathe 3200ms ease-in-out infinite; }
+    #shadow-js { transform-origin: 32px 57px; }
     #eyes-js { transform-origin: 32px 40px; animation: blink 4000ms step-end infinite; }
     @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.03); } }
     @keyframes blink { 0%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }

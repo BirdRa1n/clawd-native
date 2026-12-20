@@ -4,7 +4,7 @@ use super::{cursor_position, to_appkit};
 use crate::{Gesture, MenuItem, PetInput, Rect};
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::{NSEvent, NSPanel, NSView};
+use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSPanel, NSView};
 use objc2_core_graphics::CGEvent;
 use objc2_foundation::NSRect;
 use std::cell::RefCell;
@@ -31,6 +31,9 @@ define_class!(
 
         #[unsafe(method(mouseDown:))]
         fn mouse_down(&self, event: &NSEvent) {
+            if event.modifierFlags().contains(NSEventModifierFlags::Control) {
+                return self.right_click();
+            }
             let cursor = self.cursor(event);
             self.ivars().gesture.borrow_mut().press(cursor);
         }
@@ -43,14 +46,14 @@ define_class!(
         }
 
         #[unsafe(method(mouseUp:))]
-        fn mouse_up(&self, event: &NSEvent) {
-            let input = self.ivars().gesture.borrow_mut().release(event.timestamp());
+        fn mouse_up(&self, _event: &NSEvent) {
+            let input = self.ivars().gesture.borrow_mut().release();
             input.into_iter().for_each(&self.ivars().on_input);
         }
 
         #[unsafe(method(rightMouseDown:))]
         fn right_mouse_down(&self, _event: &NSEvent) {
-            (self.ivars().on_input)(PetInput::RightClick);
+            self.right_click();
         }
     }
 );
@@ -63,6 +66,13 @@ impl HitView {
         });
         // SAFETY: the designated initializer of NSView.
         unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] }
+    }
+
+    fn right_click(&self) {
+        // The menu takes the release of the button.
+        let ended = self.ivars().gesture.borrow_mut().cancel();
+        let inputs = ended.into_iter().chain([PetInput::RightClick]);
+        inputs.for_each(&self.ivars().on_input);
     }
 
     /// Where the event happened on screen. Unlike its position in the window, this does not

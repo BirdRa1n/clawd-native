@@ -1,11 +1,11 @@
 use crate::hooks::Places;
 use crate::menu::{Action, Menu};
-use crate::pet::Pet;
+use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::settings::Settings;
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
-use clawd_core::{Machine, Shown, State};
+use clawd_core::{Machine, Reactions, Shown, Spin, State};
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
@@ -32,6 +32,8 @@ pub struct App {
     /// The theme that was chosen last, which may still be converted.
     wanted: RefCell<String>,
     machine: RefCell<Machine>,
+    reactions: RefCell<Reactions>,
+    spin: RefCell<Spin>,
     started: Instant,
     timer: Timer,
     /// When the timer fires, in the machine's time.
@@ -65,6 +67,7 @@ impl App {
         let later = chosen.filter(|_| ready.is_none());
         let skin = ready.unwrap_or_else(Skin::fallback);
         let rules = skin.theme.rules();
+        let reactions = Reactions::new(skin.theme.reaction_rules(), 0, random);
         let pet = Pet::new(mtm, own.join("pet.json"), skin, State::Idle.into())?;
         let app = Rc::new_cyclic(|this: &Weak<Self>| {
             let weak = this.clone();
@@ -83,6 +86,8 @@ impl App {
                 themes,
                 settings: RefCell::new(settings),
                 machine: RefCell::new(Machine::new(rules, 0)),
+                reactions: RefCell::new(reactions),
+                spin: RefCell::default(),
                 started: Instant::now(),
                 timer: Timer::new(mtm, on_fire),
                 wakes_at: Cell::default(),
@@ -97,6 +102,12 @@ impl App {
         });
 
         app.pet.set_menu(app.items(), app.choose());
+        let weak = app.this.clone();
+        app.pet.on_touch(move |touch| {
+            if let Some(app) = weak.upgrade() {
+                app.touched(touch);
+            }
+        });
         let icon = include_bytes!("../../../assets/menu-bar.svg");
         let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.items(), app.choose())
             .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
@@ -128,26 +139,77 @@ impl App {
         let monitor = (!asleep).then(|| {
             CursorMonitor::new(self.mtm, move |cursor| {
                 if let Some(app) = weak.upgrade() {
-                    app.pet.look(cursor);
-                    app.update(Machine::on_cursor);
+                    app.cursor_moved(cursor);
                 }
             })
         });
         self.cursor.replace(monitor);
+        let now = self.now();
+        self.reactions.borrow_mut().set_do_not_disturb(asleep, now);
         self.update(|machine, now| machine.set_do_not_disturb(asleep, now));
+    }
+
+    fn now(&self) -> u64 {
+        u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
     }
 
     /// The only way to change the machine: shows the result and plans the next wake-up.
     fn update(&self, change: impl FnOnce(&mut Machine, u64) -> Option<Shown>) {
-        let now = u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX);
-        let (shown, wake, version) = {
-            let mut machine = self.machine.borrow_mut();
-            let shown = change(&mut machine, now);
-            (shown, machine.next_wake(), machine.version())
-        };
-        if let Some(shown) = shown {
-            report(self.pet.show(shown));
+        let now = self.now();
+        let shown = change(&mut self.machine.borrow_mut(), now);
+        match shown {
+            Some(shown) => (self.reactions.borrow_mut()).state_changed(shown.state, now),
+            None => self.reactions.borrow_mut().tick(now),
         }
+        self.refresh(shown, now);
+    }
+
+    fn touched(&self, touch: Touch) {
+        let now = self.now();
+        {
+            let mut reactions = self.reactions.borrow_mut();
+            match touch {
+                Touch::Click(side) => reactions.click(side, now),
+                Touch::Drag(side) => reactions.drag(side, now),
+                Touch::DragEnd => reactions.drag_end(now),
+                Touch::RightClick => reactions.forget_clicks(),
+            }
+        }
+        self.refresh(None, now);
+    }
+
+    fn cursor_moved(&self, cursor: [f64; 2]) {
+        let now = self.now();
+        self.reactions.borrow_mut().cursor_moved(now);
+        self.update(Machine::on_cursor);
+        self.pet.look(cursor);
+        let mut spin = self.spin.borrow_mut();
+        if self.pet.shown().state != State::Idle {
+            spin.start_over();
+        } else if spin.moved(self.pet.distance(cursor), now) {
+            drop(spin);
+            self.update(Machine::on_dizzy);
+        }
+    }
+
+    /// Shows what changed, and plans the next wake-up.
+    fn refresh(&self, shown: Option<Shown>, now: u64) {
+        let over = self.reactions.borrow().file().map(str::to_owned);
+        if shown.is_some() || !self.pet.is_over(over.as_deref()) {
+            let state = shown.unwrap_or_else(|| self.pet.shown());
+            let result = self.pet.show(state, over);
+            if result.is_err() {
+                // Otherwise it would be tried again with every move of the cursor.
+                self.reactions.borrow_mut().state_changed(state.state, now);
+            }
+            report(result);
+        }
+        let (wake, version) = {
+            let machine = self.machine.borrow();
+            let reactions = self.reactions.borrow().next_wake();
+            let wakes = [machine.next_wake(), reactions];
+            (wakes.into_iter().flatten().min(), machine.version())
+        };
         // A wake-up that moved later, as with every cursor move, is planned again when it fires.
         if let Some(wake) = wake
             && self.wakes_at.get().is_none_or(|planned| wake < planned)
@@ -238,12 +300,14 @@ impl App {
             return;
         }
         let shown = result.and_then(|skin| {
-            let rules = skin.theme.rules();
+            let rules = (skin.theme.rules(), skin.theme.reaction_rules());
             self.pet.set_skin(skin).map_err(|error| error.to_string())?;
             Ok(rules)
         });
         match shown {
-            Ok(rules) => {
+            Ok((rules, reactions)) => {
+                let now = self.now();
+                self.reactions.borrow_mut().set_rules(reactions, now);
                 self.update(|machine, now| machine.set_rules(rules, now));
                 if chosen {
                     report(self.settings.borrow_mut().set_theme(id));

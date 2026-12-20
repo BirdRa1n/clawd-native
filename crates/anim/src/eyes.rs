@@ -24,3 +24,9 @@ pub fn eye_offset(cursor: [f64; 2], eye_center: [f64; 2], max_offset: f64) -> [f
 pub fn body_offset(eyes: [f64; 2], body_scale: f64) -> [f64; 2] {
     eyes.map(|side| side * body_scale)
 }
+
+/// What the shadow does when the body leans sideways by `body` units: its width, and how far it
+/// moves.
+pub fn shadow(body: f64, stretch: f64, shift: f64) -> (f64, f64) {
+    (1.0 + body.abs() * stretch, body * shift)
+}

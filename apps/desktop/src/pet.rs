@@ -1,11 +1,12 @@
 use crate::report;
 use crate::themes::Skin;
-use anim::{body_offset, eye_offset};
-use clawd_core::{Shown, State};
+use anim::{body_offset, eye_offset, shadow};
+use clawd_core::{Shown, Side, State};
 use objc2::MainThreadMarker;
 use platform::macos::{DisplayMonitor, HitPanel, PetPanel, cursor_position, work_areas};
 use platform::{MenuItem, PetInput, Rect, Saved, load_saved, place, store_saved};
 use std::cell::{Cell, OnceCell, RefCell};
+use std::cmp::Ordering;
 use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::path::PathBuf;
@@ -16,12 +17,33 @@ const SIZE: [f64; 2] = [WINDOW, WINDOW];
 
 type Items = Box<dyn Fn() -> Vec<MenuItem>>;
 type Choose = Box<dyn Fn(usize)>;
+type OnTouch = Box<dyn Fn(Touch)>;
 
 /// What the window shows.
 #[derive(Clone, PartialEq)]
 struct OnScreen {
     shown: Shown,
-    file: String,
+    /// The drawing of the state.
+    resting: String,
+    /// A reaction over it.
+    over: Option<String>,
+}
+
+impl OnScreen {
+    fn file(&self) -> &str {
+        self.over.as_deref().unwrap_or(&self.resting)
+    }
+}
+
+/// What the mouse does to the pet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Touch {
+    /// On this half of the body.
+    Click(Side),
+    /// Starts or changes direction.
+    Drag(Option<Side>),
+    DragEnd,
+    RightClick,
 }
 
 /// The pet's window: draws a clip, can be dragged, looks at the cursor and opens the menu.
@@ -31,10 +53,13 @@ pub struct Pet {
     hit: OnceCell<HitPanel>,
     displays: OnceCell<DisplayMonitor>,
     menu: OnceCell<(Items, Choose)>,
+    on_touch: OnceCell<OnTouch>,
     skin: RefCell<Skin>,
     on_screen: RefCell<OnScreen>,
     frame: Cell<Rect>,
     drag_from: Cell<Rect>,
+    /// How far the drag went sideways, and the direction of its last step.
+    dragged: Cell<(f64, Option<Side>)>,
     looking: Cell<[f64; 2]>,
     saved_at: PathBuf,
 }
@@ -50,7 +75,8 @@ impl Pet {
         let frame = place(load_saved(&saved_at), SIZE, body(&skin), &work_areas(mtm));
         let on_screen = OnScreen {
             shown,
-            file: pick(skin.theme.files_for(shown)),
+            resting: pick(skin.theme.files_for(shown)),
+            over: None,
         };
         let pet = Rc::new(Self {
             mtm,
@@ -58,10 +84,12 @@ impl Pet {
             hit: OnceCell::new(),
             displays: OnceCell::new(),
             menu: OnceCell::new(),
+            on_touch: OnceCell::new(),
             skin: RefCell::new(skin.clone()),
             on_screen: RefCell::new(on_screen.clone()),
             frame: Cell::new(frame),
             drag_from: Cell::new(frame),
+            dragged: Cell::default(),
             looking: Cell::default(),
             saved_at,
         });
@@ -96,23 +124,41 @@ impl Pet {
             .get_or_init(|| (Box::new(items), Box::new(choose)));
     }
 
-    /// Shows a state. What it draws starts from its first frame, unless it is already playing.
-    pub fn show(&self, shown: Shown) -> io::Result<()> {
+    /// Hears about the mouse. Only the first call counts.
+    pub fn on_touch(&self, react: impl Fn(Touch) + 'static) {
+        self.on_touch.get_or_init(|| Box::new(react));
+    }
+
+    pub fn shown(&self) -> Shown {
+        self.on_screen.borrow().shown
+    }
+
+    /// Whether this is the reaction on screen.
+    pub fn is_over(&self, file: Option<&str>) -> bool {
+        self.on_screen.borrow().over.as_deref() == file
+    }
+
+    /// Shows a state, or the drawing `over` it. What it draws starts from its first frame, unless it is already playing.
+    pub fn show(&self, shown: Shown, over: Option<String>) -> io::Result<()> {
         let skin = self.skin.borrow().clone();
         let before = self.on_screen.borrow().clone();
         let files = skin.theme.files_for(shown);
         // One of several drawings stays until the state or the choice changes.
         let same_choice = before.shown.state == shown.state
             && skin.theme.files_for(before.shown) == files
-            && files.contains(&before.file);
-        let file = if same_choice {
-            before.file.clone()
+            && files.contains(&before.resting);
+        let resting = if same_choice {
+            before.resting.clone()
         } else {
             pick(files)
         };
         let canvas = |on_screen: &OnScreen| canvas(&skin, on_screen);
-        let after = OnScreen { shown, file };
-        if after.file == before.file && canvas(&after) == canvas(&before) {
+        let after = OnScreen {
+            shown,
+            resting,
+            over,
+        };
+        if after.file() == before.file() && canvas(&after) == canvas(&before) {
             self.on_screen.replace(after);
             return Ok(());
         }
@@ -123,10 +169,14 @@ impl Pet {
     /// drawn, everything stays.
     pub fn set_skin(&self, skin: Skin) -> io::Result<()> {
         let shown = self.on_screen.borrow().shown;
-        let file = pick(skin.theme.files_for(shown));
+        let on_screen = OnScreen {
+            shown,
+            resting: pick(skin.theme.files_for(shown)),
+            over: None,
+        };
         // First, because drawing also turns the eyes.
         let before = self.skin.replace(skin.clone());
-        if let Err(error) = self.draw(&skin, OnScreen { shown, file }) {
+        if let Err(error) = self.draw(&skin, on_screen) {
             self.skin.replace(before);
             return Err(error);
         }
@@ -141,7 +191,7 @@ impl Pet {
     }
 
     fn draw(&self, skin: &Skin, on_screen: OnScreen) -> io::Result<()> {
-        let dir = skin.clips.join(&on_screen.file);
+        let dir = skin.clips.join(on_screen.file());
         let clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
         self.panel.load(&clip, &dir, canvas(skin, &on_screen))?;
         self.on_screen.replace(on_screen);
@@ -156,9 +206,20 @@ impl Pet {
 
     fn on_input(&self, input: PetInput) {
         match input {
-            // Reactions come with the themes.
-            PetInput::Click | PetInput::DoubleClick => {}
-            PetInput::DragStart => self.drag_from.set(self.frame.get()),
+            PetInput::Click([x, _]) => {
+                let body = self.click_area();
+                let side = if x < body.x + body.w / 2.0 {
+                    Side::Left
+                } else {
+                    Side::Right
+                };
+                self.touched(Touch::Click(side));
+            }
+            PetInput::DragStart => {
+                self.drag_from.set(self.frame.get());
+                self.dragged.set((0.0, None));
+                self.touched(Touch::Drag(None));
+            }
             PetInput::DragMove([x, y]) => {
                 let from = self.drag_from.get();
                 self.set_frame(Rect {
@@ -166,19 +227,37 @@ impl Pet {
                     y: from.y + y,
                     ..from
                 });
+                let (before, side) = self.dragged.get();
+                let now = match x.total_cmp(&before) {
+                    Ordering::Less => Some(Side::Left),
+                    Ordering::Equal => side,
+                    Ordering::Greater => Some(Side::Right),
+                };
+                self.dragged.set((x, now));
+                if now != side {
+                    self.touched(Touch::Drag(now));
+                }
             }
             PetInput::DragEnd => {
+                self.touched(Touch::DragEnd);
                 self.move_to(self.frame.get());
                 let saved = saved(self.frame.get());
                 report(store_saved(&self.saved_at, &saved));
             }
             PetInput::RightClick => {
+                self.touched(Touch::RightClick);
                 if let (Some(hit), Some((items, choose))) = (self.hit.get(), self.menu.get())
                     && let Some(index) = hit.popup_menu(items())
                 {
                     choose(index);
                 }
             }
+        }
+    }
+
+    fn touched(&self, touch: Touch) {
+        if let Some(react) = self.on_touch.get() {
+            react(touch);
         }
     }
 
@@ -201,7 +280,7 @@ impl Pet {
     fn click_area(&self) -> Rect {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
-        let area = theme.hit_rect(on_screen.shown.state, &on_screen.file, WINDOW);
+        let area = theme.hit_rect(on_screen.shown.state, on_screen.file(), WINDOW);
         let (area, frame) = (rect(area), self.frame.get());
         Rect {
             x: frame.x + area.x,
@@ -210,22 +289,30 @@ impl Pet {
         }
     }
 
+    /// From the middle between the eyes, in points.
+    pub fn distance(&self, cursor: [f64; 2]) -> [f64; 2] {
+        let on_screen = self.on_screen.borrow();
+        let theme = &self.skin.borrow().theme;
+        let frame = self.frame.get();
+        let [x, y] = theme.eye_center(on_screen.shown.state, on_screen.file(), WINDOW);
+        [cursor[0] - frame.x - x, cursor[1] - frame.y - y]
+    }
+
     /// Turns the eyes, where the theme lets them follow the cursor.
     pub fn look(&self, cursor: [f64; 2]) {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
-        let state = on_screen.shown.state;
-        if !theme.follows_cursor(state) {
+        if on_screen.over.is_some() || !theme.follows_cursor(on_screen.shown.state) {
             return;
         }
-        let frame = self.frame.get();
-        let [x, y] = theme.eye_center(state, &on_screen.file, WINDOW);
         let eyes = &theme.eye_tracking;
-        let offset = eye_offset(cursor, [frame.x + x, frame.y + y], eyes.max_offset);
+        let offset = eye_offset(self.distance(cursor), [0.0; 2], eyes.max_offset);
         if self.looking.replace(offset) != offset {
             let [x, y] = body_offset(offset, eyes.body_scale);
+            let (width, moves) = shadow(x, eyes.shadow_stretch, eyes.shadow_shift);
             self.panel.set_layer_offset("eyes-js", offset[0], offset[1]);
             self.panel.set_layer_offset("body-js", x, y);
+            self.panel.set_layer_stretch("shadow-js", width, moves);
         }
     }
 }
@@ -238,7 +325,7 @@ fn body(skin: &Skin) -> Rect {
 
 fn canvas(skin: &Skin, on_screen: &OnScreen) -> Rect {
     let state = on_screen.shown.state;
-    rect(skin.theme.canvas_rect(state, &on_screen.file, WINDOW))
+    rect(skin.theme.canvas_rect(state, on_screen.file(), WINDOW))
 }
 
 fn rect([x, y, w, h]: [f64; 4]) -> Rect {
@@ -251,7 +338,11 @@ fn saved(Rect { x, y, .. }: Rect) -> Saved {
 
 /// Any of them.
 fn pick(files: &[String]) -> String {
+    files[(random() * files.len() as f64) as usize % files.len()].clone()
+}
+
+/// From 0 to 1, without 1.
+pub fn random() -> f64 {
     // The standard library has no random numbers, but its hash maps start with one.
-    let random = RandomState::new().hash_one(0);
-    files[random as usize % files.len()].clone()
+    (RandomState::new().hash_one(0) >> 11) as f64 / (1_u64 << 53) as f64
 }

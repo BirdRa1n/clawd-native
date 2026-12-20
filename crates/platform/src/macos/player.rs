@@ -34,8 +34,8 @@ struct Moving {
 #[derive(Default)]
 struct Tree {
     moving: Vec<Moving>,
-    /// Wrappers of the layers with an ID, free for `set_offset`.
-    named: HashMap<String, Retained<CALayer>>,
+    /// Wrappers of the layers with an ID, free for `set_offset`, and where the layers turn.
+    named: HashMap<String, (Retained<CALayer>, [f64; 2])>,
 }
 
 enum Clock {
@@ -155,8 +155,18 @@ impl Player {
 
     /// Moves a named layer, in viewBox units, on top of whatever it is playing.
     pub fn set_offset(&self, id: &str, dx: f64, dy: f64) {
-        if let Some(wrapper) = self.tree.named.get(id) {
+        if let Some((wrapper, _)) = self.tree.named.get(id) {
             without_implicit_animation(|| wrapper.setPosition(CGPoint::new(dx, dy)));
+        }
+    }
+
+    /// Makes a named layer wider around its pivot and moves it.
+    pub fn set_stretch(&self, id: &str, width: f64, dx: f64) {
+        if let Some((wrapper, [pivot, _])) = self.tree.named.get(id) {
+            without_implicit_animation(|| {
+                wrapper.setTransform(CATransform3D::new_scale(width, 1.0, 1.0));
+                wrapper.setPosition(CGPoint::new(pivot * (1.0 - width) + dx, 0.0));
+            });
         }
     }
 
@@ -285,7 +295,8 @@ fn build(source: &Layer, dir: &Path, scale: f64, tree: &mut Tree) -> io::Result<
     };
     let wrapper = pivot_layer([0.0, 0.0]);
     wrapper.addSublayer(&layer);
-    tree.named.insert(id.clone(), wrapper.clone());
+    tree.named
+        .insert(id.clone(), (wrapper.clone(), source.origin));
     Ok(wrapper)
 }
 

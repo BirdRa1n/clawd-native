@@ -3,9 +3,12 @@
 
 use crate::check::{MAX_HOPS, MAY_FALL_BACK};
 use crate::{Theme, Tier};
-use clawd_core::{Rules, Shown, State};
+use clawd_core::{Drag, Reaction, ReactionRules, Rules, Shown, State};
 use std::collections::BTreeMap;
 
+/// How long reactions play if the theme does not say.
+const JUMP: u64 = 3_500;
+const POKE: u64 = 2_500;
 /// The original lets the eyes go back to the middle before the yawn.
 const EYES_TO_CENTER: u64 = 250;
 
@@ -16,7 +19,7 @@ impl Theme {
         let working_art = matches!(state, State::Working)
             || state == State::Executing && self.own_files("executing").is_empty();
         let (name, tiers) = match state {
-            // The others in the list are for *idle drawings*, which come later.
+            // The original only shows the others when the user chooses one.
             State::Idle => return &self.own_files("idle")[..1],
             _ if working_art => ("working", &self.working_tiers[..]),
             State::Juggling => ("juggling", &self.juggling_tiers[..]),
@@ -64,7 +67,10 @@ impl Theme {
         }
         let mut auto_return = times(&timings.auto_return);
         // Any other state would come back at once, and leave again, without end.
-        auto_return.retain(|state, time| state.is_one_shot() && *time > 0);
+        let leaves = |state: State| {
+            state.is_one_shot() || state == State::Dizzy && !self.own_files(state.name()).is_empty()
+        };
+        auto_return.retain(|state, time| leaves(*state) && *time > 0);
 
         let still = ms(timings.mouse_sleep_timeout);
         let wakes_at_once = self.direct_sleep && self.own_files("waking").is_empty();
@@ -85,6 +91,34 @@ impl Theme {
                 ms(timings.wake_duration)
             },
             ..Rules::default()
+        }
+    }
+
+    pub fn reaction_rules(&self) -> ReactionRules {
+        let reaction = |name: &str, duration| {
+            let own = self.reactions.get(name)?;
+            (!own.files.is_empty()).then(|| Reaction {
+                files: own.files.clone(),
+                duration: own.duration.map_or(duration, ms),
+            })
+        };
+        let drag = self.reactions.get("drag");
+        let idle = self.idle_animations.iter().map(|drawing| Reaction {
+            files: vec![drawing.file.clone()],
+            duration: ms(drawing.duration),
+        });
+        ReactionRules {
+            double: reaction("double", JUMP),
+            annoyed: reaction("annoyed", JUMP),
+            click_left: reaction("clickLeft", POKE),
+            click_right: reaction("clickRight", POKE),
+            drag: drag.map_or_else(Drag::default, |drag| Drag {
+                any: drag.files.first().cloned(),
+                left: drag.left.clone(),
+                right: drag.right.clone(),
+            }),
+            idle: idle.collect(),
+            idle_after: ms(self.timings.mouse_idle_timeout) + EYES_TO_CENTER,
         }
     }
 }

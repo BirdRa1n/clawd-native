@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble", carried to the right: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 20px; animation: swing 800ms ease-in-out infinite; }
+    @keyframes swing { 0%, 100% { transform: translateY(-5px) rotate(16deg) scaleY(1.06); } 50% { transform: translateY(-5px) rotate(8deg) scaleY(1.06); } }
+  </style>
+  <ellipse cx="32" cy="57" rx="13" ry="2" fill="#0b2a33" fill-opacity="0.18"/>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><circle cx="26.5" cy="39" r="3.4"/><circle cx="40.5" cy="39" r="3.4"/></g><ellipse cx="33.5" cy="48" rx="2" ry="2.6" fill="#0b2a33"/>
+  </g>
+</svg>

@@ -15,10 +15,12 @@ pub enum State {
     Collapsing,
     Sleeping,
     Waking,
+    /// After the cursor went around it.
+    Dizzy,
 }
 
 impl State {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Error,
         Self::Notification,
         Self::Sweeping,
@@ -34,6 +36,7 @@ impl State {
         Self::Collapsing,
         Self::Sleeping,
         Self::Waking,
+        Self::Dizzy,
     ];
 
     /// A higher number wins.
@@ -48,7 +51,12 @@ impl State {
             Self::Working => 3,
             Self::Thinking => 2,
             Self::Idle => 1,
-            Self::Yawning | Self::Dozing | Self::Collapsing | Self::Sleeping | Self::Waking => 0,
+            Self::Yawning
+            | Self::Dozing
+            | Self::Collapsing
+            | Self::Sleeping
+            | Self::Waking
+            | Self::Dizzy => 0,
         }
     }
 
@@ -86,6 +94,7 @@ impl State {
             Self::Collapsing => "collapsing",
             Self::Sleeping => "sleeping",
             Self::Waking => "waking",
+            Self::Dizzy => "dizzy",
         }
     }
 

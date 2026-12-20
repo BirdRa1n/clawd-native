@@ -9,6 +9,10 @@ use std::collections::BTreeMap;
 
 pub const MAX_JSON_BYTES: usize = 512 * 1024;
 
+/// For an idle drawing that does not say how long it plays.
+const IDLE_DRAWING_MS: f64 = 3_500.0;
+const MAX_FADE_MS: f64 = 5_000.0;
+
 /// x, y, width, height, in units of the drawing.
 type Box4 = [f64; 4];
 
@@ -33,6 +37,17 @@ pub struct Theme {
     pub wide_hitbox_files: Vec<String>,
     pub sleeping_hitbox_files: Vec<String>,
     pub eye_tracking: Eyes,
+    /// By the original's names: `double`, `annoyed`, `clickLeft`, `clickRight` and `drag`.
+    pub reactions: BTreeMap<String, Reacting>,
+    pub idle_animations: Vec<IdleDrawing>,
+    /// How long a drawing fades in and out, in milliseconds.
+    pub transitions: BTreeMap<String, [f64; 2]>,
+    /// Drawings for what an agent says it does.
+    pub display_hint_map: BTreeMap<String, String>,
+    /// Drawings for the end of such work, with the same names.
+    pub completion_visual_map: BTreeMap<String, String>,
+    /// `None` is silent.
+    pub sounds: BTreeMap<String, Option<String>>,
     /// Drawings the original shows as documents, which changes their place without a layout.
     #[serde(skip)]
     pub document_files: Vec<String>,
@@ -54,6 +69,20 @@ pub struct Tier {
     pub files: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Reacting {
+    pub files: Vec<String>,
+    pub left: Option<String>,
+    pub right: Option<String>,
+    pub duration: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct IdleDrawing {
+    pub file: String,
+    pub duration: f64,
+}
+
 /// In milliseconds.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -64,6 +93,7 @@ pub struct Timings {
     pub wake_duration: f64,
     pub deep_sleep_timeout: f64,
     pub mouse_sleep_timeout: f64,
+    pub mouse_idle_timeout: f64,
     pub collapse_duration: f64,
     pub dnd_skip_yawn: bool,
 }
@@ -105,6 +135,10 @@ pub struct Eyes {
     pub eye_ratio_y: f64,
     pub max_offset: f64,
     pub body_scale: f64,
+    /// How much wider the shadow gets per unit that the body leans.
+    pub shadow_stretch: f64,
+    /// How far it follows the body, from 0 to 1.
+    pub shadow_shift: f64,
 }
 
 /// Reads and checks a theme. The error lists everything that is wrong.
@@ -138,14 +172,23 @@ impl Theme {
         let states = states.filter(|(name, _)| State::from_name(name).is_some());
         let states = states.map(|(_, state)| &state.files);
         let tiers = self.working_tiers.iter().chain(&self.juggling_tiers);
-        let mut files: Vec<&str> = states
-            .chain(tiers.map(|tier| &tier.files))
-            .flatten()
+        let files = states.chain(tiers.map(|tier| &tier.files)).flatten();
+        let mut files: Vec<&str> = files
+            .chain(self.extra_files())
             .map(String::as_str)
             .collect();
         files.sort_unstable();
         files.dedup();
         files
+    }
+
+    /// Drawings over a state, or instead of its own.
+    pub(crate) fn extra_files(&self) -> impl Iterator<Item = &String> {
+        let reactions = self.reactions.values();
+        let reactions = reactions.flat_map(|r| r.files.iter().chain(&r.left).chain(&r.right));
+        let idle = self.idle_animations.iter().map(|drawing| &drawing.file);
+        let hints = self.display_hint_map.values();
+        (reactions.chain(idle)).chain(hints.chain(self.completion_visual_map.values()))
     }
 }
 
@@ -206,8 +249,53 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
         wide_hitbox_files: names(raw.get("wideHitboxFiles")),
         sleeping_hitbox_files: names(raw.get("sleepingHitboxFiles")),
         eye_tracking: fill_eyes(raw.get("eyeTracking")),
+        reactions: entries(raw.get("reactions"), fill_reaction),
+        idle_animations: (raw.get("idleAnimations").and_then(Value::as_array))
+            .into_iter()
+            .flatten()
+            .filter_map(|drawing| {
+                let duration = drawing.get("duration").and_then(time);
+                Some(IdleDrawing {
+                    file: file_name(drawing.get("file")?)?,
+                    duration: duration
+                        .filter(|time| *time > 0.0)
+                        .unwrap_or(IDLE_DRAWING_MS),
+                })
+            })
+            .collect(),
+        transitions: by_file(raw.get("transitions"), |fade| {
+            let side = |name| fade.get(name).and_then(finite).unwrap_or(0.0);
+            fade.is_object()
+                .then(|| [side("in"), side("out")].map(|time| time.clamp(0.0, MAX_FADE_MS)))
+        }),
+        display_hint_map: entries(raw.get("displayHintMap"), file_name),
+        completion_visual_map: entries(raw.get("completionVisualMap"), file_name),
+        sounds: {
+            let default = |name: &str| (name.to_string(), Some(format!("{name}.mp3")));
+            let mut sounds = BTreeMap::from(["complete", "confirm"].map(default));
+            sounds.extend(entries(raw.get("sounds"), |file| Some(file_name(file))));
+            sounds
+        },
         document_files: names(rendering.and_then(|r| r.get("objectChannelFiles"))),
         all_documents: rendering.and_then(|r| r.get("svgChannel")?.as_str()) == Some("object"),
+    })
+}
+
+fn fill_reaction(raw: &Value) -> Option<Reacting> {
+    let one = |name| raw.get(name).and_then(file_name);
+    let many = names(raw.get("files"));
+    raw.is_object().then(|| Reacting {
+        files: if many.is_empty() {
+            one("file").into_iter().collect()
+        } else {
+            many
+        },
+        left: one("fileLeft"),
+        right: one("fileRight"),
+        duration: raw
+            .get("duration")
+            .and_then(time)
+            .filter(|time| *time > 0.0),
     })
 }
 
@@ -292,6 +380,7 @@ fn fill_timings(raw: Option<&Value>) -> Timings {
         wake_duration: one("wakeDuration", 1500.0),
         deep_sleep_timeout: one("deepSleepTimeout", 600_000.0),
         mouse_sleep_timeout: one("mouseSleepTimeout", 60_000.0),
+        mouse_idle_timeout: one("mouseIdleTimeout", 20_000.0),
         collapse_duration: one("collapseDuration", 0.0),
         dnd_skip_yawn: (raw.and_then(|raw| raw.get("dndSkipYawn"))).is_some_and(is_truthy),
     }
@@ -305,6 +394,8 @@ fn fill_eyes(raw: Option<&Value>) -> Eyes {
         eye_ratio_y: number(raw, "eyeRatioY", 0.5),
         max_offset: number(raw, "maxOffset", 3.0),
         body_scale: number(raw, "bodyScale", 0.33),
+        shadow_stretch: number(raw, "shadowStretch", 0.15),
+        shadow_shift: number(raw, "shadowShift", 0.3),
     }
 }
 

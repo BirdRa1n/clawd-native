@@ -87,6 +87,23 @@ const CASES = {
   mini_file_name: states({ error: ["mini-error.svg"], attention: ["mini-root.svg"] }, {
     layout: { contentBox: box(12, 10, 40, 48) }, fileViewBoxes: { "mini-root.svg": box(0, 0, 64, 64) },
   }),
+  reactions: states({ dizzy: ["dizzy.svg"] }, {
+    reactions: {
+      _comment: "x", drag: { file: "drag.svg", fileLeft: "a/left.svg", fileRight: "right.svg" },
+      clickLeft: { file: "poke-left.svg", duration: 2000 }, clickRight: { file: "poke-right.svg" },
+      annoyed: { file: "annoyed.svg", duration: 0 }, double: { files: ["jump.svg", "../spin.svg"], file: "old.svg", duration: 3000 },
+    },
+    timings: { mouseIdleTimeout: 9000, autoReturn: { dizzy: 4000 } },
+    eyeTracking: { enabled: true, states: ["idle"], shadowStretch: 0.2, shadowShift: 0.5 },
+    idleAnimations: [{ _comment: "x", file: "art/look.svg", duration: 6500 }, { file: "nap.svg", duration: 1000, mirrorOnRightSide: true }],
+    transitions: { "working.svg": { in: 150, out: 80 }, "idle.svg": { in: 100 } },
+    displayHintMap: { design: "x/designing.svg", read: "reading.svg" },
+    completionVisualMap: { design: "hearts.svg" },
+    sounds: { complete: "../done.mp3" },
+  }),
+  bad_completion_visuals: base({ displayHintMap: { a: "a.svg" }, completionVisualMap: { a: "../a.svg", b: "b.svg" } }),
+  completion_visuals_as_list: base({ completionVisualMap: [] }),
+  bad_mirroring: base({ idleAnimations: [{ file: "a.svg", duration: 1, mirrorOnRightSide: "yes" }] }),
   missing_canvas_side: base({ viewBox: { x: 0, y: 0, width: 64 } }),
 };
 
@@ -112,7 +129,7 @@ function describe(theme, tierFiles) {
     timings: {
       minDisplay: t.minDisplay, autoReturn: t.autoReturn, yawnDuration: t.yawnDuration,
       wakeDuration: t.wakeDuration, deepSleepTimeout: t.deepSleepTimeout,
-      mouseSleepTimeout: t.mouseSleepTimeout, collapseDuration: t.collapseDuration || 0,
+      mouseSleepTimeout: t.mouseSleepTimeout, mouseIdleTimeout: t.mouseIdleTimeout, collapseDuration: t.collapseDuration || 0,
       dndSkipYawn: !!t.dndSkipYawn,
     },
     layout: l && {
@@ -133,7 +150,17 @@ function describe(theme, tierFiles) {
     eyeTracking: {
       enabled: !!e.enabled, states: e.states, eyeRatioX: e.eyeRatioX, eyeRatioY: e.eyeRatioY,
       maxOffset: e.maxOffset, bodyScale: e.bodyScale,
+      // Filled in by the renderer.
+      shadowStretch: e.shadowStretch || 0.15, shadowShift: e.shadowShift || 0.3,
     },
+    reactions: Object.fromEntries(Object.entries(theme.reactions || {}).filter(([, r]) => typeof r === "object").map(([name, r]) => [name, {
+      files: r.files || (r.file ? [r.file] : []), left: r.fileLeft || null, right: r.fileRight || null, duration: r.duration || null,
+    }])),
+    idleAnimations: theme.idleAnimations.map(({ file, duration }) => ({ file, duration })),
+    transitions: map(theme.transitions || {}, (fade) => [fade.in || 0, fade.out || 0]),
+    displayHintMap: theme.displayHintMap,
+    completionVisualMap: theme.completionVisualMap,
+    sounds: theme.sounds,
   };
 }
 

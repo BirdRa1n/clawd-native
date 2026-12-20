@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble", clicked once too often: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 56px; animation: stomp 500ms ease-in-out infinite; }
+    #puff { animation: puff 1000ms step-end infinite; }
+    @keyframes stomp { 0%, 100% { transform: rotate(-2.5deg) scaleY(0.97); } 50% { transform: rotate(2.5deg) scaleY(0.97); } }
+    @keyframes puff { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="none" stroke="#0b2a33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 35 L28 38"/><path d="M43 35 L36 38"/><path d="M28 49 Q32 46 36 49"/></g><g fill="#0b2a33"><ellipse cx="25.5" cy="41" rx="2.3" ry="2.6"/><ellipse cx="38.5" cy="41" rx="2.3" ry="2.6"/></g>
+  </g>
+  <g id="puff" fill="none" stroke="#d9694f" stroke-width="1.8" stroke-linecap="round"><path d="M49 15 Q51 18 54 17"/><path d="M57 14 Q55 11 57 9"/><path d="M50 12 Q52 10 51 7"/></g>
+</svg>

@@ -63,6 +63,15 @@ pub fn check(theme: &Map<String, Value>) -> Vec<String> {
             }
         }
     }
+    check_hints(theme, &mut errors);
+    let idle = theme.get("idleAnimations").and_then(Value::as_array);
+    for (i, drawing) in idle.into_iter().flatten().enumerate() {
+        if let Some(mirror) = drawing.get("mirrorOnRightSide").filter(|m| !m.is_boolean()) {
+            errors.push(format!(
+                "idleAnimations[{i}].mirrorOnRightSide must be a boolean, got {mirror}"
+            ));
+        }
+    }
     check_fallbacks(theme, &mut errors);
     if field("layout").is_some_and(|layout| !layout.get("contentBox").is_some_and(has_sides)) {
         errors.push("layout.contentBox must include x, y, width, height".into());
@@ -119,6 +128,36 @@ fn check_eyes(theme: &Map<String, Value>, eyes: Option<&Value>, errors: &mut Vec
             }
         }
     }
+}
+
+fn check_hints(theme: &Map<String, Value>, errors: &mut Vec<String>) {
+    let Some(completions) = theme.get("completionVisualMap") else {
+        return;
+    };
+    let Some(completions) = completions.as_object() else {
+        errors.push("completionVisualMap must be an object when present".into());
+        return;
+    };
+    for (hint, file) in completions {
+        let hints = theme.get("displayHintMap");
+        if !hints.is_some_and(|hints| hints.get(hint).is_some_and(Value::is_string)) {
+            errors.push(format!(
+                "completionVisualMap.{hint} must refer to a displayHintMap key"
+            ));
+        }
+        if !file.as_str().is_some_and(is_plain_name) {
+            errors.push(format!(
+                "completionVisualMap.{hint} must be a safe asset basename"
+            ));
+        }
+    }
+}
+
+fn is_plain_name(name: &str) -> bool {
+    let mut letters = name.chars();
+    let starts_well = letters.next().is_some_and(|c| c.is_ascii_alphanumeric());
+    let fine = |c: char| c.is_ascii_alphanumeric() || "._-".contains(c);
+    starts_well && name.len() <= 255 && letters.all(fine)
 }
 
 fn check_fallbacks(theme: &Map<String, Value>, errors: &mut Vec<String>) {

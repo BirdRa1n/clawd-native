@@ -8,10 +8,10 @@
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
-- [ ] **Stage 3: themes and character (next)**
+- [ ] **Stage 3: themes and character** (part 1, light animation and themes, is built on branch `stage-03`, waiting for the owner's check and merge)
 - [ ] Stages 4 to 12
 
-**Next action:** review [docs/stages/stage-03.md](docs/stages/stage-03.md) with the owner, then start its task 1. Stage 3 has four parts, and this file plans the first. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** the owner checks [part 1](docs/stages/stage-03.md) (task 1 step 5 and task 7 step 3) and decides about the merge. Then review the plan of [part 2](docs/stages/stage-03b.md) with them. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -34,7 +34,7 @@ To see the pet on a Mac:
 cargo run --release -p desktop
 ```
 
-Right-click it, or use its icon in the menu bar, to sleep, install or remove the Claude Code hooks, and quit.
+Right-click it, or use its icon in the menu bar, to sleep, change the theme, install or remove the Claude Code hooks, and quit.
 
 To run every test:
 
@@ -88,14 +88,10 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | The owner installed the hooks from the menu, ran a real Claude Code session and reported that everything worked |
 | 2026-12-20 | Stage 2 merged into `main`. Codex (stage 2b) put on hold: the owner does not have it |
 | 2026-12-20 | Stage 3 split into four parts; part 1 (light animation and themes) planned |
+| 2026-12-20 | Stage 3 part 1 built: one clock at 12 changes per second, safer converter, themes with cache and menu, second theme *Pebble Dots*, independent review and fixes |
 
 ## Known small problems
 
-Found in the stage 1 review and left for stage 3, before other themes are accepted:
-
-- Converter: artwork far outside the viewBox makes the file fail; about 20,000 nested groups overflow the stack; `rotate(720deg) translateX()` becomes spinning in place; `visibility: visible` ignores the element's own opacity; `url('#id')` with single quotes is dropped; `!important` has no priority.
-- Playback: very short finite tracks can get steps out of order; a fade can stop at 3% instead of 0; a viewBox that is not square is stretched.
-- **The working animation costs about 7.5% of a core in WindowServer**, over the 5% target. Cause found: the parts of a drawing change at different moments, up to 60 times per second with many sessions. Fixed in task 1 of [stage 3](docs/stages/stage-03.md). See [measurements](docs/measurements.md).
 - A `claude -p` run whose process ends within 2 s of its last event is not celebrated. The original, which checks processes every 10 s, usually does.
 - Opening the app from a terminal and from the Finder can find different Node.js versions, and then the menu offers a repair that is not needed.
 - If `settings.json` is a link, only has our hooks and the backup was deleted, removing the hooks deletes the linked file and leaves the link broken.

@@ -182,7 +182,7 @@ The window becomes larger than the body, as in the original, so that drawings ha
 
 ### Task 7: accept
 
-- [ ] **Step 1:** measure memory and CPU again: idle, working, asleep, and right after a theme change. Expected: at most 20 MB, and the targets above.
+- [x] **Step 1:** measure memory and CPU again: idle, working, asleep, and right after a theme change. Expected: at most 20 MB, and the targets above.
 - [x] **Step 2:** in a temporary home, try a valid outside theme, a broken one and a hostile one in the real app.
 - [ ] **Step 3 (owner):** switch themes while Claude Code works, restart the app, and copy a theme folder in by hand.
 - [x] **Step 4:** correct `docs/01-features.md`, update `CONTINUE-HERE.md`, write `docs/stages/stage-03b.md` and commit `docs: record stage 3 part 1`.
@@ -204,3 +204,17 @@ Everything in parts 2 to 4 above. Settings screens (stage 5), the remote theme c
 - An outside theme with the ID of a built-in one is not listed.
 - `eyeTracking.ids` is not read: the layers are always `eyes-js` and `body-js`.
 - The program grew from 1.2 to 5.4 MB, because it now contains the converter.
+
+## Independent review
+
+One reviewer read the whole branch. Found and fixed, each with a test:
+
+- An animation of `1e300s` was accepted and then crashed the pet. Durations, layers and poses now have limits.
+- A sleeping pet looked awake after a change to a theme that sleeps directly.
+- Choosing a theme twice during its conversion made both attempts fail.
+- Copied shapes could use any amount of memory, and a conversion went on after quitting. The second process now stops itself after 30 s or at 1 GB.
+- Loops with more poses than ticks showed only their first part.
+- `.DS_Store` emptied the cache; drawings of unsupported states refused the theme; `autoReturn` on *working* could wake the app without end; an unreadable `settings.json` was overwritten; long problem texts filled the screen.
+- The eyes used the old theme for a moment after a change. Fixed without a test.
+
+Known limits: the menu does not show that a theme is being converted, and loops of different lengths can drift apart by a tick.

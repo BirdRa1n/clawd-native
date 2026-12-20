@@ -79,3 +79,28 @@ Same machine, on battery and in use, release build of commit `54ca70a`, `HOME` s
 Asleep is 0%. Awake, the pet's eyes follow the cursor, which probably explains the rest; it was not measured apart.
 
 WindowServer increase while working, seven alternating 12 s windows with and without the pet: **median 7.5%, range -0.9 to 8.3%**. That misses the target of 5%. The idle animation cost 3.3% in stage 1. The working drawing moves more parts at once, and has not been tuned.
+
+## Stage 3, part 1 (2026-12-20)
+
+Same machine, in use. `tools/measure.sh compare 4 8 clawd-native show <state>`: WindowServer increase in % of one core, four rounds with and without the pet. "Before" is commit `f0cfc4d` (24 steps per second, each part on its own), "after" is `5032fb0` (one clock at 12).
+
+| Drawing | Before: median (range) | After: median (range) |
+|---|---|---|
+| idle | 1.9 (1.2 to 7.5) | 1.2 (-1.2 to 5.0) |
+| working, 1 session | 3.1 (1.2 to 3.8) | 1.2 (-1.2 to 3.8) |
+| working, 3 sessions | 3.8 (2.5 to 5.0) | 3.1 (2.5 to 3.8) |
+| juggling, 2 subagents | 4.4 (3.8 to 7.5) | 1.2 (0.0 to 2.5) |
+| error | 3.1 (0.0 to 7.5) | 2.5 (0.0 to 2.5) |
+
+Every median is below the target of 5%. One measuring step is about 1.2%, and with four rounds most ranges overlap, so only *juggling* is clearly lighter. The old version also measured lower than the 7.5% of stage 2, so days and other apps change the numbers: compare only within this table.
+
+The app itself, release build, `tools/measure.sh <pid> 20`, three rounds:
+
+| State | Memory | Our process |
+|---|---|---|
+| Idle | 11 MB | 0.00% (one round 0.15) |
+| Working | 11 MB | 0.00% (one round 0.05) |
+| Asleep | 11 MB | 0.00% (one round 0.05) |
+| Right after converting an outside theme | 12 MB | 0.00% |
+
+The cursor hardly moved during these rounds, so the cost of the eyes is not in them.

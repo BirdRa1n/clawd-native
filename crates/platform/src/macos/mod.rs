@@ -12,7 +12,6 @@ pub use cursor::{CursorMonitor, cursor_position};
 pub use displays::{DisplayMonitor, work_areas};
 pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
-pub use menu::popup_menu;
 pub use panel::PetPanel;
 
 use crate::Rect;

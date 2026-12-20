@@ -1,6 +1,6 @@
 use objc2::rc::Retained;
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
-use objc2_app_kit::{NSEvent, NSMenu, NSMenuItem};
+use objc2::{DefinedClass, MainThreadOnly, define_class, msg_send, sel};
+use objc2_app_kit::{NSMenu, NSMenuItem, NSView};
 use objc2_foundation::{NSObject, NSObjectProtocol, NSString};
 use std::cell::Cell;
 
@@ -24,7 +24,8 @@ define_class!(
 );
 
 /// Shows a menu at the cursor and waits. Returns the index of the chosen title.
-pub fn popup_menu(mtm: MainThreadMarker, titles: &[&str]) -> Option<usize> {
+pub(super) fn popup_menu(view: &NSView, titles: &[&str]) -> Option<usize> {
+    let mtm = view.mtm();
     let target = MenuTarget::alloc(mtm).set_ivars(Cell::new(None));
     // SAFETY: the designated initializer of NSObject.
     let target: Retained<MenuTarget> = unsafe { msg_send![super(target), init] };
@@ -42,6 +43,9 @@ pub fn popup_menu(mtm: MainThreadMarker, titles: &[&str]) -> Option<usize> {
             item.setTag(tag);
         }
     }
-    menu.popUpMenuPositioningItem_atLocation_inView(None, NSEvent::mouseLocation(), None);
+    // Opened from the view, the menu takes its window's level. Otherwise it would be behind it.
+    let cursor = view.window()?.mouseLocationOutsideOfEventStream();
+    let cursor = view.convertPoint_fromView(cursor, None);
+    menu.popUpMenuPositioningItem_atLocation_inView(None, cursor, Some(view));
     target.ivars().get()
 }

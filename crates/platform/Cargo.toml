@@ -26,3 +26,7 @@ block2 = "=0.6.2"
 [[test]]
 name = "hit_panel"
 harness = false
+
+[[test]]
+name = "menu"
+harness = false

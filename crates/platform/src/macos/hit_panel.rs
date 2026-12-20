@@ -1,3 +1,4 @@
+use super::menu::popup_menu;
 use super::panel::floating_panel;
 use super::{cursor_position, to_appkit};
 use crate::{Gesture, PetInput, Rect};
@@ -99,6 +100,12 @@ impl HitPanel {
 
     pub fn hide(&self) {
         self.panel.orderOut(None);
+    }
+
+    /// Shows a menu at the cursor, in front of the pet, and waits. Returns the index of the
+    /// chosen title.
+    pub fn popup_menu(&self, titles: &[&str]) -> Option<usize> {
+        popup_menu(&*self.panel.contentView()?, titles)
     }
 
     pub fn set_frame(&self, frame: Rect) {

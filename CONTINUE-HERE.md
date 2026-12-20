@@ -66,7 +66,8 @@ Right-click it for *Sleep* and *Quit*. Add `--features gpui` for the test screen
 | 2026-12-19 | Survey of clawd-on-desk 1.7.0, architecture, plan and tools |
 | 2026-12-19 | Documentation moved to English; stage 1 started |
 | 2026-12-19 | Stage 1 finished: converter, pet, mouse, GPUI test, measurements and review |
-| 2026-12-20 | The owner tested the pet on a Mac and reported no problems: real-mouse drag, right-click menu, second display, other workspace, over a fullscreen app, *Reduce Motion*, system sleep and wake |
+| 2026-12-20 | The owner tested the pet on a Mac: real-mouse drag, right-click menu, second display, other workspace, over a fullscreen app, *Reduce Motion*, system sleep and wake. One problem: the right-click menu opened behind the pet |
+| 2026-12-20 | Menu fixed: it now opens one level above the pet (`crates/platform/tests/menu.rs`) |
 
 ## Known small problems
 

@@ -208,7 +208,7 @@ The second window is body-sized, invisible and sets `ignoresMouseEvents = false`
 - [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
 - [x] **Step 3:** implement with `~/.clawd-native/prototype.json`. Reposition when displays change. Right click opens a menu with *Sleep/Wake* and *Quit*; *Sleep* loads `sleep`, pauses and stops the cursor monitor.
 - [x] **Step 4:** checked automatically: clicks, double click, drag and right click reach the window (`tests/hit_panel.rs`, in process); macOS routes a point outside the body to the app below; the position survives a restart; a missing display and a corrupt file fall back to a visible place.
-- [ ] **Step 4b (owner, by hand):** drag with the real mouse and between displays, use the right click menu, keep typing in another app while clicking the pet. *(2026-12-20: drag, displays and menu tested; typing not reported.)*
+- [ ] **Step 4b (owner, by hand):** drag with the real mouse and between displays, use the right click menu, keep typing in another app while clicking the pet. *(2026-12-20: drag, displays and menu tested; the menu opened behind the pet, fixed the same day; typing not reported.)*
 - [x] **Step 5:** commit `feat(platform): add hit panel, dragging and placement`.
 
 ### Task 7: coexist with GPUI, measure and decide

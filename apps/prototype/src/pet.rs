@@ -2,7 +2,7 @@ use anim::{body_offset, eye_offset};
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    CursorMonitor, DisplayMonitor, HitPanel, PetPanel, cursor_position, popup_menu, work_areas,
+    CursorMonitor, DisplayMonitor, HitPanel, PetPanel, cursor_position, work_areas,
 };
 use platform::{PetInput, Rect, Saved, hit_rect, load_saved, place, store_saved};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -101,7 +101,8 @@ impl Pet {
         if self.open_screen.is_some() {
             titles.push("Open test screen");
         }
-        match (popup_menu(self.mtm, &titles), &self.open_screen) {
+        let chosen = self.hit.get().and_then(|hit| hit.popup_menu(&titles));
+        match (chosen, &self.open_screen) {
             (Some(0), _) => report(if awake { self.sleep() } else { self.wake() }),
             (Some(1), _) => NSApplication::sharedApplication(self.mtm).terminate(None),
             (Some(_), Some(open_screen)) => open_screen(),

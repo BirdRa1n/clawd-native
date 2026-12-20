@@ -1,9 +1,10 @@
 use crate::sessions::{Session, Stale};
 use crate::turns::{Phase, Turns};
 use crate::{Display, Event, Rules, Shown, State};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 
 const MAX_SESSIONS: usize = 20;
+const MAX_ENDED: usize = 20;
 /// Another stop hook can still refuse the stop, unseen by us.
 const QUIET_BEFORE_COMPLETION: u64 = 2_000;
 
@@ -30,6 +31,8 @@ pub struct Machine {
     /// Oldest first.
     sessions: Vec<Session>,
     turns: Turns,
+    /// Sessions that ended, oldest first, with their last prompt.
+    ended: VecDeque<(String, Option<String>)>,
     do_not_disturb: bool,
     version: u64,
     /// The latest time seen.
@@ -42,6 +45,7 @@ impl Machine {
             display: Display::new(rules, now_ms),
             sessions: Vec::new(),
             turns: Turns::default(),
+            ended: VecDeque::new(),
             do_not_disturb: false,
             version: 0,
             clock: now_ms,
@@ -231,6 +235,9 @@ impl Machine {
     fn event(&mut self, event: Event, now_ms: u64) {
         let name = event.name.as_str();
         let found = self.sessions.iter().position(|s| s.id == event.session);
+        if found.is_none() && event.is_claude() && self.is_late(&event) {
+            return;
+        }
         let existing = found.map(|index| &self.sessions[index]);
         let headless = event.headless || existing.is_some_and(|session| session.headless);
         let is_main = event.subagent.is_none();
@@ -274,10 +281,15 @@ impl Machine {
         let is_end = name == "SessionEnd";
         let closes_subagent = name == "SubagentStop" || (is_end && !is_main);
         if is_end && is_main {
+            let mut prompt = None;
             if let Some(index) = found {
-                self.sessions.remove(index);
+                prompt = self.sessions.remove(index).prompt;
                 self.version += 1;
             }
+            if self.ended.len() >= MAX_ENDED {
+                self.ended.pop_front();
+            }
+            self.ended.push_back((event.session, prompt));
             self.display.set_base(self.base());
             // `/clear` ends the session and starts another.
             let shown = if state == State::Sweeping && !headless {
@@ -320,6 +332,22 @@ impl Machine {
         self.display.request(cue, now_ms);
     }
 
+    /// Whether the event belongs to a session that ended. Only a start or a new prompt resumes it.
+    fn is_late(&mut self, event: &Event) -> bool {
+        let Some(index) = self.ended.iter().position(|(id, _)| *id == event.session) else {
+            return false;
+        };
+        let resumes = match event.name.as_str() {
+            "SessionStart" => true,
+            "UserPromptSubmit" => event.prompt.is_none() || event.prompt != self.ended[index].1,
+            _ => false,
+        };
+        if resumes {
+            self.ended.remove(index);
+        }
+        !resumes
+    }
+
     fn add(&mut self, event: &Event, now_ms: u64) -> usize {
         if self.sessions.len() >= MAX_SESSIONS {
             let sessions = self.sessions.iter().enumerate();
@@ -358,6 +386,9 @@ fn update(
     let previous = session.state;
     let had_subagents = session.has_subagents();
 
+    if is_main && event.prompt.is_some() {
+        session.prompt.clone_from(&event.prompt);
+    }
     session.headless |= event.headless;
     session.desktop |= event.desktop;
     if event.agent_pid.is_some() {

@@ -22,6 +22,7 @@ pub(crate) struct Session {
     pub headless: bool,
     pub desktop: bool,
     pub agent_pid: Option<u32>,
+    pub prompt: Option<String>,
     pub source_pid: Option<u32>,
     pub source_gone: bool,
     /// Named subagents that are running.
@@ -50,6 +51,7 @@ impl Session {
             headless: false,
             desktop: false,
             agent_pid: None,
+            prompt: None,
             source_pid: None,
             source_gone: false,
             subagents: BTreeSet::new(),

@@ -406,3 +406,16 @@ fn finds_node() {
         Some(home.0.join(".nvm/versions/node/v20.9.0/bin/node"))
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn skips_a_node_that_only_lives_as_long_as_its_terminal() {
+    let home = Folder::new();
+    let shell = home.0.join("fnm_multishells/123_456/bin");
+    let lasting = home
+        .0
+        .join(".local/share/fnm/node-versions/v22.1.0/installation/bin/node");
+    program(&shell.join("node"), "v22.1.0");
+    program(&lasting, "v22.1.0");
+    assert_eq!(node::find(&home.0, &[shell]), Some(lasting));
+}

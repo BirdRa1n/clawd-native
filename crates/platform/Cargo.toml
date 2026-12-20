@@ -26,6 +26,10 @@ libc = "=0.2.191"
 
 # AppKit only works on the main thread, which the standard harness does not give to tests.
 [[test]]
+name = "alert"
+harness = false
+
+[[test]]
 name = "hit_panel"
 harness = false
 

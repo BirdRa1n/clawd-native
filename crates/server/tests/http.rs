@@ -323,3 +323,25 @@ fn slow_client_does_not_block_others() {
     drop(server);
     assert!(start.elapsed() < Duration::from_secs(1), "stops at once");
 }
+
+/// In the app, the last owner of `on_report` waits for the main thread when it goes away, so the
+/// server's own thread must never be that owner.
+#[test]
+fn the_callback_goes_away_on_the_thread_that_stops_the_server() {
+    struct Tell(std::sync::mpsc::Sender<std::thread::ThreadId>);
+    impl Drop for Tell {
+        fn drop(&mut self) {
+            let _ = self.0.send(std::thread::current().id());
+        }
+    }
+    let _alone = alone();
+    let home = Home::new();
+    let (send, receive) = channel();
+    let tell = Tell(send);
+    let server = Server::start(&home.0, move |_| {
+        let _ = &tell;
+    });
+    drop(server.unwrap());
+    let dropped_on = receive.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(dropped_on, std::thread::current().id());
+}

@@ -195,3 +195,41 @@ fn losing_the_terminal_after_the_limit_forgets_the_session_now() {
     machine.on_event(event("b", "PreToolUse", State::Working), 2_000_200);
     assert_eq!(machine.shown().state, State::Thinking);
 }
+
+#[test]
+fn nothing_late_revives_an_ended_session() {
+    let prompt = |prompt: &str| Event {
+        prompt: Some(prompt.into()),
+        ..event("a", "UserPromptSubmit", State::Thinking)
+    };
+    let ended = || {
+        let mut machine = machine();
+        machine.on_event(prompt("p"), 0);
+        machine.on_event(event("a", "SessionEnd", State::Sleeping), 5_000);
+        machine
+    };
+    let late = [
+        event("a", "Stop", State::Attention),
+        event("a", "StopFailure", State::Error),
+        event("a", "Notification", State::Notification),
+        prompt("p"),
+        tool("a", "PreToolUse", "p", "unseen"),
+        Event {
+            subagent: Some("s".into()),
+            ..tool("a", "PreToolUse", "p", "unseen")
+        },
+    ];
+    for late in late {
+        let name = late.name.clone();
+        let mut machine = ended();
+        assert_eq!(machine.on_event(late, 5_100), None, "{name}");
+        assert!(machine.snapshot().sessions.is_empty(), "{name}");
+    }
+
+    for again in [prompt("p2"), event("a", "SessionStart", State::Idle)] {
+        let mut machine = ended();
+        machine.on_event(again, 9_000);
+        machine.on_event(tool("a", "PreToolUse", "p2", "t"), 9_500);
+        assert_eq!(machine.snapshot().sessions.len(), 1, "resumed");
+    }
+}

@@ -7,7 +7,10 @@ const MINIMUM: Version = Version(18, 0, 0);
 /// Finds Node.js in `folders` or in the version managers under `home`. Hooks need the full path,
 /// as agents run them with a short `PATH`.
 pub fn find(home: &Path, folders: &[PathBuf]) -> Option<PathBuf> {
-    let direct = folders.iter().map(|folder| folder.join("node"));
+    // fnm gives each terminal its own folder, gone with it.
+    let lasting = |folder: &&PathBuf| !folder.iter().any(|part| part == "fnm_multishells");
+    let direct = folders.iter().filter(lasting);
+    let direct = direct.map(|folder| folder.join("node"));
     let managed = [
         (".nvm/versions/node", "bin/node"),
         (".local/share/fnm/node-versions", "installation/bin/node"),

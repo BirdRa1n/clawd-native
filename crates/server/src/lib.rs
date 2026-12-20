@@ -28,6 +28,9 @@ pub struct Server {
     stopping: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     _runtime: RuntimeFile,
+    /// Keeps the callback alive past the server's thread. Destroying it there could wait for the
+    /// thread that waits in `drop`.
+    _on_report: Arc<dyn Fn(Report) + Send + Sync>,
 }
 
 impl Server {
@@ -42,15 +45,18 @@ impl Server {
         let runtime = RuntimeFile::write(home, port)?;
         let stopping = Arc::new(AtomicBool::new(false));
         let stop = stopping.clone();
+        let on_report = Arc::new(on_report);
+        let callback = on_report.clone();
         let thread = std::thread::Builder::new()
             .name("server".into())
             .stack_size(THREAD_STACK)
-            .spawn(move || accept(&listener, port, &stop, Arc::new(on_report)))?;
+            .spawn(move || accept(&listener, port, &stop, callback))?;
         Ok(Self {
             port,
             stopping,
             thread: Some(thread),
             _runtime: runtime,
+            _on_report: on_report,
         })
     }
 

@@ -11,7 +11,7 @@
 - [ ] **Stage 3: themes and character** (part 1, light animation and themes, is merged into `main`; part 2, reactions and formats, is merged into `main` too)
 - [ ] Stages 4 to 12
 
-**Next action:** review the plan of [part 3](docs/stages/stage-03c.md) with the owner, who has two questions to answer there. The owner approved the merge of [part 2](docs/stages/stage-03b.md) without reporting the result of its checks (task 6, step 2). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** start [part 3](docs/stages/stage-03c.md) (movement) on a new branch `stage-03c`. First confirm its two questions with the owner. The suggestion made to them, not answered yet: the roam area screen waits for stage 5, and *Mini Mode*, *Free Roam* and *Gravity* are menu items until then, with roam and gravity off by default. The owner tried [part 2](docs/stages/stage-03b.md) and everything worked. Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -49,6 +49,15 @@ To try it without touching your own settings, start it with another home folder 
 
 > Read `AGENTS.md` and `CONTINUE-HERE.md`. Continue from the next open task in the current stage plan. Work one task at a time, test before marking it done, make one commit per task and update `CONTINUE-HERE.md` when you stop.
 
+## Working rules from the owner
+
+- Talk to the owner in Brazilian Portuguese. Write commits and documents in English.
+- No AI co-author or "generated with" lines in commits.
+- Merging into `main` and pushing need the owner's OK each time.
+- Keep the repository private, and copy no artwork or sounds from the original.
+- Tests never touch the real `~/.claude` or `~/.clawd`.
+- The owner runs the app from `target/release`. Build elsewhere with `CARGO_TARGET_DIR` while it is open.
+
 ## When you stop
 
 1. Tick the finished tasks in the stage plan.
@@ -71,7 +80,7 @@ To try it without touching your own settings, start it with another home folder 
 - The resource use of the full original app was not measured.
 
 - Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
-- Part 2 with a real mouse, the two sounds by ear, and a real `/design` command in Claude Code.
+- A real `/design` command in Claude Code, and a GIF theme on the owner's screen (not mentioned in their report).
 - Codex: nothing is built yet (stage 2b, on hold).
 - `claude --version` from a terminal install: this Mac only has the version inside the desktop app.
 
@@ -93,6 +102,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | The owner ran part 1 and reported that it worked. Merged into `main` |
 | 2026-12-20 | Stage 3 part 2 built: reactions, idle drawings, GIF/APNG/WebP/PNG/JPG themes, fades, display hints, own sounds, low power, independent review and fixes. Clicks and drags were checked in a copy of the app that sends mouse events to its own window. Part 3 planned |
 | 2026-12-20 | Stage 3 part 2 merged into `main` |
+| 2026-12-20 | The owner tried part 2 and reported that everything worked |
 
 ## Known small problems
 

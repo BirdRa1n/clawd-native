@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** merged into `main`. The checks by the owner (task 6, step 2) are open.
+**Status:** merged into `main`. The owner tried it and reported that everything worked.
 
 **Goal:** the pet reacts to clicks, dragging and a circling cursor, does small things when idle, makes sounds, and can wear themes made of pictures.
 
@@ -78,7 +78,7 @@ GIF, APNG, WebP, PNG and JPG become a clip with one layer per frame, which take 
 ### Task 6: accept
 
 - [x] **Step 1:** measure memory and CPU with Pebble and with a theme made of invented GIF files. Expected: the targets of part 1, and at most 60 MB with pictures. Result: met, except WindowServer with GIFs that fill the window (10%).
-- [ ] **Step 2 (owner):** click, drag and circle the pet, listen to both sounds, and try a GIF theme.
+- [x] **Step 2 (owner):** click, drag and circle the pet, listen to both sounds, and try a GIF theme.
 - [x] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03c.md` and commit `docs: record stage 3 part 2`.
 
 ## Decisions

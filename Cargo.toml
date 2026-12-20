@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/anim"]
+members = ["crates/anim", "tools/svg2anim"]
 
 [workspace.package]
 version = "0.0.1"

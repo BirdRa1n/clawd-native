@@ -69,7 +69,7 @@ All types use `serde` and `Clone + PartialEq + Debug`. Order of application is t
 
 ### Task 2: SVG converter
 
-**Files:** create `tools/svg2anim/Cargo.toml`, `tools/svg2anim/src/{lib,main,css}.rs`, `tools/svg2anim/tests/convert.rs`, `assets/test-pet/{idle,sleep}.svg`.
+**Files:** create `tools/svg2anim/Cargo.toml`, `tools/svg2anim/src/{lib,main,css,dom,motion}.rs`, `tools/svg2anim/tests/convert.rs`, `assets/test-pet/{idle,sleep}.svg`.
 
 **Interfaces:** consumes the task 1 types. Produces:
 
@@ -84,20 +84,21 @@ Every element that is animated or has the ID `eyes-js`, `body-js` or `shadow-js`
 
 Accept: `@keyframes`, class and ID rules, short and long `animation`, several animations per element, `transform-origin`, `transform-box: fill-box`, `translate/X/Y`, `scale/X/Y`, `rotate`, `opacity`, `visibility`, `linear`, `ease*`, `cubic-bezier`, `step-end`, `<use>` and `<defs>`. Anything else warns and stays still. `<script>`, events and external addresses are dropped with a warning.
 
-- [ ] **Step 1:** draw `idle.svg`: our own character, `viewBox="0 0 64 64"`, body `#body-js` breathing (`scaleY` 1 → 1.03 over 3200 ms, `ease-in-out`, infinite), eyes `#eyes-js` blinking (`step-end`, 4000 ms) and shadow `#shadow-js`. `sleep.svg` is the same figure with closed eyes and no animation. Do not imitate Clawd, Calico or Cloudling.
-- [ ] **Step 2:** write the tests:
+- [x] **Step 1:** draw `idle.svg`: our own character, `viewBox="0 0 64 64"`, body `#body-js` breathing (`scaleY` 1 → 1.03 over 3200 ms, `ease-in-out`, infinite), eyes `#eyes-js` blinking (`step-end`, 4000 ms) and shadow `#shadow-js`. `sleep.svg` is the same figure with closed eyes and no animation. Do not imitate Clawd, Calico or Cloudling.
+- [x] **Step 2:** write the tests:
   - `test_pet_layers`: the result for `idle.svg` has the three layers by ID and empty `warnings`
   - `breathing_duration`: the `body-js` track has 3200 ms and `iterations == None`
   - `sleep_has_no_tracks`: no layer of `sleep.svg` has tracks
   - `first_frame_matches_resvg`: composing the layers at t=0 differs from the whole SVG rendering in at most 1% of pixels (tolerance 8 per channel)
   - `script_is_dropped`: an SVG with `<script>` converts, with a warning containing `script`
   - `unsupported_property_is_static`: animating `fill` gives a warning and no track
+  - also covered: nested static transforms, external references, longhand and list syntax, `fill-box` origin, transform order
   - `malformed_svg_is_error`: `"<svg"` returns `Err`, no panic
-- [ ] **Step 3:** run `cargo test -p svg2anim`. Expected: failure.
-- [ ] **Step 4:** implement.
-- [ ] **Step 5:** run `cargo test -p svg2anim`. Expected: 7 tests pass.
-- [ ] **Step 6:** check coverage on the upstream SVGs **without writing anything**: add `--check <folder>`, which only prints warnings per file. Run on `../clawd-on-desk/assets/svg` and note in `docs/measurements.md` how many convert without warnings.
-- [ ] **Step 7:** commit `feat(svg2anim): convert animated SVG into layered clips`.
+- [x] **Step 3:** run `cargo test -p svg2anim`. Expected: failure.
+- [x] **Step 4:** implement.
+- [x] **Step 5:** run `cargo test -p svg2anim`. Expected: 12 tests pass.
+- [x] **Step 6:** check coverage on the upstream SVGs **without writing anything**: add `--check <folder>`, which only prints warnings per file. Run on `../clawd-on-desk/assets/svg` and note in `docs/measurements.md` how many convert without warnings.
+- [x] **Step 7:** commit `feat(svg2anim): convert animated SVG into layered clips`.
 
 ### Task 3: transparent window
 

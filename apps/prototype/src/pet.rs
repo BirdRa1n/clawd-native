@@ -29,10 +29,15 @@ pub struct Pet {
     drag_from: Cell<Rect>,
     looking: Cell<[f64; 2]>,
     saved_at: PathBuf,
+    open_screen: Option<Box<dyn Fn()>>,
 }
 
 impl Pet {
-    pub fn start(mtm: MainThreadMarker) -> io::Result<Rc<Self>> {
+    /// `open_screen` adds a menu item for it.
+    pub fn start(
+        mtm: MainThreadMarker,
+        open_screen: Option<Box<dyn Fn()>>,
+    ) -> io::Result<Rc<Self>> {
         let home = std::env::home_dir().ok_or_else(|| io::Error::other("no home folder"))?;
         let saved_at = home.join(".clawd-native/prototype.json");
         let frame = place(load_saved(&saved_at), SIZE, &work_areas(mtm));
@@ -46,6 +51,7 @@ impl Pet {
             drag_from: Cell::new(frame),
             looking: Cell::default(),
             saved_at,
+            open_screen,
         });
 
         let weak = Rc::downgrade(&pet);
@@ -91,9 +97,14 @@ impl Pet {
 
     fn menu(self: &Rc<Self>) {
         let awake = self.cursor.borrow().is_some();
-        match popup_menu(self.mtm, &[if awake { "Sleep" } else { "Wake" }, "Quit"]) {
-            Some(0) => report(if awake { self.sleep() } else { self.wake() }),
-            Some(1) => NSApplication::sharedApplication(self.mtm).terminate(None),
+        let mut titles = vec![if awake { "Sleep" } else { "Wake" }, "Quit"];
+        if self.open_screen.is_some() {
+            titles.push("Open test screen");
+        }
+        match (popup_menu(self.mtm, &titles), &self.open_screen) {
+            (Some(0), _) => report(if awake { self.sleep() } else { self.wake() }),
+            (Some(1), _) => NSApplication::sharedApplication(self.mtm).terminate(None),
+            (Some(_), Some(open_screen)) => open_screen(),
             _ => {}
         }
     }

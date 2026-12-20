@@ -15,7 +15,20 @@ enum Step {
     Scale(f64, f64),
 }
 
+/// Whether the list reads translate, rotate, scale, like a pose.
+fn in_order(steps: &[Step]) -> bool {
+    steps.is_sorted_by_key(|step| step.rank())
+}
+
 impl Step {
+    fn rank(self) -> u8 {
+        match self {
+            Step::Translate(..) => 0,
+            Step::Rotate(_) => 1,
+            Step::Scale(..) => 2,
+        }
+    }
+
     fn rest(self) -> Step {
         match self {
             Step::Translate(..) => Step::Translate(0.0, 0.0),
@@ -535,8 +548,16 @@ fn subdivide(
             Some(to_pose(&steps?))
         };
         let Some(middle) = path(0.5) else {
-            // CSS blends the matrices here, which blending the poses only approximates.
-            warnings.push("approximated blend between different transform lists".into());
+            // CSS blends the shared start of the lists, then decomposed matrices. That equals
+            // blending poses unless the order differs or the turn is not the short way round.
+            let same_start = from
+                .first()
+                .zip(to.first())
+                .is_some_and(|(a, b)| a.rank() == b.rank());
+            let turn = (keys[i].pose.rotate_deg - next.pose.rotate_deg).abs();
+            if turn > 180.0 || same_start && !(in_order(&from) && in_order(&to)) {
+                warnings.push("approximated blend between different transform lists".into());
+            }
             continue;
         };
         let middle = middle?;

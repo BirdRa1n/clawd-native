@@ -260,3 +260,16 @@ fn move_inside_a_changing_scale_matches_css() {
     assert!((pose.translate[1] - 3.0).abs() < 0.01, "{pose:?}");
     assert!((pose.scale[0] - 1.5).abs() < 0.01, "{pose:?}");
 }
+
+#[test]
+fn blend_between_different_lists_warns_only_when_inexact() {
+    let blend = |from: &str, to: &str| {
+        let source = svg(&format!(
+            r##"<style>rect{{animation:b 1s linear}}@keyframes b{{from{{transform:{from}}}to{{transform:{to}}}}}</style><rect width="9" height="9"/>"##
+        ));
+        convert(&source, SCALE).unwrap().warnings.len()
+    };
+    assert_eq!(blend("translate(4px)", "translate(8px) rotate(90deg)"), 0);
+    assert_eq!(blend("rotate(10deg) translate(4px)", "rotate(90deg)"), 1);
+    assert_eq!(blend("translate(4px)", "translate(8px) rotate(270deg)"), 1);
+}

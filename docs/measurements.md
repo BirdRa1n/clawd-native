@@ -8,8 +8,8 @@ Record results here with the date, machine and exact command.
 
 | Result | Files |
 |---|---|
-| No warnings | 32 |
-| Plays, with one approximated blend | 7 |
+| No warnings | 37 |
+| Plays, with one approximated blend | 2 |
 | Loses something (SMIL, `var()`, `fill`, clip around moving parts, turn after uneven scale, `:hover`) | 11 |
 | Failed | 0 |
 

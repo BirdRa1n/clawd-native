@@ -77,9 +77,20 @@ pub fn convert(
     folder: Option<&Path>,
     limits: &Limits,
 ) -> Result<Output, ConvertError> {
+    convert_at(svg, |_| pixels_per_unit, folder, limits)
+}
+
+/// Like `convert`, with a resolution that depends on the viewBox of the drawing.
+pub fn convert_at(
+    svg: &str,
+    pixels_per_unit: impl FnOnce([f64; 4]) -> f64,
+    folder: Option<&Path>,
+    limits: &Limits,
+) -> Result<Output, ConvertError> {
     let mut warnings = Vec::new();
     let (root, sheet) = dom::load(svg, folder, limits, &mut warnings).map_err(ConvertError)?;
     let view_box = view_box(&root).map_err(ConvertError)?;
+    let pixels_per_unit = pixels_per_unit(view_box);
 
     if Converter::animated(&root) || root.motion("transform").is_some() {
         warnings.push("animation or transform on the root <svg>".into());

@@ -1,5 +1,7 @@
 //! The pet. For `tools/measure.sh`, `clawd-native asleep` starts in Do Not Disturb, and
 //! `clawd-native show <state> [sessions]` only shows one drawing, without hooks or menu.
+//!
+//! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme.
 
 #[cfg(target_os = "macos")]
 mod app;
@@ -21,6 +23,21 @@ fn main() {
 fn main() -> std::io::Result<()> {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+
+    // First, so that the second process never opens a window.
+    let mut arguments = std::env::args_os().skip(1);
+    if arguments.next().is_some_and(|mode| mode == "convert-theme") {
+        let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
+            return Err(std::io::Error::other("usage: convert-theme <folder> <out>"));
+        };
+        match theme::convert_all(folder.as_ref(), out.as_ref()) {
+            Ok(_) => return Ok(()),
+            Err(problem) => {
+                eprintln!("{problem}");
+                std::process::exit(1);
+            }
+        }
+    }
 
     let mtm = MainThreadMarker::new().expect("main thread");
     let application = NSApplication::sharedApplication(mtm);

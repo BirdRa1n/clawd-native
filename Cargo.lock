@@ -137,6 +137,7 @@ dependencies = [
  "serde_json",
  "server",
  "svg2anim",
+ "theme",
 ]
 
 [[package]]
@@ -869,6 +870,7 @@ dependencies = [
  "clawd-core",
  "serde",
  "serde_json",
+ "svg2anim",
 ]
 
 [[package]]

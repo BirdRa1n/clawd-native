@@ -1,0 +1,140 @@
+//! Reading theme folders. Nothing here touches the real home folder.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use theme::{convert_all, list, open, read};
+
+const IDLE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="12" y="10" width="40" height="48" fill="#f00"/></svg>"##;
+const THEME: &str = r#"{
+    "schemaVersion": 1, "name": "Blob", "version": "1",
+    "viewBox": {"x": 0, "y": 0, "width": 64, "height": 64},
+    "layout": {"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}},
+    "states": {"idle": ["idle.svg"], "working": ["idle.svg"], "thinking": ["idle.svg"], "sleeping": ["idle.svg"]},
+    "sleepSequence": {"mode": "direct"}
+}"#;
+
+struct Temporary(PathBuf);
+
+impl Temporary {
+    fn new(name: &str) -> Self {
+        let folder = std::env::temp_dir().join(format!("clawd-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        Self(folder)
+    }
+
+    fn theme(&self, id: &str, json: &str) -> PathBuf {
+        let folder = self.0.join(id);
+        fs::create_dir_all(folder.join("assets")).unwrap();
+        fs::write(folder.join("theme.json"), json).unwrap();
+        fs::write(folder.join("assets/idle.svg"), IDLE).unwrap();
+        folder
+    }
+}
+
+impl Drop for Temporary {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn problem(folder: &Path) -> String {
+    read(folder).unwrap_err()
+}
+
+#[test]
+fn lists_folders_with_their_problems() {
+    let home = Temporary::new("list");
+    home.theme("blob", THEME);
+    home.theme("broken", "{");
+    home.theme(".hidden", THEME);
+    fs::create_dir_all(home.0.join("empty")).unwrap();
+    fs::write(home.0.join("file"), "").unwrap();
+
+    let themes = list(&home.0);
+    let found: Vec<_> = (themes.iter())
+        .map(|theme| (&*theme.id, &*theme.name, theme.problem.is_some()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("blob", "Blob", false),
+            ("broken", "broken", true),
+            ("empty", "empty", true)
+        ]
+    );
+    assert!(list(&home.0.join("nowhere")).is_empty());
+}
+
+#[test]
+fn missing_drawing_is_named() {
+    let home = Temporary::new("missing");
+    let theme = home.theme("blob", &THEME.replacen("idle.svg", "gone.svg", 1));
+    assert!(problem(&theme).contains("gone.svg"), "{}", problem(&theme));
+}
+
+#[test]
+fn other_formats_are_not_supported_yet() {
+    let home = Temporary::new("gif");
+    let theme = home.theme("blob", &THEME.replacen("idle.svg", "idle.gif", 1));
+    fs::write(theme.join("assets/idle.gif"), "GIF89a").unwrap();
+    assert!(problem(&theme).contains("idle.gif: not supported yet"));
+}
+
+#[test]
+fn ids_cannot_leave_the_folder() {
+    let home = Temporary::new("ids");
+    let themes = home.0.join("themes");
+    home.theme("secret", THEME);
+    fs::create_dir_all(&themes).unwrap();
+    for id in ["../secret", "..", ".", "", "/etc", "a/b", ".hidden"] {
+        assert!(open(&themes, id).is_err(), "{id}");
+    }
+    // A link in the theme may not bring in a file from elsewhere.
+    let theme = home.theme("linked", THEME);
+    let drawing = theme.join("assets/idle.svg");
+    fs::remove_file(&drawing).unwrap();
+    std::os::unix::fs::symlink(home.0.join("secret/assets/idle.svg"), &drawing).unwrap();
+    assert!(problem(&theme).contains("idle.svg"));
+    let theme = home.theme("linked-json", THEME);
+    fs::remove_file(theme.join("theme.json")).unwrap();
+    std::os::unix::fs::symlink(home.0.join("secret/theme.json"), theme.join("theme.json")).unwrap();
+    assert!(read(&theme).is_err());
+}
+
+#[test]
+fn a_pipe_is_not_waited_for() {
+    let home = Temporary::new("pipe");
+    let theme = home.theme("blob", THEME);
+    let pipe = theme.join("theme.json");
+    fs::remove_file(&pipe).unwrap();
+    let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+    assert!(made.unwrap().success());
+    assert!(read(&theme).is_err());
+}
+
+#[test]
+fn converts_every_drawing_for_its_size_on_screen() {
+    let home = Temporary::new("convert");
+    let out = home.0.join("out");
+    assert_eq!(
+        convert_all(&home.theme("blob", THEME), &out),
+        Ok(Vec::new())
+    );
+    let clip = fs::read(out.join("idle.svg/clip.json")).unwrap();
+    let clip: serde_json::Value = serde_json::from_slice(&clip).unwrap();
+    assert_eq!(clip["view_box"], serde_json::json!([0.0, 0.0, 64.0, 64.0]));
+    // The body has 48 units and 0.58 of 240 points, on a 2x display.
+    let image = find_image(&clip["root"]).unwrap();
+    let png = fs::read(out.join("idle.svg").join(image)).unwrap();
+    let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
+    assert!((278..=284).contains(&height), "{height}");
+}
+
+fn find_image(layer: &serde_json::Value) -> Option<String> {
+    if let Some(file) = layer["image"]["file"].as_str() {
+        return Some(file.to_string());
+    }
+    let children = layer["children"].as_array()?;
+    children.iter().find_map(find_image)
+}

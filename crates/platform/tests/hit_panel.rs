@@ -86,6 +86,12 @@ fn main() {
         "the menu takes the mouse"
     );
 
+    send(down, 40.0, 40.0, 9.0);
+    send(dragged, 60.0, 40.0, 9.1);
+    hit.end_press();
+    hit.end_press();
+    assert_eq!(seen.take()[2..], [PetInput::DragEnd], "once");
+
     drop(hit);
     println!("hit_panel: ok");
 }

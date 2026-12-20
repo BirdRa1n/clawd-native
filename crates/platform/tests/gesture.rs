@@ -42,3 +42,15 @@ fn a_menu_ends_the_drag() {
     assert_eq!(gesture.cancel(), None);
     assert_eq!(gesture.release(), None, "not a click either");
 }
+
+/// A dialog or the lock screen can take the release of the button.
+#[test]
+fn a_lost_release_still_ends_the_drag() {
+    let mut gesture = Gesture::default();
+    assert_eq!(gesture.press([0.0, 0.0]), None);
+    gesture.moved([9.0, 0.0]);
+    assert_eq!(gesture.press([9.0, 0.0]), Some(PetInput::DragEnd));
+    assert_eq!(gesture.release(), Some(PetInput::Click([9.0, 0.0])));
+    gesture.press([0.0, 0.0]);
+    assert_eq!(gesture.press([5.0, 0.0]), None, "there was no drag");
+}

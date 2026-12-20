@@ -19,10 +19,12 @@ fn picture(side: u32, color: [u8; 4]) -> RgbaImage {
     })
 }
 
-fn gif(repeat: Repeat, frames: &[(RgbaImage, u64)]) -> Vec<u8> {
+fn gif(repeat: impl Into<Option<Repeat>>, frames: &[(RgbaImage, u64)]) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut encoder = GifEncoder::new(&mut bytes);
-    encoder.set_repeat(repeat).unwrap();
+    if let Some(repeat) = repeat.into() {
+        encoder.set_repeat(repeat).unwrap();
+    }
     for (picture, ms) in frames {
         let delay = Delay::from_saturating_duration(Duration::from_millis(*ms));
         encoder
@@ -162,6 +164,33 @@ fn frames_fall_on_the_clock() {
     // Browsers slow these down, and so do we.
     let clip = convert(&blinking(&[0, 0, 0, 0, 0]));
     assert_eq!(clip.duration_ms, 500.0);
+}
+
+#[test]
+fn fast_files_show_one_picture_at_a_time() {
+    for delay in [20, 30, 40, 50] {
+        let frames: Vec<_> = (0..10_u8)
+            .map(|i| (picture(40, [i * 25, 0, 0, 255]), delay))
+            .collect();
+        let clip = convert(&gif(Repeat::Infinite, &frames));
+        // `visible` checks that it is only one.
+        for ms in (0..1_000).step_by(5) {
+            visible(&anim::on_ticks(&clip), f64::from(ms));
+        }
+        visible(&anim::on_ticks(&clip), anim::rest_after(&clip).unwrap());
+    }
+}
+
+#[test]
+fn gifs_repeat_as_in_browsers() {
+    let frames = [(picture(40, RED), 500), (picture(40, BLUE), 500)];
+    let once = convert(&gif(None, &frames));
+    assert_eq!(changes(&once, 9_000), [500], "and stays on the last one");
+    // The file counts the times after the first.
+    let twice = convert(&gif(Repeat::Finite(1), &frames));
+    assert_eq!(changes(&twice, 9_000), [500, 1_000, 1_500]);
+    let forever = convert(&gif(Repeat::Infinite, &frames));
+    assert_eq!(changes(&forever, 2_400), [500, 1_000, 1_500, 2_000]);
 }
 
 #[test]

@@ -3,7 +3,7 @@ use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2_app_kit::{NSEvent, NSEventMask};
+use objc2_app_kit::{NSEvent, NSEventMask, NSEventType};
 use std::ptr::NonNull;
 use std::rc::Rc;
 
@@ -13,9 +13,14 @@ pub struct CursorMonitor {
 }
 
 impl CursorMonitor {
-    /// `on_move` receives top-left screen coordinates on the main thread.
-    pub fn new(mtm: MainThreadMarker, on_move: impl Fn([f64; 2]) + 'static) -> Self {
-        let report = Rc::new(move || on_move(cursor_position(mtm)));
+    /// `on_move` receives top-left screen coordinates on the main thread, and whether a button
+    /// was down.
+    pub fn new(mtm: MainThreadMarker, on_move: impl Fn([f64; 2], bool) + 'static) -> Self {
+        let report = Rc::new(move |event: NonNull<NSEvent>| {
+            // SAFETY: AppKit keeps the event alive while the monitor runs.
+            let kind = unsafe { event.as_ref() }.r#type();
+            on_move(cursor_position(mtm), kind != NSEventType::MouseMoved);
+        });
         let mask = NSEventMask::MouseMoved
             | NSEventMask::LeftMouseDragged
             | NSEventMask::RightMouseDragged
@@ -24,10 +29,10 @@ impl CursorMonitor {
         // The global monitor skips our own windows, the local one covers them.
         let elsewhere = {
             let report = report.clone();
-            RcBlock::new(move |_: NonNull<NSEvent>| report())
+            RcBlock::new(move |event: NonNull<NSEvent>| report(event))
         };
         let ours = RcBlock::new(move |event: NonNull<NSEvent>| {
-            report();
+            report(event);
             event.as_ptr()
         });
         // SAFETY: the block returns the event it was given, untouched.

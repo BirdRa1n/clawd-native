@@ -21,9 +21,11 @@ pub struct Gesture {
 }
 
 impl Gesture {
-    pub fn press(&mut self, cursor: [f64; 2]) {
+    /// Reports the end of a drag whose release got lost.
+    pub fn press(&mut self, cursor: [f64; 2]) -> Option<PetInput> {
+        let lost = self.cancel();
         self.pressed_at = Some(cursor);
-        self.dragging = false;
+        lost
     }
 
     pub fn moved(&mut self, cursor: [f64; 2]) -> Vec<PetInput> {

@@ -10,7 +10,9 @@ use image::{
     AnimationDecoder, DynamicImage, Frames, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba,
     RgbaImage, imageops,
 };
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::Cursor;
+use std::num::NonZeroU32;
 
 const FORMATS: [ImageFormat; 4] = [
     ImageFormat::Gif,
@@ -36,7 +38,6 @@ pub struct Picture {
 }
 
 /// Part of a frame, with colours multiplied by their opacity.
-#[derive(PartialEq)]
 struct Part {
     /// x, y, width and height in the file.
     place: [u32; 4],
@@ -44,6 +45,8 @@ struct Part {
 }
 
 struct Shown {
+    /// Of the frame as it is in the file, to find the same one again.
+    digest: u64,
     /// `None` if the frame is empty.
     part: Option<Part>,
     /// From one tick to another.
@@ -83,8 +86,7 @@ pub fn convert_picture(
         ImageFormat::Gif => {
             let mut decoder = GifDecoder::new(input).map_err(text)?;
             decoder.set_limits(limits).map_err(text)?;
-            let loops = decoder.loop_count();
-            (decoder.into_frames(), loops)
+            (decoder.into_frames(), gif_loops(bytes)?)
         }
         ImageFormat::Png => {
             let decoder = PngDecoder::with_limits(input, limits).map_err(text)?;
@@ -116,6 +118,19 @@ pub fn convert_picture(
     build(view_box, shown, length, loops)
 }
 
+/// `image` takes a file that plays once for one that never ends.
+fn gif_loops(bytes: &[u8]) -> Result<LoopCount, String> {
+    let decoder = gif::DecodeOptions::new().read_info(bytes);
+    let repeat = decoder.map_err(|error| error.to_string())?.repeat();
+    Ok(match repeat {
+        gif::Repeat::Infinite => LoopCount::Infinite,
+        // Browsers count the times after the first.
+        gif::Repeat::Finite(again) => {
+            LoopCount::Finite(NonZeroU32::MIN.saturating_add(again.into()))
+        }
+    })
+}
+
 /// A picture that does not move.
 fn one(picture: DynamicImage) -> (Frames<'static>, LoopCount) {
     let frame = image::Frame::new(picture.into_rgba8());
@@ -125,7 +140,7 @@ fn one(picture: DynamicImage) -> (Frames<'static>, LoopCount) {
 
 /// What is on screen and when, and the length in ticks.
 fn read(frames: Frames, scale: f64) -> Result<(Vec<Shown>, f64), String> {
-    let mut shown: Vec<Shown> = Vec::new();
+    let mut kept = Kept::new(scale);
     let mut time = 0.0;
     let mut from = 0.0;
     for (count, frame) in frames.enumerate() {
@@ -137,27 +152,87 @@ fn read(frames: Frames, scale: f64) -> Result<(Vec<Shown>, f64), String> {
         let delay = f64::from(number) / f64::from(per.max(1));
         time += if delay <= SHORT_MS { SLOW_MS } else { delay };
         let to = (time / 1000.0 * TICKS_PER_SECOND).round();
-        // Between two ticks nobody sees it.
-        if to <= from && count > 0 {
+        // Between two ticks nobody sees it. The first one is kept in case no other comes.
+        if to <= from && !kept.shown.is_empty() {
             continue;
         }
-        let part = cut(frame.into_buffer(), scale);
-        match shown.iter_mut().find(|shown| shown.part == part) {
-            Some(Shown { times, .. }) => match times.last_mut().filter(|last| last[1] == from) {
-                Some(last) => last[1] = to,
-                None => times.push([from, to]),
-            },
-            None => shown.push(Shown {
-                part,
-                times: vec![[from, to]],
-            }),
+        if from == 0.0 && to > from {
+            kept = Kept::new(scale);
         }
+        kept.add(frame.into_buffer(), [from, to]);
         from = to;
     }
-    if shown.is_empty() {
+    if kept.shown.is_empty() {
         return Err("it has no picture".into());
     }
-    Ok((shown, from))
+    kept.shrink_to(MAX_BYTES);
+    Ok((kept.shown, from))
+}
+
+/// Never holds much more than `MAX_BYTES`, however long the file is.
+struct Kept {
+    shown: Vec<Shown>,
+    scale: f64,
+    bytes: f64,
+}
+
+impl Kept {
+    fn new(scale: f64) -> Self {
+        Self {
+            shown: Vec::new(),
+            scale,
+            bytes: 0.0,
+        }
+    }
+
+    fn add(&mut self, frame: RgbaImage, time: [f64; 2]) {
+        let mut hasher = DefaultHasher::new();
+        frame.hash(&mut hasher);
+        let digest = hasher.finish();
+        if let Some(same) = self.shown.iter_mut().find(|shown| shown.digest == digest) {
+            match same.times.last_mut().filter(|last| last[1] == time[0]) {
+                Some(last) => last[1] = time[1],
+                None => same.times.push(time),
+            }
+            return;
+        }
+        let part = cut(frame, self.scale);
+        self.bytes += part.as_ref().map_or(0.0, Part::bytes);
+        self.shown.push(Shown {
+            digest,
+            part,
+            times: vec![time],
+        });
+        // Not at once, because each time costs some sharpness.
+        if self.bytes > 2.0 * MAX_BYTES {
+            self.shrink_to(MAX_BYTES);
+        }
+    }
+
+    fn shrink_to(&mut self, bytes: f64) {
+        if self.bytes <= bytes {
+            return;
+        }
+        // The sides are rounded up.
+        let shrink = (bytes / self.bytes).sqrt() * 0.99;
+        self.scale *= shrink;
+        let parts = self
+            .shown
+            .iter_mut()
+            .filter_map(|shown| shown.part.as_mut());
+        self.bytes = 0.0;
+        for part in parts {
+            let pixels = std::mem::take(&mut part.pixels);
+            part.pixels = resize(pixels, shrink);
+            self.bytes += part.bytes();
+        }
+    }
+}
+
+impl Part {
+    fn bytes(&self) -> f64 {
+        self.pixels.len() as f64
+    }
 }
 
 /// The part that is not empty, as large as on the screen.
@@ -202,22 +277,13 @@ fn build(
     loops: LoopCount,
 ) -> Result<Picture, String> {
     let is_still = shown.len() == 1;
-    let parts = shown.iter().filter_map(|shown| shown.part.as_ref());
-    let bytes: f64 = parts.map(|part| part.pixels.len() as f64).sum();
-    // The sides are rounded up.
-    let shrink = (MAX_BYTES / bytes).sqrt() * 0.99;
     let mut images = Vec::new();
     let mut children = Vec::new();
-    for Shown { part, times } in shown {
+    for Shown { part, times, .. } in shown {
         let Some(Part { place, pixels }) = part else {
             continue;
         };
         let file = format!("{}.png", images.len());
-        let pixels = if shrink < 0.99 {
-            resize(pixels, shrink)
-        } else {
-            pixels
-        };
         images.push((file.clone(), encode(pixels)?));
         children.push(Layer {
             id: None,
@@ -305,4 +371,25 @@ fn encode(mut pixels: RgbaImage) -> Result<Vec<u8>, String> {
     let written = pixels.write_to(&mut png, ImageFormat::Png);
     written.map_err(|error| error.to_string())?;
     Ok(png.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn memory_stays_bounded_while_reading() {
+        let mut kept = Kept::new(1.0);
+        let mut most: f64 = 0.0;
+        for i in 0..60_u8 {
+            let frame = RgbaImage::from_pixel(1_000, 1_000, Rgba([i, 0, 0, 255]));
+            kept.add(frame, [f64::from(i), f64::from(i) + 1.0]);
+            let parts = kept.shown.iter().filter_map(|shown| shown.part.as_ref());
+            most = most.max(parts.map(Part::bytes).sum());
+        }
+        assert_eq!(kept.shown.len(), 60);
+        assert!(most <= 2.0 * MAX_BYTES, "{most}");
+        kept.shrink_to(MAX_BYTES);
+        assert!(kept.bytes <= MAX_BYTES && kept.bytes > 0.5 * MAX_BYTES);
+    }
 }

@@ -141,8 +141,11 @@ impl App {
     pub fn set_asleep(&self, asleep: bool) {
         let weak = self.this.clone();
         let monitor = (!asleep).then(|| {
-            CursorMonitor::new(self.mtm, move |cursor| {
+            CursorMonitor::new(self.mtm, move |cursor, pressed| {
                 if let Some(app) = weak.upgrade() {
+                    if !pressed {
+                        app.pet.end_press();
+                    }
                     app.cursor_moved(cursor);
                 }
             })

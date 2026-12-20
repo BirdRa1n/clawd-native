@@ -903,6 +903,7 @@ version = "0.0.1"
 dependencies = [
  "anim",
  "clawd-core",
+ "gif",
  "image",
  "png",
  "serde",

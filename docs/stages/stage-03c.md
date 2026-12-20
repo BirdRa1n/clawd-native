@@ -1,0 +1,96 @@
+# Stage 3, part 3: movement Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** draft. Review it with the owner before task 1.
+
+**Goal:** the pet hides at the side of the screen, walks around when nothing happens, and falls and can be thrown.
+
+**Architecture:** the paths (slide, jump, walk, fall, throw) are pure functions of time in `crates/core/src/movement.rs`. One mover in the app follows one path at a time with a display link that only runs while the pet moves. Mini mode is a layer between the state machine and the drawings: the machine stays as it is.
+
+**Tech Stack:** as in [part 2](stage-03b.md). `CADisplayLink` from AppKit.
+
+**Spec:** [MOVE features](../01-features.md), upstream `src/mini.js`, `src/roam.js`, `src/roam-fence.js`, `src/gravity.js` and the mini states in `src/state.js`, all at commit `e911c8b0`.
+
+## Global Constraints
+
+- Everything in [part 1](stage-03.md) and [part 2](stage-03b.md).
+- Nothing ticks while the pet stands still. The display link stops with the movement.
+- A drag, a real state, Do Not Disturb, a theme change and a display change each end a movement in a defined place: never off the screen, never between two displays.
+- *Reduce Motion*: no walking, no throws and no spin. Mini mode places the pet without sliding.
+- The position saved is where the pet rests, not a point of a movement.
+- `gravity.js` has parts adapted from VS Code (MIT, Microsoft). Keep that notice with the code ported from them.
+
+## Review Focus
+
+1. A display is unplugged, or the Dock moves, while the pet slides, walks or falls.
+2. The app quits in mini mode and starts again with another display: the pet is at an edge that exists.
+3. Two displays side by side: the half hidden in mini mode must not show on the neighbour.
+4. A permission or error arrives in mini mode: the pet must come out far enough to be seen, then go back.
+5. The theme changes to one without mini drawings while the pet is mini: it returns to its normal place.
+
+---
+
+### Task 1: the mover
+
+**Files:** create `crates/core/src/movement.rs` and tests, `crates/platform/src/macos/display_link.rs`; change `apps/desktop/src/{app,pet}.rs`.
+
+`slide(from, to, ms)` eases with `t * (2 - t)`. `jump` adds an arc of 40 points, 350 ms. The window, the click area and the eyes follow the same position.
+
+- [ ] **Step 1:** write `slide_starts_and_ends_exactly`, `jump_peaks_at_40`, `a_new_path_starts_where_the_old_one_was`, `late_frames_do_not_overshoot`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again. Expected: pass.
+- [ ] **Step 3:** measure a 10 s walk: our process and WindowServer. Write it down. If our process passes 5%, move at 30 per second. Commit `feat: move the pet along a path`.
+
+### Task 2: mini mode
+
+**Files:** create `crates/core/src/mini.rs` and tests; change `crates/theme/src/{schema,check,visual}.rs`, `apps/desktop/src/{app,menu,pet,settings}.rs`; new drawings for Pebble.
+
+Enter by dropping the pet within 30 points of the place where a quarter of it is over the left or right edge (slides in 100 ms), or from the menu (*Mini Mode*: walks at 120 points per second, then jumps). At rest, `miniMode.offsetRatio` of the window is outside. Hovering peeks: 25 points or `peek.offsetRatio`, after `delayMs`, in `durationMs` (default 200). `sleepPeek` overrides these while asleep. Leaving jumps back to the place before; if that is at the edge, 100 points away from it. Mini mode and the place before are saved.
+
+Mini states: *enter*, *enter-sleep*, *crabwalk*, *idle*, *peek*, *peek-hold*, *working*, *alert*, *happy*, *sleep*, *sleep-peek*. *notification* becomes *alert*, *attention* becomes *happy*, the working states become *working* if the theme has it. A theme without `miniMode` or with `supported: false` has no menu item.
+
+- [ ] **Step 1:** extend `tools/record-themes.cjs` with mini themes, and write `drops_near_the_edge_enter`, `peeks_and_hides_again`, `alerts_come_out`, `leaving_returns_to_the_place_before`, `restored_on_another_display`, `themes_without_mini_leave_it`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again. Expected: pass.
+- [ ] **Step 3:** at a border between two displays, clip the hidden part. Test with `seam_is_clipped`. Commit `feat: mini mode`.
+
+### Task 3: mirrored drawings
+
+**Files:** change `crates/theme/src/layout.rs`, `crates/platform/src/macos/{panel,player}.rs`, `apps/desktop/src/pet.rs`.
+
+On the left edge, and for `idleAnimations[].mirrorOnRightSide` on the right half of the screen, the drawing is mirrored. Eyes, shadow, click area and poke sides must follow. `miniMode.glyphFlips` keeps text readable; `roamFlipAssets` names the drawings that face the other way.
+
+- [ ] **Step 1:** write `mirrored_eyes_still_look_at_the_cursor`, `mirrored_click_area`, `text_stays_readable`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: mirrored drawings`.
+
+### Task 4: free roam
+
+**Files:** create `crates/core/src/roam.rs` and tests; change `apps/desktop/src/{app,menu,settings}.rs`; a walking drawing for Pebble.
+
+Off by default. First walk 8 s after *idle* starts, then 4 s after each walk, at 80 points per second, at least 100 points far, 15% away from the edges of the work area. The walk shows *roam*, or *idle* if the theme has none. It ends at once when anything else happens. With gravity on, only sideways.
+
+- [ ] **Step 1:** write `first_walk_after_8_s`, `work_ends_the_walk`, `targets_stay_inside`, `small_screens_have_no_target`, `sideways_with_gravity`, with given random numbers. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: free roam`.
+
+### Task 5: gravity and throws
+
+**Files:** extend `crates/core/src/movement.rs`; change `crates/platform/src/gesture.rs`, `apps/desktop/src/{app,menu,pet,settings}.rs`.
+
+Off by default. Falls at 2800 points/s² up to 2400 points/s. The landing squashes from a drop of 40 points and fully from 500. A release faster than 650 points/s throws: fastest 30 ms of the last 120 ms, soft limit of 3200, one turn, 20% of the speed back from walls and the top, at most 4 s in the air. Record the paths of the original with a Node tool: `gravity.js` runs without Electron.
+
+- [ ] **Step 1:** write the recording, `paths_match_the_original`, `a_drag_catches_the_pet`, `resting_before_release_drops`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: gravity and throws`.
+
+### Task 6: accept
+
+- [ ] **Step 1:** measure standing, walking and mini mode. Expected: 0% of our process while standing, the targets of part 1 otherwise.
+- [ ] **Step 2 (owner):** mini mode on both sides and between two displays, a walk, a fall and a throw.
+- [ ] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03d.md` and commit `docs: record stage 3 part 3`.
+
+## Open questions for the owner
+
+- The roam area is drawn on its own screen in the original. Here, or with the settings screens in stage 5? Until then the pet roams the whole work area.
+- *Mini Mode*, *Free Roam* and *Gravity* as menu items until the settings exist: is that fine?
+
+## Out of scope
+
+The roam area screen (unless the owner wants it here), bubbles that follow the pet (stage 4), size changes (part 4), and the Linux rules of `mini.js`.

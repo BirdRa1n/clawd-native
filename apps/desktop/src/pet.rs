@@ -221,6 +221,13 @@ impl Pet {
         None
     }
 
+    /// The mouse moves with its button up.
+    pub fn end_press(&self) {
+        if let Some(hit) = self.hit.get() {
+            hit.end_press();
+        }
+    }
+
     /// The theme, and its folder if it is an outside one.
     pub fn skin(&self) -> Skin {
         self.skin.borrow().clone()

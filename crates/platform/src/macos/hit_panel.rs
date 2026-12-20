@@ -35,7 +35,8 @@ define_class!(
                 return self.right_click();
             }
             let cursor = self.cursor(event);
-            self.ivars().gesture.borrow_mut().press(cursor);
+            let lost = self.ivars().gesture.borrow_mut().press(cursor);
+            lost.into_iter().for_each(&self.ivars().on_input);
         }
 
         #[unsafe(method(mouseDragged:))]
@@ -70,9 +71,13 @@ impl HitView {
 
     fn right_click(&self) {
         // The menu takes the release of the button.
+        self.cancel();
+        (self.ivars().on_input)(PetInput::RightClick);
+    }
+
+    fn cancel(&self) {
         let ended = self.ivars().gesture.borrow_mut().cancel();
-        let inputs = ended.into_iter().chain([PetInput::RightClick]);
-        inputs.for_each(&self.ivars().on_input);
+        ended.into_iter().for_each(&self.ivars().on_input);
     }
 
     /// Where the event happened on screen. Unlike its position in the window, this does not
@@ -92,6 +97,7 @@ impl HitView {
 pub struct HitPanel {
     mtm: MainThreadMarker,
     panel: Retained<NSPanel>,
+    view: Retained<HitView>,
 }
 
 impl HitPanel {
@@ -100,8 +106,14 @@ impl HitPanel {
         let panel = floating_panel(mtm, frame);
         // Set explicitly: otherwise macOS lets clicks through transparent pixels.
         panel.setIgnoresMouseEvents(false);
-        panel.setContentView(Some(&HitView::new(mtm, Box::new(on_input))));
-        Self { mtm, panel }
+        let view = HitView::new(mtm, Box::new(on_input));
+        panel.setContentView(Some(&view));
+        Self { mtm, panel, view }
+    }
+
+    /// The button is up. Ends a drag whose release went to something else, such as a dialog.
+    pub fn end_press(&self) {
+        self.view.cancel();
     }
 
     pub fn show(&self) {
@@ -115,7 +127,7 @@ impl HitPanel {
     /// Shows a menu at the cursor, in front of the pet, and waits. Returns which
     /// action was chosen.
     pub fn popup_menu(&self, items: Vec<MenuItem>) -> Option<usize> {
-        popup_menu(&*self.panel.contentView()?, items)
+        popup_menu(&self.view, items)
     }
 
     pub fn set_frame(&self, frame: Rect) {

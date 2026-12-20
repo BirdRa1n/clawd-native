@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+// Tells the pet what Claude Code is doing. Usage: node clawd-native-hook.js <event>
+//
+// Sends ids, counts and states, never text. Prints nothing and always succeeds, so it cannot
+// change what the agent does.
+//
+// Adapted from hooks/clawd-hook.js of https://github.com/rullerzhou-afk/clawd-on-desk
+// SPDX-License-Identifier: AGPL-3.0-only
+"use strict";
+
+const fs = require("fs");
+const http = require("http");
+const os = require("os");
+const path = require("path");
+
+const APP = "clawd-native";
+// Below the 5 s that Claude Code gives us.
+const STDIN_TIMEOUT_MS = 4500;
+const POST_TIMEOUT_MS = 100;
+// The end of a turn is rare and matters more.
+const STOP_TIMEOUT_MS = 1500;
+const TRANSCRIPT_TAIL_BYTES = 256 * 1024;
+const MAX_ID = 256;
+const MAX_BATCH = 64;
+
+// WorktreeCreate is missing on purpose: that hook has to create the worktree.
+const STATES = {
+  SessionStart: "idle",
+  SessionEnd: "sleeping",
+  UserPromptSubmit: "thinking",
+  PreToolUse: "working",
+  PostToolUse: "working",
+  PostToolBatch: "thinking",
+  PostToolUseFailure: "error",
+  Stop: "attention",
+  StopFailure: "error",
+  SubagentStart: "juggling",
+  SubagentStop: "working",
+  PreCompact: "sweeping",
+  PostCompact: "thinking",
+  Notification: "notification",
+  Elicitation: "notification",
+};
+
+function toId(value) {
+  if (typeof value !== "string") return undefined;
+  const id = value.trim();
+  return id && id.length <= MAX_ID && !/\p{Cc}/u.test(id) ? id : undefined;
+}
+
+function buildBody(event, payload, env) {
+  const session = toId(payload.session_id);
+  if (!session) return null;
+  const body = {
+    event,
+    state: STATES[event],
+    session_id: session,
+    agent_id: "claude-code",
+    hook_pid: process.ppid,
+    prompt_id: toId(payload.prompt_id),
+    tool_name: toId(payload.tool_name),
+    tool_use_id: toId(payload.tool_use_id),
+    subagent_id: payload.agent_id === "claude-code" ? undefined : toId(payload.agent_id),
+  };
+  if (env.CLAUDE_CODE_ENTRYPOINT === "claude-desktop") body.claude_entrypoint = "claude-desktop";
+
+  switch (event) {
+    case "SessionStart":
+      body.session_start_source = toId(payload.source);
+      break;
+    case "SessionEnd":
+      if (payload.reason === "clear") body.state = "sweeping";
+      break;
+    case "PreToolUse":
+      // Some versions do not report the start of a subagent.
+      if (payload.tool_name === "Task" || payload.tool_name === "Agent") {
+        body.event = "SubagentStart";
+        body.state = "juggling";
+        body.subagent_lifecycle_source = "synthetic-tool";
+      }
+      break;
+    case "PostCompact":
+      if (payload.trigger === "manual") body.state = "idle";
+      break;
+    case "PostToolBatch":
+      body.tool_use_ids = batchIds(payload.tool_calls);
+      if (!body.prompt_id || !body.tool_use_ids || body.subagent_id) return null;
+      break;
+    case "Stop":
+      addStop(body, payload);
+      break;
+    case "SubagentStop":
+      addBackground(body, payload);
+      break;
+  }
+  return body;
+}
+
+function batchIds(calls) {
+  if (!Array.isArray(calls) || !calls.length || calls.length > MAX_BATCH) return undefined;
+  const ids = calls.map((call) => toId(call?.tool_use_id));
+  return ids.every(Boolean) ? ids : undefined;
+}
+
+function addBackground(body, payload) {
+  if (!Array.isArray(payload.background_tasks)) return;
+  const isSubagent = (task) => String(task?.type).trim().toLowerCase() === "subagent";
+  body.background_subagents_count = payload.background_tasks.filter(isSubagent).length;
+}
+
+function addStop(body, payload) {
+  const entries = readTranscriptTail(payload.transcript_path, body.session_id);
+  if (endsInApiError(entries)) {
+    // Claude Code reports these as a normal stop.
+    body.event = "ApiError";
+    body.state = "error";
+    return;
+  }
+  addBackground(body, payload);
+  body.background_tasks_count = payload.background_tasks?.length;
+  body.session_crons_count = payload.session_crons?.length;
+  if (payload.stop_hook_active === true) body.stop_hook_active = true;
+  if (hasText(payload.last_assistant_message) || hasAnswer(entries)) body.final_text = true;
+}
+
+function readTranscriptTail(file, session) {
+  if (typeof file !== "string" || !file) return [];
+  let handle;
+  try {
+    handle = fs.openSync(file, "r");
+    const { size } = fs.fstatSync(handle);
+    const buffer = Buffer.alloc(Math.min(size, TRANSCRIPT_TAIL_BYTES));
+    fs.readSync(handle, buffer, 0, buffer.length, size - buffer.length);
+    // A first line cut in half is not JSON and is skipped like any other bad line.
+    return buffer.toString("utf8").split("\n").flatMap((line) => {
+      try {
+        const entry = JSON.parse(line);
+        return entry && typeof entry === "object" && (entry.sessionId || session) === session ? [entry] : [];
+      } catch {
+        return [];
+      }
+    });
+  } catch {
+    return [];
+  } finally {
+    if (handle !== undefined) fs.closeSync(handle);
+  }
+}
+
+function endsInApiError(entries) {
+  const last = entries.findLast((entry) => entry.type === "user" || entry.type === "assistant");
+  return last?.isApiErrorMessage === true;
+}
+
+/** The current turn has a written answer by the main agent. */
+function hasAnswer(entries) {
+  const turn = entries.slice(entries.findLastIndex((entry) => entry.type === "user") + 1);
+  return turn.some((entry) => {
+    if (entry.type !== "assistant" || entry.isApiErrorMessage || entry.isSidechain) return false;
+    const content = entry.message?.content;
+    return hasText(content)
+      || (Array.isArray(content) && content.some((part) => part?.type === "text" && hasText(part.text)));
+  });
+}
+
+function hasText(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function readPort() {
+  try {
+    const file = path.join(os.homedir(), ".clawd-native", "runtime.json");
+    const { app, port, ownerPid } = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (app !== APP || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+    // After a crash the port may belong to someone else.
+    process.kill(ownerPid, 0);
+    return port;
+  } catch {
+    return null;
+  }
+}
+
+function main() {
+  const event = process.argv[2];
+  const done = () => process.exit(0);
+  process.on("uncaughtException", done);
+  // Grok also runs the hooks in Claude's settings.
+  if (!Object.hasOwn(STATES, event) || process.env.GROK_HOOK_EVENT) done();
+
+  setTimeout(done, STDIN_TIMEOUT_MS);
+  const chunks = [];
+  process.stdin.on("data", (chunk) => chunks.push(chunk));
+  process.stdin.on("end", () => {
+    const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    // So does Cursor.
+    if (payload.cursor_version) done();
+    const port = readPort();
+    const body = port && buildBody(event, payload, process.env);
+    if (!body) done();
+    setTimeout(done, event === "Stop" ? STOP_TIMEOUT_MS : POST_TIMEOUT_MS);
+    const request = http.request(
+      { host: "127.0.0.1", port, path: "/state", method: "POST", headers: { "Content-Type": "application/json" } },
+      done,
+    );
+    request.on("error", done);
+    request.end(JSON.stringify(body));
+  });
+}
+
+main();

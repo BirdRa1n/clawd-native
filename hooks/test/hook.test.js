@@ -1,0 +1,236 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { after, before, beforeEach, test } = require("node:test");
+
+const HOOK = path.join(__dirname, "..", "clawd-native-hook.js");
+
+let home;
+let server;
+let received;
+let hang = false;
+
+before(async () => {
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "clawd-hook-"));
+  server = http.createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => { body += chunk; });
+    request.on("end", () => {
+      received.push({ request, body: JSON.parse(body) });
+      if (!hang) response.end();
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+});
+
+after(() => {
+  server.closeAllConnections();
+  server.close();
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+beforeEach(() => {
+  received = [];
+  hang = false;
+  writeRuntime({ app: "clawd-native", port: server.address().port, ownerPid: process.pid });
+});
+
+function writeRuntime(content) {
+  const folder = path.join(home, ".clawd-native");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "runtime.json"), JSON.stringify(content));
+}
+
+function run(event, payload, env = {}) {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [HOOK, event], {
+      env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, ...env },
+    });
+    let output = "";
+    child.stdout.on("data", (chunk) => { output += chunk; });
+    child.stderr.on("data", (chunk) => { output += chunk; });
+    child.on("close", (code) => resolve({ code, output, ms: Date.now() - started }));
+    child.stdin.end(typeof payload === "string" ? payload : JSON.stringify(payload));
+  });
+}
+
+async function report(event, payload, env) {
+  const result = await run(event, { session_id: "s", ...payload }, env);
+  assert.deepEqual([result.code, result.output], [0, ""], "silent and successful");
+  return received[0]?.body;
+}
+
+const STATES = {
+  SessionStart: "idle",
+  SessionEnd: "sleeping",
+  UserPromptSubmit: "thinking",
+  PreToolUse: "working",
+  PostToolUse: "working",
+  PostToolUseFailure: "error",
+  Stop: "attention",
+  StopFailure: "error",
+  SubagentStart: "juggling",
+  SubagentStop: "working",
+  PreCompact: "sweeping",
+  PostCompact: "thinking",
+  Notification: "notification",
+  Elicitation: "notification",
+};
+
+for (const [event, state] of Object.entries(STATES)) {
+  test(`${event} is ${state}`, async () => {
+    const body = await report(event, {});
+    assert.deepEqual(
+      [body.event, body.state, body.session_id, body.agent_id],
+      [event, state, "s", "claude-code"],
+    );
+    assert.equal(body.hook_pid, process.pid, "the process that ran the hook");
+    assert.equal(received[0].request.method, "POST");
+    assert.equal(received[0].request.url, "/state");
+    assert.equal(received[0].request.headers["content-type"], "application/json");
+  });
+}
+
+test("sends ids but no content", async () => {
+  const secret = "do-not-send";
+  const body = await report("PreToolUse", {
+    prompt: secret,
+    cwd: secret,
+    transcript_path: secret,
+    tool_input: { command: secret },
+    tool_name: "Bash",
+    tool_use_id: "t",
+    prompt_id: "p",
+    agent_id: "sub",
+  });
+  assert.equal(JSON.stringify(body).includes(secret), false);
+  assert.deepEqual(
+    [body.tool_name, body.tool_use_id, body.prompt_id, body.subagent_id],
+    ["Bash", "t", "p", "sub"],
+  );
+});
+
+test("launching an agent starts a subagent", async () => {
+  for (const tool of ["Task", "Agent"]) {
+    received = [];
+    const body = await report("PreToolUse", { tool_name: tool, tool_use_id: "t" });
+    assert.deepEqual(
+      [body.event, body.state, body.subagent_lifecycle_source],
+      ["SubagentStart", "juggling", "synthetic-tool"],
+    );
+  }
+});
+
+test("clear sweeps and says why the next session started", async () => {
+  assert.equal((await report("SessionEnd", { reason: "clear" })).state, "sweeping");
+  received = [];
+  assert.equal((await report("SessionStart", { source: "clear" })).session_start_source, "clear");
+});
+
+test("a manual compaction ends in idle", async () => {
+  assert.equal((await report("PostCompact", { trigger: "manual" })).state, "idle");
+});
+
+test("a batch names its tools", async () => {
+  const tool_calls = [{ tool_use_id: "a", tool_input: "x" }, { tool_use_id: "b" }];
+  const body = await report("PostToolBatch", { prompt_id: "p", tool_calls });
+  assert.deepEqual([body.state, body.tool_use_ids], ["thinking", ["a", "b"]]);
+  received = [];
+  assert.equal(await report("PostToolBatch", { tool_calls }), undefined, "no prompt");
+  assert.equal(await report("PostToolBatch", { prompt_id: "p", tool_calls: [{}] }), undefined);
+  assert.equal(
+    await report("PostToolBatch", { prompt_id: "p", tool_calls, agent_id: "sub" }),
+    undefined,
+    "a subagent's batch says nothing about the main turn",
+  );
+});
+
+test("a stop counts what still runs", async () => {
+  const body = await report("Stop", {
+    background_tasks: [{ type: "shell" }, { type: "Subagent" }],
+    session_crons: [{}],
+    stop_hook_active: true,
+  });
+  assert.deepEqual(
+    [body.background_tasks_count, body.background_subagents_count, body.session_crons_count],
+    [2, 1, 1],
+  );
+  assert.equal(body.stop_hook_active, true);
+  received = [];
+  assert.equal("background_subagents_count" in (await report("Stop", {})), false);
+});
+
+function transcript(...entries) {
+  const file = path.join(home, "transcript.jsonl");
+  const lines = entries.map((entry) => JSON.stringify({ sessionId: "s", ...entry }));
+  fs.writeFileSync(file, `${lines.join("\n")}\n`);
+  return file;
+}
+
+const user = { type: "user", message: { content: "hi" } };
+const answer = { type: "assistant", message: { content: [{ type: "text", text: "done" }] } };
+const failure = { ...answer, isApiErrorMessage: true, error: "rate_limit" };
+
+test("a stop after an API error is an error", async () => {
+  const stop = (...entries) => report("Stop", { transcript_path: transcript(...entries) });
+  const body = await stop(user, failure);
+  assert.deepEqual([body.event, body.state], ["ApiError", "error"]);
+  received = [];
+  assert.equal((await stop(failure, user, answer)).event, "Stop", "an old error");
+});
+
+test("a stop says whether there is an answer", async () => {
+  const stop = (...entries) => report("Stop", { transcript_path: transcript(...entries) });
+  assert.equal((await stop(user, answer)).final_text, true);
+  received = [];
+  assert.equal((await stop(answer, user)).final_text, undefined, "the answer of an older turn");
+  received = [];
+  assert.equal((await stop(user, { ...answer, isSidechain: true })).final_text, undefined);
+  received = [];
+  assert.equal((await report("Stop", { last_assistant_message: "done" })).final_text, true);
+});
+
+test("the desktop app is recognised", async () => {
+  const body = await report("SessionStart", {}, { CLAUDE_CODE_ENTRYPOINT: "claude-desktop" });
+  assert.equal(body.claude_entrypoint, "claude-desktop");
+});
+
+test("other agents that read Claude's settings are left out", async () => {
+  assert.equal(await report("Stop", {}, { GROK_HOOK_EVENT: "Stop" }), undefined);
+  assert.equal(await report("Stop", { cursor_version: "3.0" }), undefined);
+});
+
+test("bad input sends nothing", async () => {
+  for (const [event, input] of [["Stop", "{"], ["Stop", ""], ["Stop", "[]"], ["Stop", {}], ["Nope", { session_id: "s" }]]) {
+    const result = await run(event, input);
+    assert.deepEqual([result.code, result.output], [0, ""]);
+  }
+  assert.equal(received.length, 0);
+});
+
+test("ends quickly without the app", async () => {
+  fs.rmSync(path.join(home, ".clawd-native"), { recursive: true });
+  assert.ok((await run("Stop", { session_id: "s" })).ms < 1000, "never started");
+  writeRuntime({ app: "clawd-native", port: 1, ownerPid: process.pid });
+  assert.ok((await run("Stop", { session_id: "s" })).ms < 1000, "nobody listens");
+});
+
+test("does not post to another app or after a crash", async () => {
+  const port = server.address().port;
+  writeRuntime({ app: "clawd-on-desk", port, ownerPid: process.pid });
+  await run("Stop", { session_id: "s" });
+  writeRuntime({ app: "clawd-native", port, ownerPid: 2 ** 30 });
+  await run("Stop", { session_id: "s" });
+  assert.equal(received.length, 0);
+});
+
+test("a stuck app does not hold the agent", async () => {
+  hang = true;
+  assert.ok((await run("PreToolUse", { session_id: "s" })).ms < 1000);
+});

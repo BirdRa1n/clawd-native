@@ -1,0 +1,13 @@
+[package]
+name = "agents"
+description = "Connects the agents: installs and removes their hooks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }

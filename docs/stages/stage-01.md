@@ -118,11 +118,12 @@ pub fn flip_y(rect: Rect, primary_height: f64) -> Rect;          // converts to 
 
 Setup: borderless `NSPanel`, `NonactivatingPanel`, transparent background, no shadow, level `NSScreenSaverWindowLevel` (what upstream uses), `CanJoinAllSpaces | Stationary | FullScreenAuxiliary | IgnoresCycle`, `ignoresMouseEvents = true`, `hidesOnDeactivate = false`. `Accessory` application, no Dock icon.
 
-- [ ] **Step 1:** write the test `flip_y_round_trip`: `flip_y(Rect{x:10,y:20,w:100,h:50}, 900)` gives `y == 830`, and applying it again returns the original.
-- [ ] **Step 2:** run `cargo test -p platform`. Expected: failure.
-- [ ] **Step 3:** implement and make the prototype show the first `idle` image.
-- [ ] **Step 4:** run `cargo test -p platform` and `cargo run -p prototype`. Check: transparent background, clicks pass through, typing in another app is not interrupted, appears on another workspace and over a fullscreen app.
-- [ ] **Step 5:** commit `feat(platform): add transparent macOS pet panel`.
+- [x] **Step 1:** write the test `flip_y_round_trip`: `flip_y(Rect{x:10,y:20,w:100,h:50}, 900)` gives `y == 830`, and applying it again returns the original.
+- [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
+- [x] **Step 3:** implement and make the prototype show the first `idle` image.
+- [x] **Step 4:** run `cargo test -p platform` and `cargo run -p prototype`. Checked: transparent background, the active app keeps focus.
+- [ ] **Step 4b (owner, by eye):** clicks pass through, the pet appears on another workspace and over a fullscreen app.
+- [x] **Step 5:** commit `feat(platform): add transparent macOS pet panel`.
 
 ### Task 4: play the animation
 

@@ -129,10 +129,10 @@ impl PetPanel {
 
     pub fn set_frame(&self, frame: Rect) {
         let panel = &self.inner.panel;
-        let resized = panel.frame().size != NSSize::new(frame.w, frame.h);
+        let before = (panel.frame().size, panel.backingScaleFactor());
         panel.setFrame_display(to_appkit(frame, self.mtm), false);
-        if resized {
-            let scale = panel.backingScaleFactor();
+        let scale = panel.backingScaleFactor();
+        if before != (NSSize::new(frame.w, frame.h), scale) {
             self.inner
                 .player
                 .borrow_mut()

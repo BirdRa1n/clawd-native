@@ -1,12 +1,18 @@
 //! macOS windows, drawn by Core Animation.
 
 mod cursor;
+mod displays;
+mod hit_panel;
 mod keyframes;
+mod menu;
 mod panel;
 mod player;
 
 pub use cursor::{CursorMonitor, cursor_position};
+pub use displays::{DisplayMonitor, work_areas};
+pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
+pub use menu::popup_menu;
 pub use panel::PetPanel;
 
 use crate::Rect;
@@ -27,4 +33,14 @@ fn to_appkit(rect: Rect, mtm: MainThreadMarker) -> NSRect {
         NSPoint::new(flipped.x, flipped.y),
         NSSize::new(flipped.w, flipped.h),
     )
+}
+
+fn from_appkit(rect: NSRect, mtm: MainThreadMarker) -> Rect {
+    let rect = Rect {
+        x: rect.origin.x,
+        y: rect.origin.y,
+        w: rect.size.width,
+        h: rect.size.height,
+    };
+    crate::flip_y(rect, primary_height(mtm))
 }

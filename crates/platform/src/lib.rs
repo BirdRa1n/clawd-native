@@ -1,8 +1,13 @@
 //! Native pet windows. Coordinates are points with the origin at the top left of the
 //! primary display and y growing downwards.
 
+mod gesture;
 #[cfg(target_os = "macos")]
 pub mod macos;
+mod placement;
+
+pub use gesture::{Gesture, PetInput};
+pub use placement::{Saved, hit_rect, load_saved, place, store_saved};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rect {

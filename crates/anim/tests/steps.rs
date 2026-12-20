@@ -36,7 +36,7 @@ fn slow_motion_takes_few_steps() {
     assert!((10..=20).contains(&steps.len()), "{}", steps.len());
     for pair in steps.windows(2) {
         let moved = (pair[0].1.scale[1] - pair[1].1.scale[1]).abs() * 40.0;
-        assert!(moved >= 0.125 && moved < 0.25, "{moved}");
+        assert!((0.125..0.25).contains(&moved), "{moved}");
     }
 }
 

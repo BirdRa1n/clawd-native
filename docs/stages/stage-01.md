@@ -194,21 +194,22 @@ pub fn hit_rect(pet: Rect, view_box: [f64; 4], body: [f64; 4]) -> Rect;
 pub fn place(saved: Option<Saved>, size: [f64; 2], work_areas: &[Rect]) -> Rect; // work_areas[0] is the primary
 pub fn load_saved(path: &Path) -> Option<Saved>;
 pub fn store_saved(path: &Path, saved: &Saved) -> io::Result<()>;               // writes a temp file and renames
-pub enum PetInput { Click, DoubleClick, RightClick, DragStart, DragMove([f64; 2]), DragEnd }
+pub enum PetInput { Click, DoubleClick, RightClick, DragStart, DragMove([f64; 2] /* travel since the press */), DragEnd }
 ```
 
 The second window is body-sized, invisible and sets `ignoresMouseEvents = false`. Dragging starts after 3 px; double click uses 400 ms. With no saved position the pet sits at the bottom right, 20 px from the edges.
 
-- [ ] **Step 1:** write the tests:
+- [x] **Step 1:** write the tests:
   - `hit_rect_scales`: pet 128×128, `view_box [0,0,64,64]`, body `[16,32,32,32]` gives `x+32, y+64, 64×64`
   - `default_corner`: area `0,0,1440×900` and pet 128×128 gives `x 1292, y 752`
   - `missing_display_returns_to_primary`: saved position `[3000,500]` with a single display ends fully inside the area
   - `secondary_is_kept`: the same position with a second display at `1440,0,2560×1440` does not change
   - `corrupt_file_is_none`: a file containing `{oops` returns `None`
-- [ ] **Step 2:** run `cargo test -p platform`. Expected: failure.
-- [ ] **Step 3:** implement with `~/.clawd-native/prototype.json`. Reposition when displays change. Right click opens a menu with *Sleep/Wake* and *Quit*; *Sleep* loads `sleep`, pauses and stops the cursor monitor.
-- [ ] **Step 4:** test and check: clicks outside the body pass through; dragging between displays does not jump; typing in another app keeps working while clicking; the position returns after reopening.
-- [ ] **Step 5:** commit `feat(platform): add hit panel, dragging and placement`.
+- [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
+- [x] **Step 3:** implement with `~/.clawd-native/prototype.json`. Reposition when displays change. Right click opens a menu with *Sleep/Wake* and *Quit*; *Sleep* loads `sleep`, pauses and stops the cursor monitor.
+- [x] **Step 4:** checked automatically: clicks, double click, drag and right click reach the window (`tests/hit_panel.rs`, in process); macOS routes a point outside the body to the app below; the position survives a restart; a missing display and a corrupt file fall back to a visible place.
+- [ ] **Step 4b (owner, by hand):** drag with the real mouse and between displays, use the right click menu, keep typing in another app while clicking the pet.
+- [x] **Step 5:** commit `feat(platform): add hit panel, dragging and placement`.
 
 ### Task 7: coexist with GPUI, measure and decide
 

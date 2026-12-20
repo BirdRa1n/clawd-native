@@ -90,7 +90,7 @@ impl Player {
             self.stage = stage;
             self.view_box = clip.view_box;
             self.tree = tree;
-            self.clock = Clock::Stopped { at_ms: 0.0 };
+            self.freeze(0.0);
             self.fit(size, scale);
             if running {
                 self.play();

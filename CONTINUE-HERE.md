@@ -6,11 +6,11 @@
 
 - [x] Stage 0: survey, plan and repository
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
-- [x] Stage 2, Claude Code: core, server, hooks and app (the owner's check with a real session remains)
+- [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] **Stage 2b: Codex (next)**
 - [ ] Stages 3 to 12
 
-**Next action:** the owner installs the hooks from the pet's menu and runs a real Claude Code session ([stage 2](docs/stages/stage-02.md), task 6, step 5). Then review [docs/stages/stage-02b.md](docs/stages/stage-02b.md) together and start its task 1.
+**Next action:** review [docs/stages/stage-02b.md](docs/stages/stage-02b.md) with the owner and start its task 1. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -83,6 +83,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Menu fixed: it now opens one level above the pet (`crates/platform/tests/menu.rs`) |
 | 2026-12-20 | Simple menu bar icon added early at the owner's request, with the same menu as the pet. The full menus stay in stage 4 |
 | 2026-12-20 | Stage 2 for Claude Code: 19 recordings of the original replayed by the core, local server, hooks with installer, 14 new drawings and the app |
+| 2026-12-20 | The owner installed the hooks from the menu, ran a real Claude Code session and reported that everything worked |
 
 ## Known small problems
 

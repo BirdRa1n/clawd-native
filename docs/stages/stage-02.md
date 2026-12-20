@@ -156,7 +156,7 @@ Events: SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse, Pos
 - [x] **Step 2:** one main-thread timer follows `Machine::next_wake`. Server events reach the main thread through the main queue.
 - [x] **Step 3:** add the menu item *Claude Code hooks* with install and remove. Installing is always the user's click, never automatic.
 - [x] **Step 4:** measure as in stage 1: working, idle and asleep. Record in `docs/measurements.md`.
-- [ ] **Step 5 (owner):** install the hooks, run a real Claude Code session and check each state; remove the hooks and compare `settings.json` with the earlier copy.
+- [ ] **Step 5 (owner):** install the hooks, run a real Claude Code session and check each state; remove the hooks and compare `settings.json` with the earlier copy. *2026-12-20: the owner ran the real session and reported that everything worked. The hooks are still installed, so removing them from the real `settings.json` is not checked yet; it was checked in a temporary home.*
 - [x] **Step 6:** update `CONTINUE-HERE.md`, write `docs/stages/stage-02b.md` for Codex and commit `feat(desktop): react to Claude Code`.
 
 ## Out of scope

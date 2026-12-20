@@ -1,6 +1,6 @@
 # 03. Architecture
 
-**Status:** proposed, to be validated in stage 1. **Date:** 2026-12-19.
+**Status:** pet part accepted after stage 1; process for the screens awaits the owner. **Date:** 2026-12-19.
 
 ## Decision
 
@@ -50,6 +50,17 @@ These are project targets, not forecasts. Measure on the same machine, in a rele
 | Dashboard or Settings open | < 150 MB |
 | 10 min after closing screens | within 10 MB of the earlier value |
 
+### Stage 1 result
+
+Details in [measurements.md](measurements.md).
+
+- **Pet targets met:** 9.2 MB and about 3.3% of one core while animating, all of it in WindowServer. Asleep, our process uses 0.00% and the WindowServer increase is below what we can measure.
+- **Animation is played as steps**, at most 24 per second, only when something moves half a pixel. Smooth Core Animation cost about 17% of a core in WindowServer.
+- **GPUI coexists with the pet**, but it has to own the application object: its main loop runs and the pet starts inside it.
+- **GPUI keeps about 11 MB** after the first screen closes. The limit was 10 MB, so the stage 1 rule points to a separate process for the screens.
+
+**Open for the owner, before stage 4:** follow that rule, or accept one process. One process is recommended: the extra 11 MB does not grow, the total of 21 MB is far below the 80 MB target, and a separate process needs its own messages, start-up and failure handling for every screen. Its drawback: a GPUI crash also takes the pet down. Repeat the measurement with a real screen either way.
+
 ## Modules
 
 ```text
@@ -89,7 +100,7 @@ permission request → server → permissions → bubble and remote channels →
 ## Animation
 
 - The converter turns each SVG into **layers** and **timelines** (`transform`, `opacity`, `visibility`).
-- macOS uses Core Animation. Windows uses Windows Composition. Both read the same format.
+- macOS uses Core Animation, in steps (see the stage 1 result). Windows uses Windows Composition. Both read the same format.
 - 47 SVGs animate only those properties. The 27 Cloudling ones carry script and must be redone or turned into frames. Calico uses APNG. Details in [assets.md](catalog/assets.md).
 - Eyes, body and shadow are named layers moved by the cursor.
 - User themes go through the same converter. Anything unsupported becomes a still image with a warning; never script.
@@ -98,8 +109,8 @@ permission request → server → permissions → bubble and remote channels →
 
 | Question | How to decide | Stage |
 |---|---|---|
-| Does GPUI coexist with the pet in one process? | Prototype; otherwise screens in a separate process | 1 |
-| Does GPUI give memory back on close? | Measure; otherwise same plan as above | 1 |
+| Screens in the same process as the pet? | Owner, see the stage 1 result | before 4 |
+| Text input with dead keys and IME in GPUI | Prototype a real field before building the screens | 4 |
 | GPUI is not at version 1.0 | Pin the exact version and isolate it in `ui` | 1 |
 | Pet layers on Windows | Prototype with Windows Composition | 6 |
 | Wayland: position and click-through | Test per environment; XWayland as fallback | 11 |

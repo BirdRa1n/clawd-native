@@ -215,22 +215,22 @@ The second window is body-sized, invisible and sets `ignoresMouseEvents = false`
 
 **Files:** create `tools/measure.sh`, `docs/measurements.md`; change `apps/prototype`.
 
-- [ ] **Step 1:** create `tools/measure.sh <pid> <seconds>`. Prints memory from `footprint <pid>` and average CPU of one core, computed from the `ps -o cputime=` difference over the period.
-- [ ] **Step 2:** build with `cargo build --release -p prototype`. Wait 30 s after launch and measure 60 s, three times, while: animating, asleep and hidden. Record Mac model, system version, display and median.
-- [ ] **Step 3:** add GPUI as an option, `--features gpui`. The menu item *Open test screen* creates a window with a 100-row list and a text field. Check that the pet keeps animating without stealing focus.
-- [ ] **Step 4:** measure before opening, with the screen open, and 1 and 10 minutes after closing.
-- [ ] **Step 5:** decide and write it in `docs/03-architecture.md`:
+- [x] **Step 1:** create `tools/measure.sh <pid> <seconds>`. Prints memory from `footprint <pid>` and average CPU of one core, computed from the `ps -o cputime=` difference over the period.
+- [x] **Step 2:** build with `cargo build --release -p prototype`. Wait 30 s after launch and measure 60 s, three times, while: animating, asleep and hidden. Record Mac model, system version, display and median.
+- [x] **Step 3:** add GPUI as an option, `--features gpui`. The menu item *Open test screen* creates a window with a 100-row list and a text field. Check that the pet keeps animating without stealing focus.
+- [x] **Step 4:** measure before opening, with the screen open, and 1 and 10 minutes after closing.
+- [x] **Step 5:** decide and write it in `docs/03-architecture.md`:
 
 | Result | Decision |
 |---|---|
-| Pet targets met | Go on to stages 2 and 3 |
+| Pet targets met (**this one**) | Go on to stages 2 and 3 |
 | Pet over target | Investigate with Instruments; if still over, revisit the animation before going on |
 | GPUI coexists and gives memory back (within 10 MB) | One process |
-| GPUI coexists but keeps memory | Screens in a separate process, ended on close |
+| GPUI coexists but keeps memory (**this one, by about 1 MB; owner to confirm**) | Screens in a separate process, ended on close |
 | GPUI does not coexist with the pet | Separate process; if it still fails, try Slint |
 
-- [ ] **Step 6:** run `cargo test --workspace`, `cargo fmt --check` and `cargo clippy --workspace -- -D warnings`. Expected: all pass.
-- [ ] **Step 7:** update `CONTINUE-HERE.md`, write `docs/stages/stage-02.md` and commit `docs: record prototype results`.
+- [x] **Step 6:** run `cargo test --workspace`, `cargo fmt --check` and `cargo clippy --workspace -- -D warnings`. Expected: all pass.
+- [x] **Step 7:** update `CONTINUE-HERE.md`, write `docs/stages/stage-02.md` and commit `docs: record prototype results`.
 
 ## Out of scope
 

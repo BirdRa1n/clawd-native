@@ -29,3 +29,39 @@ MacBook with M1, 8 GB, macOS 27.2.1, built-in display, other apps open. One 128-
 | **Chosen: 24 fps grid, only steps that move half a pixel** | **about 3** |
 
 Lessons: the frame rate range is not enforced on this display, and looking only at our own process hides the real cost.
+
+## Stage 1 prototype (2026-12-19)
+
+Same machine, release build, one 128-point pet. `tools/measure.sh <pid> 60`, 30 s after launch, three rounds; median shown. CPU is in % of one core.
+
+| State | Memory | Our process |
+|---|---|---|
+| Animating | 9.2 MB | 0.00% |
+| Asleep | 9.3 MB | 0.00% |
+| Hidden | 9.6 MB | 0.00% |
+
+WindowServer increase, seven alternating 12 s windows with and without the pet:
+
+| State | Median | Range |
+|---|---|---|
+| Animating | 3.3% | 1.6 to 5.8% |
+| Asleep | 0.8% | -0.9 to 1.7% |
+
+One measuring step is about 0.8%, so the asleep result cannot be told apart from zero, nor can it prove the 0.5% target for WindowServer. The machine was in use during the rounds. In round 2 someone clicked the pet, and our process reached 0.53%.
+
+### GPUI next to the pet
+
+`prototype cycle 60 60 1` and `prototype cycle 3 4 10`, one run each, with a 100-row list and a text field.
+
+| Moment | Memory |
+|---|---|
+| Before the first screen | 9.8 MB |
+| Screen open | 28 MB |
+| 1 min after closing | 21 MB |
+| 10 min after closing | 21 MB |
+| During 10 open and close cycles | 28 to 32 MB |
+| 30 s after the 10 cycles | 21 MB |
+
+About 11 MB stays after the first screen closes. It does not grow with more screens, so it looks like a cache, not a leak. The pet kept animating and the app in front kept the focus. The executable grows from 0.7 to 8.8 MB.
+
+Not measured: several pets, other displays, battery use, energy impact, CPU while the cursor moves.

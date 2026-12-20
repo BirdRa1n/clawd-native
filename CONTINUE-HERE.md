@@ -5,10 +5,11 @@
 ## Status
 
 - [x] Stage 0: survey, plan and repository
-- [ ] **Stage 1: native test pet (in progress, branch `stage-01`)**
-- [ ] Stages 2 to 12
+- [x] Stage 1: native test pet (branch `stage-01`; a few checks by the owner remain)
+- [ ] **Stage 2: core, server and Claude Code (next)**
+- [ ] Stages 3 to 12
 
-**Next action:** first open task in [docs/stages/stage-01.md](docs/stages/stage-01.md).
+**Next action:** review [docs/stages/stage-02.md](docs/stages/stage-02.md) with the owner, then start its task 1.
 
 ## Set up the computer
 
@@ -25,6 +26,14 @@ node tools/coverage.cjs ../clawd-on-desk
 
 The last two commands must leave no Git differences.
 
+To see the pet on a Mac:
+
+```bash
+cargo run --release -p prototype
+```
+
+Right-click it for *Sleep* and *Quit*. Add `--features gpui` for the test screen.
+
 ## Message for a new agent
 
 > Read `AGENTS.md` and `CONTINUE-HERE.md`. Continue from the next open task in the current stage plan. Work one task at a time, test before marking it done, make one commit per task and update `CONTINUE-HERE.md` when you stop.
@@ -38,11 +47,14 @@ The last two commands must leave no Git differences.
 
 ## Pending owner decisions
 
+- Screens in the same process as the pet, or separate. See the stage 1 result in [03-architecture.md](docs/03-architecture.md).
 - Final project name.
 - Art: ask for permission, create our own character, or both.
 
 ## Not verified so far
 
+- By the owner, on the pet: other workspaces, over a fullscreen app, a second display, dragging with the real mouse, the right-click menu, *Reduce Motion*, system sleep and wake.
+- Text input in GPUI with accents (dead keys) and IME.
 - The original app was never run; the survey comes from code, tests and docs.
 - There are no screenshots.
 - The resource use of the full original app was not measured.
@@ -53,3 +65,12 @@ The last two commands must leave no Git differences.
 |---|---|
 | 2026-12-19 | Survey of clawd-on-desk 1.7.0, architecture, plan and tools |
 | 2026-12-19 | Documentation moved to English; stage 1 started |
+| 2026-12-19 | Stage 1 finished: converter, pet, mouse, GPUI test, measurements and review |
+
+## Known small problems
+
+Found in the stage 1 review and left for stage 3, before other themes are accepted:
+
+- Converter: artwork far outside the viewBox makes the file fail; about 20,000 nested groups overflow the stack; `rotate(720deg) translateX()` becomes spinning in place; `visibility: visible` ignores the element's own opacity; `url('#id')` with single quotes is dropped; `!important` has no priority.
+- Playback: very short finite tracks can get steps out of order; a fade can stop at 3% instead of 0; a viewBox that is not square is stretched.
+- Prototype: in the GPUI build, a start-up error leaves the app running without a pet.

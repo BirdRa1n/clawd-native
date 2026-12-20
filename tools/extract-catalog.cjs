@@ -70,14 +70,14 @@ const themes = files.filter((f) => /^themes\/[^/]+\/theme\.json$/.test(f)).map((
   let b = "The original `theme.json` files are in `reference/themes/`.\n\n";
   for (const { id, t, raw } of themes) {
     fs.writeFileSync(path.join(REF, "themes", id + ".theme.json"), raw);
-    b += `## ${t.name?.en || t.name || id} (\`${id}\`)\n\nCampos: ${Object.keys(t).map((k) => "`" + k + "`").join(", ")}\n\n`;
+    b += `## ${t.name?.en || t.name || id} (\`${id}\`)\n\nFields: ${Object.keys(t).map((k) => "`" + k + "`").join(", ")}\n\n`;
     const r = Object.entries(t.states || {}).map(([k, v]) => ["estado", k, JSON.stringify(v)]);
     for (const [k, v] of Object.entries(t.miniMode?.states || {})) r.push(["mini", k, JSON.stringify(v)]);
     for (const g of ["workingTiers", "jugglingTiers", "idleAnimations", "idleEasterEggs"]) for (const v of t[g] || []) r.push([g, v.minSessions ?? "", JSON.stringify(v)]);
     for (const g of ["reactions", "displayHintMap", "timings", "sounds", "updateVisuals"]) for (const [k, v] of Object.entries(t[g] || {})) r.push([g, k, JSON.stringify(v)]);
-    b += table(["Grupo", "Nome", "Valor"], r) + "\n";
+    b += table(["Group", "Name", "Value"], r) + "\n";
   }
-  md("themes.md", "Temas embutidos", b); summary["Temas (com template)"] = themes.length;
+  md("themes.md", "Built-in themes", b); summary["Temas (com template)"] = themes.length;
 }
 // 5. Assets
 {

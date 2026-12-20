@@ -41,7 +41,8 @@ pub struct Layer { pub id: Option<String>, pub image: Option<ImageRef>, pub orig
                    pub base: Pose, pub tracks: Vec<Track>, pub children: Vec<Layer> }
 pub struct ImageRef { pub file: String, pub rect: [f64; 4] }       // rect in viewBox units
 pub struct Pose { pub translate: [f64; 2], pub scale: [f64; 2], pub rotate_deg: f64, pub opacity: f64 }
-pub struct Track { pub delay_ms: f64, pub duration_ms: f64, pub iterations: Option<f64>, // None = infinite
+pub enum Property { Transform, Opacity }
+pub struct Track { pub property: Property, pub delay_ms: f64, pub duration_ms: f64, pub iterations: Option<f64>, // None = infinite
                    pub alternate: bool, pub fill_forwards: bool, pub keys: Vec<Key> }
 pub struct Key { pub at: f64, pub pose: Pose, pub easing: Easing }  // at from 0 to 1
 pub enum Easing { Linear, CubicBezier([f64; 4]), StepEnd }
@@ -50,7 +51,7 @@ pub fn sample(track: &Track, base: &Pose, t_ms: f64) -> Pose;
 
 All types use `serde` and `Clone + PartialEq + Debug`. Order of application is translate, rotate, scale. `visibility: hidden` becomes opacity 0.
 
-- [ ] **Step 1:** write the tests. Use a 1000 ms track translating from `[0,0]` to `[10,0]`:
+- [x] **Step 1:** write the tests. Use a 1000 ms track translating from `[0,0]` to `[10,0]`:
   - `linear_midpoint`: `sample(.., 500.0).translate == [5.0, 0.0]`
   - `step_end_holds`: still `[0.0, 0.0]` at 999 ms
   - `infinite_wraps`: `[2.5, 0.0]` at 1250 ms
@@ -59,11 +60,12 @@ All types use `serde` and `Clone + PartialEq + Debug`. Order of application is t
   - `forwards_keeps_last`: one iteration with `fill_forwards` gives `[10.0, 0.0]` at 5000 ms
   - `without_forwards_returns_base`: the same track without `fill_forwards` returns `base`
   - `ease_in_out_is_symmetric`: with `[0.42,0,0.58,1]`, 500 ms gives 5.0 within 0.001
+  - `opacity_track_leaves_transform_alone`: an opacity track only changes opacity
   - `json_round_trip`: saving and reading a `Clip` returns an equal value
-- [ ] **Step 2:** run `cargo test -p anim`. Expected: compile failure.
-- [ ] **Step 3:** implement the types and `sample`.
-- [ ] **Step 4:** run `cargo test -p anim`. Expected: 9 tests pass.
-- [ ] **Step 5:** commit `feat(anim): add clip format and timeline sampling`.
+- [x] **Step 2:** run `cargo test -p anim`. Expected: compile failure.
+- [x] **Step 3:** implement the types and `sample`.
+- [x] **Step 4:** run `cargo test -p anim`. Expected: 10 tests pass.
+- [x] **Step 5:** commit `feat(anim): add clip format and timeline sampling`.
 
 ### Task 2: SVG converter
 
@@ -172,7 +174,7 @@ Same rule as upstream (`src/tick.js`, lines 585 to 630): within 300 px the offse
   - `body_follows`: `body_offset([2.55,0], 0.33)` gives `[0.8415,0]` within 0.001
 - [ ] **Step 2:** run `cargo test -p anim`. Expected: failure.
 - [ ] **Step 3:** implement. Update the layer only when the rounded value changes; stop the monitor when the pet sleeps or is hidden.
-- [ ] **Step 4:** run `cargo test -p anim` (14 tests pass) and check on screen.
+- [ ] **Step 4:** run `cargo test -p anim` (15 tests pass) and check on screen.
 - [ ] **Step 5:** commit `feat(anim): follow the cursor with the eyes`.
 
 ### Task 6: click, drag and position

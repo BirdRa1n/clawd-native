@@ -22,7 +22,7 @@ struct Step {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum Op {
-    Event { event: Input },
+    Event { event: Box<Input> },
     Cursor,
     Dnd { on: bool },
     Gone { pid: u32 },
@@ -104,7 +104,7 @@ fn matches_the_original() {
         for Step { at, op } in trace.steps {
             wait(&mut machine, at, &mut seen);
             let shown = match op {
-                Op::Event { event } => machine.on_event(event.into(), at),
+                Op::Event { event } => machine.on_event((*event).into(), at),
                 Op::Cursor => machine.on_cursor(at),
                 Op::Dnd { on } => machine.set_do_not_disturb(on, at),
                 Op::Gone { pid } => machine.on_process_gone(pid, at),

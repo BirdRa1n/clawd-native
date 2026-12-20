@@ -1,0 +1,145 @@
+//! Receives agent events on `127.0.0.1`. It only listens: it never answers a permission.
+
+mod http;
+mod report;
+mod runtime;
+
+pub use report::Report;
+
+use http::{Request, Status};
+use runtime::RuntimeFile;
+use std::io;
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+pub(crate) const APP: &str = "clawd-native";
+/// Apart from the original's 23333 to 23337.
+const PORTS: std::ops::RangeInclusive<u16> = 23433..=23437;
+const MAX_CLIENTS: usize = 32;
+const THREAD_STACK: usize = 128 * 1024;
+
+/// Runs until dropped.
+pub struct Server {
+    port: u16,
+    stopping: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+    _runtime: RuntimeFile,
+}
+
+impl Server {
+    /// Listens and writes the port to `.clawd-native/runtime.json` in `home`. `on_report` runs
+    /// on another thread and before the answer, so the reporting process is still there.
+    pub fn start(
+        home: &Path,
+        on_report: impl Fn(Report) + Send + Sync + 'static,
+    ) -> io::Result<Self> {
+        let listener = listen()?;
+        let port = listener.local_addr()?.port();
+        let runtime = RuntimeFile::write(home, port)?;
+        let stopping = Arc::new(AtomicBool::new(false));
+        let stop = stopping.clone();
+        let thread = std::thread::Builder::new()
+            .name("server".into())
+            .stack_size(THREAD_STACK)
+            .spawn(move || accept(&listener, port, &stop, Arc::new(on_report)))?;
+        Ok(Self {
+            port,
+            stopping,
+            thread: Some(thread),
+            _runtime: runtime,
+        })
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        self.stopping.store(true, Ordering::SeqCst);
+        // Wakes up `accept`.
+        let woken = TcpStream::connect((Ipv4Addr::LOCALHOST, self.port));
+        if let Some(thread) = self.thread.take().filter(|_| woken.is_ok()) {
+            let _ = thread.join();
+        }
+    }
+}
+
+fn listen() -> io::Result<TcpListener> {
+    PORTS
+        .chain([0])
+        .map(|port| TcpListener::bind((Ipv4Addr::LOCALHOST, port)))
+        .find(Result::is_ok)
+        .unwrap_or_else(|| Err(io::Error::other("no free port")))
+}
+
+fn accept(
+    listener: &TcpListener,
+    port: u16,
+    stopping: &AtomicBool,
+    on_report: Arc<dyn Fn(Report) + Send + Sync>,
+) {
+    let clients = Arc::new(AtomicUsize::new(0));
+    for stream in listener.incoming() {
+        if stopping.load(Ordering::SeqCst) {
+            return;
+        }
+        let Ok(stream) = stream else {
+            // Out of file handles, most likely. Do not spin.
+            std::thread::sleep(Duration::from_millis(100));
+            continue;
+        };
+        let client = Client::new(&clients);
+        // Too many: dropping the connection tells the hook to go on.
+        if clients.load(Ordering::SeqCst) > MAX_CLIENTS {
+            continue;
+        }
+        let on_report = on_report.clone();
+        let _ = std::thread::Builder::new()
+            .name("client".into())
+            .stack_size(THREAD_STACK)
+            .spawn(move || {
+                let _client = client;
+                http::serve(stream, |request| respond(request, port, &*on_report));
+            });
+    }
+}
+
+/// Counts an open connection.
+struct Client(Arc<AtomicUsize>);
+
+impl Client {
+    fn new(count: &Arc<AtomicUsize>) -> Self {
+        count.fetch_add(1, Ordering::SeqCst);
+        Self(count.clone())
+    }
+}
+
+impl Drop for Client {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn respond(request: &Request, port: u16, on_report: &dyn Fn(Report)) -> (Status, String) {
+    match (request.method.as_str(), request.body.as_deref()) {
+        ("GET", _) => (
+            Status::Ok,
+            format!(r#"{{"ok":true,"app":"{APP}","port":{port}}}"#),
+        ),
+        (_, Some(body)) => match Report::parse(body) {
+            Ok(Some(report)) => {
+                on_report(report);
+                (Status::Ok, String::new())
+            }
+            Ok(None) => (Status::NoContent, String::new()),
+            Err(()) => (Status::BadRequest, String::new()),
+        },
+        _ => (Status::BadRequest, String::new()),
+    }
+}

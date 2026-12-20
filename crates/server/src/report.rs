@@ -1,0 +1,92 @@
+use clawd_core::{Event, State};
+use serde::Deserialize;
+
+const MAX_ID: usize = 512;
+const MAX_BATCH: usize = 256;
+
+/// What a hook sent.
+#[derive(Clone, Debug)]
+pub struct Report {
+    /// Without process ids: finding those needs the system.
+    pub event: Event,
+    /// The process that ran the hook.
+    pub hook_pid: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct Body {
+    state: String,
+    event: String,
+    session_id: String,
+    agent_id: String,
+    hook_pid: Option<u32>,
+    prompt_id: Option<String>,
+    tool_name: Option<String>,
+    tool_use_id: Option<String>,
+    #[serde(default)]
+    tool_use_ids: Vec<String>,
+    subagent_id: Option<String>,
+    subagent_lifecycle_source: Option<String>,
+    session_start_source: Option<String>,
+    claude_entrypoint: Option<String>,
+    #[serde(default)]
+    final_text: bool,
+    #[serde(default)]
+    background_tasks_count: u32,
+    background_subagents_count: Option<u32>,
+    #[serde(default)]
+    session_crons_count: u32,
+    #[serde(default)]
+    stop_hook_active: bool,
+}
+
+impl Report {
+    /// `Ok(None)` is a good request from an agent we do not follow.
+    pub(crate) fn parse(body: &[u8]) -> Result<Option<Self>, ()> {
+        let body: Body = serde_json::from_slice(body).map_err(drop)?;
+        let state = State::from_name(&body.state).ok_or(())?;
+        let ids = [&body.session_id, &body.event, &body.agent_id];
+        let optional = [
+            &body.prompt_id,
+            &body.tool_name,
+            &body.tool_use_id,
+            &body.subagent_id,
+            &body.session_start_source,
+        ];
+        let fine = ids
+            .into_iter()
+            .chain(optional.into_iter().flatten())
+            .chain(&body.tool_use_ids)
+            .all(|id| is_id(id));
+        if body.tool_use_ids.len() > MAX_BATCH || !fine {
+            return Err(());
+        }
+        if body.agent_id != "claude-code" {
+            return Ok(None);
+        }
+        let event = Event {
+            desktop: body.claude_entrypoint.as_deref() == Some("claude-desktop"),
+            start_source: body.session_start_source,
+            subagent: body.subagent_id,
+            synthetic_subagent: body.subagent_lifecycle_source.as_deref() == Some("synthetic-tool"),
+            tool: body.tool_name,
+            tool_use: body.tool_use_id,
+            prompt: body.prompt_id,
+            batch: body.tool_use_ids,
+            final_text: body.final_text,
+            background_tasks: body.background_tasks_count,
+            background_subagents: body.background_subagents_count,
+            session_crons: body.session_crons_count,
+            stop_hook_active: body.stop_hook_active,
+            ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
+        };
+        Ok(Some(Self {
+            event,
+            hook_pid: body.hook_pid,
+        }))
+    }
+}
+
+fn is_id(text: &str) -> bool {
+    !text.is_empty() && text.len() <= MAX_ID && !text.chars().any(char::is_control)
+}

@@ -8,10 +8,10 @@
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
-- [ ] **Stage 3: themes and character** (parts 1 and 2 are merged into `main`; part 3, movement, is built on `stage-03c` and waits for the owner's check)
+- [ ] **Stage 3: themes and character** (parts 1 and 2 are merged into `main`; part 3, movement, is built on `stage-03c` and checked by the owner)
 - [ ] Stages 4 to 12
 
-**Next action:** the owner tries [part 3](docs/stages/stage-03c.md) (task 6, step 2) from `target/release`: mini mode on both sides, a walk, a walk inside a chosen area, a fall and a throw. Then the owner answers the four questions of [part 4](docs/stages/stage-03d.md) (accessories art, size control, fullscreen detection, final art) before it starts. Everything of part 3 is built on the branch `stage-03c`, not pushed or merged; the cut at a border between two displays was only tested in `core`, since this machine has one display. The owner answered its questions: *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** the owner tried [part 3](docs/stages/stage-03c.md) and reported that it worked. It is built on the branch `stage-03c`, not pushed or merged: merging into `main` needs the owner's OK. Then the owner answers the four questions of [part 4](docs/stages/stage-03d.md) (accessories art, size control, fullscreen detection, final art) before it starts. The cut at a border between two displays was only tested in `core`, since this machine has one display. The owner answered its questions: *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -110,6 +110,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 3 part 3, task 4b: the roam area, in the original's file format, chosen on a screen over the display. Nothing is left running after it closes |
 | 2026-12-20 | Stage 3 part 3, task 5: gravity and throws, off by default, matching the original's paths in 24 recorded falls. Throwing costs what moving the window costs, only while the pet is in the air |
 | 2026-12-20 | Stage 3 part 3, task 6: final measurements (0.04% standing, 0% in mini mode); part 4 drafted with questions for the owner |
+| 2026-12-20 | The owner tried stage 3 part 3 and reported that it worked |
 
 ## Known small problems
 

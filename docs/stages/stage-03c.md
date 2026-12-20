@@ -121,7 +121,8 @@ Off by default. Falls at 2800 points/s² up to 2400 points/s. The landing squash
 
 - [x] **Step 1:** measure standing, walking and mini mode. Expected: 0% of our process while standing, the targets of part 1 otherwise.
   - 2026-12-20, release build of `aa586dd`, 25 s each: standing 0.04% of our process and WindowServer 6.8% in all; free roam on 2.72% and 15.2%; resting in mini mode 0.00% and 6.4%; 12 MB each time. Walking stays above the 5% WindowServer target while the pet moves, as measured in task 1 ([measurements](../measurements.md)).
-- [ ] **Step 2 (owner):** mini mode on both sides and between two displays, a walk, a walk inside a chosen area, a fall and a throw.
+- [x] **Step 2 (owner):** mini mode on both sides and between two displays, a walk, a walk inside a chosen area, a fall and a throw.
+  - 2026-12-20: the owner ran the release build and reported that it worked, without details for each item. Between two displays was not tried: this machine has one.
 - [x] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03d.md` and commit `docs: record stage 3 part 3`.
   - Part 4's plan is a draft with four questions for the owner.
 

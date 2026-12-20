@@ -1,21 +1,23 @@
 use crate::hooks::Places;
-use crate::menu::{Action, Menu};
+use crate::menu::{Action, Menu, Moving};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
+use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{
-    Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam,
-    SHORTEST_WALK_MS, Screen, Shown, Spin, State, roam_target,
+    Area, Fence, FenceStatus, Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove,
+    ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin, State, fits_area,
+    roam_target, selection_to_area,
 };
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    CursorMonitor, ExitMonitor, StatusItem, Timer, low_power_mode, on_main, read_process, screens,
-    show_alert,
+    AreaPicker, CursorMonitor, ExitMonitor, PickerText, StatusItem, Timer, low_power_mode, on_main,
+    prefers_portuguese, read_process, screens, show_alert,
 };
 use platform::{MenuItem, Rect, find_owner};
 use server::{Report, Server};
@@ -61,6 +63,10 @@ pub struct App {
     mini_rules: Cell<Option<MiniRules>>,
     mini: RefCell<Mini>,
     roam: RefCell<Roam>,
+    /// Where free roam may go.
+    fence: RefCell<Fence>,
+    area_file: AreaFile,
+    picker: RefCell<Option<AreaPicker>>,
     /// The mouse drags the pet.
     dragging: Cell<bool>,
 }
@@ -136,6 +142,9 @@ impl App {
                 mini_rules: Cell::new(None),
                 mini: RefCell::new(Mini::new(NO_MINI)),
                 roam: RefCell::new(Roam::new()),
+                fence: RefCell::new(Fence::new()),
+                area_file: AreaFile::new(own.join("roam-area.json")),
+                picker: RefCell::default(),
                 dragging: Cell::new(false),
             }
         });
@@ -149,6 +158,7 @@ impl App {
             app.update_seam();
         }
         app.roam.borrow_mut().set_on(app.settings.borrow().roams());
+        app.read_area();
         app.set_asleep(false);
 
         app.pet.set_menu(app.items(), app.choose());
@@ -391,10 +401,16 @@ impl App {
             let hooks = app.hook_status();
             let muted = app.settings.borrow().is_muted();
             let themes = app.themes.list();
-            let mini = (app.mini_rules.get()).map(|_| app.mini.borrow().is_on());
             let theme = app.pet.theme();
-            let roams = app.roam.borrow().is_on();
-            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), mini, roams);
+            let pet = window_size(app.pet.window());
+            let fits = |work: [f64; 4]| pet[0] <= work[2] && pet[1] <= work[3];
+            let moving = Moving {
+                mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
+                roams: app.roam.borrow().is_on(),
+                can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
+                has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
+            };
+            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), moving);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -412,6 +428,11 @@ impl App {
                     report(app.settings.borrow_mut().set_muted(muted));
                 }
                 Some(Action::Roam(on)) => app.set_roams(on),
+                Some(Action::ChooseArea) => app.choose_area(),
+                Some(Action::RemoveArea) => {
+                    report(app.area_file.remove());
+                    app.read_area();
+                }
                 Some(Action::Mini(true)) => app.walk_into_mini(),
                 Some(Action::Mini(false)) => app.leave_mini(),
                 Some(Action::UseTheme(id)) => app.use_theme(id, true),
@@ -606,22 +627,42 @@ impl App {
         }
     }
 
-    fn start_walk(&self, now: u64) {
-        let window = self.pet.window();
-        let [x, y, w, h] = window;
+    /// The display the middle of the pet is on, or the first one.
+    fn pet_screen(&self) -> Option<Screen> {
+        let [x, y, w, h] = self.pet.window();
         let middle = [x + w / 2.0, y + h / 2.0];
         let screens = self.screens();
         let inside = |screen: &&Screen| {
             let [sx, sy, sw, sh] = screen.bounds;
             (sx..sx + sw).contains(&middle[0]) && (sy..sy + sh).contains(&middle[1])
         };
-        let work = screens
-            .iter()
-            .find(inside)
-            .or(screens.first())
-            .map(|s| s.work);
-        let to = work.and_then(|work| roam_target(window, work, false, random));
-        let to = to.map(|to| self.pet.on_screen_place(to));
+        screens.iter().find(inside).or(screens.first()).copied()
+    }
+
+    fn read_area(&self) {
+        let mut text = String::new();
+        let read = self.area_file.read(&mut text);
+        self.fence.borrow_mut().read(read);
+    }
+
+    fn start_walk(&self, now: u64) {
+        let window = self.pet.window();
+        let [x, ..] = window;
+        // Read before each walk: another program may change the file.
+        self.read_area();
+        let area = self.fence.borrow().status().walk_area();
+        let work = self.pet_screen().map(|screen| screen.work);
+        let to = match (work, area) {
+            (Some(work), Some(area)) => {
+                let to = roam_target(window, work, false, area, random);
+                let to = to.map(|to| self.pet.on_screen_place(to));
+                // Keeping it on the display may have moved it out of the area.
+                let size = window_size(window);
+                to.filter(|to| area.is_none_or(|area| fits_area(*to, size, work, area)))
+            }
+            // Before the area is known, no walk.
+            _ => None,
+        };
         self.roam.borrow_mut().start(to, now);
         let Some(to) = to else { return };
         self.pet.set_walk(Some(to[0] < x));
@@ -653,6 +694,51 @@ impl App {
     fn walk_stopped(&self, now: u64) {
         self.pet.set_walk(None);
         self.reactions.borrow_mut().hold(false, now);
+    }
+
+    /// Opens the picker over the pet's display.
+    fn choose_area(&self) {
+        let Some(screen) = self.pet_screen() else {
+            return;
+        };
+        let [wx, wy, ww, wh] = screen.work;
+        let initial = match self.fence.borrow().status() {
+            FenceStatus::On(Area {
+                left,
+                top,
+                right,
+                bottom,
+            }) => {
+                let x = (ww * left).round();
+                let y = (wh * top).round();
+                Some([x, y, (ww * right).round() - x, (wh * bottom).round() - y])
+            }
+            _ => None,
+        };
+        let pet = window_size(self.pet.window());
+        let weak = self.this.clone();
+        let picker = AreaPicker::open(
+            self.mtm,
+            Rect {
+                x: wx,
+                y: wy,
+                w: ww,
+                h: wh,
+            },
+            initial,
+            pet,
+            picker_text(),
+            move |selection| {
+                let Some(app) = weak.upgrade() else { return };
+                let area = selection.and_then(|s| selection_to_area(s, [ww, wh], pet));
+                if let Some(area) = area {
+                    report(app.area_file.save(area));
+                    app.read_area();
+                }
+                app.picker.take();
+            },
+        );
+        self.picker.replace(Some(picker));
     }
 
     fn walk_into_mini(&self) {
@@ -762,6 +848,10 @@ impl App {
 
     /// The pet's movement was stopped first.
     fn displays_changed(&self) {
+        // The picker covered a display that may be gone.
+        if let Some(picker) = self.picker.take() {
+            picker.cancel();
+        }
         let (on, leaving) = {
             let mini = self.mini.borrow();
             (mini.is_on(), mini.is_leaving())
@@ -822,6 +912,31 @@ impl App {
 
     fn remote(&self) -> Remote {
         Arc::new(MainThreadBound::new(self.this.clone(), self.mtm))
+    }
+}
+
+/// In the language of the system, English or Brazilian Portuguese.
+fn picker_text() -> PickerText {
+    let [hint, too_small, cancel, apply] = if prefers_portuguese() {
+        [
+            "Arraste para desenhar a área por onde o pet pode passear.",
+            "A área precisa ser pelo menos do tamanho do pet.",
+            "Cancelar",
+            "Usar esta área",
+        ]
+    } else {
+        [
+            "Drag to draw the area where the pet may roam.",
+            "The area must be at least as large as the pet.",
+            "Cancel",
+            "Use This Area",
+        ]
+    };
+    PickerText {
+        hint: hint.into(),
+        too_small: too_small.into(),
+        cancel: cancel.into(),
+        apply: apply.into(),
     }
 }
 

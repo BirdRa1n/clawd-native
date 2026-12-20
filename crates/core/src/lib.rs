@@ -5,6 +5,7 @@
 
 mod display;
 mod event;
+mod fence;
 mod machine;
 mod mini;
 mod movement;
@@ -16,6 +17,10 @@ mod turns;
 
 pub use display::{Display, Rules};
 pub use event::{Event, Hint};
+pub use fence::{
+    Area, EDGE, Fence, FenceRead, FenceStatus, Grip, MAX_AREA_FILE, drag_selection, fits_area,
+    hit_test, parse_area, selection_to_area,
+};
 pub use machine::{Machine, SessionView, Snapshot};
 pub use mini::{
     Edge, Entry, Mini, MiniRules, MiniState, Peek, PeekMove, Saved as MiniSaved, Screen, Walk,

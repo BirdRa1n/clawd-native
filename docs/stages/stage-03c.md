@@ -93,9 +93,13 @@ Targets: the area narrows the 15% band; on an axis the area narrows, if the two 
 
 The picker covers the work area of the pet's display, above everything, and takes the keyboard while open. Dragging draws a rectangle; dragging inside moves it; dragging within 12 points of an edge or corner resizes it. Its size shows in the middle. *Cancel* or Escape closes it; *Use this area* or Enter saves it, only when it is at least the size of the pet. A display change while open cancels it. The menu has *Choose Roam Area…* and *Remove Roam Area*; the first is disabled when the pet is larger than the work area. Strings in English and pt-BR.
 
-- [ ] **Step 1:** write `parse_matches_the_original` (the cases of upstream `test/roam-fence*.test.js`), `bad_file_keeps_the_last_area`, `unknown_waits`, `one_missing_read_is_kept`, `area_beats_the_band`, `outside_walks_back`, `selection_hit_test`, `selection_to_fractions`, `too_small_is_refused`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again. Expected: pass.
-- [ ] **Step 3:** open the picker, measure our process while it is open and 10 s after it closes. Commit `feat: choose the roam area`.
+- [x] **Step 1:** write `parse_matches_the_original` (the cases of upstream `test/roam-fence*.test.js`), `bad_file_keeps_the_last_area`, `unknown_waits`, `one_missing_read_is_kept`, `area_beats_the_band`, `outside_walks_back`, `selection_hit_test`, `selection_to_fractions`, `too_small_is_refused`. Run. Expected: failure.
+- [x] **Step 2:** implement, run again. Expected: pass.
+  - The original's results were recorded with `tools/record-fence.cjs` (30 files, 504 hit tests, 270 drags, 9 selections) into `crates/core/tests/fence_cases.json`.
+  - The picker is checked with real mouse and key events in `crates/platform/tests/area_picker.rs`; the file, with its mode and its limits, in `apps/desktop/src/roam_area.rs`.
+  - A menu item cannot be disabled here, so *Choose Roam Area…* is left out when the pet is larger than the work area. *Remove Roam Area* shows only while an area is on.
+- [x] **Step 3:** open the picker, measure our process while it is open and 10 s after it closes. Commit `feat: choose the roam area`.
+  - Open: 25 MB, 1.7% of our process, WindowServer 20%. 10 s after: 21 MB, 0%, 7% ([measurements](../measurements.md)).
 
 ### Task 5: gravity and throws
 

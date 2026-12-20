@@ -11,6 +11,8 @@ pub enum Action {
     Mini(bool),
     /// Turn free roam on, or off.
     Roam(bool),
+    ChooseArea,
+    RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
     OpenThemesFolder,
@@ -18,6 +20,17 @@ pub enum Action {
     RemoveHooks,
     ExplainHooks,
     Quit,
+}
+
+/// The items that move the pet.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Moving {
+    /// `None` when the theme has no mini mode.
+    pub mini: Option<bool>,
+    pub roams: bool,
+    /// The pet fits in the work area.
+    pub can_choose_area: bool,
+    pub has_area: bool,
 }
 
 #[derive(Default)]
@@ -28,15 +41,14 @@ pub struct Menu {
 }
 
 impl Menu {
-    /// `hooks` is `None` until they were checked; `mini` is `None` when the theme has no mini mode.
+    /// `hooks` is `None` until they were checked.
     pub fn new(
         asleep: bool,
         muted: bool,
         themes: Vec<Listed>,
         current: &str,
         hooks: Option<&HookStatus>,
-        mini: Option<bool>,
-        roams: bool,
+        moving: Moving,
     ) -> Self {
         let mut menu = Self::default();
         if asleep {
@@ -44,10 +56,17 @@ impl Menu {
         } else {
             menu.add("Sleep (Do Not Disturb)", Action::Sleep);
         }
-        if let Some(on) = mini {
+        if let Some(on) = moving.mini {
             menu.add_checked("Mini Mode", on, Action::Mini(!on));
         }
+        let roams = moving.roams;
         menu.add_checked("Free Roam", roams, Action::Roam(!roams));
+        if moving.can_choose_area {
+            menu.add("Choose Roam Area…", Action::ChooseArea);
+        }
+        if moving.has_area {
+            menu.add("Remove Roam Area", Action::RemoveArea);
+        }
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
         match hooks {
@@ -109,12 +128,18 @@ mod tests {
     use super::*;
 
     fn menu(asleep: bool, hooks: Option<&HookStatus>) -> Menu {
-        Menu::new(asleep, false, Vec::new(), "", hooks, None, false)
+        Menu::new(asleep, false, Vec::new(), "", hooks, Moving::default())
     }
 
     #[test]
     fn free_roam_can_be_turned_on_and_off() {
-        let menu = |roams| Menu::new(false, false, Vec::new(), "", None, None, roams);
+        let menu = |roams| {
+            let moving = Moving {
+                roams,
+                ..Moving::default()
+            };
+            Menu::new(false, false, Vec::new(), "", None, moving)
+        };
         let checked = |menu: &Menu, action| {
             let index = menu
                 .actions
@@ -131,8 +156,33 @@ mod tests {
     }
 
     #[test]
+    fn roam_area_items_only_when_they_can_be_used() {
+        let menu = |can_choose_area, has_area| {
+            let moving = Moving {
+                can_choose_area,
+                has_area,
+                ..Moving::default()
+            };
+            Menu::new(false, false, Vec::new(), "", None, moving).actions
+        };
+        let has = |actions: Vec<Action>, action| actions.contains(&action);
+        assert!(!has(menu(false, false), Action::ChooseArea));
+        assert!(!has(menu(false, false), Action::RemoveArea));
+        assert!(has(menu(true, false), Action::ChooseArea));
+        assert!(has(menu(true, true), Action::RemoveArea));
+        // A pet too large for the display can still remove an area chosen before.
+        assert!(has(menu(false, true), Action::RemoveArea));
+    }
+
+    #[test]
     fn mini_mode_only_with_a_theme_that_has_it() {
-        let with = |mini| Menu::new(false, false, Vec::new(), "", None, mini, false);
+        let with = |mini| {
+            let moving = Moving {
+                mini,
+                ..Moving::default()
+            };
+            Menu::new(false, false, Vec::new(), "", None, moving)
+        };
         assert!(!with(None).actions.contains(&Action::Mini(true)));
         assert!(!with(None).actions.contains(&Action::Mini(false)));
         let off = with(Some(false));
@@ -176,7 +226,7 @@ mod tests {
     #[test]
     fn mute_has_a_mark() {
         for muted in [false, true] {
-            let menu = Menu::new(false, muted, Vec::new(), "", None, None, false);
+            let menu = Menu::new(false, muted, Vec::new(), "", None, Moving::default());
             let title = "Mute Sounds".to_string();
             let checked = muted;
             assert_eq!(menu.items[2], MenuItem::Action { title, checked });
@@ -192,7 +242,7 @@ mod tests {
             problem: problem.map(String::from),
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
-        let menu = Menu::new(false, true, themes, "b", None, None, false);
+        let menu = Menu::new(false, true, themes, "b", None, Moving::default());
         let MenuItem::Submenu { items, .. } = &menu.items[3] else {
             panic!("a submenu");
         };

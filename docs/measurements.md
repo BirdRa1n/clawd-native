@@ -156,3 +156,14 @@ Release build, Pebble, `tools/measure.sh <pid> 30` from 2 s after the start, one
 | Free roam off | 11 MB | 0.03% | 7.7% |
 
 The cost is that of moving the window, measured above, while the pet walks. Free roam is off by default.
+
+### Roam area picker (2026-12-20)
+
+Release build, Pebble, `tools/measure.sh <pid> 10`, one round each: from 2.5 s after the picker opened, then from 2 s after it closed.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Picker open | 25 MB | 1.70% | 20.0% |
+| 10 s after it closed | 21 MB | 0.00% | 7.0% |
+
+The picker draws only when the selection or the cursor's grip changes. The memory it took is partly kept after closing.

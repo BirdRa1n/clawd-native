@@ -12,6 +12,7 @@ mod hooks;
 mod menu;
 #[cfg(target_os = "macos")]
 mod pet;
+mod roam_area;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod settings;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

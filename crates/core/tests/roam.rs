@@ -72,13 +72,20 @@ fn targets_stay_inside() {
             window(600.0, 300.0),
             WORK,
             false,
+            None,
             numbers(&[random, 1.0 - random]),
         );
         let to = to.expect("a place to go");
         assert!(inside(to), "{to:?}");
     }
     // Close to where it is: tried again, then the farthest corner.
-    let to = roam_target(window(600.0, 300.0), WORK, false, numbers(&[0.5, 0.4]));
+    let to = roam_target(
+        window(600.0, 300.0),
+        WORK,
+        false,
+        None,
+        numbers(&[0.5, 0.4]),
+    );
     assert_eq!(
         to,
         Some([216.0, 529.0]),
@@ -88,6 +95,7 @@ fn targets_stay_inside() {
         window(600.0, 300.0),
         WORK,
         false,
+        None,
         numbers(&[0.5, 0.4, 0.0, 0.0]),
     );
     assert_eq!(to, Some([216.0, 156.0]));
@@ -97,26 +105,26 @@ fn targets_stay_inside() {
 fn small_screens_have_no_target() {
     let small = [0.0, 0.0, 300.0, 300.0];
     assert_eq!(
-        roam_target(window(0.0, 0.0), small, false, numbers(&[0.5])),
+        roam_target(window(0.0, 0.0), small, false, None, numbers(&[0.5])),
         None
     );
     assert_eq!(
-        roam_target(window(0.0, 0.0), small, true, numbers(&[0.5])),
+        roam_target(window(0.0, 0.0), small, true, None, numbers(&[0.5])),
         None
     );
     let bad = [0.0, 0.0, f64::NAN, 900.0];
     assert_eq!(
-        roam_target(window(0.0, 0.0), bad, false, numbers(&[0.5])),
+        roam_target(window(0.0, 0.0), bad, false, None, numbers(&[0.5])),
         None
     );
 }
 
 #[test]
 fn sideways_with_gravity() {
-    let to = roam_target(window(600.0, 700.0), WORK, true, numbers(&[0.0])).unwrap();
+    let to = roam_target(window(600.0, 700.0), WORK, true, None, numbers(&[0.0])).unwrap();
     // The height stays, even outside the band.
     assert_eq!(to, [216.0, 700.0]);
     // Too close every time: the farther end.
-    let to = roam_target(window(600.0, 700.0), WORK, true, numbers(&[0.5])).unwrap();
+    let to = roam_target(window(600.0, 700.0), WORK, true, None, numbers(&[0.5])).unwrap();
     assert_eq!(to, [216.0, 700.0]);
 }

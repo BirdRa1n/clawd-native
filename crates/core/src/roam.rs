@@ -3,6 +3,8 @@
 //! Free roam: the idle pet walks to a random place now and then. Times in milliseconds,
 //! places in points.
 
+use crate::fence::{Area, Limits, js_round, limits};
+
 /// Before the first walk, once the pet is idle.
 pub const FIRST_WAIT: u64 = 8_000;
 /// Between walks.
@@ -115,34 +117,58 @@ impl Roam {
     }
 }
 
-/// A place for the window, `[x, y, width, height]`, inside `work`, or `None` when there is
-/// none far enough. `sideways` keeps the height, for gravity. `random` gives numbers from 0 to 1,
-/// without 1.
+/// A place for the window, `[x, y, width, height]`, inside `work` and the roam area, or `None`
+/// when there is none far enough. `sideways` keeps the height, for gravity. `random` gives
+/// numbers from 0 to 1, without 1. A window outside the area is brought back.
 pub fn roam_target(
     window: [f64; 4],
     work: [f64; 4],
     sideways: bool,
+    area: Option<Area>,
     mut random: impl FnMut() -> f64,
 ) -> Option<[f64; 2]> {
-    if !window.iter().chain(&work).all(|n| n.is_finite()) {
+    let finite = |n: &f64| n.is_finite();
+    if !window.iter().chain(&work).all(finite) {
         return None;
     }
-    let [x, y, w, h] = window;
-    let [wx, wy, ww, wh] = work;
-    let (margin_x, margin_y) = ((ww * MARGIN).round(), (wh * MARGIN).round());
-    let (x_min, x_max) = (wx + margin_x, wx + ww - w - margin_x);
-    let (y_min, y_max) = (wy + margin_y, wy + wh - h - margin_y);
+    let [x, y, ..] = window;
+    let Limits {
+        x: [x_min, x_max],
+        y: [y_min, y_max],
+        altered,
+        inside,
+    } = limits(window, work, MARGIN, area);
+    let start_inside = inside[0] && inside[1];
+    let shortest = if !start_inside {
+        1.0
+    } else if altered[0] || altered[1] {
+        let ranges = (x_max - x_min).max(0.0) + (y_max - y_min).max(0.0);
+        SHORTEST.min(js_round(ranges / 4.0).max(24.0))
+    } else {
+        SHORTEST
+    };
     let mut between = |low: f64, high: f64| low + (random() * (high - low)).floor();
 
     if sideways {
+        // Only x can be brought back into the area.
+        if !inside[1] {
+            return None;
+        }
         let range = x_max - x_min;
         if range < 0.0 {
             return None;
         }
+        let shortest = if !inside[0] {
+            1.0
+        } else if altered[0] {
+            SHORTEST.min(js_round(range / 2.0).max(24.0))
+        } else {
+            SHORTEST
+        };
         if range > 0.0 {
             for _ in 0..ATTEMPTS {
                 let to = between(x_min, x_max);
-                if (to - x).abs() >= SHORTEST {
+                if (to - x).abs() >= shortest {
                     return Some([to, y]);
                 }
             }
@@ -152,16 +178,21 @@ pub fn roam_target(
         } else {
             x_max
         };
-        return ((far - x).abs() >= SHORTEST).then_some([far, y]);
+        return ((far - x).abs() >= shortest).then_some([far, y]);
     }
 
-    if x_max <= x_min || y_max <= y_min {
+    let empty = if area.is_some() {
+        x_max < x_min || y_max < y_min
+    } else {
+        x_max <= x_min || y_max <= y_min
+    };
+    if empty {
         return None;
     }
     let distance = |[tx, ty]: [f64; 2]| (tx - x).hypot(ty - y);
     for _ in 0..ATTEMPTS {
         let to = [between(x_min, x_max), between(y_min, y_max)];
-        if distance(to) >= SHORTEST {
+        if distance(to) >= shortest {
             return Some(to);
         }
     }
@@ -179,5 +210,5 @@ pub fn roam_target(
             best
         }
     })?;
-    (distance(far) >= SHORTEST).then_some(far)
+    (distance(far) >= shortest).then_some(far)
 }

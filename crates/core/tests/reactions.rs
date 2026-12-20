@@ -224,10 +224,10 @@ fn turn(spin: &mut Spin, from: i32, steps: i32, every: u64, start: u64) -> Vec<u
 fn dizzy_after_two_turns() {
     for direction in [1, -1] {
         let mut spin = Spin::default();
-        assert_eq!(turn(&mut spin, 0, 24 * direction, 50, 0), []);
+        assert_eq!(turn(&mut spin, 0, 24 * direction, 50, 0), [0_u64; 0]);
         assert_eq!(turn(&mut spin, 0, 2 * direction, 50, 1_200), [1_200]);
         // Not again for 12 seconds.
-        assert_eq!(turn(&mut spin, 0, 200 * direction, 50, 1_300), []);
+        assert_eq!(turn(&mut spin, 0, 200 * direction, 50, 1_300), [0_u64; 0]);
         assert_eq!(turn(&mut spin, 0, 26 * direction, 50, 20_000).len(), 1);
     }
 }
@@ -237,8 +237,8 @@ fn back_and_forth_is_not_a_turn() {
     let mut spin = Spin::default();
     let mut at = 0;
     for _ in 0..20 {
-        assert_eq!(turn(&mut spin, 0, 12, 20, at), []);
-        assert_eq!(turn(&mut spin, 12, -12, 20, at + 240), []);
+        assert_eq!(turn(&mut spin, 0, 12, 20, at), [0_u64; 0]);
+        assert_eq!(turn(&mut spin, 12, -12, 20, at + 240), [0_u64; 0]);
         at += 480;
     }
 }
@@ -247,10 +247,10 @@ fn back_and_forth_is_not_a_turn() {
 fn a_pause_or_the_middle_starts_the_turn_over() {
     let mut spin = Spin::default();
     turn(&mut spin, 0, 20, 50, 0);
-    assert_eq!(turn(&mut spin, 20, 6, 50, 2_000), [], "a pause");
+    assert_eq!(turn(&mut spin, 20, 6, 50, 2_000), [0_u64; 0], "a pause");
     turn(&mut spin, 0, 20, 50, 10_000);
     assert!(!spin.moved([3.0, 3.0], 11_010));
-    assert_eq!(turn(&mut spin, 20, 6, 50, 11_050), [], "too close");
+    assert_eq!(turn(&mut spin, 20, 6, 50, 11_050), [0_u64; 0], "too close");
 }
 
 #[test]

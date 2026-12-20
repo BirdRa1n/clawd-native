@@ -1,6 +1,7 @@
 //! macOS windows, drawn by Core Animation.
 
 mod alert;
+mod area_picker;
 mod cursor;
 mod display_link;
 mod displays;
@@ -14,6 +15,7 @@ mod process;
 mod status_item;
 
 pub use alert::show_alert;
+pub use area_picker::{AreaPicker, PickerText, prefers_portuguese};
 pub use cursor::{CursorMonitor, cursor_position};
 pub use display_link::FrameClock;
 pub use displays::{DisplayMonitor, screens, work_areas};

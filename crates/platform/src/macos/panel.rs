@@ -207,6 +207,22 @@ impl PetPanel {
         self.inner.player.borrow_mut().set_mirrored(turn_back);
     }
 
+    /// Turns the drawing clockwise around `pivot`, in points from the window's top left corner.
+    pub fn set_turn(&self, degrees: f64, pivot: [f64; 2]) {
+        self.inner.player.borrow().set_turn(degrees, pivot);
+    }
+
+    /// Squashes the drawing onto `pivot` on landing, `intensity` 0 to 1, for 200 to 360 ms.
+    pub fn squash(&self, intensity: f64, pivot: [f64; 2]) {
+        if intensity > 0.0 {
+            self.inner.player.borrow().squash(intensity, pivot);
+        }
+    }
+
+    pub fn end_squash(&self) {
+        self.inner.player.borrow().end_squash();
+    }
+
     /// Moves a named layer by viewBox units without disturbing its animation.
     pub fn set_layer_offset(&self, id: &str, dx: f64, dy: f64) {
         self.inner.player.borrow().set_offset(id, dx, dy);

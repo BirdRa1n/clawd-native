@@ -58,6 +58,16 @@ impl Settings {
         self.store()
     }
 
+    /// Gravity, off until chosen.
+    pub fn gravity(&self) -> bool {
+        self.values.get("gravity").and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn set_gravity(&mut self, on: bool) -> io::Result<()> {
+        self.values.insert("gravity".into(), on.into());
+        self.store()
+    }
+
     /// Mini mode, if the pet was in it.
     pub fn mini(&self) -> Option<MiniSaved> {
         let mini = self.values.get("mini")?;
@@ -149,6 +159,17 @@ mod tests {
         let roams = Settings::load(path).roams();
         fs::remove_dir_all(&folder).unwrap();
         assert!(roams);
+    }
+
+    #[test]
+    fn gravity_is_off_until_chosen() {
+        let folder = folder("settings-gravity");
+        let path = folder.join("settings.json");
+        assert!(!Settings::load(path.clone()).gravity());
+        Settings::load(path.clone()).set_gravity(true).unwrap();
+        let falls = Settings::load(path).gravity();
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(falls);
     }
 
     #[test]

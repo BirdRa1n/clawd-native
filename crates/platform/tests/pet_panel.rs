@@ -76,5 +76,48 @@ fn main() {
     pet.set_paused(true);
     pet.load(&clip(None), &folder, area, slow).unwrap();
     assert_eq!(canvases(), 1, "nothing moves while paused");
+    // A thrown pet turns around a point of its body, which stays in place.
+    let flipped = || {
+        let host = window.contentView().and_then(|view| view.layer()).unwrap();
+        // SAFETY: nothing changes the layers meanwhile.
+        unsafe { host.sublayers() }.unwrap().firstObject().unwrap()
+    };
+    // Where a point, from the middle of the window with y up, goes.
+    let moved = |[x, y]: [f64; 2]| {
+        let m = flipped().transform();
+        [x * m.m11 + y * m.m21 + m.m41, x * m.m12 + y * m.m22 + m.m42]
+    };
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).abs() < 1e-9 && (a[1] - b[1]).abs() < 1e-9;
+    // Window 20 points wide: (15, 5) from the top left is (5, 5) from the middle, y up.
+    pet.set_turn(90.0, [15.0, 5.0]);
+    assert!(near(moved([5.0, 5.0]), [5.0, 5.0]), "the pivot stays");
+    // Clockwise on screen: the middle, below and left of the pivot, goes to its upper left.
+    assert!(
+        near(moved([0.0, 0.0]), [0.0, 10.0]),
+        "{:?}",
+        moved([0.0, 0.0])
+    );
+    pet.set_turn(0.0, [15.0, 5.0]);
+    assert!(near(moved([3.0, -4.0]), [3.0, -4.0]), "upright again");
+
+    // How long the squash lasts, in seconds, if there is one.
+    let squash = || {
+        use objc2_quartz_core::CAMediaTiming;
+        let key = objc2_foundation::NSString::from_str("squash");
+        // SAFETY: only reads the animation.
+        unsafe { flipped().animationForKey(&key) }.map(|animation| animation.duration())
+    };
+    let squashing = || squash().is_some();
+    pet.squash(0.0, [10.0, 19.0]);
+    assert!(!squashing(), "a soft landing does not squash");
+    pet.squash(0.5, [10.0, 19.0]);
+    assert!(squashing());
+    pet.end_squash();
+    assert!(!squashing());
+    pet.squash(1.0, [10.0, 19.0]);
+    assert_eq!(squash(), Some(0.36), "the hardest landing");
+    pet.squash(0.25, [10.0, 19.0]);
+    assert_eq!(squash(), Some(0.24), "a new one replaces it");
+
     println!("pet_panel: ok");
 }

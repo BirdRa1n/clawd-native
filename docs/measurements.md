@@ -167,3 +167,14 @@ Release build, Pebble, `tools/measure.sh <pid> 10`, one round each: from 2.5 s a
 | 10 s after it closed | 21 MB | 0.00% | 7.0% |
 
 The picker draws only when the selection or the cursor's grip changes. The memory it took is partly kept after closing.
+
+### Gravity (2026-12-20)
+
+Release build, Pebble, gravity on, `tools/measure.sh <pid> 20`, one round each.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| A throw every 2.5 s | 12 MB | 4.00% | 24.5% |
+| At rest | 11 MB | 0.00% | 7.0% |
+
+The cost is that of moving the window, measured above, while the pet is in the air. Gravity is off by default.

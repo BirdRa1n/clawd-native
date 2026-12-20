@@ -61,7 +61,7 @@ fn main() {
     let expected = [
         PetInput::DragStart,
         PetInput::DragMove([20.0, -10.0]),
-        PetInput::DragEnd,
+        PetInput::DragEnd { let_go: true },
     ];
     assert_eq!(seen.take(), expected);
 
@@ -82,7 +82,7 @@ fn main() {
     let inputs = seen.take();
     assert_eq!(
         inputs[2..],
-        [PetInput::DragEnd, PetInput::RightClick],
+        [PetInput::DragEnd { let_go: false }, PetInput::RightClick],
         "the menu takes the mouse"
     );
 
@@ -90,7 +90,11 @@ fn main() {
     send(dragged, 60.0, 40.0, 9.1);
     hit.end_press();
     hit.end_press();
-    assert_eq!(seen.take()[2..], [PetInput::DragEnd], "once");
+    assert_eq!(
+        seen.take()[2..],
+        [PetInput::DragEnd { let_go: false }],
+        "once"
+    );
 
     drop(hit);
     println!("hit_panel: ok");

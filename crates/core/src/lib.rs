@@ -6,6 +6,7 @@
 mod display;
 mod event;
 mod fence;
+mod gravity;
 mod machine;
 mod mini;
 mod movement;
@@ -20,6 +21,10 @@ pub use event::{Event, Hint};
 pub use fence::{
     Area, EDGE, Fence, FenceRead, FenceStatus, Grip, MAX_AREA_FILE, drag_selection, fits_area,
     hit_test, parse_area, selection_to_area,
+};
+pub use gravity::{
+    DragSamples, Fall, FallStep, Motion, Wall, Walls, advance_throw, measure_release_velocity,
+    spin_rotation, spin_turn_ms, throw_velocity,
 };
 pub use machine::{Machine, SessionView, Snapshot};
 pub use mini::{

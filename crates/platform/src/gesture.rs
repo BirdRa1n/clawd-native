@@ -11,7 +11,10 @@ pub enum PetInput {
     DragStart,
     /// Travel since the press, in points.
     DragMove([f64; 2]),
-    DragEnd,
+    /// `let_go` when the button was let go of, not taken by something else.
+    DragEnd {
+        let_go: bool,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -46,7 +49,7 @@ impl Gesture {
     pub fn release(&mut self) -> Option<PetInput> {
         let start = self.pressed_at.take()?;
         Some(if std::mem::take(&mut self.dragging) {
-            PetInput::DragEnd
+            PetInput::DragEnd { let_go: true }
         } else {
             PetInput::Click(start)
         })
@@ -54,6 +57,9 @@ impl Gesture {
 
     /// Something else took the mouse. Ends a drag, and the press is not a click.
     pub fn cancel(&mut self) -> Option<PetInput> {
-        self.release().filter(|input| *input == PetInput::DragEnd)
+        match self.release()? {
+            PetInput::DragEnd { .. } => Some(PetInput::DragEnd { let_go: false }),
+            _ => None,
+        }
     }
 }

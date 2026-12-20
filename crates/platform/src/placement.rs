@@ -61,6 +61,27 @@ pub fn place(saved: Option<Saved>, size: [f64; 2], body: Rect, work_areas: &[Rec
     }
 }
 
+/// The window's top left corners where the body rests against the left, right, top and bottom of
+/// the display closest to it: `[min_x, max_x, min_y, max_y]`. `at` is the window's corner and
+/// `body` is relative to the window.
+pub fn rest_range(at: [f64; 2], body: Rect, work_areas: &[Rect]) -> Option<[f64; 4]> {
+    let center = [at[0] + body.x + body.w / 2.0, at[1] + body.y + body.h / 2.0];
+    let distance = |area: &&Rect| {
+        let outside = |at: f64, start: f64, size: f64| at - at.clamp(start, start + size);
+        outside(center[0], area.x, area.w).hypot(outside(center[1], area.y, area.h))
+    };
+    let area = work_areas
+        .iter()
+        .min_by(|a, b| distance(a).total_cmp(&distance(b)))?;
+    // As in `place`: a body larger than the display keeps its top left corner on it.
+    Some([
+        area.x - body.x,
+        (area.x + area.w - body.w).max(area.x) - body.x,
+        area.y - body.y,
+        (area.y + area.h - body.h).max(area.y) - body.y,
+    ])
+}
+
 /// `None` when the file is missing or unreadable: the pet then uses its default corner.
 pub fn load_saved(path: &Path) -> Option<Saved> {
     serde_json::from_slice(&fs::read(path).ok()?).ok()

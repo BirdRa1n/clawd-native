@@ -1,13 +1,15 @@
 use crate::report;
 use crate::themes::Skin;
 use anim::{Clip, body_offset, eye_offset, rest_after, shadow};
-use clawd_core::{Edge, Mini, MiniState, Mover, Path, Shown, Side, State};
+use clawd_core::{
+    DragSamples, Edge, Fall, FallStep, Mini, MiniState, Mover, Path, Shown, Side, State, Walls,
+};
 use objc2::MainThreadMarker;
 use platform::macos::{
     DisplayMonitor, Fade, FrameClock, HitPanel, PetPanel, cursor_position, reduce_motion,
     work_areas,
 };
-use platform::{MenuItem, PetInput, Rect, Saved, load_saved, place, store_saved};
+use platform::{MenuItem, PetInput, Rect, Saved, load_saved, place, rest_range, store_saved};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
 use std::hash::{BuildHasher, RandomState};
@@ -23,6 +25,8 @@ type Items = Box<dyn Fn() -> Vec<MenuItem>>;
 type Choose = Box<dyn Fn(usize)>;
 type OnTouch = Box<dyn Fn(Touch)>;
 type OnArrive = Box<dyn FnOnce()>;
+/// Gets the strength of the landing, or `None` when the fall was stopped.
+type OnLand = Box<dyn FnOnce(Option<f64>)>;
 type OnDisplays = Box<dyn Fn()>;
 
 /// What the window shows.
@@ -72,13 +76,14 @@ fn files(skin: &Skin, shown: Shown, mini: Option<MiniState>, walk: Option<bool>)
 }
 
 /// What the mouse does to the pet.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Touch {
     /// On this half of the body.
     Click(Side),
     /// Starts or changes direction.
     Drag(Option<Side>),
-    DragEnd,
+    /// With the speed of a throw, in points per second, when the button was let go of fast.
+    DragEnd(Option<[f64; 2]>),
     RightClick,
 }
 
@@ -113,6 +118,13 @@ pub struct Pet {
     seam: Cell<Option<(f64, Edge)>>,
     /// While free roam walks, whether it heads left.
     walk: Cell<Option<bool>>,
+    /// The cursor during a drag, to measure a throw.
+    samples: RefCell<DragSamples>,
+    /// Takes the place of the mover while the pet falls.
+    fall: RefCell<Option<Fall>>,
+    on_land: RefCell<Option<OnLand>>,
+    /// The drawing turns while thrown.
+    turns: Cell<bool>,
 }
 
 impl Pet {
@@ -156,6 +168,10 @@ impl Pet {
             mini_edge: Cell::new(None),
             seam: Cell::new(None),
             walk: Cell::new(None),
+            samples: RefCell::default(),
+            fall: RefCell::default(),
+            on_land: RefCell::default(),
+            turns: Cell::new(false),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -423,7 +439,7 @@ impl Pet {
     fn on_input(&self, input: PetInput) {
         let is_drag = matches!(
             input,
-            PetInput::DragStart | PetInput::DragMove(_) | PetInput::DragEnd
+            PetInput::DragStart | PetInput::DragMove(_) | PetInput::DragEnd { .. }
         );
         if is_drag && self.mini_edge.get().is_some() {
             return;
@@ -439,12 +455,18 @@ impl Pet {
                 self.touched(Touch::Click(side));
             }
             PetInput::DragStart => {
+                // Catches a falling pet, and ends the squash of a landing.
                 self.stop_moving();
+                self.panel.end_squash();
+                self.samples.take();
                 self.drag_from.set(self.frame.get());
                 self.dragged.set((0.0, None));
                 self.touched(Touch::Drag(None));
             }
             PetInput::DragMove([x, y]) => {
+                // The cursor, not the window: that one may be stopped at the edge of the display.
+                let cursor = cursor_position(self.mtm);
+                self.samples.borrow_mut().record(cursor, self.ms());
                 let from = self.drag_from.get();
                 self.set_frame(Rect {
                     x: from.x + x,
@@ -462,12 +484,16 @@ impl Pet {
                     self.touched(Touch::Drag(now));
                 }
             }
-            PetInput::DragEnd => {
+            PetInput::DragEnd { let_go } => {
+                let samples = self.samples.take();
+                let throw = let_go
+                    .then(|| samples.release(cursor_position(self.mtm), self.ms()))
+                    .flatten();
                 self.keep_on_screen();
                 self.save_place();
                 self.face_again();
-                // Last: it may start mini mode from the place where the pet landed.
-                self.touched(Touch::DragEnd);
+                // Last: it may start mini mode, or a fall, from the place where the pet is.
+                self.touched(Touch::DragEnd(throw));
             }
             PetInput::RightClick => {
                 self.touched(Touch::RightClick);
@@ -501,9 +527,117 @@ impl Pet {
         self.mover.borrow().is_moving()
     }
 
+    pub fn is_falling(&self) -> bool {
+        self.fall.borrow().is_some()
+    }
+
+    /// Where the pet lands on the display it is closest to, and the walls and the top a throw
+    /// bounces off, in whole points.
+    pub fn fall_room(&self) -> Option<(f64, Walls)> {
+        let body = body(&self.skin.borrow());
+        let [min_x, max_x, min_y, max_y] =
+            rest_range(self.window_at(), body, &work_areas(self.mtm))?;
+        let round = |n: f64| (n + 0.5).floor();
+        let walls = Walls {
+            min_x: round(min_x),
+            max_x: round(max_x),
+            min_y: round(min_y),
+        };
+        Some((round(max_y), walls))
+    }
+
+    /// Lets the pet fall from where it is: `fall` gets that place and the time. `turns` lets the
+    /// drawing spin. Returns whether it falls; `on_land` runs once when it ends.
+    pub fn fall(
+        &self,
+        fall: impl FnOnce([f64; 2], f64) -> Option<Fall>,
+        turns: bool,
+        on_land: impl FnOnce(Option<f64>) + 'static,
+    ) -> bool {
+        self.stop_moving();
+        let Some(fall) = fall(self.window_at(), self.ms()) else {
+            return false;
+        };
+        self.fall.replace(Some(fall));
+        self.on_land.replace(Some(Box::new(on_land)));
+        self.turns.set(turns);
+        if let Some(clock) = self.clock.get() {
+            clock.start();
+        }
+        true
+    }
+
+    /// Squashes the drawing onto the floor, as hard as `intensity`, 0 to 1.
+    pub fn squash(&self, intensity: f64) {
+        let body = self.body_in_window();
+        self.panel
+            .squash(intensity, [WINDOW / 2.0, body.y + body.h]);
+    }
+
+    /// The part that takes clicks, from the window's top left corner.
+    fn body_in_window(&self) -> Rect {
+        let (area, frame) = (self.click_area(), self.frame.get());
+        Rect {
+            x: area.x - frame.x,
+            y: area.y - frame.y,
+            ..area
+        }
+    }
+
+    /// Around the middle of the body.
+    fn turn(&self, degrees: Option<f64>) {
+        let Some(degrees) = degrees.filter(|_| self.turns.get()) else {
+            return;
+        };
+        let body = self.body_in_window();
+        let middle = [body.x + body.w / 2.0, body.y + body.h / 2.0];
+        self.panel.set_turn(degrees, middle);
+    }
+
+    /// Ends a fall where the pet is.
+    fn stop_falling(&self) {
+        let Some(mut fall) = self.fall.take() else {
+            return;
+        };
+        self.turn(fall.stop());
+        if let Some(land) = self.on_land.take() {
+            land(None);
+        }
+    }
+
+    fn fall_frame(&self, now: f64) {
+        let step = self.fall.borrow_mut().as_mut().map(|fall| fall.step(now));
+        let (at, rotation, landed) = match step {
+            None | Some(FallStep::Hold) => return,
+            Some(FallStep::Move { at, rotation }) => (at, rotation, None),
+            Some(FallStep::Landed {
+                at,
+                rotation,
+                intensity,
+            }) => (at, rotation, Some(intensity)),
+        };
+        self.set_frame(Rect {
+            x: at[0],
+            y: at[1],
+            ..self.frame.get()
+        });
+        self.turn(rotation);
+        self.look(cursor_position(self.mtm));
+        if landed.is_some() {
+            self.fall.take();
+            if let Some(clock) = self.clock.get() {
+                clock.stop();
+            }
+            if let Some(land) = self.on_land.take() {
+                land(landed);
+            }
+        }
+    }
+
     /// Follows a path from where the window is. `path` gets that place and the time; `on_arrive`
     /// runs at its end, unless something stops it first. With Reduce Motion it goes straight to the end.
     pub fn go(&self, path: impl FnOnce([f64; 2], f64) -> Path, on_arrive: impl FnOnce() + 'static) {
+        self.stop_falling();
         let now = self.ms();
         let Rect { x, y, .. } = self.frame.get();
         let mut mover = self.mover.borrow_mut();
@@ -532,8 +666,9 @@ impl Pet {
         }
     }
 
-    /// Ends the path where the window is now, without its `on_arrive`.
+    /// Ends the path where the window is now, without its `on_arrive`, or the fall.
     pub fn stop_moving(&self) {
+        self.stop_falling();
         let now = self.ms();
         self.mover.borrow_mut().stop(now);
         self.on_arrive.take();
@@ -544,6 +679,9 @@ impl Pet {
 
     fn next_frame(&self) {
         let now = self.ms();
+        if self.is_falling() {
+            return self.fall_frame(now);
+        }
         let (at, moving) = {
             let mut mover = self.mover.borrow_mut();
             (mover.frame(now), mover.is_moving())

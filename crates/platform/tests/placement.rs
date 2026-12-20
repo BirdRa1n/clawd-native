@@ -1,4 +1,4 @@
-use platform::{Rect, Saved, load_saved, place, store_saved};
+use platform::{Rect, Saved, load_saved, place, rest_range, store_saved};
 
 const fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
     Rect { x, y, w, h }
@@ -139,4 +139,37 @@ fn the_body_decides_the_display() {
     };
     let placed = place(Some(saved), ROOMY, body, &[PRIMARY, SECONDARY]);
     assert_eq!(placed, rect(1260.0, 100.0, 240.0, 240.0));
+}
+
+/// Where gravity's floor and walls are: the places the body rests at against each side of the
+/// display it is closest to.
+#[test]
+fn rest_range_is_on_the_nearest_display() {
+    let body = Rect {
+        x: 50.0,
+        y: 60.0,
+        w: 100.0,
+        h: 120.0,
+    };
+    let areas = [
+        Rect {
+            x: 0.0,
+            y: 25.0,
+            w: 1440.0,
+            h: 875.0,
+        },
+        Rect {
+            x: 1440.0,
+            y: 0.0,
+            w: 1920.0,
+            h: 1080.0,
+        },
+    ];
+    // Body in the middle of the second display.
+    let range = rest_range([1900.0, 300.0], body, &areas);
+    assert_eq!(range, Some([1390.0, 3210.0, -60.0, 900.0]));
+    // Its body half off the first one, in the air.
+    let range = rest_range([-80.0, 100.0], body, &areas);
+    assert_eq!(range, Some([-50.0, 1290.0, -35.0, 720.0]));
+    assert_eq!(rest_range([0.0, 0.0], body, &[]), None);
 }

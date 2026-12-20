@@ -8,7 +8,7 @@ use crate::sounds::{Cue, Sounds};
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{
-    Area, Fence, FenceStatus, Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove,
+    Area, Fall, Fence, FenceStatus, Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove,
     ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin, State, fits_area,
     roam_target, selection_to_area,
 };
@@ -17,7 +17,7 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AreaPicker, CursorMonitor, ExitMonitor, PickerText, StatusItem, Timer, low_power_mode, on_main,
-    prefers_portuguese, read_process, screens, show_alert,
+    prefers_portuguese, read_process, reduce_motion, screens, show_alert,
 };
 use platform::{MenuItem, Rect, find_owner};
 use server::{Report, Server};
@@ -69,6 +69,10 @@ pub struct App {
     picker: RefCell<Option<AreaPicker>>,
     /// The mouse drags the pet.
     dragging: Cell<bool>,
+    /// A pet let go of in the air falls.
+    gravity: Cell<bool>,
+    /// The drag pose lasts until the fall that followed the drag ends.
+    drag_pose_held: Cell<bool>,
 }
 
 /// For a theme without mini mode, until another theme has it.
@@ -146,6 +150,8 @@ impl App {
                 area_file: AreaFile::new(own.join("roam-area.json")),
                 picker: RefCell::default(),
                 dragging: Cell::new(false),
+                gravity: Cell::new(false),
+                drag_pose_held: Cell::new(false),
             }
         });
         app.mini_rules.set(app.read_mini_rules());
@@ -158,6 +164,7 @@ impl App {
             app.update_seam();
         }
         app.roam.borrow_mut().set_on(app.settings.borrow().roams());
+        app.gravity.set(app.settings.borrow().gravity());
         app.read_area();
         app.set_asleep(false);
 
@@ -246,13 +253,13 @@ impl App {
         let now = self.now();
         match touch {
             Touch::Drag(_) => self.dragging.set(true),
-            Touch::DragEnd => self.dragging.set(false),
+            Touch::DragEnd(_) => self.dragging.set(false),
             Touch::Click(_) | Touch::RightClick => {}
         }
         match touch {
             Touch::Drag(_) => self.end_walk(Hold::Held, now),
             Touch::Click(_) => self.end_walk(Hold::Blocked, now),
-            Touch::DragEnd | Touch::RightClick => {}
+            Touch::DragEnd(_) | Touch::RightClick => {}
         }
         if self.mini.borrow().is_on() {
             // A click brings the pet back; it cannot be dragged there.
@@ -266,12 +273,19 @@ impl App {
             match touch {
                 Touch::Click(side) => reactions.click(side, now),
                 Touch::Drag(side) => reactions.drag(side, now),
-                Touch::DragEnd => reactions.drag_end(now),
+                // Below, once it is known whether the pet falls.
+                Touch::DragEnd(_) => {}
                 Touch::RightClick => reactions.forget_clicks(),
             }
         }
-        if touch == Touch::DragEnd {
+        if let Touch::DragEnd(throw) = touch {
             self.drop_into_mini();
+            let falls = !self.mini.borrow().is_on() && self.start_fall(throw);
+            if falls {
+                self.drag_pose_held.set(true);
+            } else {
+                self.reactions.borrow_mut().drag_end(now);
+            }
         }
         self.refresh(None, now);
     }
@@ -407,6 +421,7 @@ impl App {
             let moving = Moving {
                 mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
+                gravity: app.gravity.get(),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
             };
@@ -429,6 +444,7 @@ impl App {
                 }
                 Some(Action::Roam(on)) => app.set_roams(on),
                 Some(Action::ChooseArea) => app.choose_area(),
+                Some(Action::Gravity(on)) => app.set_gravity(on),
                 Some(Action::RemoveArea) => {
                     report(app.area_file.remove());
                     app.read_area();
@@ -600,7 +616,7 @@ impl App {
 
     /// Starts or ends a walk of free roam, as things allow.
     fn roam_step(&self, state: State, now: u64) {
-        let hold = if self.dragging.get() {
+        let hold = if self.dragging.get() || self.pet.is_falling() {
             Hold::Held
         } else if self.mini.borrow().is_on()
             || state != State::Idle
@@ -654,7 +670,8 @@ impl App {
         let work = self.pet_screen().map(|screen| screen.work);
         let to = match (work, area) {
             (Some(work), Some(area)) => {
-                let to = roam_target(window, work, false, area, random);
+                // With gravity, along the floor only.
+                let to = roam_target(window, work, self.gravity.get(), area, random);
                 let to = to.map(|to| self.pet.on_screen_place(to));
                 // Keeping it on the display may have moved it out of the area.
                 let size = window_size(window);
@@ -680,6 +697,59 @@ impl App {
                 }
             },
         );
+    }
+
+    fn set_gravity(&self, on: bool) {
+        report(self.settings.borrow_mut().set_gravity(on));
+        self.gravity.set(on);
+        if on {
+            // A pet left in the air drops at once.
+            self.start_fall(None);
+        } else if self.pet.is_falling() {
+            // It stays where it is.
+            self.pet.stop_moving();
+        }
+        self.refresh(None, self.now());
+    }
+
+    /// With gravity on, drops the pet to the floor below it, or throws it with this speed.
+    /// Returns whether it left the ground.
+    fn start_fall(&self, throw: Option<[f64; 2]>) -> bool {
+        if !self.gravity.get() || self.mini.borrow().is_on() {
+            return false;
+        }
+        let Some((floor, walls)) = self.pet.fall_room() else {
+            return false;
+        };
+        let turns = !self.asleep.get() && !reduce_motion();
+        let weak = self.this.clone();
+        self.pet.fall(
+            |at, now| match throw {
+                Some(speed) => Fall::throw(at, speed, floor, Some(walls), now),
+                None => Fall::drop(at, floor, now),
+            },
+            turns,
+            move |landed| {
+                if let Some(app) = weak.upgrade() {
+                    app.fall_ended(landed);
+                }
+            },
+        )
+    }
+
+    /// `landed` has the strength of the landing; `None` when something stopped the fall.
+    fn fall_ended(&self, landed: Option<f64>) {
+        let now = self.now();
+        if self.drag_pose_held.take() {
+            self.reactions.borrow_mut().drag_end(now);
+        }
+        if let Some(intensity) = landed {
+            if !self.asleep.get() && !reduce_motion() {
+                self.pet.squash(intensity);
+            }
+            self.pet.save_place();
+        }
+        self.refresh(None, now);
     }
 
     /// Before something else moves the pet.
@@ -858,6 +928,8 @@ impl App {
         };
         if !on {
             self.pet.keep_on_screen();
+            // A fall the change stopped, or a pet the change moved, drops to the new floor.
+            self.start_fall(None);
         } else if leaving {
             self.left_mini();
         } else {

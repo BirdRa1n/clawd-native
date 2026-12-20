@@ -12,6 +12,8 @@ pub enum Action {
     /// Turn free roam on, or off.
     Roam(bool),
     ChooseArea,
+    /// Turn gravity on, or off.
+    Gravity(bool),
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
@@ -28,6 +30,7 @@ pub struct Moving {
     /// `None` when the theme has no mini mode.
     pub mini: Option<bool>,
     pub roams: bool,
+    pub gravity: bool,
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
@@ -67,6 +70,8 @@ impl Menu {
         if moving.has_area {
             menu.add("Remove Roam Area", Action::RemoveArea);
         }
+        let falls = moving.gravity;
+        menu.add_checked("Gravity", falls, Action::Gravity(!falls));
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
         match hooks {
@@ -156,6 +161,30 @@ mod tests {
     }
 
     #[test]
+    fn gravity_turns_on_and_off() {
+        let menu = |gravity| {
+            let moving = Moving {
+                gravity,
+                ..Moving::default()
+            };
+            Menu::new(false, false, Vec::new(), "", None, moving)
+        };
+        let off = menu(false);
+        let at = off.actions.iter().position(|a| *a == Action::Gravity(true));
+        let at = at.expect("the item");
+        assert!(matches!(
+            off.items[at],
+            MenuItem::Action { checked: false, .. }
+        ));
+        let on = menu(true);
+        assert_eq!(on.actions[at], Action::Gravity(false));
+        assert!(matches!(
+            on.items[at],
+            MenuItem::Action { checked: true, .. }
+        ));
+    }
+
+    #[test]
     fn roam_area_items_only_when_they_can_be_used() {
         let menu = |can_choose_area, has_area| {
             let moving = Moving {
@@ -202,7 +231,7 @@ mod tests {
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
             // Between *Open Themes Folder* and *Quit*.
-            actions[4..actions.len() - 1].to_vec()
+            actions[5..actions.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -229,8 +258,8 @@ mod tests {
             let menu = Menu::new(false, muted, Vec::new(), "", None, Moving::default());
             let title = "Mute Sounds".to_string();
             let checked = muted;
-            assert_eq!(menu.items[2], MenuItem::Action { title, checked });
-            assert_eq!(menu.actions[2], Action::Mute(!muted));
+            assert_eq!(menu.items[3], MenuItem::Action { title, checked });
+            assert_eq!(menu.actions[3], Action::Mute(!muted));
         }
     }
 
@@ -243,7 +272,7 @@ mod tests {
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
         let menu = Menu::new(false, true, themes, "b", None, Moving::default());
-        let MenuItem::Submenu { items, .. } = &menu.items[3] else {
+        let MenuItem::Submenu { items, .. } = &menu.items[4] else {
             panic!("a submenu");
         };
         let shown: Vec<_> = (items.iter())
@@ -266,6 +295,7 @@ mod tests {
             [
                 Action::Sleep,
                 Action::Roam(true),
+                Action::Gravity(true),
                 Action::Mute(false),
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),

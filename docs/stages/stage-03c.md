@@ -107,8 +107,14 @@ The picker covers the work area of the pet's display, above everything, and take
 
 Off by default. Falls at 2800 points/s² up to 2400 points/s. The landing squashes from a drop of 40 points and fully from 500. A release faster than 650 points/s throws: fastest 30 ms of the last 120 ms, soft limit of 3200, one turn, 20% of the speed back from walls and the top, at most 4 s in the air. Record the paths of the original with a Node tool: `gravity.js` runs without Electron.
 
-- [ ] **Step 1:** write the recording, `paths_match_the_original`, `a_drag_catches_the_pet`, `resting_before_release_drops`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: gravity and throws`.
+- [x] **Step 1:** write the recording, `paths_match_the_original`, `a_drag_catches_the_pet`, `resting_before_release_drops`. Run. Expected: failure.
+  - `tools/record-gravity.cjs` drives `gravity.js` with a fake clock and timer: 24 whole falls and throws (walls, the top, late frames, a catch, a display change), 12 releases and 9 single steps, in `crates/core/tests/gravity_cases.json`. All of them match, position by position and to a tenth of a degree.
+- [x] **Step 2:** implement, run again. Expected: pass. Commit `feat: gravity and throws`.
+  - The physics is in `crates/core/src/gravity.rs`; the window follows it on the frame clock of the path mover. The drawing turns around the middle of its body and squashes onto its feet line, both skipped with Reduce Motion and in Do Not Disturb, as in the original.
+  - The drag pose lasts until the fall ends. A drag catches the pet in the air. With gravity on, free roam walks along the floor only. A display change drops the pet onto the new floor.
+  - Unlike the original, a click on a falling pet does not catch it: the fall goes on.
+  - Seen on screen: a drop to the floor above the Dock, and a throw to the right turning clockwise. Throwing every 2.5 s costs 4% of our process and WindowServer 24.5% while it lasts; at rest with gravity on, 0% and 7% ([measurements](../measurements.md)).
+  - The release rules, the step in the air and the pose at a wall come from VS Code through the original, under the MIT license; the notice is in `NOTICE.md` and in the module.
 
 ### Task 6: accept
 

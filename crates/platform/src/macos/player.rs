@@ -14,10 +14,10 @@ use objc2::rc::{Retained, Weak};
 use objc2::runtime::AnyObject;
 use objc2_app_kit::NSBitmapImageRep;
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_foundation::{NSArray, NSData, NSNumber, NSString};
+use objc2_foundation::{NSArray, NSData, NSNumber, NSString, NSValue};
 use objc2_quartz_core::{
     CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming, CATransaction, CATransform3D,
-    kCAAnimationDiscrete, kCAFillModeForwards,
+    NSValueCATransform3DAdditions, kCAAnimationDiscrete, kCAFillModeForwards,
 };
 use std::collections::HashMap;
 use std::io;
@@ -204,6 +204,63 @@ impl Player {
         });
     }
 
+    /// Turns the drawing clockwise by `degrees` around `pivot`, in points from the window's top
+    /// left corner. Separate from the mirror.
+    pub fn set_turn(&self, degrees: f64, pivot: [f64; 2]) {
+        let turn = CATransform3D::new_rotation(-degrees.to_radians(), 0.0, 0.0, 1.0);
+        let turn = self.about(pivot, turn);
+        without_implicit_animation(|| self.flipped.setTransform(turn));
+    }
+
+    /// Squashes the drawing onto `pivot` and back, as much as `intensity`, 0 to 1, says.
+    pub fn squash(&self, intensity: f64, pivot: [f64; 2]) {
+        // Wide and flat first, then a small bounce: the original's keyframes, at full strength.
+        const SHAPES: [(f64, f64, f64); 6] = [
+            (0.0, 1.0, 1.0),
+            (0.1, 1.35, 0.45),
+            (0.35, 1.25, 0.6),
+            (0.65, 1.08, 0.88),
+            (0.85, 0.97, 1.04),
+            (1.0, 1.0, 1.0),
+        ];
+        let base = self.flipped.transform();
+        let values: Vec<Retained<NSValue>> = SHAPES
+            .iter()
+            .map(|&(_, x, y)| {
+                let scale = |s: f64| 1.0 + (s - 1.0) * intensity;
+                let squashed = self.about(pivot, CATransform3D::new_scale(scale(x), scale(y), 1.0));
+                // SAFETY: a plain struct, copied into the value.
+                unsafe { NSValue::valueWithCATransform3D(squashed.concat(base)) }
+            })
+            .collect();
+        let times: Vec<_> = SHAPES.iter().map(|(t, ..)| NSNumber::new_f64(*t)).collect();
+        let path = NSString::from_str("transform");
+        let animation = CAKeyframeAnimation::animationWithKeyPath(Some(&path));
+        let values = NSArray::from_retained_slice(&values);
+        // SAFETY: `transform` takes transform values.
+        unsafe { animation.setValues(Some(values.cast_unchecked::<AnyObject>())) };
+        animation.setKeyTimes(Some(&NSArray::from_retained_slice(&times)));
+        animation.setDuration(js_round(200.0 + 160.0 * intensity) / 1000.0);
+        animation.setRemovedOnCompletion(true);
+        self.flipped
+            .addAnimation_forKey(&animation, Some(&NSString::from_str(SQUASH)));
+    }
+
+    pub fn end_squash(&self) {
+        self.flipped
+            .removeAnimationForKey(&NSString::from_str(SQUASH));
+    }
+
+    /// `change` with `pivot`, in points from the window's top left corner, as its fixed point.
+    fn about(&self, [x, y]: [f64; 2], change: CATransform3D) -> CATransform3D {
+        let size = self.flipped.bounds().size;
+        // From the middle of the window, where the layer's anchor is, with y up.
+        let [dx, dy] = [x - size.width / 2.0, size.height / 2.0 - y];
+        CATransform3D::new_translation(-dx, -dy, 0.0)
+            .concat(change)
+            .concat(CATransform3D::new_translation(dx, dy, 0.0))
+    }
+
     fn turn_back(&self) {
         let widths: HashMap<&str, f64> = (self.mirror.iter().flatten())
             .map(|(id, width)| (id.as_str(), *width))
@@ -341,6 +398,13 @@ fn play_once(layer: &CALayer, track: &Track, gone: Option<Retained<CALayer>>) {
         layer.addAnimation_forKey(&animation, Some(&key));
     }
     CATransaction::commit();
+}
+
+const SQUASH: &str = "squash";
+
+/// JavaScript's `Math.round`.
+fn js_round(n: f64) -> f64 {
+    (n + 0.5).floor()
 }
 
 fn without_implicit_animation(change: impl FnOnce()) {

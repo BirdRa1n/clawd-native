@@ -721,7 +721,16 @@ impl App {
         let Some((floor, walls)) = self.pet.fall_room() else {
             return false;
         };
-        let turns = !self.asleep.get() && !reduce_motion();
+        if reduce_motion() {
+            // No flight: straight onto the floor, as a walk goes straight to its end.
+            let [x, y] = self.pet.window_at();
+            if floor - y >= 2.0 {
+                self.pet.place_at([x, floor]);
+                self.pet.save_place();
+            }
+            return false;
+        }
+        let turns = !self.asleep.get();
         let weak = self.this.clone();
         self.pet.fall(
             |at, now| match throw {
@@ -744,7 +753,7 @@ impl App {
             self.reactions.borrow_mut().drag_end(now);
         }
         if let Some(intensity) = landed {
-            if !self.asleep.get() && !reduce_motion() {
+            if !self.asleep.get() {
                 self.pet.squash(intensity);
             }
             self.pet.save_place();

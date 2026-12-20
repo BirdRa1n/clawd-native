@@ -7,10 +7,11 @@
 - [x] Stage 0: survey, plan and repository
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
-- [ ] **Stage 2b: Codex (next)**
-- [ ] Stages 3 to 12
+- [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
+- [ ] **Stage 3: themes and character (next)**
+- [ ] Stages 4 to 12
 
-**Next action:** review [docs/stages/stage-02b.md](docs/stages/stage-02b.md) with the owner and start its task 1. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** write `docs/stages/stage-03.md` from [the plan](docs/04-plan.md) and review it with the owner. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -69,7 +70,8 @@ To try it without touching your own settings, start it with another home folder 
 - There are no screenshots.
 - The resource use of the full original app was not measured.
 
-- A real Claude Code session with the hooks installed. They were tested with invented input and a temporary home.
+- Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
+- Codex: nothing is built yet (stage 2b, on hold).
 - `claude --version` from a terminal install: this Mac only has the version inside the desktop app.
 
 ## Log
@@ -84,6 +86,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Simple menu bar icon added early at the owner's request, with the same menu as the pet. The full menus stay in stage 4 |
 | 2026-12-20 | Stage 2 for Claude Code: 19 recordings of the original replayed by the core, local server, hooks with installer, 14 new drawings and the app |
 | 2026-12-20 | The owner installed the hooks from the menu, ran a real Claude Code session and reported that everything worked |
+| 2026-12-20 | Stage 2 merged into `main`. Codex (stage 2b) put on hold: the owner does not have it |
 
 ## Known small problems
 

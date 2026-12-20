@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft. Review it with the owner before task 1.
+**Status:** on hold since 2026-12-20, because the owner does not have Codex to test it. Still a draft: review it with the owner before task 1.
 
 **Goal:** the pet follows Codex sessions next to Claude Code ones.
 

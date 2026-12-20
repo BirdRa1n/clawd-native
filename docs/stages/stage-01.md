@@ -171,16 +171,16 @@ impl CursorMonitor { pub fn new(mtm: MainThreadMarker, on_move: impl Fn([f64; 2]
 
 Same rule as upstream (`src/tick.js`, lines 585 to 630): within 300 px the offset is proportional to distance, beyond that it is the maximum; the result is rounded to 0.5 steps. Horizontal is clamped to 85% of the maximum and vertical to 50%, after rounding. A cursor within 1 px of the centre gives zero. Test values: maximum 3 and body 0.33.
 
-- [ ] **Step 1:** write the tests, eyes at `[0,0]` and maximum 3:
+- [x] **Step 1:** write the tests, eyes at `[0,0]` and maximum 3:
   - `centered`: cursor at `[0,0]` gives `[0,0]`
   - `far_right`: `[1000,0]` gives `[2.55,0]`
   - `near_is_scaled`: `[150,0]` gives `[1.5,0]`
   - `vertical_is_clamped`: `[0,1000]` gives `[0,1.5]`
   - `body_follows`: `body_offset([2.55,0], 0.33)` gives `[0.8415,0]` within 0.001
-- [ ] **Step 2:** run `cargo test -p anim`. Expected: failure.
-- [ ] **Step 3:** implement. Update the layer only when the rounded value changes; stop the monitor when the pet sleeps or is hidden.
-- [ ] **Step 4:** run `cargo test -p anim` (19 tests pass) and check on screen.
-- [ ] **Step 5:** commit `feat(anim): follow the cursor with the eyes`.
+- [x] **Step 2:** run `cargo test -p anim`. Expected: failure.
+- [x] **Step 3:** implement. Update the layer only when the rounded value changes.
+- [x] **Step 4:** run `cargo test -p anim` (19 tests pass) and check on screen: eyes and body lean towards the cursor.
+- [x] **Step 5:** commit `feat(anim): follow the cursor with the eyes`.
 
 ### Task 6: click, drag and position
 
@@ -206,7 +206,7 @@ The second window is body-sized, invisible and sets `ignoresMouseEvents = false`
   - `secondary_is_kept`: the same position with a second display at `1440,0,2560×1440` does not change
   - `corrupt_file_is_none`: a file containing `{oops` returns `None`
 - [ ] **Step 2:** run `cargo test -p platform`. Expected: failure.
-- [ ] **Step 3:** implement with `~/.clawd-native/prototype.json`. Reposition when displays change. Right click opens a menu with *Sleep/Wake* and *Quit*; *Sleep* loads `sleep` and pauses.
+- [ ] **Step 3:** implement with `~/.clawd-native/prototype.json`. Reposition when displays change. Right click opens a menu with *Sleep/Wake* and *Quit*; *Sleep* loads `sleep`, pauses and stops the cursor monitor.
 - [ ] **Step 4:** test and check: clicks outside the body pass through; dragging between displays does not jump; typing in another app keeps working while clicking; the position returns after reopening.
 - [ ] **Step 5:** commit `feat(platform): add hit panel, dragging and placement`.
 

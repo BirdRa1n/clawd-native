@@ -1,5 +1,9 @@
 //! Animation clip format and sampling. Pure: no platform code.
 
+mod eyes;
+
+pub use eyes::{body_offset, eye_offset};
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

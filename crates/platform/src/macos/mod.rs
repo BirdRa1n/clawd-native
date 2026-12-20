@@ -1,9 +1,11 @@
 //! macOS windows, drawn by Core Animation.
 
+mod cursor;
 mod keyframes;
 mod panel;
 mod player;
 
+pub use cursor::{CursorMonitor, cursor_position};
 pub use keyframes::{KeyframeSpec, to_specs};
 pub use panel::PetPanel;
 

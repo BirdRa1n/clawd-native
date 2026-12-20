@@ -18,7 +18,7 @@ pub use displays::{DisplayMonitor, work_areas};
 pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
 pub use main_loop::{Timer, on_main};
-pub use panel::PetPanel;
+pub use panel::{PetPanel, low_power_mode};
 pub use player::Fade;
 pub use process::{ExitMonitor, read_process};
 pub use status_item::StatusItem;

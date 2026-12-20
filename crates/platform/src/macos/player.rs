@@ -230,9 +230,9 @@ impl Player {
         }
     }
 
-    /// Freezes the first frame.
-    pub fn rewind(&mut self) {
-        self.freeze(0.0);
+    /// Freezes this moment of the clip.
+    pub fn hold(&mut self, at_ms: f64) {
+        self.freeze(at_ms);
     }
 
     fn freeze(&mut self, at_ms: f64) {

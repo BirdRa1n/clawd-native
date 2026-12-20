@@ -24,6 +24,8 @@ pub struct Skin {
     pub theme: Theme,
     /// One folder per drawing.
     pub clips: PathBuf,
+    /// Where an outside theme comes from.
+    pub folder: Option<PathBuf>,
 }
 
 impl Skin {
@@ -33,6 +35,7 @@ impl Skin {
         Some(Self {
             theme: parse(id, json).expect("checked by a test"),
             clips: Path::new(env!("OUT_DIR")).join(id),
+            folder: None,
         })
     }
 
@@ -73,7 +76,11 @@ impl Themes {
         Skin::built_in(id).or_else(|| {
             let (theme, folder) = theme::open(&self.folder, id).ok()?;
             let clips = cached(&folder, &self.cache)?;
-            Some(Skin { theme, clips })
+            Some(Skin {
+                theme,
+                clips,
+                folder: Some(folder),
+            })
         })
     }
 
@@ -89,7 +96,11 @@ impl Themes {
             command.arg("convert-theme").arg(theme).arg(out);
             command
         })?;
-        Ok(Skin { theme, clips })
+        Ok(Skin {
+            theme,
+            clips,
+            folder: Some(folder),
+        })
     }
 }
 

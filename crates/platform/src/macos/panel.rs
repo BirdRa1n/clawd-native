@@ -12,7 +12,7 @@ use objc2_app_kit::{
     NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
     NSWorkspaceWillSleepNotification,
 };
-use objc2_foundation::{NSNotification, NSNotificationName, NSSize};
+use objc2_foundation::{NSNotification, NSNotificationName, NSProcessInfo, NSSize};
 use objc2_quartz_core::CALayer;
 use std::cell::{Cell, RefCell};
 use std::io;
@@ -52,6 +52,7 @@ mod reason {
     pub const SYSTEM_ASLEEP: u8 = 4;
     pub const DISPLAY_ASLEEP: u8 = 8;
     pub const REDUCED_MOTION: u8 = 16;
+    pub const RESTING: u8 = 32;
 }
 
 struct Inner {
@@ -72,7 +73,7 @@ impl Inner {
         if paused == 0 {
             player.play();
         } else if paused & reason::REDUCED_MOTION != 0 {
-            player.rewind();
+            player.hold(0.0);
         } else {
             player.stop();
         }
@@ -125,6 +126,20 @@ impl PetPanel {
     /// Stops or resumes the animation from the same frame.
     pub fn set_paused(&self, paused: bool) {
         self.inner.pause(reason::CALLER, paused);
+    }
+
+    /// Holds this moment of the clip, in milliseconds, to save power.
+    pub fn rest(&self, at_ms: f64) {
+        self.inner.pause(reason::RESTING, true);
+        if self.inner.paused.get() & reason::REDUCED_MOTION == 0 {
+            self.inner.player.borrow_mut().hold(at_ms);
+        }
+    }
+
+    pub fn end_rest(&self) {
+        if self.inner.paused.get() & reason::RESTING != 0 {
+            self.inner.pause(reason::RESTING, false);
+        }
     }
 
     pub fn set_frame(&self, frame: Rect) {
@@ -220,4 +235,9 @@ fn observe(inner: &Rc<Inner>) -> Vec<Observer> {
             ),
         ]
     }
+}
+
+/// Whether the user turned on macOS's Low Power Mode.
+pub fn low_power_mode() -> bool {
+    NSProcessInfo::processInfo().isLowPowerModeEnabled()
 }

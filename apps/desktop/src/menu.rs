@@ -6,6 +6,7 @@ use theme::Listed;
 pub enum Action {
     Sleep,
     Wake,
+    Mute(bool),
     UseTheme(String),
     ExplainTheme(String),
     OpenThemesFolder,
@@ -26,6 +27,7 @@ impl Menu {
     /// `hooks` is `None` until they were checked.
     pub fn new(
         asleep: bool,
+        muted: bool,
         themes: Vec<Listed>,
         current: &str,
         hooks: Option<&HookStatus>,
@@ -36,6 +38,7 @@ impl Menu {
         } else {
             menu.add("Sleep (Do Not Disturb)", Action::Sleep);
         }
+        menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
         match hooks {
             None => {}
@@ -64,18 +67,21 @@ impl Menu {
                 menu.add(&format!("{name}: Problem…"), Action::ExplainTheme(id));
                 continue;
             }
-            menu.items.push(MenuItem::Action {
-                title: name,
-                checked: id == current,
-            });
-            menu.actions.push(Action::UseTheme(id));
+            menu.add_checked(&name, id == current, Action::UseTheme(id));
         }
         menu.add("Open Themes Folder", Action::OpenThemesFolder);
         menu
     }
 
     fn add(&mut self, title: &str, action: Action) {
-        self.items.push(title.into());
+        self.add_checked(title, false, action);
+    }
+
+    fn add_checked(&mut self, title: &str, checked: bool, action: Action) {
+        self.items.push(MenuItem::Action {
+            title: title.to_string(),
+            checked,
+        });
         self.actions.push(action);
     }
 
@@ -93,7 +99,7 @@ mod tests {
     use super::*;
 
     fn menu(asleep: bool, hooks: Option<&HookStatus>) -> Menu {
-        Menu::new(asleep, Vec::new(), "", hooks)
+        Menu::new(asleep, false, Vec::new(), "", hooks)
     }
 
     #[test]
@@ -102,7 +108,7 @@ mod tests {
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
             // Between *Open Themes Folder* and *Quit*.
-            actions[2..actions.len() - 1].to_vec()
+            actions[3..actions.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -124,6 +130,17 @@ mod tests {
     }
 
     #[test]
+    fn mute_has_a_mark() {
+        for muted in [false, true] {
+            let menu = Menu::new(false, muted, Vec::new(), "", None);
+            let title = "Mute Sounds".to_string();
+            let checked = muted;
+            assert_eq!(menu.items[1], MenuItem::Action { title, checked });
+            assert_eq!(menu.actions[1], Action::Mute(!muted));
+        }
+    }
+
+    #[test]
     fn menu_marks_the_current_theme() {
         let theme = |id: &str, problem: Option<&str>| Listed {
             id: id.into(),
@@ -131,8 +148,8 @@ mod tests {
             problem: problem.map(String::from),
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
-        let menu = Menu::new(false, themes, "b", None);
-        let MenuItem::Submenu { items, .. } = &menu.items[1] else {
+        let menu = Menu::new(false, true, themes, "b", None);
+        let MenuItem::Submenu { items, .. } = &menu.items[2] else {
             panic!("a submenu");
         };
         let shown: Vec<_> = (items.iter())
@@ -154,6 +171,7 @@ mod tests {
             menu.actions,
             [
                 Action::Sleep,
+                Action::Mute(false),
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),
                 Action::ExplainTheme("c".into()),

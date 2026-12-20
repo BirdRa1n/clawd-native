@@ -1,6 +1,6 @@
 use anim::{
     Clip, Easing, ImageRef, Key, Layer, Pose, Property, TICKS_PER_SECOND, Track, fade,
-    largest_scale, on_ticks, reach, redraws_per_second, steps,
+    largest_scale, on_ticks, reach, redraws_per_second, rest_after, steps,
 };
 
 fn track(duration_ms: f64, keys: &[(f64, f64, Easing)]) -> Track {
@@ -247,4 +247,18 @@ fn fade_uses_the_clock() {
     let leaves = fade(1_000.0, false).unwrap();
     assert!(steps(&leaves, 0.0, 1.0).len() <= 12);
     assert_eq!(steps(&leaves, 0.0, 1.0).last().unwrap().1.opacity, 0.0);
+}
+
+#[test]
+fn rests_at_the_start_of_a_loop() {
+    let after = |tracks, duration_ms| {
+        rest_after(&Clip {
+            duration_ms,
+            ..clip(tracks)
+        })
+    };
+    assert_eq!(after(Vec::new(), 0.0), None, "it never moves");
+    assert_eq!(after(Vec::new(), 4_000.0), Some(8_000.0));
+    assert_eq!(after(Vec::new(), 1_000.0), Some(5_000.0));
+    assert_eq!(after(Vec::new(), 20_000.0), Some(20_000.0));
 }

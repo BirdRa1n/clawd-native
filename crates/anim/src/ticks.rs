@@ -20,6 +20,14 @@ pub fn on_ticks(clip: &Clip) -> Clip {
     }
 }
 
+/// When a drawing that plays on and on may stand still, in milliseconds after its start: after a
+/// while, and at the start of a loop, where no eye is half closed. `None` if it never moves.
+pub fn rest_after(clip: &Clip) -> Option<f64> {
+    const SOON_MS: f64 = 5_000.0;
+    let length = on_ticks(clip).duration_ms;
+    (length > 0.0).then(|| (SOON_MS / length).ceil() * length)
+}
+
 /// A drawing that appears, or goes away, within this time. `None` if that is at once.
 pub fn fade(duration_ms: f64, appears: bool) -> Option<Track> {
     const EASE_IN: Easing = Easing::CubicBezier([0.42, 0.0, 1.0, 1.0]);

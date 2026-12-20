@@ -3,6 +3,7 @@ use crate::menu::{Action, Menu};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::settings::Settings;
+use crate::sounds::{Cue, Sounds};
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{Machine, Reactions, Shown, Spin, State};
@@ -10,7 +11,8 @@ use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    CursorMonitor, ExitMonitor, StatusItem, Timer, on_main, read_process, show_alert,
+    CursorMonitor, ExitMonitor, StatusItem, Timer, low_power_mode, on_main, read_process,
+    show_alert,
 };
 use platform::{MenuItem, find_owner};
 use server::{Report, Server};
@@ -34,6 +36,7 @@ pub struct App {
     machine: RefCell<Machine>,
     reactions: RefCell<Reactions>,
     spin: RefCell<Spin>,
+    sounds: Sounds,
     started: Instant,
     timer: Timer,
     /// When the timer fires, in the machine's time.
@@ -88,6 +91,7 @@ impl App {
                 machine: RefCell::new(Machine::new(rules, 0)),
                 reactions: RefCell::new(reactions),
                 spin: RefCell::default(),
+                sounds: Sounds::new(own.join("sounds")),
                 started: Instant::now(),
                 timer: Timer::new(mtm, on_fire),
                 wakes_at: Cell::default(),
@@ -195,6 +199,10 @@ impl App {
     /// Shows what changed, and plans the next wake-up.
     fn refresh(&self, shown: Option<Shown>, now: u64) {
         let over = self.reactions.borrow().file().map(str::to_owned);
+        let appears = shown.filter(|shown| shown.state != self.pet.shown().state);
+        if let Some(cue) = appears.and_then(|shown| Cue::of(shown.state)) {
+            self.play(cue, now);
+        }
         if shown.is_some() || !self.pet.is_over(over.as_deref()) {
             let state = shown.unwrap_or_else(|| self.pet.shown());
             let result = self.pet.show(state, over);
@@ -207,7 +215,10 @@ impl App {
         let (wake, version) = {
             let machine = self.machine.borrow();
             let reactions = self.reactions.borrow().next_wake();
-            let wakes = [machine.next_wake(), reactions];
+            // One more, because `now` has no fractions.
+            let rests = self.pet.rest(low_power_mode());
+            let rests = rests.map(|left| now + left.as_millis() as u64 + 1);
+            let wakes = [machine.next_wake(), reactions, rests];
             (wakes.into_iter().flatten().min(), machine.version())
         };
         // A wake-up that moved later, as with every cursor move, is planned again when it fires.
@@ -220,6 +231,14 @@ impl App {
         }
         if self.watched_version.replace(version) != version {
             self.watch_processes();
+        }
+    }
+
+    fn play(&self, cue: Cue, now: u64) {
+        let is_asleep = self.cursor.borrow().is_none();
+        if !is_asleep && !self.settings.borrow().is_muted() {
+            let Skin { theme, folder, .. } = self.pet.skin();
+            self.sounds.play(cue, &theme, folder.as_deref(), now);
         }
     }
 
@@ -253,7 +272,9 @@ impl App {
             };
             let asleep = app.cursor.borrow().is_none();
             let hooks = app.hook_status();
-            let menu = Menu::new(asleep, app.themes.list(), &app.pet.theme(), hooks.as_ref());
+            let muted = app.settings.borrow().is_muted();
+            let themes = app.themes.list();
+            let menu = Menu::new(asleep, muted, themes, &app.pet.theme(), hooks.as_ref());
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -267,6 +288,9 @@ impl App {
             match action {
                 Some(Action::Sleep) => app.set_asleep(true),
                 Some(Action::Wake) => app.set_asleep(false),
+                Some(Action::Mute(muted)) => {
+                    report(app.settings.borrow_mut().set_muted(muted));
+                }
                 Some(Action::UseTheme(id)) => app.use_theme(id, true),
                 Some(Action::ExplainTheme(id)) => app.explain_theme(&id),
                 Some(Action::OpenThemesFolder) => app.open_themes_folder(),

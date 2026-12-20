@@ -1,6 +1,6 @@
 use crate::report;
 use crate::themes::Skin;
-use anim::{body_offset, eye_offset, shadow};
+use anim::{Clip, body_offset, eye_offset, rest_after, shadow};
 use clawd_core::{Shown, Side, State};
 use objc2::MainThreadMarker;
 use platform::macos::{DisplayMonitor, Fade, HitPanel, PetPanel, cursor_position, work_areas};
@@ -11,6 +11,7 @@ use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 use theme::WINDOW;
 
 const SIZE: [f64; 2] = [WINDOW, WINDOW];
@@ -61,6 +62,9 @@ pub struct Pet {
     /// How far the drag went sideways, and the direction of its last step.
     dragged: Cell<(f64, Option<Side>)>,
     looking: Cell<[f64; 2]>,
+    drawn: Cell<Instant>,
+    /// How long after that the drawing may stand still, and whether it does.
+    rest: Cell<(Option<f64>, bool)>,
     saved_at: PathBuf,
 }
 
@@ -91,6 +95,8 @@ impl Pet {
             drag_from: Cell::new(frame),
             dragged: Cell::default(),
             looking: Cell::default(),
+            drawn: Cell::new(Instant::now()),
+            rest: Cell::default(),
             saved_at,
         });
 
@@ -185,6 +191,41 @@ impl Pet {
         Ok(())
     }
 
+    /// Stands still where that saves power, when it is time. Returns how long until then.
+    pub fn rest(&self, low_power: bool) -> Option<Duration> {
+        let (after, resting) = self.rest.get();
+        let on_screen = self.on_screen.borrow();
+        let may_rest = on_screen.over.is_none()
+            && match on_screen.shown.state {
+                State::Sleeping | State::Collapsing => true,
+                State::Idle | State::Dozing => low_power,
+                _ => false,
+            };
+        let Some(after) = after.filter(|_| may_rest) else {
+            if resting {
+                self.rest.set((after, false));
+                self.panel.end_rest();
+            }
+            return None;
+        };
+        if resting {
+            return None;
+        }
+        let left =
+            Duration::from_secs_f64(after / 1000.0).saturating_sub(self.drawn.get().elapsed());
+        if !left.is_zero() {
+            return Some(left);
+        }
+        self.panel.rest(after);
+        self.rest.set((Some(after), true));
+        None
+    }
+
+    /// The theme, and its folder if it is an outside one.
+    pub fn skin(&self) -> Skin {
+        self.skin.borrow().clone()
+    }
+
     /// ID of the current theme.
     pub fn theme(&self) -> String {
         self.skin.borrow().theme.id.clone()
@@ -192,7 +233,7 @@ impl Pet {
 
     fn draw(&self, skin: &Skin, on_screen: OnScreen) -> io::Result<()> {
         let dir = skin.clips.join(on_screen.file());
-        let clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
+        let clip: Clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
         let fades = |file| {
             skin.theme
                 .transitions
@@ -205,7 +246,11 @@ impl Pet {
             after: fades(on_screen.file())[0],
         };
         let area = canvas(skin, &on_screen);
+        self.panel.end_rest();
+        self.rest.set((self.rest.get().0, false));
         self.panel.load(&clip, &dir, area, fade)?;
+        self.drawn.set(Instant::now());
+        self.rest.set((rest_after(&clip), false));
         self.on_screen.replace(on_screen);
         // The new layers look straight ahead.
         self.looking.set([0.0; 2]);

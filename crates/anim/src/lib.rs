@@ -4,7 +4,7 @@ mod eyes;
 mod ticks;
 
 pub use eyes::{body_offset, eye_offset, shadow};
-pub use ticks::{TICKS_PER_SECOND, fade, on_ticks, redraws_per_second};
+pub use ticks::{TICKS_PER_SECOND, fade, on_ticks, redraws_per_second, rest_after};
 
 use serde::{Deserialize, Serialize};
 

@@ -15,6 +15,8 @@ mod pet;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod settings;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod sounds;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod themes;
 
 #[cfg(target_os = "macos")]
@@ -120,7 +122,7 @@ fn memory_in_use() -> u64 {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn report(result: std::io::Result<()>) {
     if let Err(error) = result {
         eprintln!("{error}");

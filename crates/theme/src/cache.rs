@@ -315,6 +315,11 @@ fn fingerprint(theme: &Path) -> String {
     text
 }
 
+/// A sound that comes with the theme.
+pub fn find_sound(theme: &Path, name: &str) -> Option<PathBuf> {
+    find_inside(theme, &Path::new("sounds").join(name)).ok()
+}
+
 /// Not hidden, and nothing that could lead to another folder.
 fn is_id(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && !id.contains(['/', '\\', '\0'])

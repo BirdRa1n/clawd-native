@@ -38,6 +38,15 @@ impl Settings {
         self.store()
     }
 
+    pub fn is_muted(&self) -> bool {
+        self.values.get("muted").and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn set_muted(&mut self, muted: bool) -> io::Result<()> {
+        self.values.insert("muted".into(), muted.into());
+        self.store()
+    }
+
     /// Replaces the file in one step, so a crash never leaves half of it.
     fn store(&self) -> io::Result<()> {
         fs::create_dir_all(self.path.parent().unwrap_or(Path::new(".")))?;
@@ -70,6 +79,17 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert!(text.contains("future") && text.contains("pebble"), "{text}");
+    }
+
+    #[test]
+    fn remembers_silence() {
+        let folder = folder("settings-muted");
+        let path = folder.join("settings.json");
+        assert!(!Settings::load(path.clone()).is_muted());
+        Settings::load(path.clone()).set_muted(true).unwrap();
+        let muted = Settings::load(path).is_muted();
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(muted);
     }
 
     #[test]

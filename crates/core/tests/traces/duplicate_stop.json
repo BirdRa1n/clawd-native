@@ -1,0 +1,20 @@
+{
+  "until": 25000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":3000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":4000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":12000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":15000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":18000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":3000,"state":"attention","tier":1},
+    {"at":6990,"state":"idle","tier":1},
+    {"at":15000,"state":"thinking","tier":1},
+    {"at":18000,"state":"attention","tier":1},
+    {"at":21990,"state":"idle","tier":1}
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "until": 1500000,
+  "tolerance_ms": 250,
+  "steps": [
+    {"at":30000,"op":"cursor"},
+    {"at":120000,"op":"cursor"},
+    {"at":1000000,"op":"cursor"},
+    {"at":1100000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":1105000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":1200000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":1205000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":90240,"state":"yawning","tier":1},
+    {"at":93240,"state":"dozing","tier":1},
+    {"at":120490,"state":"idle","tier":1},
+    {"at":180740,"state":"yawning","tier":1},
+    {"at":183740,"state":"dozing","tier":1},
+    {"at":720640,"state":"collapsing","tier":1},
+    {"at":1000040,"state":"waking","tier":1},
+    {"at":1001540,"state":"idle","tier":1},
+    {"at":1061790,"state":"yawning","tier":1},
+    {"at":1064790,"state":"dozing","tier":1},
+    {"at":1100000,"state":"thinking","tier":1},
+    {"at":1105000,"state":"attention","tier":1},
+    {"at":1108990,"state":"idle","tier":1},
+    {"at":1169240,"state":"yawning","tier":1},
+    {"at":1172240,"state":"dozing","tier":1},
+    {"at":1200000,"state":"thinking","tier":1},
+    {"at":1205000,"state":"attention","tier":1},
+    {"at":1208990,"state":"idle","tier":1},
+    {"at":1269240,"state":"yawning","tier":1},
+    {"at":1272240,"state":"dozing","tier":1}
+  ]
+}

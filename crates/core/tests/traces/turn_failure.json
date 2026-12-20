@@ -1,0 +1,15 @@
+{
+  "until": 20000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":3000,"op":"event","event":{"session":"a","name":"StopFailure","state":"error"}},
+    {"at":12000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":3000,"state":"error","tier":1},
+    {"at":7990,"state":"idle","tier":1},
+    {"at":12000,"state":"thinking","tier":1}
+  ]
+}

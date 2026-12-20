@@ -63,7 +63,9 @@ Survey of clawd-on-desk 1.7.0. Each area has an ID used by the [plan](04-plan.md
 
 ### STATE. States and sessions
 - Priority: error 8, notification 7, sweeping 6, attention 5, carrying/juggling 4, executing 3.5, working 3, thinking 2, idle 1, sleeping 0.
-- Minimum display: error 5 s; attention and notification 4 s; carrying 3 s; sweeping 2 s; working and thinking 1 s.
+- Minimum display, set by the theme. Clawd: sweeping 5.5 s; error and notification 5 s; attention 4 s; carrying 3 s; working and thinking 1 s. One-shot states return on their own after the same time, except sweeping (5 min, normally ended by the next event).
+- A finished turn is celebrated at once, or after 2 quiet seconds when it is headless or a background task still runs. Live subagents, timers or a stop hook keep it working. Headless sessions never show work, only the celebration.
+- Recorded behaviour: `crates/core/tests/traces/`, made by `tools/record-states.cjs`.
 - Working changes with 1, 2 and 3+ sessions. Juggling changes with 1 and 2+ subagents.
 - Sleep: looks around after 20 s still; yawns at 60 s; dozes; collapses and sleeps after 10 min. Moving the mouse wakes it.
 - Do Not Disturb: sleeps and suppresses bubbles **without deciding** permissions for the user.

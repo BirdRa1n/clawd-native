@@ -1,0 +1,25 @@
+{
+  "until": 1500000,
+  "tolerance_ms": 10050,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking","agent_pid":11,"source_pid":12}},
+    {"at":20000,"op":"gone","pid":11},
+    {"at":40000,"op":"event","event":{"session":"b","name":"UserPromptSubmit","state":"thinking","source_pid":21}},
+    {"at":45000,"op":"event","event":{"session":"b","name":"Stop","state":"attention","final_text":true,"source_pid":21}},
+    {"at":50000,"op":"gone","pid":21},
+    {"at":100000,"op":"event","event":{"session":"c","name":"UserPromptSubmit","state":"thinking","agent_pid":31,"source_pid":32}},
+    {"at":150000,"op":"gone","pid":32}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":29990,"state":"idle","tier":1},
+    {"at":40000,"state":"thinking","tier":1},
+    {"at":45000,"state":"attention","tier":1},
+    {"at":48990,"state":"idle","tier":1},
+    {"at":100000,"state":"thinking","tier":1},
+    {"at":409990,"state":"idle","tier":1},
+    {"at":470240,"state":"yawning","tier":1},
+    {"at":473240,"state":"dozing","tier":1},
+    {"at":1010140,"state":"collapsing","tier":1}
+  ]
+}

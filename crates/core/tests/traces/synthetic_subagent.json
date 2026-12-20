@@ -1,0 +1,17 @@
+{
+  "until": 25000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"SubagentStart","state":"juggling","tool":"Agent","synthetic":true}},
+    {"at":5000,"op":"event","event":{"session":"a","name":"PostToolUse","state":"working","tool":"Agent"}},
+    {"at":6000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":10000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"juggling","tier":1},
+    {"at":10000,"state":"attention","tier":1},
+    {"at":13990,"state":"idle","tier":1}
+  ]
+}

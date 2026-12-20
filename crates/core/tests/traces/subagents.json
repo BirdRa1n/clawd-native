@@ -1,0 +1,24 @@
+{
+  "until": 30000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":4000,"op":"event","event":{"session":"a","name":"SubagentStart","state":"juggling","subagent":"s1"}},
+    {"at":6000,"op":"event","event":{"session":"a","name":"SubagentStart","state":"juggling","subagent":"s2"}},
+    {"at":7000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":9000,"op":"event","event":{"session":"a","name":"SubagentStop","state":"working","subagent":"s1"}},
+    {"at":12000,"op":"event","event":{"session":"a","name":"SubagentStop","state":"working","subagent":"s2"}},
+    {"at":16000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"working","tier":1},
+    {"at":4000,"state":"juggling","tier":1},
+    {"at":6000,"state":"juggling","tier":2},
+    {"at":9000,"state":"juggling","tier":1},
+    {"at":12000,"state":"working","tier":1},
+    {"at":16000,"state":"attention","tier":1},
+    {"at":19990,"state":"idle","tier":1}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "until": 40000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":4000,"op":"event","event":{"session":"b","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":6000,"op":"event","event":{"session":"b","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":8000,"op":"event","event":{"session":"c","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":10000,"op":"event","event":{"session":"c","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":14000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":20000,"op":"event","event":{"session":"b","name":"Stop","state":"attention","final_text":true}},
+    {"at":26000,"op":"event","event":{"session":"c","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"working","tier":1},
+    {"at":4000,"state":"working","tier":2},
+    {"at":8000,"state":"working","tier":3},
+    {"at":14000,"state":"attention","tier":1},
+    {"at":17990,"state":"working","tier":2},
+    {"at":20000,"state":"attention","tier":1},
+    {"at":23990,"state":"working","tier":1},
+    {"at":26000,"state":"attention","tier":1},
+    {"at":29990,"state":"idle","tier":1}
+  ]
+}

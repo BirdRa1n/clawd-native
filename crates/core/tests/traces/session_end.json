@@ -1,0 +1,21 @@
+{
+  "until": 30000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"SessionStart","state":"idle","start_source":"startup"}},
+    {"at":1000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":4000,"op":"event","event":{"session":"a","name":"SessionEnd","state":"sleeping"}},
+    {"at":8000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":8000,"op":"event","event":{"session":"b","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":12000,"op":"event","event":{"session":"a","name":"SessionEnd","state":"sleeping"}},
+    {"at":14000,"op":"event","event":{"session":"b","name":"SessionEnd","state":"sweeping","start_source":"clear"}},
+    {"at":14200,"op":"event","event":{"session":"c","name":"SessionStart","state":"idle","start_source":"clear"}}
+  ],
+  "shown": [
+    {"at":1000,"state":"thinking","tier":1},
+    {"at":4000,"state":"idle","tier":1},
+    {"at":8000,"state":"thinking","tier":1},
+    {"at":14000,"state":"sweeping","tier":1},
+    {"at":19490,"state":"idle","tier":1}
+  ]
+}

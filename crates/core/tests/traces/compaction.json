@@ -1,0 +1,25 @@
+{
+  "until": 60000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":4000,"op":"event","event":{"session":"a","name":"PreCompact","state":"sweeping"}},
+    {"at":6000,"op":"event","event":{"session":"a","name":"PostCompact","state":"thinking"}},
+    {"at":14000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":18000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":30000,"op":"event","event":{"session":"a","name":"PreCompact","state":"sweeping"}},
+    {"at":45000,"op":"event","event":{"session":"a","name":"PostCompact","state":"idle"}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"working","tier":1},
+    {"at":4000,"state":"sweeping","tier":1},
+    {"at":9490,"state":"thinking","tier":1},
+    {"at":14000,"state":"working","tier":1},
+    {"at":18000,"state":"attention","tier":1},
+    {"at":21990,"state":"idle","tier":1},
+    {"at":30000,"state":"sweeping","tier":1},
+    {"at":45000,"state":"idle","tier":1}
+  ]
+}

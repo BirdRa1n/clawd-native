@@ -1,0 +1,23 @@
+{
+  "until": 40000,
+  "tolerance_ms": 50,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":5000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":false,"background_tasks":1}},
+    {"at":8000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":10000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true,"background_tasks":1}},
+    {"at":20000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true,"hook_active":true}},
+    {"at":25000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true,"background_tasks":1,"background_subagents":1}},
+    {"at":28000,"op":"event","event":{"session":"a","name":"SubagentStop","state":"working","subagent":"s1","background_subagents":0}},
+    {"at":30000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true,"background_subagents":0}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"working","tier":1},
+    {"at":11990,"state":"attention","tier":1},
+    {"at":15990,"state":"idle","tier":1},
+    {"at":30000,"state":"attention","tier":1},
+    {"at":33990,"state":"idle","tier":1}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "until": 1500000,
+  "tolerance_ms": 10050,
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":700000,"op":"event","event":{"session":"b","name":"UserPromptSubmit","state":"thinking"}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"working","tier":1},
+    {"at":309990,"state":"idle","tier":1},
+    {"at":370240,"state":"yawning","tier":1},
+    {"at":373240,"state":"dozing","tier":1},
+    {"at":700000,"state":"thinking","tier":1},
+    {"at":1009990,"state":"idle","tier":1},
+    {"at":1070240,"state":"yawning","tier":1},
+    {"at":1073240,"state":"dozing","tier":1}
+  ]
+}

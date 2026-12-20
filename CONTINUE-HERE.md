@@ -1,11 +1,11 @@
 # Continue here
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## Status
 
 - [x] Stage 0: survey, plan and repository
-- [x] Stage 1: native test pet (merged into `main`; a few checks by the owner remain)
+- [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [ ] **Stage 2: core, server and Claude Code (next)**
 - [ ] Stages 3 to 12
 
@@ -53,7 +53,7 @@ Right-click it for *Sleep* and *Quit*. Add `--features gpui` for the test screen
 
 ## Not verified so far
 
-- By the owner, on the pet: other workspaces, over a fullscreen app, a second display, dragging with the real mouse, the right-click menu, *Reduce Motion*, system sleep and wake.
+- By the owner, on the pet: clicks beside the pet reach the window behind, typing in another app continues while clicking the pet, motion looks smooth and sharp (also on a display that is not Retina).
 - Text input in GPUI with accents (dead keys) and IME.
 - The original app was never run; the survey comes from code, tests and docs.
 - There are no screenshots.
@@ -66,6 +66,7 @@ Right-click it for *Sleep* and *Quit*. Add `--features gpui` for the test screen
 | 2026-12-19 | Survey of clawd-on-desk 1.7.0, architecture, plan and tools |
 | 2026-12-19 | Documentation moved to English; stage 1 started |
 | 2026-12-19 | Stage 1 finished: converter, pet, mouse, GPUI test, measurements and review |
+| 2026-12-20 | The owner tested the pet on a Mac and reported no problems: real-mouse drag, right-click menu, second display, other workspace, over a fullscreen app, *Reduce Motion*, system sleep and wake |
 
 ## Known small problems
 

@@ -122,7 +122,7 @@ Setup: borderless `NSPanel`, `NonactivatingPanel`, transparent background, no sh
 - [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
 - [x] **Step 3:** implement and make the prototype show the first `idle` image.
 - [x] **Step 4:** run `cargo test -p platform` and `cargo run -p prototype`. Checked: transparent background, the active app keeps focus.
-- [ ] **Step 4b (owner, by eye):** clicks pass through, the pet appears on another workspace and over a fullscreen app.
+- [ ] **Step 4b (owner, by eye):** clicks pass through, the pet appears on another workspace and over a fullscreen app. *(2026-12-20: workspace and fullscreen tested; clicks passing through not reported.)*
 - [x] **Step 5:** commit `feat(platform): add transparent macOS pet panel`.
 
 ### Task 4: play the animation
@@ -153,7 +153,7 @@ Use discrete `CAKeyframeAnimation`s on a 24 fps grid, keeping only steps that mo
 - [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
 - [x] **Step 3:** implement. Pause when hidden, when the system sleeps and with *Reduce Motion* on.
 - [x] **Step 4:** test and check on screen: breathing moves the expected 5 pixels, blinks every 4 s, sharp on Retina.
-- [ ] **Step 4b (owner, by eye):** motion looks smooth, sharp on an ordinary display, still with *Reduce Motion*.
+- [ ] **Step 4b (owner, by eye):** motion looks smooth, sharp on an ordinary display, still with *Reduce Motion*. *(2026-12-20: Reduce Motion tested; smoothness and sharpness not reported.)*
 - [x] **Step 5:** commit `feat(platform): play clips with Core Animation`.
 
 ### Task 5: eyes follow the cursor
@@ -208,7 +208,7 @@ The second window is body-sized, invisible and sets `ignoresMouseEvents = false`
 - [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
 - [x] **Step 3:** implement with `~/.clawd-native/prototype.json`. Reposition when displays change. Right click opens a menu with *Sleep/Wake* and *Quit*; *Sleep* loads `sleep`, pauses and stops the cursor monitor.
 - [x] **Step 4:** checked automatically: clicks, double click, drag and right click reach the window (`tests/hit_panel.rs`, in process); macOS routes a point outside the body to the app below; the position survives a restart; a missing display and a corrupt file fall back to a visible place.
-- [ ] **Step 4b (owner, by hand):** drag with the real mouse and between displays, use the right click menu, keep typing in another app while clicking the pet.
+- [ ] **Step 4b (owner, by hand):** drag with the real mouse and between displays, use the right click menu, keep typing in another app while clicking the pet. *(2026-12-20: drag, displays and menu tested; typing not reported.)*
 - [x] **Step 5:** commit `feat(platform): add hit panel, dragging and placement`.
 
 ### Task 7: coexist with GPUI, measure and decide

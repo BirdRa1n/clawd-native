@@ -5,15 +5,18 @@
 mod css;
 mod dom;
 mod motion;
+mod pictures;
 
 use anim::{Clip, ImageRef, Layer, Pose, Track};
 use css::Stylesheet;
 use dom::{Element, Node};
 use resvg::{tiny_skia, usvg};
+use std::path::Path;
 
 /// Layers the player moves on its own, even when the SVG does not animate them.
 const NAMED_LAYERS: [&str; 4] = ["eyes-js", "body-js", "shadow-js", "eyes-doze"];
 const MAX_IMAGE_SIDE: f64 = 8192.0;
+const CUT: &str = "art far outside the canvas was cut";
 /// Never drawn where they stand; other elements point to them.
 const DEFINITIONS: [&str; 9] = [
     "defs",
@@ -48,9 +51,34 @@ impl std::fmt::Display for ConvertError {
 
 impl std::error::Error for ConvertError {}
 
-pub fn convert(svg: &str, pixels_per_unit: f64) -> Result<Output, ConvertError> {
+/// What a drawing may use at most.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub depth: usize,
+    pub elements: usize,
+    /// Decoded pixels of all output images together, and of each picture that is read.
+    pub image_bytes: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            depth: 256,
+            elements: 50_000,
+            image_bytes: 64 * 1024 * 1024,
+        }
+    }
+}
+
+/// `<image>` may read PNG and WebP files inside `folder`, and none without it.
+pub fn convert(
+    svg: &str,
+    pixels_per_unit: f64,
+    folder: Option<&Path>,
+    limits: &Limits,
+) -> Result<Output, ConvertError> {
     let mut warnings = Vec::new();
-    let (root, sheet) = dom::load(svg, &mut warnings).map_err(ConvertError)?;
+    let (root, sheet) = dom::load(svg, folder, limits, &mut warnings).map_err(ConvertError)?;
     let view_box = view_box(&root).map_err(ConvertError)?;
 
     if Converter::animated(&root) || root.motion("transform").is_some() {
@@ -65,6 +93,10 @@ pub fn convert(svg: &str, pixels_per_unit: f64) -> Result<Output, ConvertError> 
         fonts: usvg::FontdbResolver::system(),
         images: Vec::new(),
         warnings,
+        folder,
+        canvas_pixels: [view_box[2] * pixels_per_unit, view_box[3] * pixels_per_unit],
+        picture_bytes: limits.image_bytes,
+        bytes_left: limits.image_bytes,
     };
     converter.shared = converter
         .shared
@@ -182,16 +214,21 @@ fn wrapper(element: &Element, skip: &[&str]) -> Element {
     group
 }
 
-struct Converter {
+struct Converter<'a> {
     sheet: Stylesheet,
     view_box: [f64; 4],
     shared: Vec<Element>,
     fonts: usvg::FontdbResolver,
     images: Vec<(String, Vec<u8>)>,
     warnings: Vec<String>,
+    folder: Option<&'a Path>,
+    canvas_pixels: [f64; 2],
+    picture_bytes: usize,
+    /// What the output images may still take.
+    bytes_left: usize,
 }
 
-impl Converter {
+impl Converter<'_> {
     fn animated(element: &Element) -> bool {
         element
             .motion
@@ -373,7 +410,7 @@ impl Converter {
         source.push_str("</svg>");
         let resolvers = usvg::Resolvers {
             font: &self.fonts,
-            ..usvg::Resolvers::default()
+            image_href: pictures::resolver(self.folder, self.picture_bytes),
         };
         usvg::Tree::from_str(&source, &usvg::Options::default(), &resolvers)
             .map_err(|error| error.to_string())
@@ -459,9 +496,31 @@ impl Converter {
         let top = (f64::from(bounds.top()) * scale).floor() - 1.0;
         let width = (f64::from(bounds.right()) * scale).ceil() + 1.0 - left;
         let height = (f64::from(bounds.bottom()) * scale).ceil() + 1.0 - top;
-        if width > MAX_IMAGE_SIDE || height > MAX_IMAGE_SIDE {
-            return Err(format!("image too large: {width}x{height}"));
+        let [left, width, top, height] = if width.max(height) > MAX_IMAGE_SIDE {
+            // Five canvases around the middle one are more than a window shows.
+            let [x, y, ..] = self.view_box;
+            let [across, down] = self.canvas_pixels;
+            self.warnings.push(CUT.into());
+            let cut = |from: f64, size: f64, start: f64, canvas: f64| {
+                let canvas = canvas.min(MAX_IMAGE_SIDE / 5.0);
+                let first = from.max((start - 2.0 * canvas).floor());
+                let last = (from + size).min((start + 3.0 * canvas).ceil());
+                [first, last - first]
+            };
+            let [left, width] = cut(left, width, x * scale, across);
+            let [top, height] = cut(top, height, y * scale, down);
+            if width <= 0.0 || height <= 0.0 {
+                return Ok(None);
+            }
+            [left, width, top, height]
+        } else {
+            [left, width, top, height]
+        };
+        let bytes = width * height * 4.0;
+        if bytes > self.bytes_left as f64 {
+            return Err("the images take too much memory".into());
         }
+        self.bytes_left -= bytes as usize;
         let mut pixmap =
             tiny_skia::Pixmap::new(width as u32, height as u32).ok_or("invalid image size")?;
         let transform = tiny_skia::Transform::from_translate(-left as f32, -top as f32)

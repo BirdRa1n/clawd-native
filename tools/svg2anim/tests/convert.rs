@@ -1,10 +1,14 @@
 use anim::{Easing, Layer, Pose, Property, sample};
 use resvg::{tiny_skia, usvg};
-use svg2anim::{Output, convert};
+use svg2anim::{ConvertError, Limits, Output};
 
 const IDLE: &str = include_str!("../../../assets/test-pet/idle.svg");
 const SLEEP: &str = include_str!("../../../assets/test-pet/sleep.svg");
 const SCALE: f64 = 4.0;
+
+fn convert(svg: &str, pixels_per_unit: f64) -> Result<Output, ConvertError> {
+    svg2anim::convert(svg, pixels_per_unit, None, &Limits::default())
+}
 
 fn find<'a>(layer: &'a Layer, id: &str) -> Option<&'a Layer> {
     if layer.id.as_deref() == Some(id) {
@@ -441,4 +445,86 @@ fn no_drawing_exceeds_the_clock() {
         seen += 1;
     }
     assert!(seen > 10);
+}
+
+#[test]
+fn art_far_outside_the_canvas_is_cut() {
+    let output = convert(
+        &svg(r##"<rect width="9" height="9" fill="red"/><rect x="90000" width="9" height="9"/>"##),
+        SCALE,
+    )
+    .unwrap();
+    assert_eq!(output.warnings, ["art far outside the canvas was cut"]);
+    let plain = svg(r##"<rect width="9" height="9" fill="red"/>"##);
+    assert_eq!(
+        different_share(&compose(&output, None), &whole(&plain)),
+        0.0
+    );
+}
+
+#[test]
+fn whole_turns_with_a_move_go_around() {
+    let source = svg(r##"<style>rect{animation:o 1s linear infinite}
+        @keyframes o{from{transform:rotate(0deg) translateX(10px)}to{transform:rotate(720deg) translateX(10px)}}
+        </style><rect width="9" height="9"/>"##);
+    let output = convert(&source, SCALE).unwrap();
+    let layer = moving(&output)[0];
+    // A quarter of the way into the first turn.
+    let pose = sample(&layer.tracks[0], &layer.base, 125.0);
+    assert!(pose.translate[0].abs() < 0.5, "{pose:?}");
+    assert!((pose.translate[1] - 10.0).abs() < 0.5, "{pose:?}");
+}
+
+#[test]
+fn becoming_visible_keeps_the_own_opacity() {
+    let output = convert(
+        &svg(
+            r##"<style>rect{opacity:.4;animation:v 1s step-end infinite}
+            @keyframes v{0%{visibility:visible}50%{visibility:hidden}}</style><rect width="9" height="9"/>"##,
+        ),
+        SCALE,
+    )
+    .unwrap();
+    let layer = moving(&output)[0];
+    assert_eq!(sample(&layer.tracks[0], &layer.base, 100.0).opacity, 0.4);
+    assert_eq!(sample(&layer.tracks[0], &layer.base, 600.0).opacity, 0.0);
+}
+
+#[test]
+fn quoted_references_are_kept() {
+    for quoted in ["url('#g')", "url( \"#g\" )"] {
+        let painted = |reference: &str| {
+            format!(
+                r##"<style>rect{{fill:{reference}}}</style><defs><linearGradient id="g"><stop stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs><rect width="40" height="40"/>"##
+            )
+        };
+        assert_looks_like(
+            &painted(quoted),
+            &painted("url(#g)").replace("<rect", r##"<rect fill="url(#g)""##),
+        );
+    }
+}
+
+#[test]
+fn important_wins() {
+    let plain = r##"<rect width="9" height="9" fill="red"/>"##;
+    for style in [
+        "rect{fill:red!important} #r{fill:blue}",
+        "rect{fill:red ! important} #r{fill:blue}",
+        "#r{fill:blue!important} #r{fill:red!important}",
+    ] {
+        let styled = format!(
+            r##"<style>{style}</style><rect id="r" width="9" height="9" style="fill:green"/>"##
+        );
+        assert_looks_like(&styled, plain);
+    }
+}
+
+#[test]
+fn document_type_without_definitions_is_accepted() {
+    let source = format!(
+        r##"<?xml version="1.0"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">{}"##,
+        svg(r##"<rect width="9" height="9"/>"##)
+    );
+    assert_eq!(convert(&source, SCALE).unwrap().images.len(), 1);
 }

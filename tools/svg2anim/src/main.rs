@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use svg2anim::Limits;
 
 const USAGE: &str = "usage: svg2anim <input.svg> --out <folder> [--scale <pixels per unit>]
        svg2anim --check <folder>";
@@ -35,7 +36,12 @@ fn main() -> ExitCode {
 type Outcome = Result<(), Box<dyn std::error::Error>>;
 
 fn write(input: &Path, out: &Path, scale: f64) -> Outcome {
-    let output = svg2anim::convert(&std::fs::read_to_string(input)?, scale)?;
+    let output = svg2anim::convert(
+        &std::fs::read_to_string(input)?,
+        scale,
+        input.parent(),
+        &Limits::default(),
+    )?;
     std::fs::create_dir_all(out)?;
     for (name, png) in &output.images {
         std::fs::write(out.join(name), png)?;
@@ -60,7 +66,12 @@ fn check(folder: &Path) -> Outcome {
     let mut clean = 0;
     for path in &files {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        match svg2anim::convert(&std::fs::read_to_string(path)?, 4.0) {
+        match svg2anim::convert(
+            &std::fs::read_to_string(path)?,
+            4.0,
+            Some(folder),
+            &Limits::default(),
+        ) {
             Ok(output) if output.warnings.is_empty() => {
                 clean += 1;
                 println!("ok    {name}");

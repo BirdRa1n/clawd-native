@@ -379,7 +379,9 @@ pub fn tracks(
             ));
         }
         for property in [Property::Transform, Property::Opacity] {
-            let keys = match property_keys(keys, property, &animation, base, reference, warnings) {
+            let shown = crate::opacity(element);
+            let rest = (base, shown);
+            let keys = match property_keys(keys, property, &animation, rest, reference, warnings) {
                 Ok(keys) if keys.is_empty() => continue,
                 Ok(keys) => keys,
                 Err(reason) => {
@@ -424,7 +426,8 @@ fn property_keys(
     source: &[(f64, Declarations)],
     property: Property,
     animation: &Animation,
-    base: &Pose,
+    // At rest, and its opacity whenever it is visible.
+    (base, shown): (&Pose, f64),
     reference: Box4,
     warnings: &mut Vec<String>,
 ) -> Result<Vec<Key>, String> {
@@ -458,7 +461,7 @@ fn property_keys(
                     own = true;
                 }
                 (Property::Opacity, "visibility") => {
-                    pose.opacity = if value == "visible" { 1.0 } else { 0.0 };
+                    pose.opacity = if value == "visible" { shown } else { 0.0 };
                     uses.1 = true;
                     own = true;
                 }
@@ -529,7 +532,6 @@ fn subdivide(
     lists: &[Vec<Step>],
     warnings: &mut Vec<String>,
 ) -> Result<Vec<Key>, String> {
-    const PIECES: usize = 12;
     const TOLERANCE: f64 = 0.02; // viewBox units or degrees
     let mut out = Vec::new();
     for i in 0..keys.len() {
@@ -554,7 +556,7 @@ fn subdivide(
                 from.iter().zip(&to).map(|(a, b)| a.mix(*b, t)).collect();
             Some(to_pose(&steps?))
         };
-        let Some(middle) = path(0.5) else {
+        if path(0.5).is_none() {
             // CSS blends the shared start of the lists, then decomposed matrices. That equals
             // blending poses unless the order differs or the turn is not the short way round.
             let same_start = from
@@ -566,14 +568,20 @@ fn subdivide(
                 warnings.push("approximated blend between different transform lists".into());
             }
             continue;
-        };
-        let middle = middle?;
+        }
         let (a, b) = (keys[i].pose, next.pose);
-        let drift = (0..2)
-            .map(|axis| {
-                (middle.translate[axis] - (a.translate[axis] + b.translate[axis]) / 2.0).abs()
-            })
-            .fold(0.0, f64::max);
+        // At least every 15 degrees, so whole turns are not mistaken for standing still.
+        let turn = (a.rotate_deg - b.rotate_deg).abs();
+        let pieces = (turn / 15.0).ceil().clamp(12.0, 240.0) as usize;
+        let mut drift = 0.0_f64;
+        for piece in 1..pieces {
+            let t = piece as f64 / pieces as f64;
+            let pose = path(t).expect("same shape as the middle")?;
+            for axis in 0..2 {
+                let straight = a.translate[axis] + (b.translate[axis] - a.translate[axis]) * t;
+                drift = drift.max((pose.translate[axis] - straight).abs());
+            }
+        }
         if drift <= TOLERANCE {
             continue;
         }
@@ -601,8 +609,8 @@ fn subdivide(
             ],
         };
         out.last_mut().unwrap().easing = Easing::Linear;
-        for piece in 1..PIECES {
-            let t = piece as f64 / PIECES as f64;
+        for piece in 1..pieces {
+            let t = piece as f64 / pieces as f64;
             let eased = anim::sample(&ease, &Pose::IDENTITY, t).opacity;
             let pose = path(eased).expect("same shape as the middle")?;
             out.push(Key {

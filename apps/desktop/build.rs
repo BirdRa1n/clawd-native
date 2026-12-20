@@ -13,7 +13,13 @@ fn main() {
             continue;
         }
         // 2 points per unit on a 2x display.
-        let output = svg2anim::convert(&std::fs::read_to_string(&source).unwrap(), 4.0).unwrap();
+        let output = svg2anim::convert(
+            &std::fs::read_to_string(&source).unwrap(),
+            4.0,
+            None,
+            &svg2anim::Limits::default(),
+        )
+        .unwrap();
         assert!(output.warnings.is_empty(), "{name}: {:?}", output.warnings);
         let dir = Path::new(&out).join(name);
         std::fs::create_dir_all(&dir).unwrap();

@@ -15,6 +15,7 @@ struct Rule {
     selector: Vec<Compound>,
     specificity: (usize, usize, usize),
     declarations: Declarations,
+    important: Declarations,
 }
 
 #[derive(Default)]
@@ -84,25 +85,32 @@ impl Stylesheet {
                     sum.2 + part.tag.iter().count(),
                 )
             });
+            let (declarations, important) = declarations(body);
             self.rules.push(Rule {
                 selector,
                 specificity,
-                declarations: declarations(body),
+                declarations,
+                important,
             });
         }
     }
 
-    /// Declarations for the last element of `path`, weakest first.
-    pub fn declarations_for(&self, path: &[Subject]) -> Declarations {
+    /// Declarations for the last element of `path`, weakest first. `own` is its `style`.
+    pub fn declarations_for(&self, path: &[Subject], own: &str) -> Declarations {
         let mut matching: Vec<&Rule> = self
             .rules
             .iter()
             .filter(|rule| selector_matches(&rule.selector, path))
             .collect();
         matching.sort_by_key(|rule| rule.specificity);
-        matching
-            .into_iter()
-            .flat_map(|rule| rule.declarations.iter().cloned())
+        let (own, own_important) = declarations(own);
+        let normal = matching.iter().flat_map(|rule| &rule.declarations);
+        let important = matching.iter().flat_map(|rule| &rule.important);
+        normal
+            .chain(&own)
+            .chain(important)
+            .chain(&own_important)
+            .cloned()
             .collect()
     }
 }
@@ -173,8 +181,8 @@ fn keyframes(body: &str) -> Vec<(f64, Declarations)> {
                 continue;
             };
             match keys.iter_mut().find(|(own, _)| *own == at) {
-                Some((_, own)) => own.extend(declarations(body)),
-                None => keys.push((at, declarations(body))),
+                Some((_, own)) => own.extend(declarations(body).0),
+                None => keys.push((at, declarations(body).0)),
             }
         }
     }
@@ -182,15 +190,24 @@ fn keyframes(body: &str) -> Vec<(f64, Declarations)> {
     keys
 }
 
-pub fn declarations(body: &str) -> Declarations {
-    split_top_level(body, ';')
-        .into_iter()
-        .filter_map(|declaration| {
-            let (name, value) = declaration.split_once(':')?;
-            let value = value.trim().trim_end_matches("!important").trim();
-            Some((name.trim().to_ascii_lowercase(), value.to_string()))
-        })
-        .collect()
+/// The normal declarations and the `!important` ones. Keyframes ignore the second kind.
+fn declarations(body: &str) -> (Declarations, Declarations) {
+    let (mut normal, mut important) = (Vec::new(), Vec::new());
+    for declaration in split_top_level(body, ';') {
+        let Some((name, value)) = declaration.split_once(':') else {
+            continue;
+        };
+        let marked = value.rsplit_once('!').filter(|(_, word)| {
+            let word = word.trim();
+            word.eq_ignore_ascii_case("important")
+        });
+        let (list, value) = match marked {
+            Some((value, _)) => (&mut important, value),
+            None => (&mut normal, value),
+        };
+        list.push((name.trim().to_ascii_lowercase(), value.trim().to_string()));
+    }
+    (normal, important)
 }
 
 /// Splits on `separator` outside parentheses and quotes.

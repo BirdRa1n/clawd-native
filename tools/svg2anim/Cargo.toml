@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 anim = { path = "../../crates/anim" }
+imagesize = "=0.15.0"
 resvg = "=0.51.0"
 roxmltree = "=0.21.3"
 serde_json = "=1.0.157"

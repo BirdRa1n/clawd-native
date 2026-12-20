@@ -24,6 +24,7 @@ pub enum Action {
     /// Above every window, or among them.
     OnTop(bool),
     HideInFullscreen(bool),
+    Tint(theme::Tint),
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
@@ -50,6 +51,8 @@ pub struct Moving {
     pub on_display: usize,
     pub on_top: bool,
     pub hides_in_fullscreen: bool,
+    /// `None` when the theme does not allow colours.
+    pub tint: Option<theme::Tint>,
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
@@ -92,6 +95,13 @@ impl Menu {
         let falls = moving.gravity;
         menu.add_checked("Gravity", falls, Action::Gravity(!falls));
         menu.add_submenu("Size", Self::sizes(moving.size, moving.keep_size));
+        if let Some(current) = moving.tint {
+            let mut tints = Self::default();
+            for tint in theme::Tint::ALL {
+                tints.add_checked(tint.label(), tint == current, Action::Tint(tint));
+            }
+            menu.add_submenu("Color", tints);
+        }
         // Mini mode keeps the pet on its edge.
         if moving.mini != Some(true) {
             if moving.displays.len() > 1 {
@@ -352,6 +362,34 @@ mod tests {
                 .any(|(title, _)| *title == "Hide in Fullscreen")
         );
         assert!(menu.actions.contains(&Action::OnTop(true)));
+    }
+
+    #[test]
+    fn colors_only_for_themes_that_allow_them() {
+        use theme::Tint;
+        let with = |tint| Moving {
+            tint,
+            ..Moving::default()
+        };
+        let menu = Menu::new(false, false, Vec::new(), "", None, with(Some(Tint::Gold)));
+        let colors = (menu.items.iter()).find_map(|item| match item {
+            MenuItem::Submenu { title, items } if title == "Color" => Some(items),
+            _ => None,
+        });
+        assert_eq!(
+            titles(colors.expect("a Color submenu")),
+            [
+                ("Default", false),
+                ("Midnight", false),
+                ("Gold", true),
+                ("Vaporwave", false),
+                ("Matcha", false),
+                ("Monochrome", false)
+            ]
+        );
+        assert!(menu.actions.contains(&Action::Tint(Tint::None)));
+        let menu = Menu::new(false, false, Vec::new(), "", None, with(None));
+        assert!(!titles(&menu.items).contains(&("Color", false)));
     }
 
     #[test]

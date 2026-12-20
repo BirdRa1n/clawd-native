@@ -822,6 +822,15 @@ impl Pet {
         self.hidden.get()
     }
 
+    /// Colours the drawing through these steps; none takes the colour away. The drawing is
+    /// loaded again with its new colours.
+    pub fn set_tint(&self, steps: &[theme::ColorMatrix]) {
+        self.panel.set_tint(steps);
+        let skin = self.skin.borrow().clone();
+        let on_screen = self.on_screen.borrow().clone();
+        report(self.draw(&skin, on_screen));
+    }
+
     /// Above every window, or among them. Shown again so the new level takes effect at once.
     pub fn set_on_top(&self, on_top: bool) {
         self.panel.set_on_top(on_top);

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "name": "Pebble Dots",
   "version": "1.0.0",
+  "customization": { "petTint": true },
   "viewBox": { "x": 0, "y": 0, "width": 64, "height": 64 },
   "layout": {
     "contentBox": { "x": 12, "y": 10, "width": 40, "height": 48 },

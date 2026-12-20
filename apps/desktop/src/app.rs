@@ -207,6 +207,7 @@ impl App {
             (settings.on_top(), settings.hides_in_fullscreen())
         };
         app.apply_on_top(on_top, hides);
+        app.apply_tint();
         let weak = app.this.clone();
         app.pet.on_displays(move || {
             if let Some(app) = weak.upgrade() {
@@ -472,6 +473,11 @@ impl App {
                 displays: bounds.iter().map(|b| [b.w, b.h]).collect(),
                 on_top: app.on_top.get(),
                 hides_in_fullscreen: app.settings.borrow().hides_in_fullscreen(),
+                tint: {
+                    let skin = app.pet.skin();
+                    let tint = app.settings.borrow().tint(&skin.theme.id);
+                    skin.theme.tints.then_some(tint)
+                },
                 on_display: platform::nearest_display(frame, &bounds).unwrap_or(0),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
@@ -508,6 +514,11 @@ impl App {
                     let hides = app.settings.borrow().hides_in_fullscreen();
                     report(app.settings.borrow_mut().set_on_top(on, hides));
                     app.apply_on_top(on, hides);
+                }
+                Some(Action::Tint(tint)) => {
+                    let id = app.pet.skin().theme.id;
+                    report(app.settings.borrow_mut().set_tint(&id, tint));
+                    app.apply_tint();
                 }
                 Some(Action::HideInFullscreen(hides)) => {
                     report(
@@ -563,6 +574,7 @@ impl App {
         match shown {
             Ok((rules, reactions)) => {
                 self.theme_changed_mini();
+                self.apply_tint();
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
                 self.update(|machine, now| {
@@ -784,6 +796,16 @@ impl App {
             self.pet.save_place();
         }
         changed
+    }
+
+    /// The colour chosen for the theme shown, if it allows colours.
+    fn apply_tint(&self) {
+        let skin = self.pet.skin();
+        let theme = &skin.theme;
+        let tint = self.settings.borrow().tint(&theme.id);
+        let built_in = skin.folder.is_none();
+        self.pet
+            .set_tint(&tint.steps(&theme.id, theme.tints, built_in));
     }
 
     fn apply_on_top(&self, on_top: bool, hides: bool) {

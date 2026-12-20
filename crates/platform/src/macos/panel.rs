@@ -221,6 +221,12 @@ impl PetPanel {
         self.inner.player.borrow_mut().set_mirrored(turn_back);
     }
 
+    /// Colours the drawings loaded from now on through these steps; none takes the colour
+    /// away. Load the drawing again to see it.
+    pub fn set_tint(&self, steps: &[crate::ColorMatrix]) {
+        self.inner.player.borrow_mut().set_tint(steps);
+    }
+
     /// Turns the drawing clockwise around `pivot`, in points from the window's top left corner.
     pub fn set_turn(&self, degrees: f64, pivot: [f64; 2]) {
         self.inner.player.borrow().set_turn(degrees, pivot);

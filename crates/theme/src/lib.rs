@@ -4,9 +4,11 @@
 mod cache;
 mod check;
 mod layout;
+mod look;
 mod pictures;
 mod schema;
 mod visual;
+pub use look::{ColorMatrix, CssFilter, Tint, apply_steps, parse_filters};
 pub use visual::Facing;
 
 pub use cache::{Listed, WINDOW, cached, convert_all, find_sound, list, open, prepare, read};

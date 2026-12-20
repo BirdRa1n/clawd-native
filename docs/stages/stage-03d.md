@@ -75,12 +75,16 @@ No polling: the app asks SkyLight only when macOS reports that the active space 
 
 ### Task 4: colours
 
-**Files:** create `crates/theme/src/look.rs`; change `crates/platform/src/macos/player.rs`, `apps/desktop/src/{app,menu,settings}.rs`.
+**Files:** create `crates/theme/src/look.rs`, `crates/platform/src/tint.rs`; change `crates/theme/src/schema.rs`, `crates/platform/src/macos/{player,panel}.rs`, `apps/desktop/src/{app,menu,pet,settings}.rs`, both built-in `theme.json`.
 
-The five filters of the original (Midnight, Gold, Vaporwave, Matcha, Monochrome), rebuilt from their CSS (`hue-rotate`, `saturate`, `sepia`, `brightness`, `contrast`, `grayscale`) as Core Image filters, kept per theme, with the original's per-theme swaps.
+The five colours of the original (Midnight, Gold, Vaporwave, Matcha, Monochrome) plus *Default*, in a *Color* submenu shown only for themes whose `theme.json` sets `customization.petTint: true`, as upstream. The choice is kept per theme in `petTint`, the original's key and shape (no entry is the default). The recipes are kept as the original's CSS text and turned into colour matrices with the Filter Effects formulas, clamped after each step as browsers draw them.
 
-- [ ] **Step 1:** write `filters_follow_the_css` (colour matrices compared with the CSS filter formulas on sample colours), `unknown_filter_is_none`, `kept_per_theme`. Run. Expected: failure.
-- [ ] **Step 2:** implement, photograph each filter on screen, measure at rest. Commit `feat: colour filters`.
+The colour goes into the pixels of each picture as it is loaded, on its sRGB values. A Core Image filter on the layer was tried first: it costs the same, but Core Image works in the display's colour space (Display P3 here), which put Gold off by up to 0.12 per channel from the CSS result and would differ from display to display. In the pixels it matches the formulas exactly, costs nothing while the pet moves, and only a change of colour reloads the drawing. Only 8-bit RGBA pictures are coloured, which every converted picture is.
+
+The recipes were made for the original's orange pet. Upstream swaps Vaporwave and Matcha for its blue built-in Cloudling so each looks like its name; Pebble and Pebble Dots are blue too and get the same swap. Midnight turns them brown, as it does Cloudling upstream.
+
+- [x] **Step 1:** wrote `filters_follow_the_css` (the spec's values), `each_step_is_clamped`, `recipes_are_the_originals`, `unknown_filter_is_none`, `only_themes_that_allow_it_are_tinted`, the pixel tests in `crates/platform/tests/tint.rs`, `kept_per_theme` and the menu test `colors_only_for_themes_that_allow_them`. They failed to build.
+- [x] **Step 2:** implemented; all tests pass, and the panel test reads the coloured pixels back from the real player. Photographed every colour on screen with the first (Core Image) version; the pixel version could not be photographed because the display was asleep, and is to be checked in task 7. Walking with a colour measured as without one (13 MB, 3.5% CPU).
 
 ### Task 5: accessories and holidays (later)
 

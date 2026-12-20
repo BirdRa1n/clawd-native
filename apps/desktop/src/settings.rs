@@ -104,6 +104,29 @@ impl Settings {
         self.store()
     }
 
+    /// The colour chosen for this theme, as the original keeps it: one per theme.
+    pub fn tint(&self, theme: &str) -> theme::Tint {
+        let chosen = self
+            .values
+            .get("petTint")
+            .and_then(|tints| tints.get(theme));
+        theme::Tint::from_id(chosen.and_then(Value::as_str).unwrap_or_default())
+    }
+
+    pub fn set_tint(&mut self, theme: &str, tint: theme::Tint) -> io::Result<()> {
+        let tints = self.values.entry("petTint").or_insert_with(|| json!({}));
+        if !tints.is_object() {
+            *tints = json!({});
+        }
+        let tints = tints.as_object_mut().expect("made an object above");
+        // The default is no entry, as upstream.
+        match tint {
+            theme::Tint::None => tints.remove(theme),
+            tint => tints.insert(theme.into(), tint.id().into()),
+        };
+        self.store()
+    }
+
     /// Mini mode, if the pet was in it.
     pub fn mini(&self) -> Option<MiniSaved> {
         let mini = self.values.get("mini")?;
@@ -218,6 +241,41 @@ mod tests {
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(kept, (12.0, true, Some(120.0)));
         assert_eq!(free, (12.0, false, None));
+    }
+
+    #[test]
+    fn kept_per_theme() {
+        use theme::Tint;
+        let folder = folder("settings-tint");
+        let path = folder.join("settings.json");
+        Settings::load(path.clone())
+            .set_tint("pebble", Tint::Gold)
+            .unwrap();
+        Settings::load(path.clone())
+            .set_tint("other", Tint::Mono)
+            .unwrap();
+        let both = Settings::load(path.clone());
+        let both = (both.tint("pebble"), both.tint("other"), both.tint("third"));
+        Settings::load(path.clone())
+            .set_tint("pebble", Tint::None)
+            .unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        // A broken value is no colour, not a failure.
+        fs::write(&path, r#"{"petTint": {"pebble": "neon"}}"#).unwrap();
+        let broken = Settings::load(path.clone()).tint("pebble");
+        fs::write(&path, r#"{"petTint": "gold"}"#).unwrap();
+        let mut odd = Settings::load(path.clone());
+        let odd_before = odd.tint("pebble");
+        odd.set_tint("pebble", Tint::Matcha).unwrap();
+        let odd_after = Settings::load(path).tint("pebble");
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(both, (Tint::Gold, Tint::Mono, Tint::None));
+        assert!(
+            !raw.contains("pebble") && raw.contains("\"other\": \"mono\""),
+            "{raw}"
+        );
+        assert_eq!(broken, Tint::None);
+        assert_eq!((odd_before, odd_after), (Tint::None, Tint::Matcha));
     }
 
     #[test]

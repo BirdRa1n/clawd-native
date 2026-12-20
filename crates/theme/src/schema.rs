@@ -54,6 +54,10 @@ pub struct Theme {
     pub sounds: BTreeMap<String, Option<String>>,
     /// `None` when the theme has no mini mode or turns it off.
     pub mini_mode: Option<MiniMode>,
+    /// The art suits the colour filters: `customization.petTint` is true. Not in the recorded
+    /// output the comparison uses.
+    #[serde(skip)]
+    pub tints: bool,
     /// Drawings the original shows as documents, which changes their place without a layout.
     #[serde(skip)]
     pub document_files: Vec<String>,
@@ -329,6 +333,7 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
             sounds
         },
         mini_mode: has_mini(raw).then(|| fill_mini(&raw["miniMode"])),
+        tints: raw.get("customization").and_then(|c| c.get("petTint")) == Some(&Value::Bool(true)),
         document_files: names(rendering.and_then(|r| r.get("objectChannelFiles"))),
         all_documents: rendering.and_then(|r| r.get("svgChannel")?.as_str()) == Some("object"),
     })

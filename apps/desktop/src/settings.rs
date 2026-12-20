@@ -58,6 +58,25 @@ impl Settings {
         self.store()
     }
 
+    /// The size: a share of the display, whether it is kept across displays, and the points
+    /// kept.
+    pub fn sizing(&self) -> (f64, bool, Option<f64>) {
+        let number = |key: &str| self.values.get(key).and_then(Value::as_f64);
+        let share = number("size").unwrap_or(platform::DEFAULT_SHARE);
+        let keep = self.values.get("keepSize").and_then(Value::as_bool) == Some(true);
+        (share, keep, number("keptSize"))
+    }
+
+    pub fn set_sizing(&mut self, sizing: &platform::Sizing) -> io::Result<()> {
+        self.values.insert("size".into(), sizing.share().into());
+        self.values.insert("keepSize".into(), sizing.keeps().into());
+        match sizing.kept() {
+            Some(points) => self.values.insert("keptSize".into(), points.into()),
+            None => self.values.remove("keptSize"),
+        };
+        self.store()
+    }
+
     /// Gravity, off until chosen.
     pub fn gravity(&self) -> bool {
         self.values.get("gravity").and_then(Value::as_bool) == Some(true)
@@ -159,6 +178,29 @@ mod tests {
         let roams = Settings::load(path).roams();
         fs::remove_dir_all(&folder).unwrap();
         assert!(roams);
+    }
+
+    #[test]
+    fn remembers_the_size() {
+        let folder = folder("settings-size");
+        let path = folder.join("settings.json");
+        assert_eq!(Settings::load(path.clone()).sizing(), (18.0, false, None));
+        let work = platform::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1000.0,
+            h: 800.0,
+        };
+        let mut sizing = platform::Sizing::new(12.0, false);
+        sizing.set_keep(true, work);
+        Settings::load(path.clone()).set_sizing(&sizing).unwrap();
+        let kept = Settings::load(path.clone()).sizing();
+        sizing.set_keep(false, work);
+        Settings::load(path.clone()).set_sizing(&sizing).unwrap();
+        let free = Settings::load(path).sizing();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(kept, (12.0, true, Some(120.0)));
+        assert_eq!(free, (12.0, false, None));
     }
 
     #[test]

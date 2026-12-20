@@ -150,11 +150,11 @@ fn converts_every_drawing_for_its_size_on_screen() {
     let clip = fs::read(out.join("idle.svg/clip.json")).unwrap();
     let clip: serde_json::Value = serde_json::from_slice(&clip).unwrap();
     assert_eq!(clip["view_box"], serde_json::json!([0.0, 0.0, 64.0, 64.0]));
-    // The body has 48 units and 0.58 of 240 points, on a 2x display.
+    // The body has 48 units and 0.58 of 240 points, drawn for a 480-point window on a 2x display.
     let image = find_image(&clip["root"]).unwrap();
     let png = fs::read(out.join("idle.svg").join(image)).unwrap();
     let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
-    assert!((278..=284).contains(&height), "{height}");
+    assert!((556..=568).contains(&height), "{height}");
 }
 
 fn find_image(layer: &serde_json::Value) -> Option<String> {

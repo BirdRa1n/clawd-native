@@ -17,12 +17,14 @@ use std::sync::{Mutex, PoisonError, mpsc};
 use std::time::{Duration, UNIX_EPOCH};
 use svg2anim::{Limits, convert_at};
 
-/// Side of the pet's window in points.
+/// Side of the pet's window the themes' layout is measured against, in points. The window can
+/// be larger or smaller: everything scales with it.
 pub const WINDOW: f64 = 240.0;
-const PIXELS_PER_POINT: f64 = 2.0;
+/// Pixels per point of a 240-point window: sharp on a Retina display up to a 480-point window.
+const PIXELS_PER_POINT: f64 = 4.0;
 
 /// Goes up when the same drawing gives another result.
-const CONVERTER: u32 = 2;
+const CONVERTER: u32 = 3;
 const COMPLETE: &str = "complete";
 const DRAWINGS: &str = "assets";
 const MAX_DRAWINGS: usize = 200;

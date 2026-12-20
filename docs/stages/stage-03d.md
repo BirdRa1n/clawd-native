@@ -41,13 +41,15 @@ Answered on 2026-12-20; see the status above.
 
 ### Task 1: size
 
-**Files:** change `crates/platform/src/placement.rs` and tests, `apps/desktop/src/{app,pet,menu,settings}.rs`, the player's fitting in `crates/platform/src/macos/player.rs`.
+**Files:** change `crates/platform/src/placement.rs` and tests, `apps/desktop/src/{app,pet,menu,settings}.rs`, the drawing density in `crates/theme/src/cache.rs`.
 
-The size is a share of the display's long side (default 9%, as `P:9` upstream), lifted 1.6 times on portrait displays up to 60% of their width. *Keep size across displays* freezes the size in points when the pet changes display. Pebble's drawings were made for 240 points; the window follows the size and the drawing scales with it.
+The size is a share of the display's long side, lifted 1.6 times on portrait displays up to 60% of their width, as upstream `getProportionalPixelSize`. The default is 18%, twice the original's `P:9`: part 1 promised the size setting would keep Pebble as large as the 240-point window it had (259 points on a 1440-point display). *Keep size across displays* freezes the size in points when the pet changes display; a kept size larger than the display the pet starts on is dropped, as upstream. Pebble's drawings were made for 240 points; the window follows the size and the drawing scales with it. Drawings are now cached at 4 pixels per point of a 240-point window, sharp on a Retina display up to 480 points (the converted Pebble grew from 728 KB to 872 KB; memory did not change). The size is applied when a drag ends, when mini mode ends and when displays change; mini mode itself keeps its size.
 
-- [ ] **Step 1:** record `getProportionalPixelSize` and the slider mapping with a Node tool; write `size_matches_the_original`, `portrait_is_lifted`, `keep_size_freezes_points`, `resize_keeps_the_feet`. Run. Expected: failure.
-- [ ] **Step 2:** implement, with the *Size* submenu. Run again. Expected: pass.
-- [ ] **Step 3:** check mini mode, a walk and a fall at the smallest and largest size on screen; measure. Commit `feat: pet size`.
+The original's slider (`settings-size-slider.js`) is not recorded: its range belongs to the settings window of stage 5, and the menu offers fixed steps.
+
+- [x] **Step 1:** recorded `getProportionalPixelSize` with `tools/record-size.cjs` (73 cases); wrote `size_matches_the_original`, `portrait_is_lifted`, `keep_size_freezes_points`, `a_kept_size_larger_than_the_display_is_dropped`, `bad_shares_mean_the_default`, `resize_keeps_the_feet`. They failed to build.
+- [x] **Step 2:** implemented, with the *Size* submenu in both menus. All tests pass.
+- [x] **Step 3:** checked on screen at 6% (86 points) and 18% (259 points): standing, mini mode, a walk with gravity on, and a change of size while running (the middle of the lower edge stayed at the same point). A walk measured 13 MB and 2.7% CPU at 6%, 13 MB and 3.4% at 18%. Not checked: two displays (this machine has one), and *Keep Size Across Displays* on screen; tests cover both.
 
 ### Task 2: displays
 

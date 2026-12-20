@@ -10,7 +10,9 @@ mod process;
 
 pub use gesture::{Gesture, PetInput};
 pub use menu_item::MenuItem;
-pub use placement::{Saved, load_saved, place, rest_range, store_saved};
+pub use placement::{
+    DEFAULT_SHARE, SIZE_STEPS, Saved, Sizing, load_saved, pet_side, place, rest_range, store_saved,
+};
 pub use process::{Owner, Process, find_owner};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

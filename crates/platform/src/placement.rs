@@ -82,6 +82,101 @@ pub fn rest_range(at: [f64; 2], body: Rect, work_areas: &[Rect]) -> Option<[f64;
     ])
 }
 
+/// The shares of the display the menu offers, in percent of its long side.
+pub const SIZE_STEPS: [f64; 5] = [6.0, 9.0, 12.0, 15.0, 18.0];
+/// About as large as the 240-point window before sizes existed: twice the original's 9%.
+pub const DEFAULT_SHARE: f64 = 18.0;
+/// The original's largest share.
+const MAX_SHARE: f64 = 30.0;
+const PORTRAIT_BOOST: f64 = 1.6;
+const PORTRAIT_MAX_WIDTH: f64 = 0.6;
+
+/// Side of the pet's window for `share` percent of the work area's long side. Portrait displays
+/// get 1.6 times more, up to 60% of their width. Follows `getProportionalPixelSize` of the
+/// original, which takes 10% for a share that is not a number.
+pub fn pet_side(share: f64, work: Rect) -> f64 {
+    let share = if share.is_finite() { share } else { 10.0 };
+    let round = |n: f64| (n + 0.5).floor();
+    let side = round(work.w.max(work.h) * share / 100.0);
+    if work.h > work.w && work.w > 0.0 {
+        round(side * PORTRAIT_BOOST).min(round(work.w * PORTRAIT_MAX_WIDTH))
+    } else {
+        side
+    }
+}
+
+/// The size chosen, as a share of the display, and the points it keeps across displays.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sizing {
+    share: f64,
+    keep: bool,
+    kept: Option<f64>,
+}
+
+impl Sizing {
+    /// A share that is not between 0 and 30 means the default.
+    pub fn new(share: f64, keep: bool) -> Self {
+        let share = if share.is_finite() && share > 0.0 {
+            share.min(MAX_SHARE)
+        } else {
+            DEFAULT_SHARE
+        };
+        Self {
+            share,
+            keep,
+            kept: None,
+        }
+    }
+
+    /// At start: a kept size larger than the display the pet starts on is dropped.
+    pub fn restore(share: f64, keep: bool, kept: Option<f64>, work: Rect) -> Self {
+        let mut sizing = Self::new(share, keep);
+        let fits =
+            |side: &f64| side.is_finite() && *side > 0.0 && *side <= work.w && *side <= work.h;
+        sizing.kept = kept.filter(|_| keep).filter(fits);
+        if keep && sizing.kept.is_none() {
+            sizing.kept = Some(pet_side(sizing.share, work));
+        }
+        sizing
+    }
+
+    pub fn share(&self) -> f64 {
+        self.share
+    }
+
+    pub fn keeps(&self) -> bool {
+        self.keep
+    }
+
+    /// The points kept across displays, while that is on.
+    pub fn kept(&self) -> Option<f64> {
+        self.kept
+    }
+
+    /// Side of the window on the display with this work area.
+    pub fn side(&self, work: Rect) -> f64 {
+        self.kept.unwrap_or_else(|| pet_side(self.share, work))
+    }
+
+    /// `work` is the display the pet is on: a kept size is taken from it.
+    pub fn set_share(&mut self, share: f64, work: Rect) {
+        *self = Self::new(share, self.keep);
+        self.seed(work);
+    }
+
+    pub fn set_keep(&mut self, keep: bool, work: Rect) {
+        self.keep = keep;
+        self.kept = None;
+        self.seed(work);
+    }
+
+    fn seed(&mut self, work: Rect) {
+        if self.keep {
+            self.kept = Some(pet_side(self.share, work));
+        }
+    }
+}
+
 /// `None` when the file is missing or unreadable: the pet then uses its default corner.
 pub fn load_saved(path: &Path) -> Option<Saved> {
     serde_json::from_slice(&fs::read(path).ok()?).ok()

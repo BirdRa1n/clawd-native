@@ -19,7 +19,7 @@ use platform::macos::{
     AreaPicker, CursorMonitor, ExitMonitor, PickerText, StatusItem, Timer, low_power_mode, on_main,
     prefers_portuguese, read_process, reduce_motion, screens, show_alert,
 };
-use platform::{MenuItem, Rect, find_owner};
+use platform::{MenuItem, Rect, Sizing, find_owner};
 use server::{Report, Server};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -71,6 +71,7 @@ pub struct App {
     dragging: Cell<bool>,
     /// A pet let go of in the air falls.
     gravity: Cell<bool>,
+    sizing: Cell<Sizing>,
     /// The drag pose lasts until the fall that followed the drag ends.
     drag_pose_held: Cell<bool>,
 }
@@ -103,7 +104,7 @@ impl App {
         let places = Places::new(home.clone());
         let own = home.join(".clawd-native");
         let themes = Themes::new(&own);
-        let settings = Settings::load(own.join("settings.json"));
+        let mut settings = Settings::load(own.join("settings.json"));
         let chosen = settings.theme().map(str::to_owned);
         let ready = chosen.as_deref().and_then(|id| themes.ready(id));
         // Waits for the conversion with the built-in theme.
@@ -111,7 +112,22 @@ impl App {
         let skin = ready.unwrap_or_else(Skin::fallback);
         let rules = skin.theme.rules();
         let reactions = Reactions::new(skin.theme.reaction_rules(), 0, random);
-        let pet = Pet::new(mtm, own.join("pet.json"), skin, State::Idle.into())?;
+        let (share, keep, kept) = settings.sizing();
+        let mut sizing = Sizing::new(share, keep);
+        let pet = Pet::new(
+            mtm,
+            own.join("pet.json"),
+            skin,
+            State::Idle.into(),
+            |work| {
+                sizing = Sizing::restore(share, keep, kept, work);
+                sizing.side(work)
+            },
+        )?;
+        if sizing.kept() != kept {
+            // The kept size was dropped, or taken from this display.
+            report(settings.set_sizing(&sizing));
+        }
         let app = Rc::new_cyclic(|this: &Weak<Self>| {
             let weak = this.clone();
             let on_fire = move || {
@@ -151,6 +167,7 @@ impl App {
                 picker: RefCell::default(),
                 dragging: Cell::new(false),
                 gravity: Cell::new(false),
+                sizing: Cell::new(sizing),
                 drag_pose_held: Cell::new(false),
             }
         });
@@ -280,6 +297,10 @@ impl App {
         }
         if let Touch::DragEnd(throw) = touch {
             self.drop_into_mini();
+            if !self.mini.borrow().is_on() {
+                // It may have been dragged onto a display of another size.
+                self.fit_side();
+            }
             let falls = !self.mini.borrow().is_on() && self.start_fall(throw);
             if falls {
                 self.drag_pose_held.set(true);
@@ -422,6 +443,8 @@ impl App {
                 mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
                 gravity: app.gravity.get(),
+                size: app.sizing.get().share(),
+                keep_size: app.sizing.get().keeps(),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
             };
@@ -445,6 +468,12 @@ impl App {
                 Some(Action::Roam(on)) => app.set_roams(on),
                 Some(Action::ChooseArea) => app.choose_area(),
                 Some(Action::Gravity(on)) => app.set_gravity(on),
+                Some(Action::Size(percent)) => {
+                    app.change_size(|sizing, work| sizing.set_share(f64::from(percent), work));
+                }
+                Some(Action::KeepSize(on)) => {
+                    app.change_size(|sizing, work| sizing.set_keep(on, work));
+                }
                 Some(Action::RemoveArea) => {
                     report(app.area_file.remove());
                     app.read_area();
@@ -699,6 +728,37 @@ impl App {
         );
     }
 
+    /// Gives the window the size chosen for the display it is on. Returns whether it changed.
+    fn fit_side(&self) -> bool {
+        let Some(work) = self.pet.work_area() else {
+            return false;
+        };
+        let side = self.sizing.get().side(work);
+        let changed = side != self.pet.side();
+        if changed {
+            self.pet.set_side(side);
+            self.pet.save_place();
+        }
+        changed
+    }
+
+    /// From the menu: `change` gets the size and the work area the pet is on.
+    fn change_size(&self, change: impl FnOnce(&mut Sizing, Rect)) {
+        let Some(work) = self.pet.work_area() else {
+            return;
+        };
+        let mut sizing = self.sizing.get();
+        change(&mut sizing, work);
+        self.sizing.set(sizing);
+        report(self.settings.borrow_mut().set_sizing(&sizing));
+        let changed = self.fit_side();
+        if changed && self.mini.borrow().is_on() {
+            // Back to the edge, at the new size.
+            self.displays_changed();
+        }
+        self.refresh(None, self.now());
+    }
+
     fn set_gravity(&self, on: bool) {
         report(self.settings.borrow_mut().set_gravity(on));
         self.gravity.set(on);
@@ -915,6 +975,7 @@ impl App {
         self.pet.set_mini(None);
         self.pet.set_seam(None);
         self.pet.keep_on_screen();
+        self.fit_side();
         self.pet.save_place();
         self.save_mini();
         self.update(|machine, _| Some(machine.shown()));
@@ -937,11 +998,13 @@ impl App {
         };
         if !on {
             self.pet.keep_on_screen();
+            self.fit_side();
             // A fall the change stopped, or a pet the change moved, drops to the new floor.
             self.start_fall(None);
         } else if leaving {
             self.left_mini();
         } else {
+            self.fit_side();
             let size = window_size(self.pet.window());
             let at = self
                 .mini

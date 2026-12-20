@@ -14,6 +14,10 @@ pub enum Action {
     ChooseArea,
     /// Turn gravity on, or off.
     Gravity(bool),
+    /// This percent of the display's long side.
+    Size(u8),
+    /// Keep the size in points across displays, or not.
+    KeepSize(bool),
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
@@ -31,6 +35,9 @@ pub struct Moving {
     pub mini: Option<bool>,
     pub roams: bool,
     pub gravity: bool,
+    /// Percent of the display's long side.
+    pub size: f64,
+    pub keep_size: bool,
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
@@ -72,6 +79,7 @@ impl Menu {
         }
         let falls = moving.gravity;
         menu.add_checked("Gravity", falls, Action::Gravity(!falls));
+        menu.add_submenu("Size", Self::sizes(moving.size, moving.keep_size));
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
         match hooks {
@@ -91,6 +99,17 @@ impl Menu {
             }
         }
         menu.add("Quit", Action::Quit);
+        menu
+    }
+
+    fn sizes(size: f64, keep: bool) -> Self {
+        let mut menu = Self::default();
+        for step in platform::SIZE_STEPS {
+            // Whole steps, so they fit in the action.
+            let percent = step as u8;
+            menu.add_checked(&format!("{percent}%"), size == step, Action::Size(percent));
+        }
+        menu.add_checked("Keep Size Across Displays", keep, Action::KeepSize(!keep));
         menu
     }
 
@@ -158,6 +177,40 @@ mod tests {
         };
         assert!(!checked(&menu(false), Action::Roam(true)));
         assert!(checked(&menu(true), Action::Roam(false)));
+    }
+
+    #[test]
+    fn size_marks_the_current_step() {
+        let moving = Moving {
+            size: 12.0,
+            keep_size: true,
+            ..Moving::default()
+        };
+        let menu = Menu::new(false, false, Vec::new(), "", None, moving);
+        let at = (menu.items.iter())
+            .position(|item| matches!(item, MenuItem::Submenu { title, .. } if title == "Size"));
+        let Some(MenuItem::Submenu { items, .. }) = at.map(|at| &menu.items[at]) else {
+            panic!("a Size submenu");
+        };
+        let shown: Vec<_> = (items.iter())
+            .map(|item| match item {
+                MenuItem::Action { title, checked } => (title.as_str(), *checked),
+                MenuItem::Submenu { .. } => panic!("no deeper menu"),
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("6%", false),
+                ("9%", false),
+                ("12%", true),
+                ("15%", false),
+                ("18%", false),
+                ("Keep Size Across Displays", true)
+            ]
+        );
+        assert!(menu.actions.contains(&Action::Size(6)));
+        assert!(menu.actions.contains(&Action::KeepSize(false)));
     }
 
     #[test]
@@ -231,7 +284,7 @@ mod tests {
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
             // Between *Open Themes Folder* and *Quit*.
-            actions[5..actions.len() - 1].to_vec()
+            actions[11..actions.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -258,8 +311,8 @@ mod tests {
             let menu = Menu::new(false, muted, Vec::new(), "", None, Moving::default());
             let title = "Mute Sounds".to_string();
             let checked = muted;
-            assert_eq!(menu.items[3], MenuItem::Action { title, checked });
-            assert_eq!(menu.actions[3], Action::Mute(!muted));
+            assert_eq!(menu.items[4], MenuItem::Action { title, checked });
+            assert_eq!(menu.actions[9], Action::Mute(!muted));
         }
     }
 
@@ -272,7 +325,7 @@ mod tests {
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
         let menu = Menu::new(false, true, themes, "b", None, Moving::default());
-        let MenuItem::Submenu { items, .. } = &menu.items[4] else {
+        let MenuItem::Submenu { items, .. } = &menu.items[5] else {
             panic!("a submenu");
         };
         let shown: Vec<_> = (items.iter())
@@ -296,6 +349,12 @@ mod tests {
                 Action::Sleep,
                 Action::Roam(true),
                 Action::Gravity(true),
+                Action::Size(6),
+                Action::Size(9),
+                Action::Size(12),
+                Action::Size(15),
+                Action::Size(18),
+                Action::KeepSize(true),
                 Action::Mute(false),
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),

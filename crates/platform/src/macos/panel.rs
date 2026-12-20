@@ -140,11 +140,18 @@ impl PetPanel {
         }
     }
 
-    /// Shows the clip written by `svg2anim` to `dir`, from its first frame.
-    pub fn load(&self, clip: &anim::Clip, dir: &Path) -> io::Result<()> {
+    /// Shows the clip written by `svg2anim` to `dir`, from its first frame. `area` is the place
+    /// of its canvas, relative to the window.
+    pub fn load(&self, clip: &anim::Clip, dir: &Path, area: Rect) -> io::Result<()> {
         let panel = &self.inner.panel;
         let mut player = self.inner.player.borrow_mut();
-        player.load(clip, dir, panel.frame().size, panel.backingScaleFactor())
+        player.load(
+            clip,
+            dir,
+            area,
+            panel.frame().size,
+            panel.backingScaleFactor(),
+        )
     }
 
     /// Moves a named layer by viewBox units without disturbing its animation.

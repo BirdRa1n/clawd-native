@@ -8,7 +8,7 @@ mod placement;
 mod process;
 
 pub use gesture::{Gesture, PetInput};
-pub use placement::{Saved, hit_rect, load_saved, place, store_saved};
+pub use placement::{Saved, load_saved, place, store_saved};
 pub use process::{Owner, Process, find_owner};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

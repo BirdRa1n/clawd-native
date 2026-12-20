@@ -12,7 +12,11 @@ pub struct Rules {
     pub working_tiers: Vec<usize>,
     /// Number of subagents each variant of *juggling* starts at.
     pub juggling_tiers: Vec<usize>,
-    /// Idle with a still cursor until it yawns.
+    /// Falls asleep at once, without yawning, dozing and collapsing.
+    pub direct_sleep: bool,
+    /// Do-not-disturb starts with the collapse.
+    pub skip_yawn: bool,
+    /// Idle with a still cursor until it yawns, or sleeps if that is direct.
     pub yawn_after: u64,
     pub yawn: u64,
     /// Still cursor until it goes from dozing to sleeping.
@@ -20,6 +24,7 @@ pub struct Rules {
     /// Zero if the theme's collapse ends in the sleeping pose.
     pub collapse: u64,
     pub open_eyes: u64,
+    /// Zero if it has no drawing for waking up.
     pub wake: u64,
 }
 
@@ -48,6 +53,8 @@ impl Default for Rules {
             ]),
             working_tiers: vec![1, 2, 3],
             juggling_tiers: vec![1, 2],
+            direct_sleep: false,
+            skip_yawn: false,
             yawn_after: 60_250,
             yawn: 3_000,
             deep_sleep_after: 600_000,
@@ -116,7 +123,7 @@ impl Display {
                 State::Dozing if display.leaves_at.is_none() => {
                     display.leaves_at = Some(now_ms + display.rules.open_eyes);
                 }
-                State::Collapsing | State::Sleeping => display.apply(State::Waking.into(), now_ms),
+                State::Collapsing | State::Sleeping => display.wake_up(now_ms),
                 _ => {}
             }
         })
@@ -129,9 +136,27 @@ impl Display {
             }
             display.do_not_disturb = on;
             display.waiting = None;
-            let state = if on { State::Yawning } else { State::Waking };
+            if !on {
+                return display.wake_up(now_ms);
+            }
+            let state = if display.rules.direct_sleep {
+                State::Sleeping
+            } else if display.rules.skip_yawn {
+                State::Collapsing
+            } else {
+                State::Yawning
+            };
             display.apply(state.into(), now_ms);
         })
+    }
+
+    fn wake_up(&mut self, now_ms: u64) {
+        let next = if self.rules.wake > 0 {
+            State::Waking.into()
+        } else {
+            self.base
+        };
+        self.apply(next, now_ms);
     }
 
     /// When to call `tick`, if nothing else happens before.
@@ -180,6 +205,7 @@ impl Display {
             State::Dozing if self.leaves_at.is_some() => State::Idle.into(),
             State::Dozing => State::Collapsing.into(),
             State::Collapsing => State::Sleeping.into(),
+            State::Idle if self.rules.direct_sleep => State::Sleeping.into(),
             State::Idle => State::Yawning.into(),
             _ => self.base,
         };

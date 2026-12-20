@@ -5,6 +5,7 @@
 //! so tracks are played as discrete steps that each change something visible, all on one clock.
 
 use super::keyframes::{KeyframeSpec, to_specs};
+use crate::Rect;
 use anim::{
     Clip, Layer, Pose, Track, VISIBLE_PIXELS, largest_scale, on_ticks, reach, sample, steps,
 };
@@ -50,6 +51,10 @@ enum Clock {
 pub struct Player {
     /// Fills the window and turns the y axis down, as in SVG.
     flipped: Retained<CALayer>,
+    /// The canvas. Nothing is drawn outside it, as in a browser.
+    canvas: Retained<CALayer>,
+    /// Where the canvas goes in the window, in points from the top left corner.
+    area: Rect,
     /// Maps viewBox units to points. Everything below it is in SVG coordinates.
     stage: Retained<CALayer>,
     view_box: [f64; 4],
@@ -64,10 +69,20 @@ impl Player {
         let flipped = CALayer::new();
         flipped.setGeometryFlipped(true);
         host.addSublayer(&flipped);
+        let canvas = CALayer::new();
+        canvas.setMasksToBounds(true);
+        flipped.addSublayer(&canvas);
         let stage = CALayer::new();
-        flipped.addSublayer(&stage);
+        canvas.addSublayer(&stage);
         Self {
             flipped,
+            canvas,
+            area: Rect {
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 1.0,
+            },
             stage,
             view_box: [0.0, 0.0, 1.0, 1.0],
             pixels_per_unit: 1.0,
@@ -76,8 +91,16 @@ impl Player {
         }
     }
 
-    /// Replaces the clip and starts it from zero, keeping the paused state.
-    pub fn load(&mut self, clip: &Clip, dir: &Path, size: CGSize, scale: f64) -> io::Result<()> {
+    /// Replaces the clip and starts it from zero, keeping the paused state. `area` is where its
+    /// canvas goes.
+    pub fn load(
+        &mut self,
+        clip: &Clip,
+        dir: &Path,
+        area: Rect,
+        size: CGSize,
+        scale: f64,
+    ) -> io::Result<()> {
         let mut tree = Tree::default();
         let root = build(&on_ticks(clip).root, dir, 1.0, &mut tree)?;
         let stage = CALayer::new();
@@ -85,9 +108,10 @@ impl Player {
         let running = matches!(self.clock, Clock::Running { .. });
         without_implicit_animation(|| {
             self.stage.removeFromSuperlayer();
-            self.flipped.addSublayer(&stage);
+            self.canvas.addSublayer(&stage);
             self.stage = stage;
             self.view_box = clip.view_box;
+            self.area = area;
             self.tree = tree;
             self.freeze(0.0);
             self.fit(size, scale);
@@ -98,18 +122,29 @@ impl Player {
         Ok(())
     }
 
-    /// `size` in points, `scale` in physical pixels per point.
+    /// `size` of the window in points, `scale` in physical pixels per point.
     pub fn fit(&mut self, size: CGSize, scale: f64) {
         let [x, y, w, h] = self.view_box;
-        let (across, down) = (size.width / w, size.height / h);
+        let area = self.area;
+        // Keeps the proportions and centers the drawing, as a browser does.
+        let points_per_unit = (area.w / w).min(area.h / h);
+        let left = (area.w - w * points_per_unit) / 2.0;
+        let top = (area.h - h * points_per_unit) / 2.0;
         without_implicit_animation(|| {
             self.flipped.setFrame(CGRect::new(CGPoint::ZERO, size));
+            self.canvas.setFrame(CGRect::new(
+                CGPoint::new(area.x, area.y),
+                CGSize::new(area.w, area.h),
+            ));
             self.stage
                 .setBounds(CGRect::new(CGPoint::new(x, y), CGSize::ZERO));
-            self.stage.setPosition(CGPoint::ZERO);
-            self.stage
-                .setTransform(CATransform3D::new_scale(across, down, 1.0));
-            self.pixels_per_unit = across.max(down) * scale;
+            self.stage.setPosition(CGPoint::new(left, top));
+            self.stage.setTransform(CATransform3D::new_scale(
+                points_per_unit,
+                points_per_unit,
+                1.0,
+            ));
+            self.pixels_per_unit = points_per_unit * scale;
             if matches!(self.clock, Clock::Running { .. }) {
                 // The steps depend on the size.
                 self.stop();

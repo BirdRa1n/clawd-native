@@ -1,4 +1,4 @@
-use platform::{Rect, Saved, hit_rect, load_saved, place, store_saved};
+use platform::{Rect, Saved, load_saved, place, store_saved};
 
 const fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
     Rect { x, y, w, h }
@@ -7,29 +7,17 @@ const fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
 const PRIMARY: Rect = rect(0.0, 0.0, 1440.0, 900.0);
 const SECONDARY: Rect = rect(1440.0, 0.0, 2560.0, 1440.0);
 const SIZE: [f64; 2] = [128.0, 128.0];
+/// A body that fills its window.
+const ALL: Rect = rect(0.0, 0.0, 128.0, 128.0);
 const FAR: Saved = Saved {
     x: 3000.0,
     y: 500.0,
 };
 
 #[test]
-fn hit_rect_scales() {
-    let pet = rect(10.0, 20.0, 128.0, 128.0);
-    let body = hit_rect(pet, [0.0, 0.0, 64.0, 64.0], [16.0, 32.0, 32.0, 32.0]);
-    assert_eq!(body, rect(42.0, 84.0, 64.0, 64.0));
-}
-
-#[test]
-fn hit_rect_honours_the_view_box_origin() {
-    let pet = rect(0.0, 0.0, 100.0, 100.0);
-    let body = hit_rect(pet, [-10.0, -10.0, 50.0, 50.0], [0.0, 0.0, 10.0, 10.0]);
-    assert_eq!(body, rect(20.0, 20.0, 20.0, 20.0));
-}
-
-#[test]
 fn default_corner() {
     assert_eq!(
-        place(None, SIZE, &[PRIMARY]),
+        place(None, SIZE, ALL, &[PRIMARY]),
         rect(1292.0, 752.0, 128.0, 128.0)
     );
 }
@@ -37,7 +25,7 @@ fn default_corner() {
 #[test]
 fn missing_display_returns_to_primary() {
     assert_eq!(
-        place(Some(FAR), SIZE, &[PRIMARY]),
+        place(Some(FAR), SIZE, ALL, &[PRIMARY]),
         rect(1312.0, 500.0, 128.0, 128.0)
     );
 }
@@ -45,14 +33,19 @@ fn missing_display_returns_to_primary() {
 #[test]
 fn secondary_is_kept() {
     assert_eq!(
-        place(Some(FAR), SIZE, &[PRIMARY, SECONDARY]),
+        place(Some(FAR), SIZE, ALL, &[PRIMARY, SECONDARY]),
         rect(3000.0, 500.0, 128.0, 128.0)
     );
 }
 
 #[test]
 fn pet_larger_than_the_display_shows_its_top_left() {
-    let placed = place(Some(FAR), [2000.0, 2000.0], &[PRIMARY]);
+    let placed = place(
+        Some(FAR),
+        [2000.0, 2000.0],
+        rect(0.0, 0.0, 2000.0, 2000.0),
+        &[PRIMARY],
+    );
     assert_eq!((placed.x, placed.y), (0.0, 0.0));
 }
 
@@ -85,7 +78,7 @@ fn dropping_over_the_dock_stays_on_that_display() {
         y: 1300.0,
     };
     assert_eq!(
-        place(Some(saved), SIZE, &[PRIMARY, with_dock]),
+        place(Some(saved), SIZE, ALL, &[PRIMARY, with_dock]),
         rect(2600.0, 1232.0, 128.0, 128.0)
     );
 }
@@ -97,7 +90,38 @@ fn dropping_past_the_outer_edge_stays_on_that_display() {
         y: 500.0,
     };
     assert_eq!(
-        place(Some(saved), SIZE, &[PRIMARY, SECONDARY]),
+        place(Some(saved), SIZE, ALL, &[PRIMARY, SECONDARY]),
         rect(3872.0, 500.0, 128.0, 128.0)
     );
+}
+
+/// 240 points of window, with the body at the bottom.
+const ROOMY: [f64; 2] = [240.0, 240.0];
+const BODY: Rect = rect(80.0, 130.0, 80.0, 100.0);
+
+#[test]
+fn body_can_touch_the_edge() {
+    let at = |x, y| place(Some(Saved { x, y }), ROOMY, BODY, &[PRIMARY]);
+    assert_eq!(at(-80.0, -130.0), rect(-80.0, -130.0, 240.0, 240.0));
+    assert_eq!(at(1280.0, 670.0), rect(1280.0, 670.0, 240.0, 240.0));
+    assert_eq!(at(-500.0, -500.0), rect(-80.0, -130.0, 240.0, 240.0));
+    assert_eq!(at(5000.0, 5000.0), rect(1280.0, 670.0, 240.0, 240.0));
+}
+
+#[test]
+fn the_default_corner_is_for_the_body() {
+    let placed = place(None, ROOMY, BODY, &[PRIMARY]);
+    assert_eq!((placed.x + 160.0, placed.y + 230.0), (1420.0, 880.0));
+}
+
+#[test]
+fn the_body_decides_the_display() {
+    // The middle of the window is still on the first display, the body is not.
+    let body = rect(200.0, 130.0, 40.0, 100.0);
+    let saved = Saved {
+        x: 1260.0,
+        y: 100.0,
+    };
+    let placed = place(Some(saved), ROOMY, body, &[PRIMARY, SECONDARY]);
+    assert_eq!(placed, rect(1260.0, 100.0, 240.0, 240.0));
 }

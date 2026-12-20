@@ -1,0 +1,156 @@
+//! Which drawing, for how long and where, as recorded from the original.
+
+mod common;
+use common::cases;
+
+use clawd_core::{Shown, State};
+use serde_json::{Value, json};
+use theme::{Theme, parse};
+
+const SIDE: f64 = 240.0;
+
+fn theme(json: Value) -> Theme {
+    parse("test", &json.to_string()).unwrap()
+}
+
+fn smallest() -> Value {
+    json!({
+        "schemaVersion": 1, "name": "T", "version": "1",
+        "viewBox": {"x": 0, "y": 0, "width": 64, "height": 64},
+        "layout": {"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}},
+        "states": {"idle": ["i.svg"], "working": ["w.svg"], "thinking": ["t.svg"], "sleeping": ["s.svg"]},
+        "sleepSequence": {"mode": "direct"},
+    })
+}
+
+fn numbers(value: &Value) -> [f64; 4] {
+    serde_json::from_value(value.clone()).unwrap()
+}
+
+fn assert_close(place: &str, ours: [f64; 4], theirs: [f64; 4]) {
+    let close = ours.iter().zip(theirs).all(|(a, b)| (a - b).abs() < 1e-6);
+    assert!(close, "{place}: {ours:?} instead of {theirs:?}");
+}
+
+/// Only the part inside the window, which is what we use.
+fn inside_window([x, y, w, h]: [f64; 4]) -> [f64; 4] {
+    let (left, top) = (x.max(0.0), y.max(0.0));
+    let (right, bottom) = ((x + w).min(SIDE), (y + h).min(SIDE));
+    if right <= left || bottom <= top {
+        return [0.0, 0.0, SIDE, SIDE];
+    }
+    [left, top, right - left, bottom - top]
+}
+
+#[test]
+fn shows_the_drawings_of_the_original_in_the_same_place() {
+    let mut compared = 0;
+    for (name, case) in cases() {
+        let Some(entries) = case.get("shown") else {
+            continue;
+        };
+        let theme = parse(&name, &case["theme"].to_string()).unwrap();
+        let rules = theme.rules();
+        for entry in entries.as_array().unwrap() {
+            let state = State::from_name(entry["state"].as_str().unwrap()).unwrap();
+            let count = entry["count"].as_u64().unwrap() as usize;
+            let tiers = match state {
+                State::Working | State::Executing => &rules.working_tiers[..],
+                State::Juggling => &rules.juggling_tiers,
+                _ => &[],
+            };
+            // As the state machine chooses it.
+            let tier = tiers.iter().copied().filter(|tier| *tier <= count).max();
+            let shown = Shown {
+                state,
+                tier: tier.unwrap_or(1),
+            };
+            let place = format!("{name}, {state:?} {count}");
+            let files = theme.files_for(shown);
+            assert_eq!(json!(files), entry["files"], "{place}");
+            let file = &files[0];
+            let canvas = theme.canvas_rect(state, file, SIDE);
+            assert_close(&place, canvas, numbers(&entry["canvas"]));
+            let hit = theme.hit_rect(state, file, SIDE);
+            assert_close(&place, hit, inside_window(numbers(&entry["hit"])));
+            compared += 1;
+        }
+    }
+    assert!(compared > 300, "{compared}");
+}
+
+#[test]
+fn timings_become_rules() {
+    let mut json = smallest();
+    json["timings"] = json!({
+        "minDisplay": {"working": 700, "error": 1.6, "nonsense": 3},
+        "autoReturn": {"error": 900, "carrying": 0},
+        "mouseSleepTimeout": 30_000, "yawnDuration": 10, "wakeDuration": 20,
+        "collapseDuration": 30, "deepSleepTimeout": 40_000, "dndSkipYawn": true,
+    });
+    let rules = theme(json.clone()).rules();
+    assert_eq!(rules.min_display[&State::Working], 700);
+    assert_eq!(
+        rules.min_display[&State::Executing],
+        700,
+        "like working, if it has no own time"
+    );
+    assert_eq!(rules.min_display[&State::Error], 2);
+    assert_eq!(rules.auto_return[&State::Error], 900);
+    assert!(
+        !rules.auto_return.contains_key(&State::Carrying),
+        "zero means it stays"
+    );
+    assert!(rules.direct_sleep && rules.skip_yawn);
+    assert_eq!(rules.yawn_after, 30_000);
+    assert_eq!(
+        (rules.yawn, rules.collapse, rules.deep_sleep_after),
+        (10, 30, 40_000)
+    );
+    assert_eq!(rules.wake, 0, "it has no drawing for waking up");
+
+    json["states"]["waking"] = json!(["wake.svg"]);
+    assert_eq!(theme(json).rules().wake, 20);
+}
+
+#[test]
+fn the_full_sleep_waits_for_the_eyes_to_close() {
+    let (_, case) = cases()
+        .into_iter()
+        .find(|(n, _)| n == "full_sleep")
+        .unwrap();
+    let rules = theme(case["theme"].clone()).rules();
+    assert!(!rules.direct_sleep);
+    assert_eq!(rules.yawn_after, 30_250);
+}
+
+#[test]
+fn a_theme_cannot_put_the_pet_out_of_sight() {
+    for layout in [
+        json!({"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}, "centerXRatio": 9}),
+        json!({"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}, "visibleHeightRatio": 0}),
+        json!({"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}, "visibleHeightRatio": 0.001}),
+        json!({"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}, "visibleHeightRatio": 1e9}),
+        json!({"contentBox": {"x": 12, "y": 10, "width": 40, "height": 48}, "baselineBottomRatio": -5}),
+    ] {
+        let mut json = smallest();
+        json["layout"] = layout.clone();
+        assert!(parse("t", &json.to_string()).is_err(), "{layout}");
+    }
+    for file in ["w.svg", "s.svg"] {
+        let mut json = smallest();
+        json["objectScale"] = json!({"fileOffsets": {file: {"x": 5000}}});
+        assert!(parse("t", &json.to_string()).is_err(), "{file}");
+    }
+}
+
+#[test]
+fn a_click_area_never_leaves_the_window() {
+    let mut json = smallest();
+    json["hitBoxes"] = json!({"default": {"x": -9999, "y": -9999, "w": 99999, "h": 99999}});
+    let theme = theme(json);
+    assert_eq!(
+        theme.hit_rect(State::Idle, "i.svg", SIDE),
+        [0.0, 0.0, SIDE, SIDE]
+    );
+}

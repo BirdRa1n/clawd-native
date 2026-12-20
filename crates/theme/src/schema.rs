@@ -120,7 +120,13 @@ pub fn parse(id: &str, json: &str) -> Result<Theme, Vec<String>> {
     if !errors.is_empty() {
         return Err(errors);
     }
-    fill(id, &raw)
+    let theme = fill(id, &raw)?;
+    let hidden = theme.out_of_sight();
+    if !hidden.is_empty() {
+        let hidden = hidden.join(", ");
+        return Err(vec![format!("the layout puts {hidden} out of sight")]);
+    }
+    Ok(theme)
 }
 
 impl Theme {

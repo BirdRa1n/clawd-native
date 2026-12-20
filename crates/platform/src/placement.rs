@@ -15,30 +15,23 @@ pub struct Saved {
     pub y: f64,
 }
 
-/// Screen area of `body`, given in viewBox units.
-pub fn hit_rect(pet: Rect, view_box: [f64; 4], body: [f64; 4]) -> Rect {
-    let (across, down) = (pet.w / view_box[2], pet.h / view_box[3]);
-    Rect {
-        x: pet.x + (body[0] - view_box[0]) * across,
-        y: pet.y + (body[1] - view_box[1]) * down,
-        w: body[2] * across,
-        h: body[3] * down,
-    }
-}
-
-/// Keeps the pet fully inside the display closest to its centre. The primary display comes first
-/// in `work_areas` and holds a pet that was never moved.
-pub fn place(saved: Option<Saved>, size: [f64; 2], work_areas: &[Rect]) -> Rect {
+/// Keeps the body of the pet fully inside the display closest to it. The window around it, which
+/// nobody sees, may leave the display. `body` is relative to the window. The primary display comes
+/// first in `work_areas` and holds a pet that was never moved.
+pub fn place(saved: Option<Saved>, size: [f64; 2], body: Rect, work_areas: &[Rect]) -> Rect {
     let [w, h] = size;
     let Some(primary) = work_areas.first() else {
         let Saved { x, y } = saved.unwrap_or(Saved { x: 0.0, y: 0.0 });
         return Rect { x, y, w, h };
     };
-    let Saved { x, y } = saved.unwrap_or(Saved {
-        x: primary.x + primary.w - w - MARGIN,
-        y: primary.y + primary.h - h - MARGIN,
-    });
-    let center = [x + w / 2.0, y + h / 2.0];
+    let (x, y) = match saved {
+        Some(Saved { x, y }) => (x + body.x, y + body.y),
+        None => (
+            primary.x + primary.w - body.w - MARGIN,
+            primary.y + primary.h - body.h - MARGIN,
+        ),
+    };
+    let center = [x + body.w / 2.0, y + body.h / 2.0];
     let distance = |area: &Rect| {
         let outside = |at: f64, start: f64, size: f64| at - at.clamp(start, start + size);
         outside(center[0], area.x, area.w).hypot(outside(center[1], area.y, area.h))
@@ -49,8 +42,8 @@ pub fn place(saved: Option<Saved>, size: [f64; 2], work_areas: &[Rect]) -> Rect 
         .unwrap_or(primary);
     Rect {
         // `max` last: a pet larger than the display keeps its top left corner visible.
-        x: x.min(area.x + area.w - w).max(area.x),
-        y: y.min(area.y + area.h - h).max(area.y),
+        x: x.min(area.x + area.w - body.w).max(area.x) - body.x,
+        y: y.min(area.y + area.h - body.h).max(area.y) - body.y,
         w,
         h,
     }

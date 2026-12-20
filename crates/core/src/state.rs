@@ -18,6 +18,24 @@ pub enum State {
 }
 
 impl State {
+    pub const ALL: [Self; 15] = [
+        Self::Error,
+        Self::Notification,
+        Self::Sweeping,
+        Self::Attention,
+        Self::Carrying,
+        Self::Juggling,
+        Self::Executing,
+        Self::Working,
+        Self::Thinking,
+        Self::Idle,
+        Self::Yawning,
+        Self::Dozing,
+        Self::Collapsing,
+        Self::Sleeping,
+        Self::Waking,
+    ];
+
     /// A higher number wins.
     pub fn priority(self) -> u8 {
         match self {
@@ -50,25 +68,29 @@ impl State {
         )
     }
 
+    /// As the original writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Notification => "notification",
+            Self::Sweeping => "sweeping",
+            Self::Attention => "attention",
+            Self::Carrying => "carrying",
+            Self::Juggling => "juggling",
+            Self::Executing => "executing",
+            Self::Working => "working",
+            Self::Thinking => "thinking",
+            Self::Idle => "idle",
+            Self::Yawning => "yawning",
+            Self::Dozing => "dozing",
+            Self::Collapsing => "collapsing",
+            Self::Sleeping => "sleeping",
+            Self::Waking => "waking",
+        }
+    }
+
     pub fn from_name(name: &str) -> Option<Self> {
-        Some(match name {
-            "error" => Self::Error,
-            "notification" => Self::Notification,
-            "sweeping" => Self::Sweeping,
-            "attention" => Self::Attention,
-            "carrying" => Self::Carrying,
-            "juggling" => Self::Juggling,
-            "executing" => Self::Executing,
-            "working" => Self::Working,
-            "thinking" => Self::Thinking,
-            "idle" => Self::Idle,
-            "yawning" => Self::Yawning,
-            "dozing" => Self::Dozing,
-            "collapsing" => Self::Collapsing,
-            "sleeping" => Self::Sleeping,
-            "waking" => Self::Waking,
-            _ => return None,
-        })
+        Self::ALL.into_iter().find(|state| state.name() == name)
     }
 }
 

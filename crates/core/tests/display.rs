@@ -133,3 +133,55 @@ fn do_not_disturb_sleeps_until_it_ends() {
     );
     assert_eq!(display.tick(6_500), Some(State::Working.into()));
 }
+
+fn direct(wake: u64) -> Display {
+    let rules = Rules {
+        direct_sleep: true,
+        yawn_after: 60_000,
+        wake,
+        ..Rules::default()
+    };
+    Display::new(rules, 0)
+}
+
+#[test]
+fn sleeps_directly() {
+    let mut display = direct(1_500);
+    assert_eq!(display.tick(59_999), None);
+    assert_eq!(display.tick(60_000), Some(State::Sleeping.into()));
+    assert_eq!(display.next_wake(), None);
+    assert_eq!(display.cursor_moved(70_000), Some(State::Waking.into()));
+    assert_eq!(display.tick(71_500), Some(State::Idle.into()));
+
+    assert_eq!(
+        display.set_do_not_disturb(true, 80_000),
+        Some(State::Sleeping.into())
+    );
+}
+
+#[test]
+fn wakes_at_once_without_a_drawing_for_it() {
+    let mut display = direct(0);
+    display.tick(60_000);
+    assert_eq!(display.cursor_moved(70_000), Some(State::Idle.into()));
+
+    display.set_do_not_disturb(true, 80_000);
+    display.set_base(State::Working.into());
+    assert_eq!(
+        display.set_do_not_disturb(false, 90_000),
+        Some(State::Working.into())
+    );
+}
+
+#[test]
+fn do_not_disturb_can_skip_the_yawn() {
+    let rules = Rules {
+        skip_yawn: true,
+        ..Rules::default()
+    };
+    let mut display = Display::new(rules, 0);
+    assert_eq!(
+        display.set_do_not_disturb(true, 100),
+        Some(State::Collapsing.into())
+    );
+}

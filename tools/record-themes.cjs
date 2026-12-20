@@ -77,6 +77,16 @@ const CASES = {
     objectScale: { fileScales: { "working.svg": 0.5 }, fileOffsets: { "idle.svg": { x: 5, y: 6 } } },
   }),
   object_scale_explicit: base({ objectScale: { widthRatio: 1, heightRatio: 1, offsetX: 0, offsetY: 0, imgWidthRatio: 0.9, imgOffsetX: 0.05, objBottom: 0.1, imgBottom: 0.2 } }),
+  several_idle: states({ idle: ["rest.svg", "other.svg"], notification: { fallbackTo: "idle" } }),
+  tiers_from_three: states({ juggling: ["j.svg"] }, {
+    workingTiers: [{ minSessions: 3, file: "three.svg" }], jugglingTiers: [{ minSessions: 2.5, file: "many.svg" }],
+  }),
+  eyes_without_layout: base({ viewBox: box(0, 0, 80, 40), eyeTracking: { enabled: true, states: ["working"] } }),
+  document_files: base({ viewBox: box(0, 0, 80, 40), rendering: { objectChannelFiles: ["thinking.svg"] } }),
+  all_documents: states({ working: ["working.gif"] }, { viewBox: box(0, 0, 80, 40), rendering: { svgChannel: "object" } }),
+  mini_file_name: states({ error: ["mini-error.svg"], attention: ["mini-root.svg"] }, {
+    layout: { contentBox: box(12, 10, 40, 48) }, fileViewBoxes: { "mini-root.svg": box(0, 0, 64, 64) },
+  }),
   missing_canvas_side: base({ viewBox: { x: 0, y: 0, width: 64 } }),
 };
 
@@ -162,17 +172,14 @@ function show(theme, { visuals, hitboxes, geometry }) {
   const entries = [];
   for (const state of all) {
     const tiered = { working: theme.workingTiers, executing: theme.workingTiers, juggling: theme.jugglingTiers }[state];
-    const own = (bindings[state]?.files.length ?? 0) > 0;
     for (const count of tiered ? [1, 2, 3, 5] : [1]) {
       // `pick` sees every candidate; one is drawn at random in the app.
       let files = [];
       const pick = (found) => { files = found; return found[0] || null; };
       const options = { theme, stateSvgs: theme.states, pickVisualFile: (_, found) => pick(found) };
       const busy = new Map(Array.from({ length: count }, (_, i) => [i, { state: state === "juggling" ? "juggling" : "working" }]));
-      const usesTiers = tiered && !(state === "executing" && own);
-      let file = usesTiers
-        ? (state === "juggling" ? visuals.getJugglingSvg : visuals.getWorkingSvg)({ ...options, sessions: busy })
-        : null;
+      let file = visuals.getSvgOverride(state, { ...options, sessions: busy, displayHintMap: {}, idleFollowSvg: theme.states.idle[0] });
+      if (state === "idle") files = [file];
       if (!file) file = visuals.resolveVisualBinding(state, bindings, { pickStateFile: pick });
       const art = geometry.getAssetRectScreen(theme, bounds, state, file);
       const click = geometry.getHitRectScreen(theme, bounds, state, file, hitboxes.resolveHitBoxForSvg(file, runtime));

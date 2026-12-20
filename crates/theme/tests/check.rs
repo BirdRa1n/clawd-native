@@ -1,23 +1,11 @@
 //! The cases come from `tools/record-themes.cjs`: the original must agree with us.
 
 use serde_json::{Value, json};
-use std::path::Path;
+use std::collections::BTreeSet;
 use theme::{MAX_JSON_BYTES, parse};
 
-fn cases() -> Vec<(String, Value)> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases");
-    let files = std::fs::read_dir(folder).unwrap();
-    files
-        .map(|file| {
-            let path = file.unwrap().path();
-            let name = path.file_stem().unwrap().to_str().unwrap().to_string();
-            (
-                name,
-                serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap(),
-            )
-        })
-        .collect()
-}
+mod common;
+use common::cases;
 
 /// Numbers may differ by rounding, and JavaScript writes 1 where we write 1.0.
 fn assert_same(place: &str, ours: &Value, theirs: &Value) {
@@ -33,7 +21,8 @@ fn assert_same(place: &str, ours: &Value, theirs: &Value) {
             }
         }
         (Value::Object(a), Value::Object(b)) => {
-            let keys = |o: &serde_json::Map<String, Value>| o.keys().cloned().collect::<Vec<_>>();
+            let keys =
+                |o: &serde_json::Map<String, Value>| o.keys().cloned().collect::<BTreeSet<_>>();
             assert_eq!(keys(a), keys(b), "{place}");
             for (key, value) in a {
                 assert_same(&format!("{place}.{key}"), value, &b[key]);

@@ -2,9 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft, written 2026-12-20 at the end of [part 3](stage-03c.md). Not reviewed with the owner yet: the questions below come first.
+**Status:** reviewed with the owner on 2026-12-20. Decisions:
 
-**Goal:** the pet can change size, colour and outfit, follows the owner across displays, and stays out of the way of fullscreen apps.
+- Accessories and holiday outfits wait for a later stage: task 5 is left out of this part.
+- Size: a *Size* submenu (6, 9, 12, 15 and 18% of the display's long side) and *Keep Size Across Displays*, in the pet menu and the menu bar icon, until the settings window of stage 5.
+- Fullscreen: detected with SkyLight, as the original does. It is private API: loaded once and lazily, any failure means "not fullscreen", and the option is off by default as upstream.
+- Final art: this part only makes sure a new set of drawings replaces Pebble's without code changes.
+
+**Goal:** the pet can change size and colour, follows the owner across displays, and stays out of the way of fullscreen apps.
 
 **Architecture:** size, colour, accessories and appearance are per-theme choices in `settings.json`, kept as ids only; the values they map to live in the code, as in the original, so no setting can carry a filter or a path. Colours are Core Image filters on the layer that holds the drawing, so the window server applies them and our process stays idle. Accessories are layers of their own above the body, outside the filter. Display rules are pure functions in `platform/src/placement.rs` and `core`, tested without a screen.
 
@@ -14,10 +19,7 @@
 
 ## Questions for the owner
 
-1. **Accessories.** The original's 9 hats and the cigarette are its art, which this project never copies. Draw our own (as with Pebble's walk), leave accessories for later, or drop them?
-2. **Size control.** Until the settings window (stage 5): a *Size* submenu with a few steps (for example 6, 9, 12, 15 and 18% of the display's long side), or wait for the slider?
-3. **Fullscreen.** The original finds fullscreen apps with a private macOS framework (SkyLight). Use only public API (less exact: it sees the frontmost app's fullscreen window, not the Space), use SkyLight as the original does, or leave the option out?
-4. **Final art.** The overview lists "final art" here. Is that a finished Pebble from you, or should this part only make sure a new set of drawings can replace Pebble's without code changes?
+Answered on 2026-12-20; see the status above.
 
 ## Global Constraints
 
@@ -31,7 +33,7 @@
 ## Review Focus
 
 1. A display with another scale or orientation (portrait) while the size follows the display, and with *keep size* on.
-2. A filter on a theme with a mirrored drawing, a mini drawing and an accessory: the accessory keeps its colours.
+2. A filter on a theme with a mirrored drawing and a mini drawing.
 3. A `.zip` that tries to escape its folder, or is a bomb.
 4. The pet on a display that is unplugged while it is sent to another.
 
@@ -44,7 +46,7 @@
 The size is a share of the display's long side (default 9%, as `P:9` upstream), lifted 1.6 times on portrait displays up to 60% of their width. *Keep size across displays* freezes the size in points when the pet changes display. Pebble's drawings were made for 240 points; the window follows the size and the drawing scales with it.
 
 - [ ] **Step 1:** record `getProportionalPixelSize` and the slider mapping with a Node tool; write `size_matches_the_original`, `portrait_is_lifted`, `keep_size_freezes_points`, `resize_keeps_the_feet`. Run. Expected: failure.
-- [ ] **Step 2:** implement, with the menu control the owner chooses. Run again. Expected: pass.
+- [ ] **Step 2:** implement, with the *Size* submenu. Run again. Expected: pass.
 - [ ] **Step 3:** check mini mode, a walk and a fall at the smallest and largest size on screen; measure. Commit `feat: pet size`.
 
 ### Task 2: displays
@@ -60,7 +62,7 @@ The size is a share of the display's long side (default 9%, as `P:9` upstream), 
 
 **Files:** create `crates/platform/src/macos/fullscreen.rs`; change `crates/platform/src/macos/panel.rs`, `hit_panel.rs`, `apps/desktop/src/{app,menu,settings}.rs`.
 
-*Always on Top*, on by default; off puts the pet at the normal window level (the original needs a restart on macOS; we should not). *Hide in Fullscreen*, as the owner decides in question 3, never polling faster than once a second and stopping while the pet is hidden for another reason.
+*Always on Top*, on by default; off puts the pet at the normal window level (the original needs a restart on macOS; we should not). *Hide in Fullscreen*, off by default, with SkyLight as upstream (`SLSMainConnectionID`, `SLSGetActiveSpace`, `SLSSpaceGetType`), never polling faster than once a second and stopping while the pet is hidden for another reason.
 
 - [ ] **Step 1:** write the level and hiding tests with a fake probe. Run. Expected: failure.
 - [ ] **Step 2:** implement, check with a fullscreen app on screen, measure the probe. Commit `feat: on top and fullscreen`.
@@ -74,9 +76,9 @@ The five filters of the original (Midnight, Gold, Vaporwave, Matcha, Monochrome)
 - [ ] **Step 1:** write `filters_follow_the_css` (colour matrices compared with the CSS filter formulas on sample colours), `unknown_filter_is_none`, `kept_per_theme`. Run. Expected: failure.
 - [ ] **Step 2:** implement, photograph each filter on screen, measure at rest. Commit `feat: colour filters`.
 
-### Task 5: accessories and holidays
+### Task 5: accessories and holidays (later)
 
-Only if the owner wants them (question 1), with our own art. One head slot and one mouth slot, placed by the original's layout rules (`pet-accessory-layout.js`), mirrored with the body and outside the colour filter. The holiday outfits (Halloween, Christmas, New Year) replace the head slot on those dates without changing the saved choice.
+**Left out of this part by the owner (2026-12-20).** When it comes back, with our own art: One head slot and one mouth slot, placed by the original's layout rules (`pet-accessory-layout.js`), mirrored with the body and outside the colour filter. The holiday outfits (Halloween, Christmas, New Year) replace the head slot on those dates without changing the saved choice.
 
 - [ ] **Step 1:** record the layout and the holiday windows; write `layout_matches_the_original`, `holiday_keeps_the_choice`, `accessory_ignores_the_filter`. Run. Expected: failure.
 - [ ] **Step 2:** implement, run again, commit `feat: accessories`.
@@ -93,7 +95,8 @@ Theme variants with the original's allow-list of fields and merge rules; the dar
 ### Task 7: accept
 
 - [ ] **Step 1:** measure at rest with each filter, at the smallest and largest size, and in fullscreen.
-- [ ] **Step 2 (owner):** sizes, a second display, a filter, an outfit, a fullscreen app, and importing a theme.
+- [ ] **Step 1b:** replace Pebble's drawings with a copy that has other file names and sizes, only through `theme.json`, and check every state on screen: no code change may be needed.
+- [ ] **Step 2 (owner):** sizes, a second display, a filter, a fullscreen app, and importing a theme.
 - [ ] **Step 3:** update `CONTINUE-HERE.md` and commit `docs: record stage 3 part 4`.
 
 ## Out of scope

@@ -2,7 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft. Review it with the owner before task 1.
+**Status:** reviewed with the owner on 2026-12-20. Decisions:
+
+- The roam area picker is built in this part (task 4b), not in stage 5.
+- The picker is a native AppKit overlay, like the pet. It does not bring in GPUI and does not settle the question of the screens' process.
+- *Mini Mode*, *Free Roam* and *Gravity* are items of the pet menu and the menu bar icon until the settings exist. Roam and gravity are off by default.
 
 **Goal:** the pet hides at the side of the screen, walks around when nothing happens, and falls and can be thrown.
 
@@ -71,6 +75,20 @@ Off by default. First walk 8 s after *idle* starts, then 4 s after each walk, at
 - [ ] **Step 1:** write `first_walk_after_8_s`, `work_ends_the_walk`, `targets_stay_inside`, `small_screens_have_no_target`, `sideways_with_gravity`, with given random numbers. Run. Expected: failure.
 - [ ] **Step 2:** implement, run again. Expected: pass. Commit `feat: free roam`.
 
+### Task 4b: the roam area
+
+**Files:** create `crates/core/src/fence.rs` and tests, `crates/platform/src/macos/area_picker.rs`; change `apps/desktop/src/{app,menu,settings}.rs` and the roam target picking of task 4.
+
+The area is a rectangle in fractions of the work area of each display, saved in `~/.clawd-native/roam-area.json` with the format of the original's `~/.clawd/roam-area.json` (`enabled`, `left`, `top`, `right`, `bottom`; strict check, a leading BOM allowed, at most 64 KiB, regular files only). Saves are atomic, with mode 600; removing the area writes `{"enabled": false}`. A bad or unreadable file keeps the last good area; before the first good read, roam waits instead of using the whole screen. A missing file only removes an active area when it is missing twice in a row.
+
+Targets: the area narrows the 15% band; on an axis the area narrows, if the two do not overlap, the area wins. If the pet starts outside the area, the next walk brings it back (any distance of at least 1 point; with one-axis walks, one axis per walk). The smallest walk shrinks with the area: `min(100, max(24, (width + height) / 4))`.
+
+The picker covers the work area of the pet's display, above everything, and takes the keyboard while open. Dragging draws a rectangle; dragging inside moves it; dragging within 12 points of an edge or corner resizes it. Its size shows in the middle. *Cancel* or Escape closes it; *Use this area* or Enter saves it, only when it is at least the size of the pet. A display change while open cancels it. The menu has *Choose Roam Area…* and *Remove Roam Area*; the first is disabled when the pet is larger than the work area. Strings in English and pt-BR.
+
+- [ ] **Step 1:** write `parse_matches_the_original` (the cases of upstream `test/roam-fence*.test.js`), `bad_file_keeps_the_last_area`, `unknown_waits`, `one_missing_read_is_kept`, `area_beats_the_band`, `outside_walks_back`, `selection_hit_test`, `selection_to_fractions`, `too_small_is_refused`. Run. Expected: failure.
+- [ ] **Step 2:** implement, run again. Expected: pass.
+- [ ] **Step 3:** open the picker, measure our process while it is open and 10 s after it closes. Commit `feat: choose the roam area`.
+
 ### Task 5: gravity and throws
 
 **Files:** extend `crates/core/src/movement.rs`; change `crates/platform/src/gesture.rs`, `apps/desktop/src/{app,menu,pet,settings}.rs`.
@@ -83,14 +101,9 @@ Off by default. Falls at 2800 points/s² up to 2400 points/s. The landing squash
 ### Task 6: accept
 
 - [ ] **Step 1:** measure standing, walking and mini mode. Expected: 0% of our process while standing, the targets of part 1 otherwise.
-- [ ] **Step 2 (owner):** mini mode on both sides and between two displays, a walk, a fall and a throw.
+- [ ] **Step 2 (owner):** mini mode on both sides and between two displays, a walk, a walk inside a chosen area, a fall and a throw.
 - [ ] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03d.md` and commit `docs: record stage 3 part 3`.
-
-## Open questions for the owner
-
-- The roam area is drawn on its own screen in the original. Here, or with the settings screens in stage 5? Until then the pet roams the whole work area.
-- *Mini Mode*, *Free Roam* and *Gravity* as menu items until the settings exist: is that fine?
 
 ## Out of scope
 
-The roam area screen (unless the owner wants it here), bubbles that follow the pet (stage 4), size changes (part 4), and the Linux rules of `mini.js`.
+The *Movement style* choice of the original (natural or one axis): the core supports one-axis walks, the control comes with the settings in stage 5. Bubbles that follow the pet (stage 4), size changes (part 4), and the Linux rules of `mini.js`.

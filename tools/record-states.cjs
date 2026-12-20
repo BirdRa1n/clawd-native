@@ -12,7 +12,8 @@ const { mock } = require("node:test");
 
 const STEP_MS = 10;
 const SWEEP_MS = 10_000;
-const CURSOR_POLL_MS = 200;
+// The original looks at the cursor every 200 ms and acts on what it saw the time before.
+const CURSOR_DELAY_MS = 400;
 
 const at = (ms, fields) => ({ at: ms, ...fields });
 const event = (ms, name, state, fields = {}) =>
@@ -110,14 +111,14 @@ const SCENARIOS = {
     prompt(0), at(3_000, { op: "dnd", on: true }), pre(5_000), stop(8_000), prompt(12_000),
     at(20_000, { op: "dnd", on: false }), stop(25_000),
   ] },
-  sleep_and_wake: { until: 1_500_000, tolerance_ms: CURSOR_POLL_MS + 50, steps: [
+  sleep_and_wake: { until: 1_500_000, tolerance_ms: CURSOR_DELAY_MS + 50, steps: [
     at(30_000, { op: "cursor" }), at(120_000, { op: "cursor" }), at(1_000_000, { op: "cursor" }),
     prompt(1_100_000), stop(1_105_000), prompt(1_200_000), stop(1_205_000),
   ] },
-  stale_session: { until: 1_500_000, tolerance_ms: SWEEP_MS + 50, steps: [
+  stale_session: { until: 1_500_000, tolerance_ms: SWEEP_MS + CURSOR_DELAY_MS + 50, steps: [
     prompt(0), pre(2_000), prompt(700_000, { session: "b" }),
   ] },
-  process_exit: { until: 1_500_000, tolerance_ms: SWEEP_MS + 50, pids: [11, 12, 21, 31, 32], steps: [
+  process_exit: { until: 1_500_000, tolerance_ms: SWEEP_MS + CURSOR_DELAY_MS + 50, pids: [11, 12, 21, 31, 32], steps: [
     prompt(0, { agent_pid: 11, source_pid: 12 }), at(20_000, { op: "gone", pid: 11 }),
     prompt(40_000, { session: "b", source_pid: 21 }), stop(45_000, { session: "b", source_pid: 21 }),
     at(50_000, { op: "gone", pid: 21 }),

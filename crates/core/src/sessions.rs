@@ -1,0 +1,101 @@
+use crate::State;
+use std::collections::BTreeSet;
+
+const IDLE_LIMIT: u64 = 600_000;
+const BUSY_LIMIT: u64 = 300_000;
+/// After a finished session lost its terminal.
+const DETACHED_LIMIT: u64 = 30_000;
+
+/// What to do with a session that went quiet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Stale {
+    Forget,
+    Settle,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Session {
+    pub id: String,
+    pub agent: String,
+    pub state: State,
+    pub updated_at: u64,
+    pub headless: bool,
+    pub desktop: bool,
+    pub agent_pid: Option<u32>,
+    pub source_pid: Option<u32>,
+    pub source_gone: bool,
+    /// Named subagents that are running.
+    pub subagents: BTreeSet<String>,
+    /// At least one subagent without a name is running.
+    pub unnamed_subagent: bool,
+    /// The last stop said subagents were still running.
+    pub background_subagents: bool,
+    /// Where to go when the last subagent ends.
+    pub resume: Option<State>,
+    /// When a stop counts as the end, unless something happens before.
+    pub completes_at: Option<u64>,
+    /// The end of the turn was already celebrated.
+    pub celebrated: bool,
+    /// The last thing that happened was the end of a turn or a failure.
+    pub ended: bool,
+}
+
+impl Session {
+    pub fn new(id: &str, agent: &str, now_ms: u64) -> Self {
+        Self {
+            id: id.into(),
+            agent: agent.into(),
+            state: State::Idle,
+            updated_at: now_ms,
+            headless: false,
+            desktop: false,
+            agent_pid: None,
+            source_pid: None,
+            source_gone: false,
+            subagents: BTreeSet::new(),
+            unnamed_subagent: false,
+            background_subagents: false,
+            resume: None,
+            completes_at: None,
+            celebrated: false,
+            ended: false,
+        }
+    }
+
+    pub fn has_subagents(&self) -> bool {
+        self.unnamed_subagent || !self.subagents.is_empty()
+    }
+
+    pub fn forget_subagents(&mut self) {
+        self.subagents.clear();
+        self.unnamed_subagent = false;
+    }
+
+    /// When the silence limit ends and what happens then, if nothing changes.
+    pub fn stale(&self) -> Option<(u64, Stale)> {
+        // The app may be open for days: it does not vouch for one conversation.
+        let alive = !self.desktop && (self.agent_pid.is_some() || self.has_source());
+        let (limit, action) = if self.state.is_busy() {
+            let orphan = self.agent_pid.is_none() && self.source_gone;
+            (
+                BUSY_LIMIT,
+                if orphan { Stale::Forget } else { Stale::Settle },
+            )
+        } else if self.is_detached() {
+            (DETACHED_LIMIT, Stale::Forget)
+        } else if alive && self.source_pid.is_some() {
+            return None;
+        } else {
+            (IDLE_LIMIT, Stale::Forget)
+        };
+        Some((self.updated_at + limit + 1, action))
+    }
+
+    fn has_source(&self) -> bool {
+        self.source_pid.is_some() && !self.source_gone
+    }
+
+    fn is_detached(&self) -> bool {
+        !self.headless && self.agent_pid.is_none() && self.source_gone && self.ended
+    }
+}

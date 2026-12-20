@@ -1,0 +1,197 @@
+use clawd_core::{Event, Machine, Rules, State};
+
+fn machine() -> Machine {
+    Machine::new(Rules::default(), 0)
+}
+
+fn event(session: &str, name: &str, state: State) -> Event {
+    Event::new("claude-code", session, name, state)
+}
+
+fn tool(session: &str, name: &str, prompt: &str, tool_use: &str) -> Event {
+    Event {
+        prompt: Some(prompt.into()),
+        tool_use: Some(tool_use.into()),
+        tool: Some("Bash".into()),
+        ..event(session, name, State::Working)
+    }
+}
+
+#[test]
+fn late_event_after_end_is_ignored() {
+    let mut machine = machine();
+    machine.on_event(tool("a", "PreToolUse", "p", "t"), 0);
+    machine.on_event(event("a", "SessionEnd", State::Sleeping), 5_000);
+    assert_eq!(
+        machine.on_event(tool("a", "PostToolUse", "p", "t"), 5_100),
+        None
+    );
+    assert!(machine.snapshot().sessions.is_empty(), "no ghost session");
+}
+
+#[test]
+fn duplicate_event_changes_nothing() {
+    let mut machine = machine();
+    let stop = || event("a", "Stop", State::Attention);
+    machine.on_event(event("a", "UserPromptSubmit", State::Thinking), 0);
+    assert!(machine.on_event(stop(), 3_000).is_some());
+    machine.tick(7_000);
+    assert_eq!(machine.on_event(stop(), 8_000), None, "celebrated once");
+}
+
+#[test]
+fn headless_work_is_invisible() {
+    let mut machine = machine();
+    let headless = |name, state| Event {
+        headless: true,
+        ..event("a", name, state)
+    };
+    assert_eq!(
+        machine.on_event(headless("UserPromptSubmit", State::Thinking), 0),
+        None
+    );
+    assert_eq!(
+        machine.on_event(headless("PreToolUse", State::Working), 1_000),
+        None
+    );
+}
+
+#[test]
+fn a_subagent_ending_does_not_end_the_session() {
+    let mut machine = machine();
+    machine.on_event(event("a", "PreToolUse", State::Working), 0);
+    let end = Event {
+        subagent: Some("s".into()),
+        ..event("a", "SessionEnd", State::Sleeping)
+    };
+    machine.on_event(end, 1_000);
+    assert_eq!(machine.snapshot().sessions.len(), 1);
+}
+
+#[test]
+fn a_batch_that_overtakes_its_tools_still_counts() {
+    let mut machine = machine();
+    let prompt = Event {
+        prompt: Some("p".into()),
+        ..event("a", "UserPromptSubmit", State::Thinking)
+    };
+    machine.on_event(prompt, 0);
+    let batch = Event {
+        prompt: Some("p".into()),
+        batch: vec!["t".into()],
+        ..event("a", "PostToolBatch", State::Thinking)
+    };
+    machine.on_event(batch, 1_000);
+    machine.on_event(tool("a", "PreToolUse", "p", "t"), 1_050);
+    assert_eq!(machine.snapshot().sessions[0].state, State::Thinking);
+    // The next tool is a new start, not blocked by the first one.
+    machine.on_event(tool("a", "PreToolUse", "p", "t2"), 3_000);
+    assert_eq!(machine.snapshot().sessions[0].state, State::Executing);
+}
+
+#[test]
+fn a_question_is_not_execution() {
+    let mut machine = machine();
+    let prompt = Event {
+        prompt: Some("p".into()),
+        ..event("a", "UserPromptSubmit", State::Thinking)
+    };
+    machine.on_event(prompt, 0);
+    let question = Event {
+        tool: Some("AskUserQuestion".into()),
+        ..tool("a", "PreToolUse", "p", "t")
+    };
+    machine.on_event(question, 2_000);
+    assert_eq!(machine.snapshot().sessions[0].state, State::Working);
+}
+
+#[test]
+fn the_oldest_session_makes_room() {
+    let mut machine = machine();
+    for index in 0..25 {
+        machine.on_event(
+            event(&format!("s{index}"), "PreToolUse", State::Working),
+            index * 10,
+        );
+    }
+    let sessions = machine.snapshot().sessions;
+    assert_eq!(sessions.len(), 20);
+    assert!(sessions.iter().all(|session| session.id != "s0"));
+    assert!(sessions.iter().any(|session| session.id == "s24"));
+}
+
+#[test]
+fn forgetting_an_old_session_does_not_wake_the_pet() {
+    let mut machine = machine();
+    machine.on_event(event("a", "SessionStart", State::Idle), 0);
+    machine.tick(500_000);
+    assert_eq!(machine.shown().state, State::Dozing);
+    machine.tick(2_000_000);
+    assert_eq!(machine.shown().state, State::Collapsing);
+    assert!(machine.snapshot().sessions.is_empty());
+    assert_eq!(machine.next_wake(), None, "nothing left to wait for");
+}
+
+#[test]
+fn a_desktop_conversation_ends_by_age_even_with_a_live_process() {
+    let mut machine = machine();
+    let start = |session, desktop| Event {
+        agent_pid: Some(1),
+        source_pid: Some(2),
+        desktop,
+        ..event(session, "SessionStart", State::Idle)
+    };
+    machine.on_event(start("desktop", true), 0);
+    machine.on_event(start("terminal", false), 0);
+    machine.tick(601_000);
+    let sessions = machine.snapshot().sessions;
+    assert_eq!(sessions.len(), 1);
+    assert_eq!(sessions[0].id, "terminal");
+}
+
+#[test]
+fn only_live_sessions_have_processes_to_watch() {
+    let mut machine = machine();
+    let start = Event {
+        agent_pid: Some(1),
+        source_pid: Some(2),
+        ..event("a", "SessionStart", State::Idle)
+    };
+    machine.on_event(start, 0);
+    assert_eq!(machine.pids().into_iter().collect::<Vec<_>>(), [1, 2]);
+    machine.on_process_gone(1, 10);
+    assert!(machine.pids().is_empty());
+}
+
+#[test]
+fn the_snapshot_version_moves_with_its_content() {
+    let mut machine = machine();
+    let before = machine.snapshot().version;
+    machine.on_event(event("a", "SessionStart", State::Idle), 0);
+    let after = machine.snapshot().version;
+    assert!(after > before);
+    machine.on_cursor(10);
+    assert_eq!(machine.snapshot().version, after);
+}
+
+#[test]
+fn losing_the_terminal_after_the_limit_forgets_the_session_now() {
+    let mut machine = machine();
+    let start = Event {
+        source_pid: Some(2),
+        ..event("a", "SessionStart", State::Idle)
+    };
+    machine.on_event(start, 0);
+    machine.tick(2_000_000);
+    assert_eq!(
+        machine.snapshot().sessions.len(),
+        1,
+        "the terminal is still open"
+    );
+    machine.on_event(event("b", "UserPromptSubmit", State::Thinking), 2_000_000);
+    machine.on_process_gone(2, 2_000_100);
+    assert_eq!(machine.snapshot().sessions.len(), 1);
+    // Time does not run backwards: the new state keeps its full minimum.
+    machine.on_event(event("b", "PreToolUse", State::Working), 2_000_200);
+    assert_eq!(machine.shown().state, State::Thinking);
+}

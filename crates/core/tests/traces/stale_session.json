@@ -1,6 +1,6 @@
 {
   "until": 1500000,
-  "tolerance_ms": 10050,
+  "tolerance_ms": 10450,
   "steps": [
     {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
     {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},

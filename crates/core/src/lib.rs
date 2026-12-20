@@ -1,8 +1,16 @@
 //! What the pet shows and when. Takes events and the current time in milliseconds; does no I/O
 //! and reads no clock.
+//!
+//! Follows `src/state.js` of clawd-on-desk.
 
 mod display;
+mod event;
+mod machine;
+mod sessions;
 mod state;
+mod turns;
 
 pub use display::{Display, Rules};
+pub use event::Event;
+pub use machine::{Machine, SessionView, Snapshot};
 pub use state::{Shown, State};

@@ -1,6 +1,6 @@
 {
   "until": 1500000,
-  "tolerance_ms": 250,
+  "tolerance_ms": 450,
   "steps": [
     {"at":30000,"op":"cursor"},
     {"at":120000,"op":"cursor"},

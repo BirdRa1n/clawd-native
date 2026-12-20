@@ -1,6 +1,6 @@
 {
   "until": 1500000,
-  "tolerance_ms": 10050,
+  "tolerance_ms": 10450,
   "steps": [
     {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking","agent_pid":11,"source_pid":12}},
     {"at":20000,"op":"gone","pid":11},

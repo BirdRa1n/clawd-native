@@ -5,12 +5,14 @@
 
 use crate::{MAX_JSON_BYTES, Theme, parse};
 use clawd_core::State;
+use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, PoisonError, mpsc};
 use std::time::{Duration, UNIX_EPOCH};
 use svg2anim::{Limits, convert_at};
 
@@ -27,6 +29,9 @@ const MAX_DRAWING_BYTES: usize = 8 * 1024 * 1024;
 /// Files that are looked at for changes.
 const MAX_FILES: usize = 5_000;
 const MAX_MESSAGE_BYTES: u64 = 4_096;
+const ABANDONED: Duration = Duration::from_secs(3600);
+static ATTEMPTS: AtomicU32 = AtomicU32::new(0);
+static REPLACING: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Listed {
@@ -74,7 +79,7 @@ pub fn read(folder: &Path) -> Result<Theme, String> {
     let id = folder.file_name().and_then(|name| name.to_str());
     let json = read_inside(folder, Path::new("theme.json"), MAX_JSON_BYTES)
         .map_err(|error| format!("theme.json: {error}"))?;
-    let theme = parse(id.unwrap_or_default(), &json).map_err(|errors| errors.join("\n"))?;
+    let theme = parse(id.unwrap_or_default(), &json).map_err(|errors| summary(&errors))?;
     let files = theme.files();
     if files.len() > MAX_DRAWINGS {
         return Err(format!("more than {MAX_DRAWINGS} drawings"));
@@ -94,8 +99,27 @@ pub fn read(folder: &Path) -> Result<Theme, String> {
     if problems.is_empty() {
         Ok(theme)
     } else {
-        Err(problems.join("\n"))
+        Err(summary(&problems))
     }
+}
+
+/// Short enough for a message on screen.
+fn summary(problems: &[String]) -> String {
+    const LINES: usize = 5;
+    const LETTERS: usize = 200;
+    let shown =
+        problems
+            .iter()
+            .take(LINES)
+            .map(|problem| match problem.char_indices().nth(LETTERS) {
+                Some((end, _)) => format!("{}…", &problem[..end]),
+                None => problem.clone(),
+            });
+    let mut lines: Vec<String> = shown.collect();
+    if problems.len() > LINES {
+        lines.push(format!("and {} more", problems.len() - LINES));
+    }
+    lines.join("\n")
 }
 
 /// Converts every drawing of a theme to `out/<file name>/`, and returns what gets lost.
@@ -154,9 +178,12 @@ pub fn prepare(
     let files = read(theme)?;
     let name = theme.file_name().unwrap_or_default();
     let finished = cache.join(name);
-    let mut unfinished = std::ffi::OsString::from(".new-");
+    // Another attempt may be running.
+    let attempt = ATTEMPTS.fetch_add(1, Ordering::Relaxed);
+    let mut unfinished = OsString::from(format!(".new-{}-{attempt}-", std::process::id()));
     unfinished.push(name);
     let unfinished = cache.join(unfinished);
+    remove_abandoned(cache);
     let key = fingerprint(theme);
 
     let run = || -> Result<(), String> {
@@ -169,6 +196,11 @@ pub fn prepare(
             return Err("the result of the conversion is incomplete".into());
         }
         fs::write(unfinished.join(COMPLETE), key).map_err(failed)?;
+        let _turn = REPLACING.lock().unwrap_or_else(PoisonError::into_inner);
+        if cached(theme, cache).is_some() {
+            // Another attempt was faster, and the pet may be reading its result.
+            return remove(&unfinished).map_err(failed);
+        }
         remove(&finished).map_err(failed)?;
         fs::rename(&unfinished, &finished).map_err(failed)
     };
@@ -214,6 +246,19 @@ fn wait_for(mut command: Command, limit: Duration) -> Result<(), String> {
     }
 }
 
+/// What a program that ended in the middle of a conversion left.
+fn remove_abandoned(cache: &Path) {
+    for entry in fs::read_dir(cache).into_iter().flatten().flatten() {
+        let old = || entry.metadata().ok()?.modified().ok()?.elapsed().ok();
+        if entry.file_name().as_encoded_bytes().starts_with(b".new-")
+            && old().is_some_and(|age| age > ABANDONED)
+        {
+            // It is tried again next time.
+            let _ = remove(&entry.path());
+        }
+    }
+}
+
 fn remove(folder: &Path) -> io::Result<()> {
     match fs::remove_dir_all(folder) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
@@ -229,6 +274,10 @@ fn fingerprint(theme: &Path) -> String {
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             if files.len() + folders.len() >= MAX_FILES {
                 break;
+            }
+            // Finder writes `.DS_Store` files when it shows a folder.
+            if entry.file_name().as_encoded_bytes().starts_with(b".") {
+                continue;
             }
             // Links to folders are not followed, they could go round in circles.
             if entry.file_type().is_ok_and(|kind| kind.is_dir()) {

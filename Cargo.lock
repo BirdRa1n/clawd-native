@@ -131,6 +131,7 @@ dependencies = [
  "anim",
  "clawd-core",
  "dispatch2",
+ "libc",
  "objc2",
  "objc2-app-kit",
  "platform",

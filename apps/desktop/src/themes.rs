@@ -6,7 +6,7 @@ use std::time::Duration;
 use theme::{Listed, Theme, cached, parse, prepare};
 
 pub const DEFAULT: &str = "pebble";
-const CONVERSION_LIMIT: Duration = Duration::from_secs(30);
+pub const CONVERSION_LIMIT: Duration = Duration::from_secs(30);
 const BUILT_IN: [(&str, &str); 2] = [
     (
         DEFAULT,

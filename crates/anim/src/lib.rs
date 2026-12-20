@@ -182,6 +182,10 @@ fn pose_at(keys: &[Key], progress: f64) -> Pose {
     mix(&a.pose, &b.pose, local)
 }
 
+/// Poses of one iteration at most, not counting jumps. An iteration of more than ten minutes gets
+/// them further apart.
+pub const MAX_STEPS: f64 = 7_200.0;
+
 /// One iteration as held poses: when each starts, from 0 to 1, and the pose.
 ///
 /// Poses change at most once a tick, apart from jumps, and only once something within `reach` units of
@@ -193,7 +197,7 @@ pub fn steps(track: &Track, reach: f64, tolerance: f64) -> Vec<(f64, Pose)> {
     };
     let frames = (track.duration_ms / 1000.0 * TICKS_PER_SECOND)
         .round()
-        .max(1.0);
+        .clamp(1.0, MAX_STEPS);
     let mut times: Vec<f64> = (0..frames as usize).map(|n| n as f64 / frames).collect();
     let jumps = track
         .keys

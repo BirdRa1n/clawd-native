@@ -213,3 +213,17 @@ fn still_clip_costs_nothing() {
     );
     assert_eq!(redraws_per_second(&clip(Vec::new()), PIXELS_PER_UNIT), 0.0);
 }
+
+#[test]
+fn more_poses_than_ticks_are_spread_out() {
+    let keys: Vec<_> = (0..=24)
+        .map(|n| (f64::from(n) / 24.0, f64::from(n), Easing::StepEnd))
+        .collect();
+    let turn = clip(vec![track(1000.0, &keys)]);
+    let poses: Vec<f64> = steps(first(&on_ticks(&turn)), 40.0, 0.1)
+        .iter()
+        .map(|(_, pose)| pose.scale[1])
+        .collect();
+    assert_eq!(poses.len(), 12);
+    assert!(poses[11] >= 22.0, "it gets to the end: {poses:?}");
+}

@@ -84,7 +84,7 @@ fn timings_become_rules() {
     let mut json = smallest();
     json["timings"] = json!({
         "minDisplay": {"working": 700, "error": 1.6, "nonsense": 3},
-        "autoReturn": {"error": 900, "carrying": 0},
+        "autoReturn": {"error": 900, "carrying": 0, "working": 1},
         "mouseSleepTimeout": 30_000, "yawnDuration": 10, "wakeDuration": 20,
         "collapseDuration": 30, "deepSleepTimeout": 40_000, "dndSkipYawn": true,
     });
@@ -100,6 +100,10 @@ fn timings_become_rules() {
     assert!(
         !rules.auto_return.contains_key(&State::Carrying),
         "zero means it stays"
+    );
+    assert!(
+        !rules.auto_return.contains_key(&State::Working),
+        "it would wake up the app without end"
     );
     assert!(rules.direct_sleep && rules.skip_yawn);
     assert_eq!(rules.yawn_after, 30_000);

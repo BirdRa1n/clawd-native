@@ -17,6 +17,9 @@ mod settings;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod themes;
 
+#[cfg(target_os = "macos")]
+use std::time::{Duration, Instant};
+
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("Only macOS works so far.");
@@ -31,8 +34,13 @@ fn main() -> std::io::Result<()> {
     let mut arguments = std::env::args_os().skip(1);
     if arguments.next().is_some_and(|mode| mode == "convert-theme") {
         let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
-            return Err(std::io::Error::other("usage: convert-theme <folder> <out>"));
+            let usage = "usage: convert-theme <folder> <out> [seconds]";
+            return Err(std::io::Error::other(usage));
         };
+        let seconds = arguments
+            .next()
+            .and_then(|text| text.to_str()?.parse().ok());
+        limit_conversion(seconds.map_or(themes::CONVERSION_LIMIT, Duration::from_secs));
         match theme::convert_all(folder.as_ref(), out.as_ref()) {
             Ok(_) => return Ok(()),
             Err(problem) => {
@@ -67,6 +75,48 @@ fn main() -> std::io::Result<()> {
     }
     application.run();
     Ok(())
+}
+
+/// Ends this process when the conversion takes too long or too much memory. The app may be gone by
+/// then, so it cannot be the only one to look.
+#[cfg(target_os = "macos")]
+fn limit_conversion(time: Duration) {
+    const LOOK_EVERY: Duration = Duration::from_millis(50);
+    const MAX_MEMORY: u64 = 1024 * 1024 * 1024;
+    let start = Instant::now();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(LOOK_EVERY);
+            let problem = if memory_in_use() > MAX_MEMORY {
+                "the conversion needs too much memory"
+            } else if start.elapsed() >= time {
+                "the conversion took too long"
+            } else {
+                continue;
+            };
+            eprintln!("{problem}");
+            std::process::exit(1);
+        }
+    });
+}
+
+/// In bytes, with what the system compressed or moved to disk.
+#[cfg(target_os = "macos")]
+fn memory_in_use() -> u64 {
+    // SAFETY: zeros are a valid value, and the call writes the version it is asked for.
+    unsafe {
+        let mut usage: libc::rusage_info_v0 = std::mem::zeroed();
+        let result = libc::proc_pid_rusage(
+            libc::getpid(),
+            libc::RUSAGE_INFO_V0,
+            (&raw mut usage).cast(),
+        );
+        if result == 0 {
+            usage.ri_phys_footprint
+        } else {
+            0
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]

@@ -124,8 +124,12 @@ impl Pet {
     pub fn set_skin(&self, skin: Skin) -> io::Result<()> {
         let shown = self.on_screen.borrow().shown;
         let file = pick(skin.theme.files_for(shown));
-        self.draw(&skin, OnScreen { shown, file })?;
-        self.skin.replace(skin);
+        // First, because drawing also turns the eyes.
+        let before = self.skin.replace(skin.clone());
+        if let Err(error) = self.draw(&skin, OnScreen { shown, file }) {
+            self.skin.replace(before);
+            return Err(error);
+        }
         // The body may have another size.
         self.move_to(self.frame.get());
         Ok(())

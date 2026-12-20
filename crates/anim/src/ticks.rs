@@ -3,7 +3,7 @@
 //! The screen is redrawn whenever any part changes, so parts that change at the same moment
 //! cost one redraw instead of one each.
 
-use crate::{Clip, Easing, Key, Layer, Track, largest_scale, reach, steps};
+use crate::{Clip, Easing, Key, Layer, MAX_STEPS, Track, largest_scale, pose_at, reach, steps};
 use std::collections::BTreeSet;
 
 pub const TICKS_PER_SECOND: f64 = 12.0;
@@ -44,9 +44,16 @@ fn track_on_ticks(track: &Track) -> Track {
     }
 }
 
-/// Moves each jump to the closest tick. A pose that is held for less than a tick gets one.
+/// Moves each jump to the closest tick. A pose that is held for less than a tick gets one, unless
+/// there are too many: then each tick shows the pose of its moment.
 fn jumps_on_ticks(keys: &[Key], length: f64) -> Vec<Key> {
     let mut moved: Vec<Key> = Vec::with_capacity(keys.len());
+    let poses = keys
+        .windows(2)
+        .filter(|pair| pair[0].easing == Easing::StepEnd);
+    if poses.count() as f64 > length && length <= MAX_STEPS {
+        return one_per_tick(keys, length);
+    }
     for key in keys {
         let mut at = key.at;
         if let Some(before) = moved.last() {
@@ -62,6 +69,19 @@ fn jumps_on_ticks(keys: &[Key], length: f64) -> Vec<Key> {
         });
     }
     moved
+}
+
+fn one_per_tick(keys: &[Key], length: f64) -> Vec<Key> {
+    let held = (0..length as usize).map(|tick| {
+        let at = tick as f64 / length;
+        Key {
+            at,
+            pose: pose_at(keys, at),
+            easing: Easing::StepEnd,
+        }
+    });
+    let last = keys.last().map(|last| Key { at: 1.0, ..*last });
+    held.chain(last).collect()
 }
 
 /// How many of the 60 frames of a second change something, on average over 20 seconds.

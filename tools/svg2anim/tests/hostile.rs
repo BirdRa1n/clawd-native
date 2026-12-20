@@ -132,3 +132,46 @@ fn ignores_scripts_and_events() {
     assert_eq!(output.images.len(), 1);
     assert_eq!(output.warnings.len(), 4, "{:?}", output.warnings);
 }
+
+#[test]
+fn endless_durations_stay_playable() {
+    for duration in ["1e300s", "10000000s", "infs", "nans"] {
+        let source = svg(&format!(
+            "<style>@keyframes a {{ to {{ transform: rotate(1turn); }} }}
+            rect {{ animation: a {duration} linear -{duration} infinite; }}</style>
+            <rect width='9' height='9'/>"
+        ));
+        let Ok(output) = convert(&source, None) else {
+            continue;
+        };
+        let clip = anim::on_ticks(&output.clip);
+        for layer in &clip.root.children {
+            for track in &layer.tracks {
+                assert!(track.duration_ms <= 86_400_000.0, "{duration}");
+                let steps = anim::steps(track, 1e6, 1e-9);
+                assert!(steps.len() < 10_000, "{duration}: {}", steps.len());
+            }
+        }
+    }
+}
+
+#[test]
+fn too_many_layers_are_refused() {
+    let rect = "<rect class='a' width='1' height='1'/>";
+    let style =
+        "<style>@keyframes a { to { opacity: 0; } } .a { animation: a 1s infinite; }</style>";
+    let error = convert(&svg(&format!("{style}{}", rect.repeat(2_000))), None).unwrap_err();
+    assert!(
+        error.to_string().contains("too many moving parts"),
+        "{error}"
+    );
+}
+
+#[test]
+fn too_much_motion_is_refused() {
+    let rect = "<rect class='a' width='1' height='1'/>";
+    let style =
+        "<style>@keyframes a { to { opacity: 0; } } .a { animation: a 9999s infinite; }</style>";
+    let error = convert(&svg(&format!("{style}{}", rect.repeat(100))), None).unwrap_err();
+    assert!(error.to_string().contains("too much motion"), "{error}");
+}

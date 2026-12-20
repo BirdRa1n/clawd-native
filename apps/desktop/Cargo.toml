@@ -23,6 +23,7 @@ theme = { path = "../../crates/theme" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 dispatch2 = "=0.3.1"
+libc = "=0.2.191"
 objc2 = "=0.6.5"
 objc2-app-kit = "=0.3.2"
 

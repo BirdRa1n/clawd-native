@@ -2,6 +2,7 @@
 //! `theme.json` with the original's defaults filled in, as `mergeDefaults` does.
 
 use crate::check::{check, fallback, files, is_truthy, sleeps_directly};
+use clawd_core::State;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -132,7 +133,10 @@ pub fn parse(id: &str, json: &str) -> Result<Theme, Vec<String>> {
 impl Theme {
     /// The drawings that the states use, sorted.
     pub fn files(&self) -> Vec<&str> {
-        let states = self.states.values().map(|state| &state.files);
+        // States that are not supported yet need no drawing.
+        let states = self.states.iter();
+        let states = states.filter(|(name, _)| State::from_name(name).is_some());
+        let states = states.map(|(_, state)| &state.files);
         let tiers = self.working_tiers.iter().chain(&self.juggling_tiers);
         let mut files: Vec<&str> = states
             .chain(tiers.map(|tier| &tier.files))

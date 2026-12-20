@@ -185,3 +185,36 @@ fn do_not_disturb_can_skip_the_yawn() {
         Some(State::Collapsing.into())
     );
 }
+
+#[test]
+fn a_sleeping_pet_sleeps_on_with_another_theme() {
+    let asleep = || {
+        let mut display = display();
+        display.tick(700_000);
+        assert_eq!(display.shown(), State::Collapsing.into());
+        display
+    };
+    let direct = Rules {
+        direct_sleep: true,
+        ..Rules::default()
+    };
+    let collapses = Rules {
+        collapse: 800,
+        ..Rules::default()
+    };
+    for rules in [direct.clone(), collapses] {
+        let mut display = asleep();
+        display.set_rules(rules);
+        assert_eq!(display.shown(), State::Sleeping.into());
+    }
+    // Pebble ends its collapse in the sleeping pose.
+    let mut display = asleep();
+    display.set_rules(Rules::default());
+    assert_eq!(display.shown(), State::Collapsing.into());
+
+    let mut dozing = self::display();
+    dozing.tick(70_000);
+    dozing.set_rules(direct);
+    assert_eq!(dozing.shown(), State::Sleeping.into());
+    assert_eq!(dozing.next_wake(), None);
+}

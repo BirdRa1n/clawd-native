@@ -127,3 +127,71 @@ fn a_bad_drawing_is_named() {
     let error = prepare(&home.theme, &home.cache, LIMIT, converter).unwrap_err();
     assert!(error.contains("idle.svg"), "{error}");
 }
+
+#[test]
+fn hidden_files_do_not_count_as_changes() {
+    let home = Home::new("hidden");
+    prepare(&home.theme, &home.cache, LIMIT, converter).unwrap();
+    fs::write(home.theme.join("assets/.DS_Store"), "x").unwrap();
+    assert!(cached(&home.theme, &home.cache).is_some());
+}
+
+#[test]
+fn two_conversions_at_once_both_work() {
+    let home = Home::new("twice");
+    let slow = |theme: &Path, out: &Path| {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", "\"$0\" convert-theme \"$1\" \"$2\" && sleep 1"]);
+        command
+            .arg(env!("CARGO_BIN_EXE_clawd-native"))
+            .arg(theme)
+            .arg(out);
+        command
+    };
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| prepare(&home.theme, &home.cache, LIMIT, slow));
+        std::thread::sleep(Duration::from_millis(500));
+        let second = prepare(&home.theme, &home.cache, LIMIT, slow);
+        assert!(first.join().unwrap().is_ok());
+        assert!(second.is_ok(), "{second:?}");
+    });
+    assert_eq!(fs::read_dir(&home.cache).unwrap().count(), 1);
+}
+
+fn run_alone(home: &Home, seconds: &str) -> (bool, String) {
+    let mut command = converter(&home.theme, &home.root.join("out"));
+    let output = command.arg(seconds).output().unwrap();
+    (
+        output.status.success(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+/// The app may be gone, and with it the limit that `prepare` keeps.
+#[test]
+fn the_second_process_stops_itself() {
+    let home = Home::new("alone");
+    let deep = format!(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><style>a g g g g g g rect {{ fill: red }}</style>{}<rect width='9' height='9'/>{}</svg>",
+        "<g>".repeat(200),
+        "</g>".repeat(200)
+    );
+    fs::write(home.theme.join("assets/idle.svg"), deep).unwrap();
+    let start = Instant::now();
+    let (worked, error) = run_alone(&home, "1");
+    assert!(!worked && error.contains("too long"), "{error}");
+    assert!(start.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn a_greedy_drawing_is_stopped() {
+    let home = Home::new("greedy");
+    let path = format!("M0 0{}", " L1 1".repeat(200_000));
+    let uses = "<use href='#p'/>".repeat(5_000);
+    let greedy = format!(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path id='p' d='{path}'/>{uses}</svg>"
+    );
+    fs::write(home.theme.join("assets/idle.svg"), greedy).unwrap();
+    let (worked, error) = run_alone(&home, "30");
+    assert!(!worked && error.contains("too much memory"), "{error}");
+}

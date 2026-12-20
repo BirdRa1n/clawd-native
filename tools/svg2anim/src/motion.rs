@@ -217,11 +217,15 @@ struct Animation {
     fill: String,
 }
 
+/// In milliseconds, a day at most: what is slower looks still.
 fn time(text: &str) -> Option<f64> {
-    if let Some(ms) = text.strip_suffix("ms") {
-        return ms.parse().ok();
-    }
-    Some(text.strip_suffix('s')?.parse::<f64>().ok()? * 1000.0)
+    const DAY: f64 = 86_400_000.0;
+    let (number, unit) = match text.strip_suffix("ms") {
+        Some(number) => (number, 1.0),
+        None => (text.strip_suffix('s')?, 1000.0),
+    };
+    let number: f64 = number.parse().ok()?;
+    (number.is_finite()).then(|| (number * unit).clamp(-DAY, DAY))
 }
 
 fn easing(text: &str) -> Option<Result<Easing, String>> {
@@ -259,7 +263,8 @@ fn iterations(text: &str) -> Option<Option<f64>> {
     if text == "infinite" {
         return Some(None);
     }
-    text.parse::<f64>().ok().map(Some)
+    let count = text.parse::<f64>().ok()?;
+    count.is_finite().then_some(Some(count))
 }
 
 fn animations(motion: &Declarations, warnings: &mut Vec<String>) -> Vec<Animation> {

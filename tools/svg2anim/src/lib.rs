@@ -7,7 +7,7 @@ mod dom;
 mod motion;
 mod pictures;
 
-use anim::{Clip, ImageRef, Layer, Pose, Track};
+use anim::{Clip, ImageRef, Layer, MAX_STEPS, Pose, TICKS_PER_SECOND, Track};
 use css::Stylesheet;
 use dom::{Element, Node};
 use resvg::{tiny_skia, usvg};
@@ -58,6 +58,10 @@ pub struct Limits {
     pub elements: usize,
     /// Decoded pixels of all output images together, and of each picture that is read.
     pub image_bytes: usize,
+    /// Layers of the result, which the pet builds each time it shows the drawing.
+    pub layers: usize,
+    /// Poses of all tracks together, for one iteration of each.
+    pub poses: f64,
 }
 
 impl Default for Limits {
@@ -66,6 +70,8 @@ impl Default for Limits {
             depth: 256,
             elements: 50_000,
             image_bytes: 64 * 1024 * 1024,
+            layers: 500,
+            poses: 100_000.0,
         }
     }
 }
@@ -108,6 +114,8 @@ pub fn convert_at(
         canvas_pixels: [view_box[2] * pixels_per_unit, view_box[3] * pixels_per_unit],
         picture_bytes: limits.image_bytes,
         bytes_left: limits.image_bytes,
+        layers_left: limits.layers,
+        poses_left: limits.poses,
     };
     converter.shared = converter
         .shared
@@ -237,6 +245,8 @@ struct Converter<'a> {
     picture_bytes: usize,
     /// What the output images may still take.
     bytes_left: usize,
+    layers_left: usize,
+    poses_left: f64,
 }
 
 impl Converter<'_> {
@@ -380,6 +390,15 @@ impl Converter<'_> {
             largest
         };
         let scale = scale * if density > 0.0 { density } else { 1.0 };
+
+        self.layers_left = (self.layers_left.checked_sub(1)).ok_or("too many moving parts")?;
+        for track in &tracks {
+            let ticks = track.duration_ms / 1000.0 * TICKS_PER_SECOND;
+            self.poses_left -= ticks.min(MAX_STEPS) + track.keys.len() as f64;
+        }
+        if self.poses_left < 0.0 {
+            return Err("too much motion".into());
+        }
 
         let mut layer = Layer {
             id: element.get("id").map(str::to_string),

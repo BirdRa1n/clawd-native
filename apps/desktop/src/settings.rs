@@ -13,15 +13,17 @@ pub struct Settings {
 impl Settings {
     /// A file that cannot be read is renamed, so that its content is not lost.
     pub fn load(path: PathBuf) -> Self {
+        let set_aside = || {
+            crate::report(fs::rename(&path, path.with_extension("json.broken")));
+            Map::new()
+        };
         let values = match fs::read(&path) {
             Ok(text) => match serde_json::from_slice(&text) {
                 Ok(Value::Object(values)) => values,
-                _ => {
-                    crate::report(fs::rename(&path, path.with_extension("json.broken")));
-                    Map::new()
-                }
+                _ => set_aside(),
             },
-            Err(_) => Map::new(),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Map::new(),
+            Err(_) => set_aside(),
         };
         Self { path, values }
     }
@@ -68,6 +70,20 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert!(text.contains("future") && text.contains("pebble"), "{text}");
+    }
+
+    #[test]
+    fn unreadable_settings_file_is_kept_aside() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = folder("settings-unreadable");
+        let path = folder.join("settings.json");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(&path, r#"{"future": 1}"#).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+        Settings::load(path).set_theme("pebble").unwrap();
+        let kept = folder.join("settings.json.broken").exists();
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(kept);
     }
 
     #[test]

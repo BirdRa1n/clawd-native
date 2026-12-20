@@ -99,8 +99,18 @@ impl Display {
         &self.rules
     }
 
-    /// What is on screen stays. The new times count from the next change on.
+    /// What is on screen stays, and so does sleep. The new times count from the next change on.
     pub fn set_rules(&mut self, rules: Rules) {
+        // Without a collapse time, the pet sleeps in that state.
+        let asleep = self.shown.state == State::Collapsing && self.leaves_at.is_none();
+        let falling_asleep = matches!(
+            self.shown.state,
+            State::Yawning | State::Dozing | State::Collapsing
+        );
+        if rules.direct_sleep && falling_asleep || asleep && rules.collapse > 0 {
+            self.shown = State::Sleeping.into();
+            self.leaves_at = None;
+        }
         self.rules = rules;
     }
 

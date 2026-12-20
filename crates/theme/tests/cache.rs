@@ -138,3 +138,25 @@ fn find_image(layer: &serde_json::Value) -> Option<String> {
     let children = layer["children"].as_array()?;
     children.iter().find_map(find_image)
 }
+
+#[test]
+fn unknown_states_do_not_count() {
+    let home = Temporary::new("unknown");
+    let json = THEME.replace(r#""states": {"#, r#""states": {"roam": ["walk.gif"], "#);
+    assert!(read(&home.theme("blob", &json)).is_ok());
+}
+
+#[test]
+fn long_problems_are_shortened() {
+    let home = Temporary::new("long");
+    let files: Vec<String> = (0..150)
+        .map(|n| format!("\"{n}{}.svg\"", "x".repeat(900)))
+        .collect();
+    let json = THEME.replace(
+        r#""idle": ["idle.svg"]"#,
+        &format!(r#""idle": [{}]"#, files.join(",")),
+    );
+    let text = problem(&home.theme("blob", &json));
+    assert!(text.len() < 2_000, "{}", text.len());
+    assert!(text.contains("and 145 more"), "{text}");
+}

@@ -63,7 +63,8 @@ impl Theme {
             min_display.entry(State::Executing).or_insert(working);
         }
         let mut auto_return = times(&timings.auto_return);
-        auto_return.retain(|_, time| *time > 0);
+        // Any other state would come back at once, and leave again, without end.
+        auto_return.retain(|state, time| state.is_one_shot() && *time > 0);
 
         let still = ms(timings.mouse_sleep_timeout);
         let wakes_at_once = self.direct_sleep && self.own_files("waking").is_empty();

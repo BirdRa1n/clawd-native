@@ -29,12 +29,7 @@ fn fade() -> Track {
 }
 
 fn only(track: &Track) -> KeyframeSpec {
-    let mut specs = to_specs(
-        track,
-        &anim::steps(track, 1.0, 0.1, 24.0),
-        &Pose::IDENTITY,
-        1,
-    );
+    let mut specs = to_specs(track, &anim::steps(track, 1.0, 0.1), &Pose::IDENTITY, 1);
     assert_eq!(specs.len(), 1);
     specs.remove(0)
 }

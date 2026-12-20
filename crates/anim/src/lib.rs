@@ -1,10 +1,15 @@
 //! Animation clip format and sampling. Pure: no platform code.
 
 mod eyes;
+mod ticks;
 
 pub use eyes::{body_offset, eye_offset};
+pub use ticks::{TICKS_PER_SECOND, on_ticks, redraws_per_second};
 
 use serde::{Deserialize, Serialize};
+
+/// Smallest movement worth a redraw, in physical pixels.
+pub const VISIBLE_PIXELS: f64 = 0.5;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Clip {
@@ -179,14 +184,16 @@ fn pose_at(keys: &[Key], progress: f64) -> Pose {
 
 /// One iteration as held poses: when each starts, from 0 to 1, and the pose.
 ///
-/// Poses change at most `fps` times a second, and only once something within `reach` units of
+/// Poses change at most once a tick, apart from jumps, and only once something within `reach` units of
 /// the pivot has moved by `tolerance` units. Redrawing the screen is what animation costs, so
-/// slow motion ends up far below `fps`.
-pub fn steps(track: &Track, reach: f64, tolerance: f64, fps: f64) -> Vec<(f64, Pose)> {
+/// slow motion ends up far below the clock. Use [`on_ticks`] first.
+pub fn steps(track: &Track, reach: f64, tolerance: f64) -> Vec<(f64, Pose)> {
     let (Some(first), Some(last)) = (track.keys.first(), track.keys.last()) else {
         return Vec::new();
     };
-    let frames = (track.duration_ms / 1000.0 * fps).round().max(1.0);
+    let frames = (track.duration_ms / 1000.0 * TICKS_PER_SECOND)
+        .round()
+        .max(1.0);
     let mut times: Vec<f64> = (0..frames as usize).map(|n| n as f64 / frames).collect();
     let jumps = track
         .keys

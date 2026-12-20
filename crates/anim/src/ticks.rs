@@ -1,0 +1,106 @@
+//! One clock for every part of a drawing.
+//!
+//! The screen is redrawn whenever any part changes, so parts that change at the same moment
+//! cost one redraw instead of one each.
+
+use crate::{Clip, Easing, Key, Layer, Track, largest_scale, reach, steps};
+use std::collections::BTreeSet;
+
+pub const TICKS_PER_SECOND: f64 = 12.0;
+
+/// The clip with every delay, duration and jump on a whole tick.
+pub fn on_ticks(clip: &Clip) -> Clip {
+    Clip {
+        duration_ms: ticks(clip.duration_ms).ceil() * 1000.0 / TICKS_PER_SECOND,
+        root: layer_on_ticks(&clip.root),
+        ..clip.clone()
+    }
+}
+
+fn ticks(ms: f64) -> f64 {
+    ms / 1000.0 * TICKS_PER_SECOND
+}
+
+fn layer_on_ticks(layer: &Layer) -> Layer {
+    Layer {
+        tracks: layer.tracks.iter().map(track_on_ticks).collect(),
+        children: layer.children.iter().map(layer_on_ticks).collect(),
+        ..layer.clone()
+    }
+}
+
+fn track_on_ticks(track: &Track) -> Track {
+    if track.duration_ms <= 0.0 {
+        return track.clone();
+    }
+    // With a single tick, a loop would stand still.
+    let least = if track.keys.len() > 1 { 2.0 } else { 1.0 };
+    let length = ticks(track.duration_ms).round().max(least);
+    Track {
+        delay_ms: ticks(track.delay_ms).round() * 1000.0 / TICKS_PER_SECOND,
+        duration_ms: length * 1000.0 / TICKS_PER_SECOND,
+        keys: jumps_on_ticks(&track.keys, length),
+        ..track.clone()
+    }
+}
+
+/// Moves each jump to the closest tick. A pose that is held for less than a tick gets one.
+fn jumps_on_ticks(keys: &[Key], length: f64) -> Vec<Key> {
+    let mut moved: Vec<Key> = Vec::with_capacity(keys.len());
+    for key in keys {
+        let mut at = key.at;
+        if let Some(before) = moved.last() {
+            at = at.max(before.at);
+            if before.easing == Easing::StepEnd && key.at < 1.0 {
+                let held_from = (before.at * length).round();
+                at = (key.at * length).round().max(held_from + 1.0) / length;
+            }
+        }
+        moved.push(Key {
+            at: at.min(1.0),
+            ..*key
+        });
+    }
+    moved
+}
+
+/// How many of the 60 frames of a second change something, on average over 20 seconds.
+/// `pixels_per_unit` is in physical pixels.
+pub fn redraws_per_second(clip: &Clip, pixels_per_unit: f64) -> f64 {
+    let mut frames = BTreeSet::new();
+    collect(&clip.root, pixels_per_unit, &mut frames);
+    frames.len() as f64 / SECONDS
+}
+
+const SECONDS: f64 = 20.0;
+
+fn collect(layer: &Layer, pixels_per_unit: f64, frames: &mut BTreeSet<u64>) {
+    let reach = reach(layer);
+    for track in &layer.tracks {
+        let steps = steps(track, reach, crate::VISIBLE_PIXELS / pixels_per_unit);
+        if steps.len() < 2 || track.duration_ms <= 0.0 {
+            continue;
+        }
+        let count = track.iterations.unwrap_or(f64::INFINITY);
+        let mut cycle = 0.0;
+        while cycle < count {
+            let start = track.delay_ms + cycle * track.duration_ms;
+            if start >= SECONDS * 1000.0 {
+                break;
+            }
+            let back = track.alternate && cycle % 2.0 == 1.0;
+            for (at, _) in &steps {
+                let at = if back { 1.0 - at } else { *at };
+                let frame = ((start + at * track.duration_ms) / 1000.0 * 60.0).round();
+                if (0.0..SECONDS * 60.0).contains(&frame) {
+                    frames.insert(frame as u64);
+                }
+            }
+            cycle += 1.0;
+        }
+    }
+    let inside = pixels_per_unit * largest_scale(layer);
+    for child in &layer.children {
+        collect(child, inside, frames);
+    }
+}

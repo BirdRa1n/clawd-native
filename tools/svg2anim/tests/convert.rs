@@ -424,3 +424,21 @@ fn mask_outside_defs_is_not_artwork() {
         r#"<rect x="50" width="9" height="9"/>"#,
     );
 }
+
+#[test]
+fn no_drawing_exceeds_the_clock() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/test-pet");
+    let mut seen = 0;
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        let output = convert(&std::fs::read_to_string(&path).unwrap(), SCALE).unwrap();
+        let redraws = anim::redraws_per_second(&anim::on_ticks(&output.clip), SCALE);
+        assert!(
+            redraws <= anim::TICKS_PER_SECOND,
+            "{}: {redraws}",
+            path.display()
+        );
+        seen += 1;
+    }
+    assert!(seen > 10);
+}

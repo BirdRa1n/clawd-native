@@ -1,4 +1,5 @@
-//! The pet. `clawd-native asleep` starts in Do Not Disturb, for `tools/measure.sh`.
+//! The pet. For `tools/measure.sh`, `clawd-native asleep` starts in Do Not Disturb, and
+//! `clawd-native show <state> [sessions]` only shows one drawing, without hooks or menu.
 
 #[cfg(target_os = "macos")]
 mod app;
@@ -24,8 +25,22 @@ fn main() -> std::io::Result<()> {
     let mtm = MainThreadMarker::new().expect("main thread");
     let application = NSApplication::sharedApplication(mtm);
     application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    if let ["show", state, sessions @ ..] = &arguments[..] {
+        let shown = clawd_core::State::from_name(state).map(|state| clawd_core::Shown {
+            state,
+            tier: sessions.first().and_then(|n| n.parse().ok()).unwrap_or(1),
+        });
+        let shown = shown.ok_or_else(|| std::io::Error::other("unknown state"))?;
+        let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
+        let saved_at = home.join(".clawd-native/pet.json");
+        let _pet = pet::Pet::new(mtm, saved_at, clips::clip_for(shown))?;
+        application.run();
+        return Ok(());
+    }
     let app = app::App::start(mtm)?;
-    if std::env::args().nth(1).as_deref() == Some("asleep") {
+    if arguments == ["asleep"] {
         app.set_asleep(true);
     }
     application.run();

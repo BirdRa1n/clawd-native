@@ -2,10 +2,12 @@
 //!
 //! The window server runs the animations, so this process stays idle while the pet moves.
 //! Smooth ones make it recompose the screen on every refresh, whatever frame rate we ask for,
-//! so tracks are played as discrete steps that each change something visible.
+//! so tracks are played as discrete steps that each change something visible, all on one clock.
 
 use super::keyframes::{KeyframeSpec, to_specs};
-use anim::{Clip, Layer, Pose, Track, largest_scale, reach, sample, steps};
+use anim::{
+    Clip, Layer, Pose, Track, VISIBLE_PIXELS, largest_scale, on_ticks, reach, sample, steps,
+};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::NSBitmapImageRep;
@@ -18,10 +20,6 @@ use objc2_quartz_core::{
 use std::collections::HashMap;
 use std::io;
 use std::path::Path;
-
-const MAX_FPS: f64 = 24.0;
-/// Smallest movement worth a redraw, in physical pixels.
-const VISIBLE_PIXELS: f64 = 0.5;
 
 struct Moving {
     layer: Retained<CALayer>,
@@ -81,7 +79,7 @@ impl Player {
     /// Replaces the clip and starts it from zero, keeping the paused state.
     pub fn load(&mut self, clip: &Clip, dir: &Path, size: CGSize, scale: f64) -> io::Result<()> {
         let mut tree = Tree::default();
-        let root = build(&clip.root, dir, 1.0, &mut tree)?;
+        let root = build(&on_ticks(clip).root, dir, 1.0, &mut tree)?;
         let stage = CALayer::new();
         stage.addSublayer(&root);
         let running = matches!(self.clock, Clock::Running { .. });
@@ -137,7 +135,7 @@ impl Player {
                 apply(&moving.layer, &moving.base);
                 for (i, track) in moving.tracks.iter().enumerate() {
                     let tolerance = VISIBLE_PIXELS / (self.pixels_per_unit * moving.scale);
-                    let steps = steps(track, moving.reach, tolerance, MAX_FPS);
+                    let steps = steps(track, moving.reach, tolerance);
                     let same = |other: &&Track| other.property == track.property;
                     let sharing = moving.tracks.iter().filter(same).count();
                     for spec in to_specs(track, &steps, &moving.base, sharing) {

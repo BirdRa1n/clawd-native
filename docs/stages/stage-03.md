@@ -162,7 +162,7 @@ pub fn convert_all(theme: &Path, out: &Path) -> Result<Vec<String>, String>;
 pub fn cached(theme: &Path, cache: &Path) -> Option<PathBuf>;
 ```
 
-The app runs itself as `clawd-native convert-theme <folder> <out>`, stops it after 30 s and only accepts a complete result, which is renamed into place at the end. The memory of the conversion goes away with that process, and a drawing that crashes it cannot take the pet down. The cache key is the converter version plus name, size and date of each file. Drawings are converted at the resolution they need in a 240-point window on a 2x display. Folders that start with a dot are skipped. GIF and the other image formats are reported as "not supported yet" until part 2.
+The app runs itself as `clawd-native convert-theme <folder> <out>`, stops it after 30 s and only accepts a complete result, which is renamed into place at the end. The memory of the conversion goes away with that process, and a drawing that crashes it cannot take the pet down. The cache key is the converter version plus name, size and date of each file. Drawings are converted at the resolution they need in a 240-point window on a 2x display. Folders that start with a dot are skipped. GIF and the other image formats came with part 2.
 
 - [x] **Step 1:** write the tests `second_start_reads_the_cache`, `edited_drawing_is_converted_again`, `half_written_cache_is_ignored`, `slow_conversion_is_stopped`, `crash_is_reported`, `missing_drawing_is_named`, `ids_cannot_leave_the_folder`.
 - [x] **Step 2:** run. Expected: failure. Implement, run again. Expected: pass. Commit `feat(theme): convert outside themes once`.

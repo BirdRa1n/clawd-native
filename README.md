@@ -1,26 +1,22 @@
 # clawd-native
 
-Versão nativa e mais leve do [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk), com as mesmas funcionalidades, em inglês e português do Brasil.
+A native, lighter version of [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk), with the same features, in English and Brazilian Portuguese.
 
-> Em planejamento: o levantamento está pronto e o aplicativo ainda não foi iniciado. O nome é provisório.
+> Early stage: the survey is done and the native pet prototype is under way. The name is provisional.
 
-**Para continuar o trabalho, abra [CONTINUAR-AQUI.md](CONTINUAR-AQUI.md).**
+**To continue the work, open [CONTINUE-HERE.md](CONTINUE-HERE.md).**
 
-| Documento | Conteúdo |
+| Document | Content |
 |---|---|
-| [Funcionalidades](docs/01-funcionalidades.md) | O que o app faz, por área |
-| [Telas](docs/02-telas.md) | Janelas, abas, menus e comportamentos |
-| [Arquitetura](docs/03-arquitetura.md) | Tecnologias, metas e decisões |
-| [Plano](docs/04-plano.md) | Etapas 0 a 12 e critérios de aceite |
-| [Matriz de paridade](docs/05-paridade.md) | Cada arquivo original ligado a uma área e etapa |
-| [Licenças e arte](docs/06-licencas-e-arte.md) | O que pode ou não ser reutilizado |
-| [Catálogo](docs/catalogo/README.md) | Configurações, textos, agentes, temas, assets, estilos e testes |
-| [`reference/`](reference/) | Dados em JSON e documentação original |
+| [Features](docs/01-features.md) | What the app does, by area |
+| [Screens](docs/02-screens.md) | Windows, tabs, menus and behaviour |
+| [Architecture](docs/03-architecture.md) | Technology, targets and decisions |
+| [Plan](docs/04-plan.md) | Stages 0 to 12 and acceptance criteria |
+| [Parity matrix](docs/05-parity.md) | Every original file mapped to an area and stage |
+| [Licensing and art](docs/06-licensing-and-art.md) | What may and may not be reused |
+| [Catalog](docs/catalog/README.md) | Settings, strings, agents, themes, assets, styles and tests |
+| [`reference/`](reference/) | JSON data and original documentation |
 
-## Tecnologias propostas
+## Licence
 
-Rust no núcleo, janela do pet nativa em cada sistema e GPUI nas telas.
-
-## Licença
-
-AGPL-3.0. Derivado do Clawd on Desk, de rullerzhou-afk e colaboradores. Veja [NOTICE.md](NOTICE.md).
+AGPL-3.0. Derived from Clawd on Desk, by rullerzhou-afk and contributors. See [NOTICE.md](NOTICE.md).

@@ -28,7 +28,7 @@
  "areas": [
   {
    "id": "PKG",
-   "name": "Empacotamento, distribuição e scripts de manutenção",
+   "name": "Packaging, distribution and maintenance scripts",
    "stage": 12,
    "rules": [
     "^(scripts|build|ci|distribution|tools)/(?!create-theme|validate-theme)",
@@ -44,7 +44,7 @@
   },
   {
    "id": "I18N",
-   "name": "Idiomas (inglês e pt-BR)",
+   "name": "Languages (English and pt-BR)",
    "stage": 5,
    "rules": [
     "(^|/)(i18n|settings-i18n)",
@@ -55,7 +55,7 @@
   },
   {
    "id": "RSSH",
-   "name": "SSH remoto",
+   "name": "Remote SSH",
    "stage": 9,
    "rules": [
     "remote-ssh",
@@ -74,7 +74,7 @@
   },
   {
    "id": "TG",
-   "name": "Telegram (aprovação, resposta e notificações)",
+   "name": "Telegram (approval, replies, notifications)",
    "stage": 8,
    "rules": [
     "telegram",
@@ -99,7 +99,7 @@
   },
   {
    "id": "NTFY",
-   "name": "Ponte ntfy e saídas de segredo",
+   "name": "ntfy bridge and secret redaction",
    "stage": 8,
    "rules": [
     "ntfy",
@@ -108,7 +108,7 @@
   },
   {
    "id": "MOB",
-   "name": "Acompanhamento pelo celular (PWA na rede local)",
+   "name": "Phone companion (LAN PWA)",
    "stage": 8,
    "rules": [
     "mobile",
@@ -126,7 +126,7 @@
   },
   {
    "id": "QUOTA",
-   "name": "Cotas, anéis, saldo e lembretes",
+   "name": "Quotas, rings, balance and reminders",
    "stage": 10,
    "rules": [
     "quota",
@@ -138,7 +138,7 @@
   },
   {
    "id": "RECAP",
-   "name": "Rastros (retrospectiva local)",
+   "name": "Footprints (local recap)",
    "stage": 10,
    "rules": [
     "recap"
@@ -146,7 +146,7 @@
   },
   {
    "id": "HIST",
-   "name": "Histórico e retomada de sessões",
+   "name": "Session history and resume",
    "stage": 10,
    "rules": [
     "session-history",
@@ -158,7 +158,7 @@
   },
   {
    "id": "COMP",
-   "name": "Vários pets",
+   "name": "Multiple pets",
    "stage": 10,
    "rules": [
     "companion"
@@ -166,7 +166,7 @@
   },
   {
    "id": "CPET",
-   "name": "Importação de Codex Pet",
+   "name": "Codex Pet import",
    "stage": 10,
    "rules": [
     "codex-pet"
@@ -174,7 +174,7 @@
   },
   {
    "id": "OTHEME",
-   "name": "Temas oficiais e da comunidade (download)",
+   "name": "Official and community themes (download)",
    "stage": 10,
    "rules": [
     "official-theme",
@@ -183,7 +183,7 @@
   },
   {
    "id": "UPD",
-   "name": "Atualizações do app",
+   "name": "App updates",
    "stage": 12,
    "rules": [
     "updater|update-bubble|update-install-format|windows-update-guard|update-"
@@ -191,7 +191,7 @@
   },
   {
    "id": "DOC",
-   "name": "Doctor (diagnóstico e reparo)",
+   "name": "Doctor (diagnosis and repair)",
    "stage": 7,
    "rules": [
     "doctor"
@@ -199,7 +199,7 @@
   },
   {
    "id": "TUT",
-   "name": "Guia de primeiros passos",
+   "name": "First-run guide",
    "stage": 5,
    "rules": [
     "tutorial"
@@ -207,7 +207,7 @@
   },
   {
    "id": "SHORT",
-   "name": "Atalhos globais",
+   "name": "Global shortcuts",
    "stage": 4,
    "rules": [
     "shortcut"
@@ -215,7 +215,7 @@
   },
   {
    "id": "ACC",
-   "name": "Cores, acessórios e roupas de feriado",
+   "name": "Colours, accessories and holiday outfits",
    "stage": 3,
    "rules": [
     "accessor|pet-customization|holiday|tint"
@@ -223,7 +223,7 @@
   },
   {
    "id": "REVIEW",
-   "name": "Automação de permissões, revisão e lembretes",
+   "name": "Permission automation, review and reminders",
    "stage": 4,
    "rules": [
     "permission-(automation|review|reminder)",
@@ -234,7 +234,7 @@
   },
   {
    "id": "PERM",
-   "name": "Balões de permissão, perguntas e planos",
+   "name": "Permission, question and plan bubbles",
    "stage": 4,
    "rules": [
     "permission",
@@ -249,7 +249,7 @@
   },
   {
    "id": "DASH",
-   "name": "Painel de sessões e seleção rápida",
+   "name": "Session dashboard and quick select",
    "stage": 5,
    "rules": [
     "dashboard",
@@ -258,7 +258,7 @@
   },
   {
    "id": "HUD",
-   "name": "HUD de sessões e marcador de atenção",
+   "name": "Session HUD and attention badge",
    "stage": 4,
    "rules": [
     "session-hud|hud|status-badge|session-status|displayed-sessions"
@@ -266,7 +266,7 @@
   },
   {
    "id": "FOCUS",
-   "name": "Foco de terminal, editor e app de origem",
+   "name": "Focus terminal, editor and source app",
    "stage": 4,
    "rules": [
     "focus",
@@ -278,7 +278,7 @@
   },
   {
    "id": "AG-CLAUDE",
-   "name": "Integração Claude Code",
+   "name": "Claude Code integration",
    "stage": 2,
    "rules": [
     "claude",
@@ -290,15 +290,15 @@
   },
   {
    "id": "AG-CODEX",
-   "name": "Integração Codex",
+   "name": "Codex integration",
    "stage": 2,
    "rules": [
     "codex"
    ]
   },
   {
-   "id": "AG-OUTROS",
-   "name": "Demais 27 agentes",
+   "id": "AG-OTHER",
+   "name": "Other 27 agents",
    "stage": 7,
    "rules": [
     "copilot|gemini|antigravity|cursor-(hook|install|agent|session)|codebuddy|workbuddy|kiro|kimi|qwen|qoder|zcode|codewhale|opencode|mimo|(^|/)(pi|omp)([-./]|$)|openclaw|hermes|reasonix|dsh|deepseek|traecode|minimax|grok|custom-app|custom-agent|cursor"
@@ -306,7 +306,7 @@
   },
   {
    "id": "AG-BASE",
-   "name": "Registro, instalação e sincronização de agentes",
+   "name": "Agent registry, install and sync",
    "stage": 2,
    "rules": [
     "registry",
@@ -319,7 +319,7 @@
   },
   {
    "id": "SRV",
-   "name": "Servidor HTTP local",
+   "name": "Local HTTP server",
    "stage": 2,
    "rules": [
     "server|runtime-port|port-hint|http",
@@ -328,7 +328,7 @@
   },
   {
    "id": "THEME",
-   "name": "Temas, variantes e criação de temas",
+   "name": "Themes, variants and authoring",
    "stage": 3,
    "rules": [
     "theme",
@@ -337,7 +337,7 @@
   },
   {
    "id": "OVER",
-   "name": "Troca de animações e sons",
+   "name": "Animation and sound overrides",
    "stage": 5,
    "rules": [
     "anim-overrides|animation-overrides|anim-map|settings-animation"
@@ -345,7 +345,7 @@
   },
   {
    "id": "SET",
-   "name": "Janela e motor de configurações",
+   "name": "Settings window and engine",
    "stage": 5,
    "rules": [
     "settings|prefs|text-scale"
@@ -353,7 +353,7 @@
   },
   {
    "id": "MOVE",
-   "name": "Movimento: mini, passeio, cerca e gravidade",
+   "name": "Motion: mini, roam, fence and gravity",
    "stage": 3,
    "rules": [
     "mini|roam|gravity",
@@ -362,7 +362,7 @@
   },
   {
    "id": "ANIM",
-   "name": "Renderização, estados visuais e reações",
+   "name": "Rendering, visual states and reactions",
    "stage": 3,
    "rules": [
     "renderer|animation|visual|idle|test-reaction|clawd-svg|cloudling|calico|svg|sound|preload|styles\\.css|index\\.html|eye|mirrored|assets?-",
@@ -371,7 +371,7 @@
   },
   {
    "id": "WIN",
-   "name": "Janelas, posição, tela cheia e vários monitores",
+   "name": "Windows, position, fullscreen and displays",
    "stage": 1,
    "rules": [
     "window|hit-|hit\\.html|topmost|drag|display|work-area|visible-margins|size-utils|pet-geometry|pet-interaction|fullscreen|win-|mac-|opacity|linux|kwin|wayland|x11|taskbar|login-item|edge|bounds"
@@ -379,7 +379,7 @@
   },
   {
    "id": "SYS",
-   "name": "Menus, bandeja, reunião, energia e ciclo de vida",
+   "name": "Menus, tray, meeting mode, power, lifecycle",
    "stage": 4,
    "rules": [
     "menu|tray|meeting|wake|dock|taskbar|tick|keep-awake|power|log-|open-folder|single-instance|startup|quit|main"
@@ -387,7 +387,7 @@
   },
   {
    "id": "STATE",
-   "name": "Máquina de estados e sessões",
+   "name": "State machine and sessions",
    "stage": 2,
    "rules": [
     "state|session|subagent|turn|host-boot|pending-loads|lifecycle|liveness|stale|dnd"

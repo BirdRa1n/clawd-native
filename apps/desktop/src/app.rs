@@ -439,12 +439,17 @@ impl App {
             let theme = app.pet.theme();
             let pet = window_size(app.pet.window());
             let fits = |work: [f64; 4]| pet[0] <= work[2] && pet[1] <= work[3];
+            let screens = app.screens();
+            let bounds: Vec<Rect> = screens.iter().map(|screen| rect(screen.bounds)).collect();
+            let frame = rect(app.pet.window());
             let moving = Moving {
                 mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
                 gravity: app.gravity.get(),
                 size: app.sizing.get().share(),
                 keep_size: app.sizing.get().keeps(),
+                displays: bounds.iter().map(|b| [b.w, b.h]).collect(),
+                on_display: platform::nearest_display(frame, &bounds).unwrap_or(0),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
             };
@@ -474,6 +479,8 @@ impl App {
                 Some(Action::KeepSize(on)) => {
                     app.change_size(|sizing, work| sizing.set_keep(on, work));
                 }
+                Some(Action::SendToDisplay(at)) => app.send_to_display(at),
+                Some(Action::BringToPrimary) => app.send_to_display(0),
                 Some(Action::RemoveArea) => {
                     report(app.area_file.remove());
                     app.read_area();
@@ -740,6 +747,30 @@ impl App {
             self.pet.save_place();
         }
         changed
+    }
+
+    /// To the middle of this display, at the size chosen for it; with gravity, it then falls.
+    /// The display it is already on stays as it is, but the primary one is always a way back.
+    fn send_to_display(&self, at: usize) {
+        if self.mini.borrow().is_on() {
+            return;
+        }
+        let screens = self.screens();
+        let Some(screen) = screens.get(at) else {
+            return;
+        };
+        let bounds: Vec<Rect> = screens.iter().map(|screen| rect(screen.bounds)).collect();
+        let here = platform::nearest_display(rect(self.pet.window()), &bounds);
+        let on_screen = self.pet.on_screen_place(self.pet.window_at()) == self.pet.window_at();
+        if at != 0 && here == Some(at) && on_screen {
+            return;
+        }
+        let work = rect(screen.work);
+        self.pet.set_side(self.sizing.get().side(work));
+        self.pet.place_at(platform::centered(work, self.pet.side()));
+        self.pet.save_place();
+        self.start_fall(None);
+        self.refresh(None, self.now());
     }
 
     /// From the menu: `change` gets the size and the work area the pet is on.
@@ -1082,6 +1113,10 @@ fn picker_text() -> PickerText {
         cancel: cancel.into(),
         apply: apply.into(),
     }
+}
+
+fn rect([x, y, w, h]: [f64; 4]) -> Rect {
+    Rect { x, y, w, h }
 }
 
 fn area(Rect { x, y, w, h }: Rect) -> [f64; 4] {

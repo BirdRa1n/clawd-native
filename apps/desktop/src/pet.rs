@@ -929,13 +929,7 @@ fn mirrored_point([x, y]: [f64; 2], mirrored: bool, side: f64) -> [f64; 2] {
 
 /// The work area closest to the middle of the window.
 fn nearest(frame: Rect, areas: &[Rect]) -> Option<Rect> {
-    let [x, y] = [frame.x + frame.w / 2.0, frame.y + frame.h / 2.0];
-    let outside = |at: f64, start: f64, size: f64| at - at.clamp(start, start + size);
-    let distance = |a: &&Rect| outside(x, a.x, a.w).hypot(outside(y, a.y, a.h));
-    areas
-        .iter()
-        .min_by(|a, b| distance(a).total_cmp(&distance(b)))
-        .copied()
+    platform::nearest_display(frame, areas).map(|at| areas[at])
 }
 
 /// How far the layers move in their own drawing for the eyes to move by `offset` on screen.

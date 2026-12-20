@@ -105,6 +105,24 @@ pub fn pet_side(share: f64, work: Rect) -> f64 {
     }
 }
 
+/// Top left corner of a window of this side in the middle of the work area, in whole points
+/// rounded as the original rounds them.
+pub fn centered(work: Rect, side: f64) -> [f64; 2] {
+    let round = |n: f64| (n + 0.5).floor();
+    [
+        round(work.x + (work.w - side) / 2.0),
+        round(work.y + (work.h - side) / 2.0),
+    ]
+}
+
+/// Which of the areas holds the middle of the frame, or is closest to it.
+pub fn nearest_display(frame: Rect, areas: &[Rect]) -> Option<usize> {
+    let [x, y] = [frame.x + frame.w / 2.0, frame.y + frame.h / 2.0];
+    let outside = |at: f64, start: f64, size: f64| at - at.clamp(start, start + size);
+    let distance = |a: &Rect| outside(x, a.x, a.w).hypot(outside(y, a.y, a.h));
+    (0..areas.len()).min_by(|&a, &b| distance(&areas[a]).total_cmp(&distance(&areas[b])))
+}
+
 /// The size chosen, as a share of the display, and the points it keeps across displays.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sizing {

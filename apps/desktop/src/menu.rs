@@ -18,6 +18,9 @@ pub enum Action {
     Size(u8),
     /// Keep the size in points across displays, or not.
     KeepSize(bool),
+    /// To the middle of this display, counted as `Moving::displays` counts them.
+    SendToDisplay(usize),
+    BringToPrimary,
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
@@ -29,7 +32,7 @@ pub enum Action {
 }
 
 /// The items that move the pet.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Moving {
     /// `None` when the theme has no mini mode.
     pub mini: Option<bool>,
@@ -38,6 +41,10 @@ pub struct Moving {
     /// Percent of the display's long side.
     pub size: f64,
     pub keep_size: bool,
+    /// Width and height of each display, the primary first.
+    pub displays: Vec<[f64; 2]>,
+    /// The one the pet is on.
+    pub on_display: usize,
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
@@ -80,6 +87,14 @@ impl Menu {
         let falls = moving.gravity;
         menu.add_checked("Gravity", falls, Action::Gravity(!falls));
         menu.add_submenu("Size", Self::sizes(moving.size, moving.keep_size));
+        // Mini mode keeps the pet on its edge.
+        if moving.mini != Some(true) {
+            if moving.displays.len() > 1 {
+                let displays = Self::displays(&moving.displays, moving.on_display);
+                menu.add_submenu("Send to Display", displays);
+            }
+            menu.add("Bring to Primary Display", Action::BringToPrimary);
+        }
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
         match hooks {
@@ -99,6 +114,25 @@ impl Menu {
             }
         }
         menu.add("Quit", Action::Quit);
+        menu
+    }
+
+    fn displays(sizes: &[[f64; 2]], on: usize) -> Self {
+        let mut menu = Self::default();
+        for (at, [w, h]) in sizes.iter().enumerate() {
+            let n = at + 1;
+            let name = if at == 0 {
+                format!("Display {n} (Primary)")
+            } else {
+                format!("Display {n}")
+            };
+            // The one it is on is marked; choosing it does nothing.
+            menu.add_checked(
+                &format!("{name}  {w}×{h}"),
+                at == on,
+                Action::SendToDisplay(at),
+            );
+        }
         menu
     }
 
@@ -213,6 +247,72 @@ mod tests {
         assert!(menu.actions.contains(&Action::KeepSize(false)));
     }
 
+    fn titles(items: &[MenuItem]) -> Vec<(&str, bool)> {
+        (items.iter())
+            .map(|item| match item {
+                MenuItem::Action { title, checked } => (title.as_str(), *checked),
+                MenuItem::Submenu { title, .. } => (title.as_str(), false),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn displays_are_offered_outside_mini_mode() {
+        let moving = |mini, displays: Vec<[f64; 2]>| Moving {
+            mini,
+            displays,
+            on_display: 1,
+            ..Moving::default()
+        };
+        let two = vec![[1440.0, 900.0], [2560.0, 1440.0]];
+        let menu = Menu::new(
+            false,
+            false,
+            Vec::new(),
+            "",
+            None,
+            moving(Some(false), two.clone()),
+        );
+        let at = (menu.items.iter())
+            .position(|item| matches!(item, MenuItem::Submenu { title, .. } if title == "Send to Display"))
+            .expect("a Send to Display submenu");
+        let MenuItem::Submenu { items, .. } = &menu.items[at] else {
+            unreachable!()
+        };
+        assert_eq!(
+            titles(items),
+            [
+                ("Display 1 (Primary)  1440×900", false),
+                ("Display 2  2560×1440", true)
+            ]
+        );
+        assert_eq!(
+            titles(&menu.items)[at + 1],
+            ("Bring to Primary Display", false)
+        );
+        assert!(menu.actions.contains(&Action::SendToDisplay(0)));
+        assert!(menu.actions.contains(&Action::BringToPrimary));
+
+        // One display: only the way back.
+        let one = Menu::new(
+            false,
+            false,
+            Vec::new(),
+            "",
+            None,
+            moving(None, vec![[1440.0, 900.0]]),
+        );
+        let shown = titles(&one.items);
+        assert!(!shown.contains(&("Send to Display", false)));
+        assert!(shown.contains(&("Bring to Primary Display", false)));
+
+        // In mini mode, neither.
+        let mini = Menu::new(false, false, Vec::new(), "", None, moving(Some(true), two));
+        let shown = titles(&mini.items);
+        assert!(!shown.contains(&("Send to Display", false)));
+        assert!(!shown.contains(&("Bring to Primary Display", false)));
+    }
+
     #[test]
     fn gravity_turns_on_and_off() {
         let menu = |gravity| {
@@ -284,7 +384,7 @@ mod tests {
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
             // Between *Open Themes Folder* and *Quit*.
-            actions[11..actions.len() - 1].to_vec()
+            actions[12..actions.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -311,8 +411,8 @@ mod tests {
             let menu = Menu::new(false, muted, Vec::new(), "", None, Moving::default());
             let title = "Mute Sounds".to_string();
             let checked = muted;
-            assert_eq!(menu.items[4], MenuItem::Action { title, checked });
-            assert_eq!(menu.actions[9], Action::Mute(!muted));
+            assert_eq!(menu.items[5], MenuItem::Action { title, checked });
+            assert_eq!(menu.actions[10], Action::Mute(!muted));
         }
     }
 
@@ -325,7 +425,7 @@ mod tests {
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
         let menu = Menu::new(false, true, themes, "b", None, Moving::default());
-        let MenuItem::Submenu { items, .. } = &menu.items[5] else {
+        let MenuItem::Submenu { items, .. } = &menu.items[6] else {
             panic!("a submenu");
         };
         let shown: Vec<_> = (items.iter())
@@ -355,6 +455,7 @@ mod tests {
                 Action::Size(15),
                 Action::Size(18),
                 Action::KeepSize(true),
+                Action::BringToPrimary,
                 Action::Mute(false),
                 Action::UseTheme("a".into()),
                 Action::UseTheme("b".into()),

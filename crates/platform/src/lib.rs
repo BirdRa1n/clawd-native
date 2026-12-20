@@ -11,7 +11,8 @@ mod process;
 pub use gesture::{Gesture, PetInput};
 pub use menu_item::MenuItem;
 pub use placement::{
-    DEFAULT_SHARE, SIZE_STEPS, Saved, Sizing, load_saved, pet_side, place, rest_range, store_saved,
+    DEFAULT_SHARE, SIZE_STEPS, Saved, Sizing, centered, load_saved, nearest_display, pet_side,
+    place, rest_range, store_saved,
 };
 pub use process::{Owner, Process, find_owner};
 

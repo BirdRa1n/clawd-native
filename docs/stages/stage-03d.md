@@ -55,10 +55,12 @@ The original's slider (`settings-size-slider.js`) is not recorded: its range bel
 
 **Files:** change `apps/desktop/src/{app,menu}.rs`, `crates/platform/src/placement.rs`.
 
-*Send to Display* (one item per other display, centered, then dropped by gravity if it is on) and *Bring to Primary Display*. Edge pinning as upstream `display-edge.js` describes it, sharing the seam rule mini mode already uses.
+*Send to Display* and *Bring to Primary Display*, as upstream `menu.js` and `pet-window-runtime.js`: the pet takes the size chosen for that display, goes to its middle (rounded as the original rounds), and falls if gravity is on. *Send to Display* lists every display with its size, only with more than one display; *Bring to Primary Display* is always there as a way back. Neither is offered in mini mode. Our menus have no disabled items, so the display the pet is on is marked instead of disabled, and choosing it does nothing.
 
-- [ ] **Step 1:** write `send_to_display_centers`, `bring_back_to_primary`, `seam_is_shared_with_mini`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again, commit `feat: send the pet to another display`.
+Edge pinning moves to stage 5. Upstream it is `allowEdgePinning`, a switch in the settings window, off by default: it lets the pet rest over the Dock and the display's edges by measuring against the whole display instead of the work area (`visible-margins.js`, `work-area.js`). It would change how every placement keeps the pet on screen, and it belongs with the other switches of that window. `display-edge.js` itself only tells a seam from an outer edge, which mini mode already does.
+
+- [x] **Step 1:** wrote `send_to_display_centers`, `bring_back_to_primary`, `the_pet_is_on_the_display_nearest_its_middle` and the menu test `displays_are_offered_outside_mini_mode`. They failed to build.
+- [x] **Step 2:** implemented; all tests pass. On screen (one display), *Bring to Primary Display* centered the pet at x 591 for a 259-point window, and with gravity it then fell above the Dock. At rest: 12 MB, 0% CPU, WindowServer 7.3%. Not checked: *Send to Display* to a second display.
 
 ### Task 3: on top and fullscreen
 

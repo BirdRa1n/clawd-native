@@ -14,6 +14,18 @@ use resvg::{tiny_skia, usvg};
 /// Layers the player moves on its own, even when the SVG does not animate them.
 const NAMED_LAYERS: [&str; 4] = ["eyes-js", "body-js", "shadow-js", "eyes-doze"];
 const MAX_IMAGE_SIDE: f64 = 8192.0;
+/// Never drawn where they stand; other elements point to them.
+const DEFINITIONS: [&str; 9] = [
+    "defs",
+    "symbol",
+    "clipPath",
+    "mask",
+    "filter",
+    "linearGradient",
+    "radialGradient",
+    "pattern",
+    "marker",
+];
 /// Attributes that act on the group as a whole and must not be copied to a fragment's wrapper.
 const GROUP_ATTRIBUTES: [&str; 6] = ["id", "transform", "opacity", "clip-path", "mask", "filter"];
 
@@ -41,8 +53,11 @@ pub fn convert(svg: &str, pixels_per_unit: f64) -> Result<Output, ConvertError> 
     let (root, sheet) = dom::load(svg, &mut warnings).map_err(ConvertError)?;
     let view_box = view_box(&root).map_err(ConvertError)?;
 
+    if Converter::animated(&root) || root.motion("transform").is_some() {
+        warnings.push("animation or transform on the root <svg>".into());
+    }
     let mut shared = Vec::new();
-    collect_shared(&root, &mut shared);
+    collect_shared(&root, &mut shared, &mut warnings);
     let mut converter = Converter {
         sheet,
         view_box,
@@ -51,11 +66,21 @@ pub fn convert(svg: &str, pixels_per_unit: f64) -> Result<Output, ConvertError> 
         images: Vec::new(),
         warnings,
     };
+    converter.shared = converter
+        .shared
+        .clone()
+        .iter()
+        .map(|element| converter.flatten(element))
+        .collect::<Result<_, _>>()
+        .map_err(ConvertError)?;
     let mut layer = Layer {
         id: None,
         image: None,
         origin: [0.0, 0.0],
-        base: Pose::IDENTITY,
+        base: Pose {
+            opacity: opacity(&root),
+            ..Pose::IDENTITY
+        },
         tracks: Vec::new(),
         children: Vec::new(),
     };
@@ -103,14 +128,35 @@ fn view_box(root: &Element) -> Result<[f64; 4], String> {
     }
 }
 
+fn opacity(element: &Element) -> f64 {
+    element
+        .get("opacity")
+        .and_then(|text| text.parse::<f64>().ok())
+        .map_or(1.0, |opacity| opacity.clamp(0.0, 1.0))
+}
+
 /// Definitions every fragment may point to.
-fn collect_shared(element: &Element, shared: &mut Vec<Element>) {
+fn collect_shared(element: &Element, shared: &mut Vec<Element>, warnings: &mut Vec<String>) {
     for child in element.elements() {
-        match child.tag.as_str() {
-            "defs" | "symbol" | "clipPath" | "mask" | "filter" | "linearGradient"
-            | "radialGradient" | "pattern" | "marker" => shared.push(child.clone()),
-            _ => collect_shared(child, shared),
+        if DEFINITIONS.contains(&child.tag.as_str()) {
+            warn_animated_definition(child, warnings);
+            shared.push(child.clone());
+        } else {
+            collect_shared(child, shared, warnings);
         }
+    }
+}
+
+/// `<defs>` itself is fine: whatever `<use>` takes from it was already copied out.
+fn warn_animated_definition(element: &Element, warnings: &mut Vec<String>) {
+    if element.tag != "defs" && DEFINITIONS.contains(&element.tag.as_str()) {
+        if Converter::has(element, Converter::animated) {
+            warnings.push(format!("animation inside <{}> stays still", element.tag));
+        }
+        return;
+    }
+    for child in element.elements() {
+        warn_animated_definition(child, warnings);
     }
 }
 
@@ -146,20 +192,28 @@ struct Converter {
 }
 
 impl Converter {
-    fn moves(element: &Element) -> bool {
+    fn animated(element: &Element) -> bool {
         element
-            .get("id")
-            .is_some_and(|id| NAMED_LAYERS.contains(&id))
-            || element
-                .motion
-                .iter()
-                .any(|(name, _)| name.starts_with("animation"))
+            .motion
+            .iter()
+            .any(|(name, _)| name.starts_with("animation"))
+    }
+
+    fn moves(element: &Element) -> bool {
+        let named = |id| NAMED_LAYERS.contains(&id);
+        element.get("id").is_some_and(named) || Self::animated(element)
+    }
+
+    /// Whether any descendant that is drawn in place passes the test.
+    fn has(element: &Element, test: fn(&Element) -> bool) -> bool {
+        element
+            .elements()
+            .filter(|child| !DEFINITIONS.contains(&child.tag.as_str()))
+            .any(|child| test(child) || Self::has(child, test))
     }
 
     fn has_moving(element: &Element) -> bool {
-        element
-            .elements()
-            .any(|e| Self::moves(e) || Self::has_moving(e))
+        Self::has(element, Self::moves)
     }
 
     /// Children as layers, with still runs merged into one image each.
@@ -172,7 +226,7 @@ impl Converter {
         let mut layers = Vec::new();
         let mut still: Vec<&Element> = Vec::new();
         for child in element.elements() {
-            if child.tag == "defs" || child.tag == "symbol" {
+            if DEFINITIONS.contains(&child.tag.as_str()) {
                 continue;
             }
             if Self::moves(child) || Self::has_moving(child) {
@@ -193,7 +247,7 @@ impl Converter {
         inherited: &[Element],
         scale: f64,
     ) -> Result<Option<Layer>, String> {
-        let nodes = elements.iter().map(|e| flatten_css_transform(e)).collect();
+        let nodes = elements.iter().map(|e| (*e).clone()).collect();
         let image = self.draw(nodes, inherited, scale)?;
         Ok(image.map(|image| Layer {
             id: None,
@@ -225,22 +279,27 @@ impl Converter {
                 .push("clip, mask or filter around animated parts: the parts stay still".into());
             nested = false;
         }
+        if nested && element.tag == "svg" {
+            self.warnings
+                .push("animated parts inside a nested <svg> stay still".into());
+            nested = false;
+        }
 
-        let fill_box = element.motion("transform-box") == Some("fill-box");
         let mut bare = element.clone();
         for name in ["transform", "opacity", "visibility"] {
             bare.remove(name);
         }
-        let reference = if fill_box {
-            self.shape_box(&bare, inherited)?
-        } else {
-            self.view_box
-        };
-        let origin = motion::parse_origin(element.motion("transform-origin"), reference, fill_box)
-            .unwrap_or_else(|reason| {
-                self.warnings.push(reason);
-                [0.0, 0.0]
-            });
+        bare.motion.clear();
+        let reference = self.reference(element, &bare, inherited)?;
+        let origin = motion::parse_origin(
+            element.motion("transform-origin"),
+            reference,
+            is_fill_box(element),
+        )
+        .unwrap_or_else(|reason| {
+            self.warnings.push(reason);
+            [0.0, 0.0]
+        });
         let placed = element
             .motion("transform")
             .or(element.get("transform"))
@@ -253,10 +312,7 @@ impl Converter {
                 return self.still_layer(&[element], inherited, scale);
             }
         };
-        base.opacity = element
-            .get("opacity")
-            .and_then(|text| text.parse::<f64>().ok())
-            .map_or(1.0, |opacity| opacity.clamp(0.0, 1.0));
+        base.opacity = opacity(element);
         if element.get("visibility").is_some_and(|v| v != "visible") {
             base.opacity = 0.0;
         }
@@ -323,14 +379,59 @@ impl Converter {
             .map_err(|error| error.to_string())
     }
 
-    fn shape_box(&self, element: &Element, inherited: &[Element]) -> Result<[f64; 4], String> {
-        let bounds = self
-            .tree(vec![element.clone()], inherited)?
-            .root()
-            .abs_bounding_box();
+    /// Box that percentages and keywords of a transform refer to.
+    fn reference(
+        &mut self,
+        element: &Element,
+        bare: &Element,
+        inherited: &[Element],
+    ) -> Result<[f64; 4], String> {
+        if !is_fill_box(element) {
+            return Ok(self.view_box);
+        }
+        let bare = self.flatten(bare)?;
+        let bounds = self.tree(vec![bare], inherited)?.root().abs_bounding_box();
         Ok(bounds.map_or([0.0; 4], |b| {
             [b.x(), b.y(), b.width(), b.height()].map(f64::from)
         }))
+    }
+
+    /// Writes CSS transforms as attributes, the only form the renderer reads.
+    fn flatten(&mut self, element: &Element) -> Result<Element, String> {
+        let mut flat = element.clone();
+        for node in &mut flat.children {
+            if let Node::Element(child) = node {
+                *child = self.flatten(child)?;
+            }
+        }
+        let origin = element.motion("transform-origin");
+        let placed = match (element.motion("transform"), element.get("transform")) {
+            (Some(css), _) => css,
+            (None, Some(attribute)) if origin.is_some() => attribute,
+            _ => return Ok(flat),
+        };
+        flat.motion.clear();
+        flat.remove("transform");
+        let reference = self.reference(element, &flat, &[])?;
+        let pose = motion::parse_transform(placed, reference);
+        let origin = motion::parse_origin(origin, reference, is_fill_box(element));
+        match pose.and_then(|pose| Ok((pose, origin?))) {
+            Ok((pose, [x, y])) => {
+                let [tx, ty] = pose.translate;
+                let [sx, sy] = pose.scale;
+                let turn = pose.rotate_deg;
+                let (tx, ty) = (tx + x, ty + y);
+                flat.set(
+                    "transform",
+                    format!(
+                        "translate({tx} {ty}) rotate({turn}) scale({sx} {sy}) translate({} {})",
+                        -x, -y
+                    ),
+                );
+            }
+            Err(reason) => self.warnings.push(reason),
+        }
+        Ok(flat)
     }
 
     fn draw(
@@ -342,6 +443,10 @@ impl Converter {
         if nodes.is_empty() {
             return Ok(None);
         }
+        let nodes = nodes
+            .iter()
+            .map(|node| self.flatten(node))
+            .collect::<Result<_, _>>()?;
         let tree = self.tree(nodes, inherited)?;
         if !tree.root().has_children() {
             return Ok(None);
@@ -375,31 +480,6 @@ impl Converter {
     }
 }
 
-/// Still elements go to the renderer as is, which does not read transforms from CSS.
-fn flatten_css_transform(element: &Element) -> Element {
-    let mut flat = element.clone();
-    if let Some(transform) = element.motion("transform") {
-        let origin = motion::parse_origin(element.motion("transform-origin"), [0.0; 4], false);
-        if let (Ok(pose), Ok([x, y])) = (motion::parse_transform(transform, [0.0; 4]), origin) {
-            let [tx, ty] = pose.translate;
-            let [sx, sy] = pose.scale;
-            flat.set(
-                "transform",
-                format!(
-                    "translate({} {}) rotate({}) scale({sx} {sy}) translate({} {})",
-                    tx + x,
-                    ty + y,
-                    pose.rotate_deg,
-                    -x,
-                    -y
-                ),
-            );
-        }
-    }
-    for node in &mut flat.children {
-        if let Node::Element(child) = node {
-            *child = flatten_css_transform(child);
-        }
-    }
-    flat
+fn is_fill_box(element: &Element) -> bool {
+    element.motion("transform-box") == Some("fill-box")
 }

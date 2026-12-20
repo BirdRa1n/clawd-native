@@ -30,8 +30,17 @@ const TRANSFORM: [Path; 5] = [
 ];
 const OPACITY: [Path; 1] = [("opacity", |pose| pose.opacity, 1.0)];
 
-/// `steps` is one iteration of `track`, from `anim::steps`.
-pub fn to_specs(track: &Track, steps: &[(f64, Pose)]) -> Vec<KeyframeSpec> {
+/// `steps` is one iteration of `track`, from `anim::steps`. `base` is the layer at rest, and
+/// `sharing` counts its tracks for the same property.
+///
+/// As in CSS, a track replaces the whole transform. So a path that stays neutral is only left
+/// out when nothing else could show through it.
+pub fn to_specs(
+    track: &Track,
+    steps: &[(f64, Pose)],
+    base: &Pose,
+    sharing: usize,
+) -> Vec<KeyframeSpec> {
     let paths: &[Path] = match track.property {
         Property::Transform => &TRANSFORM,
         Property::Opacity => &OPACITY,
@@ -39,7 +48,10 @@ pub fn to_specs(track: &Track, steps: &[(f64, Pose)]) -> Vec<KeyframeSpec> {
     let cycles = track.iterations.map_or(f32::INFINITY, |count| count as f32);
     paths
         .iter()
-        .filter(|(_, read, neutral)| steps.iter().any(|(_, pose)| read(pose) != *neutral))
+        .filter(|(_, read, neutral)| {
+            let mut poses = steps.iter().map(|(_, pose)| pose).chain([base]);
+            sharing > 1 || poses.any(|pose| read(pose) != *neutral)
+        })
         .map(|(key_path, read, _)| KeyframeSpec {
             key_path,
             key_times: steps.iter().map(|(at, _)| *at).chain([1.0]).collect(),

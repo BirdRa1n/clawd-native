@@ -47,21 +47,28 @@ impl Compound {
 impl Stylesheet {
     pub fn parse(source: &str, warnings: &mut Vec<String>) -> Self {
         let mut sheet = Stylesheet::default();
-        let text = strip_comments(source);
-        for (prelude, body) in blocks(&text) {
+        sheet.add(&strip_comments(source), warnings);
+        sheet
+    }
+
+    fn add(&mut self, text: &str, warnings: &mut Vec<String>) {
+        for (prelude, body) in blocks(text) {
+            let media = prelude
+                .strip_prefix("@media")
+                .map(|query| query.split_whitespace().collect::<String>());
             if let Some(name) = prelude.strip_prefix("@keyframes") {
-                sheet
-                    .keyframes
+                self.keyframes
                     .insert(name.trim().to_string(), keyframes(body));
-            } else if prelude.starts_with("@media") && prelude.contains("prefers-reduced-motion") {
+            } else if media.as_deref() == Some("(prefers-reduced-motion:no-preference)") {
+                self.add(body, warnings);
+            } else if media.as_deref() == Some("(prefers-reduced-motion:reduce)") {
                 // Reduced motion is the player's job: it stops the clip.
             } else if prelude.starts_with('@') {
                 warnings.push(format!("unsupported CSS rule `{prelude}`"));
             } else {
-                sheet.add_rule(prelude, body, warnings);
+                self.add_rule(prelude, body, warnings);
             }
         }
-        sheet
     }
 
     fn add_rule(&mut self, prelude: &str, body: &str, warnings: &mut Vec<String>) {

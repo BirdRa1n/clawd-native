@@ -5,7 +5,7 @@
 //! so tracks are played as discrete steps that each change something visible.
 
 use super::keyframes::{KeyframeSpec, to_specs};
-use anim::{Clip, Layer, Pose, Track, sample, steps};
+use anim::{Clip, Layer, Pose, Track, largest_scale, reach, sample, steps};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::NSBitmapImageRep;
@@ -27,8 +27,9 @@ struct Moving {
     layer: Retained<CALayer>,
     base: Pose,
     tracks: Vec<Track>,
-    /// How far the content gets from the pivot, in viewBox units.
     reach: f64,
+    /// Scale of everything around the layer.
+    scale: f64,
 }
 
 #[derive(Default)]
@@ -80,7 +81,7 @@ impl Player {
     /// Replaces the clip and starts it from zero, keeping the paused state.
     pub fn load(&mut self, clip: &Clip, dir: &Path, size: CGSize, scale: f64) -> io::Result<()> {
         let mut tree = Tree::default();
-        let root = build(&clip.root, dir, &mut tree)?;
+        let root = build(&clip.root, dir, 1.0, &mut tree)?;
         let stage = CALayer::new();
         stage.addSublayer(&root);
         let running = matches!(self.clock, Clock::Running { .. });
@@ -135,9 +136,11 @@ impl Player {
             for moving in &self.tree.moving {
                 apply(&moving.layer, &moving.base);
                 for (i, track) in moving.tracks.iter().enumerate() {
-                    let tolerance = VISIBLE_PIXELS / self.pixels_per_unit;
+                    let tolerance = VISIBLE_PIXELS / (self.pixels_per_unit * moving.scale);
                     let steps = steps(track, moving.reach, tolerance, MAX_FPS);
-                    for spec in to_specs(track, &steps) {
+                    let same = |other: &&Track| other.property == track.property;
+                    let sharing = moving.tracks.iter().filter(same).count();
+                    for spec in to_specs(track, &steps, &moving.base, sharing) {
                         let key = NSString::from_str(&format!("{i}.{}", spec.key_path));
                         let animation = animation(&spec, track, start);
                         moving.layer.addAnimation_forKey(&animation, Some(&key));
@@ -216,7 +219,8 @@ fn pivot_layer(pivot: [f64; 2]) -> Retained<CALayer> {
     layer
 }
 
-fn build(source: &Layer, dir: &Path, tree: &mut Tree) -> io::Result<Retained<CALayer>> {
+/// `scale` is that of everything around the layer.
+fn build(source: &Layer, dir: &Path, scale: f64, tree: &mut Tree) -> io::Result<Retained<CALayer>> {
     let layer = pivot_layer(source.origin);
     apply(&layer, &source.base);
     if let Some(image) = &source.image {
@@ -232,14 +236,15 @@ fn build(source: &Layer, dir: &Path, tree: &mut Tree) -> io::Result<Retained<CAL
         layer.addSublayer(&picture);
     }
     for child in &source.children {
-        layer.addSublayer(&*build(child, dir, tree)?);
+        layer.addSublayer(&*build(child, dir, scale * largest_scale(source), tree)?);
     }
     if !source.tracks.is_empty() {
         tree.moving.push(Moving {
             layer: layer.clone(),
             base: source.base,
             tracks: source.tracks.clone(),
-            reach: reach(source, source.origin),
+            reach: reach(source),
+            scale,
         });
     }
     let Some(id) = &source.id else {
@@ -249,18 +254,6 @@ fn build(source: &Layer, dir: &Path, tree: &mut Tree) -> io::Result<Retained<CAL
     wrapper.addSublayer(&layer);
     tree.named.insert(id.clone(), wrapper.clone());
     Ok(wrapper)
-}
-
-/// Distance from `pivot` to the farthest image corner, ignoring nested movement.
-fn reach(layer: &Layer, pivot: [f64; 2]) -> f64 {
-    let own = layer.image.as_ref().map_or(0.0, |image| {
-        let [x, y, w, h] = image.rect;
-        let side =
-            |start: f64, size: f64, at: f64| (start - at).abs().max((start + size - at).abs());
-        side(x, w, pivot[0]).hypot(side(y, h, pivot[1]))
-    });
-    let children = layer.children.iter().map(|child| reach(child, pivot));
-    children.fold(own, f64::max)
 }
 
 fn apply(layer: &CALayer, pose: &Pose) {

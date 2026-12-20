@@ -1,4 +1,4 @@
-use anim::{Easing, Key, Pose, Property, Track, steps};
+use anim::{Easing, ImageRef, Key, Layer, Pose, Property, Track, largest_scale, reach, steps};
 
 fn track(duration_ms: f64, keys: &[(f64, f64, Easing)]) -> Track {
     let pose = |y| Pose {
@@ -68,4 +68,41 @@ fn finite_tracks_end_on_the_last_pose() {
     let (at, pose) = steps.last().unwrap();
     assert!(*at < 1.0);
     assert_eq!(pose.scale[1], 5.0);
+}
+
+fn layer(scale: f64, children: Vec<Layer>) -> Layer {
+    Layer {
+        id: None,
+        image: None,
+        origin: [0.0, 0.0],
+        base: Pose {
+            scale: [scale, scale],
+            ..Pose::IDENTITY
+        },
+        tracks: Vec::new(),
+        children,
+    }
+}
+
+#[test]
+fn reach_follows_nested_transforms() {
+    let mut picture = layer(2.0, Vec::new());
+    picture.base.translate = [10.0, 0.0];
+    picture.image = Some(ImageRef {
+        file: String::new(),
+        rect: [0.0, 0.0, 3.0, 0.0],
+    });
+    // The far corner is at 10 + 2 * 3.
+    let mut group = layer(1.0, vec![picture]);
+    assert_eq!(reach(&group), 16.0);
+    group.origin = [16.0, 0.0];
+    assert_eq!(reach(&group), 6.0);
+}
+
+#[test]
+fn largest_scale_counts_the_animation() {
+    let mut growing = layer(0.0, Vec::new());
+    let linear = Easing::Linear;
+    growing.tracks = vec![track(1000.0, &[(0.0, 0.0, linear), (1.0, 4.0, linear)])];
+    assert_eq!(largest_scale(&growing), 4.0);
 }

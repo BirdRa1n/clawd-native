@@ -213,6 +213,50 @@ pub fn steps(track: &Track, reach: f64, tolerance: f64, fps: f64) -> Vec<(f64, P
     steps
 }
 
+/// How far the layer's content gets from its pivot, in the layer's own units.
+pub fn reach(layer: &Layer) -> f64 {
+    let far = |[x, y]: [f64; 2]| (x - layer.origin[0]).hypot(y - layer.origin[1]);
+    corners(layer).into_iter().map(far).fold(0.0, f64::max)
+}
+
+/// The largest scale the layer ever has, at rest or animated.
+pub fn largest_scale(layer: &Layer) -> f64 {
+    let [x, y] = widest(layer);
+    x.max(y)
+}
+
+fn widest(layer: &Layer) -> [f64; 2] {
+    let keys = layer.tracks.iter().flat_map(|track| &track.keys);
+    let poses = keys.map(|key| key.pose).chain([layer.base]);
+    poses.fold([0.0; 2], |[x, y]: [f64; 2], pose| {
+        [x.max(pose.scale[0].abs()), y.max(pose.scale[1].abs())]
+    })
+}
+
+/// Image corners of the layer and its children, with the children at their largest.
+fn corners(layer: &Layer) -> Vec<[f64; 2]> {
+    let mut found = Vec::new();
+    if let Some(image) = &layer.image {
+        let [x, y, w, h] = image.rect;
+        found.extend([[x, y], [x + w, y], [x, y + h], [x + w, y + h]]);
+    }
+    for child in &layer.children {
+        let (sin, cos) = child.base.rotate_deg.to_radians().sin_cos();
+        let scale = widest(child);
+        found.extend(corners(child).into_iter().map(|[x, y]| {
+            let (x, y) = (
+                (x - child.origin[0]) * scale[0],
+                (y - child.origin[1]) * scale[1],
+            );
+            [
+                child.origin[0] + child.base.translate[0] + x * cos - y * sin,
+                child.origin[1] + child.base.translate[1] + x * sin + y * cos,
+            ]
+        }));
+    }
+    found
+}
+
 /// Whether two poses look different enough to be worth a redraw.
 fn moved(a: &Pose, b: &Pose, reach: f64, tolerance: f64) -> bool {
     const OPACITY_TOLERANCE: f64 = 1.0 / 32.0;

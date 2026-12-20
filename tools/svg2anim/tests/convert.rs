@@ -273,3 +273,154 @@ fn blend_between_different_lists_warns_only_when_inexact() {
     assert_eq!(blend("rotate(10deg) translate(4px)", "rotate(90deg)"), 1);
     assert_eq!(blend("translate(4px)", "translate(8px) rotate(270deg)"), 1);
 }
+
+fn moving(output: &Output) -> Vec<&Layer> {
+    let layers = all(&output.clip.root).into_iter();
+    layers.filter(|layer| !layer.tracks.is_empty()).collect()
+}
+
+fn animated(style: &str, body: &str) -> Output {
+    let source = svg(&format!(
+        "<style>{style} @keyframes k{{to{{transform:translateY(5px)}}}}</style>{body}"
+    ));
+    convert(&source, SCALE).unwrap()
+}
+
+/// `styled` must look like `plain`, which only uses what resvg reads by itself.
+fn assert_looks_like(styled: &str, plain: &str) {
+    let output = convert(&svg(styled), SCALE).unwrap();
+    assert_eq!(output.warnings, Vec::<String>::new());
+    let share = different_share(&compose(&output, None), &whole(&svg(plain)));
+    assert!(share <= 0.01, "{share}");
+}
+
+#[test]
+fn empty_longhand_is_a_warning() {
+    let output = animated(
+        "rect{animation:k 1s;animation-delay:;}",
+        r#"<rect width="9" height="9"/>"#,
+    );
+    assert_eq!(output.warnings.len(), 1);
+    assert_eq!(moving(&output).len(), 1);
+}
+
+#[test]
+fn longhands_may_come_before_the_name() {
+    let output = animated(
+        ".once{animation-duration:2s;animation-iteration-count:infinite} .a{animation-name:k}",
+        r#"<rect class="once a" width="9" height="9"/>"#,
+    );
+    let track = &moving(&output)[0].tracks[0];
+    assert_eq!((track.duration_ms, track.iterations), (2000.0, None));
+}
+
+#[test]
+fn shorthand_resets_earlier_longhands() {
+    let output = animated(
+        "rect{animation-delay:3s;animation:k 1s}",
+        r#"<rect width="9" height="9"/>"#,
+    );
+    assert_eq!(moving(&output)[0].tracks[0].delay_ms, 0.0);
+}
+
+#[test]
+fn css_transform_inside_a_named_layer_is_applied() {
+    assert_looks_like(
+        r#"<g id="body-js"><rect width="9" height="9" style="transform:translate(20px,20px)"/></g>"#,
+        r#"<rect x="20" y="20" width="9" height="9"/>"#,
+    );
+}
+
+#[test]
+fn css_transform_inside_shared_definitions_is_applied() {
+    assert_looks_like(
+        r##"<defs><clipPath id="c"><rect width="9" height="9" style="transform:translate(20px,20px)"/></clipPath></defs>
+            <rect width="64" height="64" clip-path="url(#c)"/>"##,
+        r#"<rect x="20" y="20" width="9" height="9"/>"#,
+    );
+}
+
+#[test]
+fn still_fill_box_origin_uses_the_shape() {
+    assert_looks_like(
+        r#"<rect x="40" y="40" width="16" height="4" style="transform-box:fill-box;transform-origin:center;transform:rotate(90deg)"/>"#,
+        r#"<rect x="46" y="34" width="4" height="16"/>"#,
+    );
+}
+
+#[test]
+fn still_percentage_origin_uses_the_view_box() {
+    assert_looks_like(
+        r#"<rect x="40" y="30" width="16" height="4" style="transform-origin:50% 50%;transform:rotate(180deg)"/>"#,
+        r#"<rect x="8" y="30" width="16" height="4"/>"#,
+    );
+}
+
+#[test]
+fn unsupported_still_transform_warns() {
+    let source = svg(r#"<rect width="9" height="9" style="transform:skewX(45deg)"/>"#);
+    let output = convert(&source, SCALE).unwrap();
+    assert!(output.warnings.iter().any(|w| w.contains("skewX")));
+}
+
+#[test]
+fn no_preference_rules_apply_and_reduce_rules_do_not() {
+    let output = animated(
+        "@media (prefers-reduced-motion: no-preference){rect{animation:k 1s}}
+         @media (prefers-reduced-motion: reduce){rect{animation:none}}",
+        r#"<rect width="9" height="9"/>"#,
+    );
+    assert_eq!(output.warnings, Vec::<String>::new());
+    assert_eq!(moving(&output).len(), 1);
+}
+
+#[test]
+fn keyframe_name_may_start_with_step() {
+    let source = svg(
+        r#"<style>rect{animation:step-left 1s}@keyframes step-left{to{transform:translateX(5px)}}</style><rect width="9" height="9"/>"#,
+    );
+    assert_eq!(moving(&convert(&source, SCALE).unwrap()).len(), 1);
+}
+
+#[test]
+fn transform_origin_attribute_is_the_pivot() {
+    let output = animated(
+        "rect{animation:k 1s}",
+        r#"<rect width="9" height="9" transform-origin="32 56"/>"#,
+    );
+    assert_eq!(moving(&output)[0].origin, [32.0, 56.0]);
+}
+
+#[test]
+fn root_opacity_is_kept() {
+    let source = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" opacity=".5"><rect width="9" height="9"/></svg>"#;
+    let output = convert(source, SCALE).unwrap();
+    assert_eq!(output.clip.root.base.opacity, 0.5);
+}
+
+#[test]
+fn animation_that_cannot_play_warns() {
+    let a = "svg.root,.a{animation:k 1s}";
+    for body in [
+        r##"<symbol id="s"><rect class="a" width="9" height="9"/></symbol><use href="#s"/>"##,
+        r##"<defs><clipPath id="c"><rect class="a" width="9" height="9"/></clipPath></defs><rect width="9" height="9" clip-path="url(#c)"/>"##,
+        r#"<svg x="9" y="9" viewBox="0 0 9 9"><rect class="a" width="9" height="9"/></svg>"#,
+        r##"<mask id="m"><rect class="a" width="9" height="9"/></mask><rect width="9" height="9"/>"##,
+    ] {
+        let output = animated(a, body);
+        assert_eq!(output.warnings.len(), 1, "{body}: {:?}", output.warnings);
+        assert!(moving(&output).is_empty(), "{body}");
+    }
+    let root = format!(
+        r#"<svg class="root" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><style>{a} @keyframes k{{to{{opacity:0}}}}</style><rect width="9" height="9"/></svg>"#
+    );
+    assert_eq!(convert(&root, SCALE).unwrap().warnings.len(), 1);
+}
+
+#[test]
+fn mask_outside_defs_is_not_artwork() {
+    assert_looks_like(
+        r#"<style>.a{animation:k 1s}@keyframes k{to{opacity:0}}</style><mask id="eyes-js"><rect id="body-js" width="40" height="40"/></mask><rect x="50" width="9" height="9"/>"#,
+        r#"<rect x="50" width="9" height="9"/>"#,
+    );
+}

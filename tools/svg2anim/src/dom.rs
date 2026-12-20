@@ -116,6 +116,9 @@ fn read(node: roxmltree::Node, sheet: &Stylesheet, warnings: &mut Vec<String>) -
             warnings.push(format!("dropped event attribute `{name}`"));
         } else if name == "href" && !(value.starts_with('#') || value.starts_with("data:")) {
             warnings.push("dropped external reference".to_string());
+        } else if name == "transform-origin" {
+            // Weaker than any CSS, so it goes first.
+            element.motion.push((name.to_string(), value.to_string()));
         } else if name != "style" && name != "class" {
             element.set(name, value.to_string());
         }

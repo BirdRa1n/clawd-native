@@ -26,8 +26,8 @@ pub fn hit_rect(pet: Rect, view_box: [f64; 4], body: [f64; 4]) -> Rect {
     }
 }
 
-/// Keeps the pet fully inside a display: the one under its centre, or else the primary,
-/// which comes first in `work_areas`.
+/// Keeps the pet fully inside the display closest to its centre. The primary display comes first
+/// in `work_areas` and holds a pet that was never moved.
 pub fn place(saved: Option<Saved>, size: [f64; 2], work_areas: &[Rect]) -> Rect {
     let [w, h] = size;
     let Some(primary) = work_areas.first() else {
@@ -39,12 +39,13 @@ pub fn place(saved: Option<Saved>, size: [f64; 2], work_areas: &[Rect]) -> Rect 
         y: primary.y + primary.h - h - MARGIN,
     });
     let center = [x + w / 2.0, y + h / 2.0];
+    let distance = |area: &Rect| {
+        let outside = |at: f64, start: f64, size: f64| at - at.clamp(start, start + size);
+        outside(center[0], area.x, area.w).hypot(outside(center[1], area.y, area.h))
+    };
     let area = work_areas
         .iter()
-        .find(|area| {
-            (area.x..area.x + area.w).contains(&center[0])
-                && (area.y..area.y + area.h).contains(&center[1])
-        })
+        .min_by(|a, b| distance(a).total_cmp(&distance(b)))
         .unwrap_or(primary);
     Rect {
         // `max` last: a pet larger than the display keeps its top left corner visible.

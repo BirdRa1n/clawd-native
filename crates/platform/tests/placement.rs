@@ -76,3 +76,28 @@ fn saved_position_round_trips() {
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!((saved, files), (Some(FAR), 1));
 }
+
+#[test]
+fn dropping_over_the_dock_stays_on_that_display() {
+    let with_dock = rect(1440.0, 0.0, 2560.0, 1360.0);
+    let saved = Saved {
+        x: 2600.0,
+        y: 1300.0,
+    };
+    assert_eq!(
+        place(Some(saved), SIZE, &[PRIMARY, with_dock]),
+        rect(2600.0, 1232.0, 128.0, 128.0)
+    );
+}
+
+#[test]
+fn dropping_past_the_outer_edge_stays_on_that_display() {
+    let saved = Saved {
+        x: 3990.0,
+        y: 500.0,
+    };
+    assert_eq!(
+        place(Some(saved), SIZE, &[PRIMARY, SECONDARY]),
+        rect(3872.0, 500.0, 128.0, 128.0)
+    );
+}

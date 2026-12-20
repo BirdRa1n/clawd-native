@@ -29,7 +29,12 @@ fn fade() -> Track {
 }
 
 fn only(track: &Track) -> KeyframeSpec {
-    let mut specs = to_specs(track, &anim::steps(track, 1.0, 0.1, 24.0));
+    let mut specs = to_specs(
+        track,
+        &anim::steps(track, 1.0, 0.1, 24.0),
+        &Pose::IDENTITY,
+        1,
+    );
     assert_eq!(specs.len(), 1);
     specs.remove(0)
 }
@@ -62,7 +67,12 @@ fn constant_turn_is_kept() {
     };
     let mut track = fade();
     track.property = Property::Transform;
-    let specs = to_specs(&track, &[(0.0, turned(0.0)), (0.5, turned(4.0))]);
+    let specs = to_specs(
+        &track,
+        &[(0.0, turned(0.0)), (0.5, turned(4.0))],
+        &Pose::IDENTITY,
+        1,
+    );
     let paths: Vec<_> = specs.iter().map(|spec| spec.key_path).collect();
     assert_eq!(paths, ["transform.translation.x", "transform.rotation.z"]);
     assert!((specs[1].values[0] - std::f64::consts::PI).abs() < 1e-9);
@@ -73,6 +83,39 @@ fn alternate_counts_both_directions() {
     let mut track = fade();
     track.alternate = true;
     track.iterations = Some(3.0);
-    let spec = to_specs(&track, &[(0.0, Pose::IDENTITY), (0.5, track.keys[1].pose)]).remove(0);
+    let spec = to_specs(
+        &track,
+        &[(0.0, Pose::IDENTITY), (0.5, track.keys[1].pose)],
+        &Pose::IDENTITY,
+        1,
+    )
+    .remove(0);
     assert_eq!((spec.autoreverses, spec.repeat), (true, 1.5));
+}
+
+#[test]
+fn own_transform_is_replaced_while_playing() {
+    let mut track = fade();
+    track.property = Property::Transform;
+    let up = Pose {
+        translate: [0.0, 4.0],
+        ..Pose::IDENTITY
+    };
+    let tilted = Pose {
+        rotate_deg: 30.0,
+        ..Pose::IDENTITY
+    };
+    let specs = to_specs(&track, &[(0.0, up)], &tilted, 1);
+    let rotation = specs.iter().find(|s| s.key_path == "transform.rotation.z");
+    assert_eq!(rotation.expect("a rotation back to zero").values, [0.0]);
+}
+
+#[test]
+fn several_transform_tracks_cover_every_path() {
+    let mut track = fade();
+    track.property = Property::Transform;
+    assert_eq!(
+        to_specs(&track, &[(0.0, Pose::IDENTITY)], &Pose::IDENTITY, 2).len(),
+        5
+    );
 }

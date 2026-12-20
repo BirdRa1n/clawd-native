@@ -248,7 +248,9 @@ fn easing(text: &str) -> Option<Result<Easing, String>> {
                 _ => Some(Err(format!("bad easing `{text}`"))),
             }
         }
-        _ if text.starts_with("step") => Some(Err(format!("unsupported easing `{text}`"))),
+        _ if text == "step-start" || text.starts_with("steps(") => {
+            Some(Err(format!("unsupported easing `{text}`")))
+        }
         _ => None,
     }
 }
@@ -262,48 +264,53 @@ fn iterations(text: &str) -> Option<Option<f64>> {
 
 fn animations(motion: &Declarations, warnings: &mut Vec<String>) -> Vec<Animation> {
     let mut list: Vec<Animation> = Vec::new();
+    // Longhands wait until the number of animations is known: the names may come last.
+    let mut longhands: Vec<(&str, Vec<&str>)> = Vec::new();
     for (property, value) in motion
         .iter()
         .filter(|(name, _)| name.starts_with("animation"))
     {
         let items = split_top_level(value, ',');
-        if property == "animation" {
+        if items.is_empty() {
+            warnings.push(format!("empty `{property}`"));
+        } else if property == "animation" {
             list = items.iter().map(|item| shorthand(item, warnings)).collect();
-            continue;
+            longhands.clear();
+        } else {
+            longhands.push((property, items));
         }
-        if property == "animation-name" {
-            list.resize_with(items.len(), || shorthand("", &mut Vec::new()));
-        }
-        for (i, animation) in list.iter_mut().enumerate() {
-            let item = items[i % items.len().max(1)];
-            let known = match property.as_str() {
-                "animation-name" => {
-                    animation.name = item.to_string();
-                    true
-                }
-                "animation-duration" => time(item).map(|t| animation.duration_ms = t).is_some(),
-                "animation-delay" => time(item).map(|t| animation.delay_ms = t).is_some(),
-                "animation-timing-function" => easing(item).map(|e| animation.easing = e).is_some(),
-                "animation-iteration-count" => {
-                    iterations(item).map(|n| animation.iterations = n).is_some()
-                }
-                "animation-direction" => {
-                    animation.direction = item.to_string();
-                    true
-                }
-                "animation-fill-mode" => {
-                    animation.fill = item.to_string();
-                    true
-                }
-                _ => false,
-            };
-            if !known {
+    }
+    if let Some((_, names)) = longhands.iter().rfind(|(p, _)| *p == "animation-name") {
+        list.resize_with(names.len(), || shorthand("", &mut Vec::new()));
+    }
+    for (property, items) in longhands {
+        for (animation, item) in list.iter_mut().zip(items.iter().cycle()) {
+            if !animation.set(property, item) {
                 warnings.push(format!("unsupported `{property}: {item}`"));
             }
         }
     }
     list.retain(|animation| animation.name != "none" && !animation.name.is_empty());
     list
+}
+
+impl Animation {
+    /// Applies one longhand. `false` when the property or value is not understood.
+    fn set(&mut self, property: &str, item: &str) -> bool {
+        fn store<T>(target: &mut T, value: Option<T>) -> bool {
+            value.map(|value| *target = value).is_some()
+        }
+        match property {
+            "animation-name" => store(&mut self.name, Some(item.to_string())),
+            "animation-duration" => store(&mut self.duration_ms, time(item)),
+            "animation-delay" => store(&mut self.delay_ms, time(item)),
+            "animation-timing-function" => store(&mut self.easing, easing(item)),
+            "animation-iteration-count" => store(&mut self.iterations, iterations(item)),
+            "animation-direction" => store(&mut self.direction, Some(item.to_string())),
+            "animation-fill-mode" => store(&mut self.fill, Some(item.to_string())),
+            _ => false,
+        }
+    }
 }
 
 fn shorthand(text: &str, warnings: &mut Vec<String>) -> Animation {

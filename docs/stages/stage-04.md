@@ -1,0 +1,89 @@
+# Stage 4: daily interaction Implementation Plan
+
+> **For agentic workers:** work task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** started on 2026-12-20. The owner asked to carry on through stage 5, with freedom to decide how. Decisions taken under that freedom:
+
+- **Bubbles are native AppKit panels**, beside the pet, like the pet itself. They are small, need no web view and no GPUI, and cannot steal focus from the terminal (non-activating panels). GPUI stays for the screens of stage 5.
+- **One process for the screens of stage 5** (the open question in [architecture](../03-architecture.md)): the 11 MB GPUI keeps does not grow, and one process needs no messages between two.
+- **Claude Code first.** Codex is on hold (stage 2b), so its permission path waits with it; every rule here is written so Codex only adds an answer format.
+
+**Goal:** the owner can allow or deny what Claude Code asks for from the pet, answer its questions and review its plans, without going back to the terminal; and nothing that fails, times out or is unclear ever becomes an answer.
+
+**Architecture:** the rules live in `core` (`permission.rs`: which requests get a bubble, what each choice sends back, the queue and its order), with no I/O. The server holds a permission request's connection open until the app answers or the agent gives up, and only then writes. The app shows one bubble per waiting request, stacked above the pet.
+
+**Spec:** PERM, REVIEW, HUD, FOCUS, SYS and SHORT in the [parity matrix](../05-parity.md); upstream `src/server-route-permission.js`, `src/permission.js`, `src/server-permission-utils.js`, `src/bubble-*.js`, `src/permission-automation-policy.js`, `src/session-hud-*.js`, `src/focus*.js`, `src/menu*.js`, `src/shortcut*.js`, all at commit `e911c8b0`.
+
+## Global Constraints
+
+- **No failure answers.** A request that cannot be shown, a closed connection, Do Not Disturb, an unknown agent, a body that cannot be read, a timeout or a crash leaves the decision to the agent: Claude Code then asks in the terminal. The only answers are the owner's clicks, and the rules the original also applies without asking (pure task-list tools are allowed; a non-interactive session is denied).
+- The answer's wire format is the original's, byte for byte where it can be compared.
+- A bubble never takes focus from the app in front, and closes when the agent stops waiting.
+- Install no hook in the owner's real account during tests. The real check with Claude Code is the owner's.
+- Strings in English and pt-BR.
+
+## Review Focus
+
+1. The connection closing while the bubble is open (the owner answered in the terminal).
+2. Two sessions asking at once; the order of the stack.
+3. Do Not Disturb and sleep while a request waits.
+4. A huge or strange `tool_input`.
+
+---
+
+### Task 1: permission bubble
+
+**Files:** create `crates/core/src/permission.rs`, `crates/server/src/permission.rs`, `crates/platform/src/macos/bubble.rs`, `apps/desktop/src/permissions.rs`; change `crates/server/src/{lib,http}.rs`, `crates/agents/src/claude.rs`, `apps/desktop/src/app.rs`.
+
+`POST /permission` takes Claude Code's `PermissionRequest` (up to 512 KiB, as upstream). The tool's input is shown as one detail line per tool (the command for Bash, the path for edits, the URL for fetches), cut to a few lines. The bubble offers *Allow*, *Deny* and, when Claude Code suggests a rule, *Always Allow*, which sends that suggestion back as `updatedPermissions`. The hook is the original's HTTP hook, with our port and a 600-second wait.
+
+- [x] **Step 1:** recorded with `tools/record-permission.cjs` the original's summary and detail texts for 20 inputs, its suggestion merging and its answers; wrote `texts_match_the_original`, `suggestions_match_the_original`, `answers_match_the_original`, `suggestion_labels`, `reads_claude_code_requests`, `failures_never_answer`, `task_tools_pass_through`, the server tests `holds_until_answered`, `letting_go_closes_without_an_answer`, `closed_connection_withdraws`, `unreadable_requests_get_no_answer`, `ids_differ`, the installer's expectations for the HTTP hook, the placement tests and the AppKit test `bubble` (shown without becoming key or activating the app; one choice only). They failed to build.
+- [x] **Step 2:** implemented; every test passes. With `curl` sending what Claude Code's HTTP hook sends: the bubble showed above the pet in Portuguese with the suggestion as a third button; hanging up closed it; `TaskCreate` was allowed with the original's body; `AskUserQuestion` got no answer at all (Claude Code then asks in the terminal). 16 MB and 0% CPU with a bubble open. A click on the real bubble could not be driven from here (the test build is not an app bundle, so computer use cannot reach it); the AppKit test presses the real buttons, and the owner's check with Claude Code covers the rest.
+
+Notes:
+- No answer is "close the connection", as upstream does for Claude Code: a 204 or an error status would also leave the decision to Claude Code, but closing is what the original does.
+- The hook is installed as part of the Claude Code hooks: for an owner who already has them, the menu shows *Repair Claude Code Hooks* until they choose it.
+- Do Not Disturb sends every waiting request back to the terminal.
+- Bubbles follow the pet when it is dropped or changes display; following it while it walks is task 3.
+- Not ported yet: the original's headless-session deny, the per-agent and subagent switches (stage 5 settings), and the reminder on destructive commands (task 4).
+
+### Task 2: questions and plans
+
+`AskUserQuestion` shows its questions with their options (and *Other* with a text field), and sends the answers back in `updatedInput`; `ExitPlanMode` shows the plan with *Approve* and *Keep Planning*. A shape the original would not answer goes back to the terminal.
+
+- [ ] **Step 1:** record the original's elicitation and plan answers; write `question_answers_match`, `unsupported_question_goes_back`, `plan_answers_match`. Run. Expected: failure.
+- [ ] **Step 2:** implement; commit `feat: questions and plans`.
+
+### Task 3: stack and queue
+
+Bubbles stack above the pet, newest at the bottom, and move with it; past the room on screen, the rest wait in a count (*+3 more*). A bubble whose request was answered elsewhere disappears.
+
+- [ ] **Step 1:** record the original's stack layout (`bubble-work-area.js`, `permission-overflow-model.js`); write `stack_matches_the_original`, `overflow_counts`. Run. Expected: failure.
+- [ ] **Step 2:** implement; commit `feat: bubble stack`.
+
+### Task 4: automation, review and session trust
+
+The original's automation policy (`permission-automation-policy.js`) and per-session trust (*allow for this session*), with its confirmation; destructive commands are always asked about.
+
+- [ ] **Step 1:** port the original's policy tests. Run. Expected: failure.
+- [ ] **Step 2:** implement; commit `feat: permission automation`.
+
+### Task 5: HUD and badge
+
+The session HUD under the pet and the attention badge, as `session-hud-*.js`.
+
+### Task 6: terminal focus
+
+*Go to Terminal* in bubbles and a click on the pet bring the session's terminal or editor to the front, as `focus*.js` does on macOS.
+
+### Task 7: menus, tray, meeting mode and power
+
+The rest of the original's pet and tray menus, meeting mode (no bubbles while the camera or microphone is in use) and the power rules.
+
+### Task 8: shortcuts
+
+Global shortcuts for Allow and Deny of the newest bubble, and the original's other shortcuts, registered only while they are useful.
+
+### Task 9: accept
+
+Measure with bubbles open; the owner tries allow, deny, a question and a plan with a real Claude Code session; update `CONTINUE-HERE.md`; commit `docs: record stage 4`.

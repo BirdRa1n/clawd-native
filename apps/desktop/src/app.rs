@@ -1,5 +1,6 @@
 use crate::hooks::Places;
 use crate::menu::{Action, Menu, Moving};
+use crate::permissions::Permissions;
 use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::roam_area::AreaFile;
@@ -15,13 +16,14 @@ use clawd_core::{
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
+use platform::macos::BubbleChoice;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
     StatusItem, Timer, choose_file, fullscreen_in_front, low_power_mode, on_main,
     prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
-use server::{Report, Server};
+use server::{Permission, Report, Server};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::io;
@@ -77,6 +79,8 @@ pub struct App {
     fullscreen: Cell<FullscreenHide>,
     /// Asks SkyLight only when the space changes, and only while the options call for it.
     spaces: OnceCell<SpaceMonitor>,
+    /// Requests waiting for the owner, one bubble each.
+    permissions: RefCell<Permissions>,
     /// Shows a theme's dark drawings when the system turns dark.
     appearance: OnceCell<AppearanceMonitor>,
     /// The drag pose lasts until the fall that followed the drag ends.
@@ -178,6 +182,7 @@ impl App {
                 on_top: Cell::new(true),
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
+                permissions: RefCell::default(),
                 appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
             }
@@ -235,8 +240,13 @@ impl App {
             .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
         app.status_item.get_or_init(|| status_item);
 
-        let remote = app.remote();
-        let server = Server::start(&home, move |report| receive(report, remote.clone()))?;
+        let (remote, asks) = (app.remote(), app.remote());
+        let server = Server::start_with_permissions(
+            &home,
+            move |report| receive(report, remote.clone()),
+            // If the app is gone, the request is dropped, which leaves it to the agent.
+            move |event| with_app(asks.clone(), move |app| app.permission(event)),
+        )?;
         app.server.replace(Some(server));
         app.update(Machine::tick);
 
@@ -257,6 +267,10 @@ impl App {
     /// Do Not Disturb.
     pub fn set_asleep(&self, asleep: bool) {
         self.asleep.set(asleep);
+        if asleep {
+            // Do Not Disturb: the terminal asks instead.
+            self.permissions.borrow_mut().leave_all();
+        }
         self.follow_cursor();
         let now = self.now();
         self.reactions.borrow_mut().set_do_not_disturb(asleep, now);
@@ -843,6 +857,49 @@ impl App {
     }
 
     /// Gives the window the size chosen for the display it is on. Returns whether it changed.
+    /// A permission request arrived, or the agent stopped waiting for one.
+    fn permission(&self, event: Permission) {
+        match event {
+            Permission::Asked(asked) => {
+                let asked = *asked;
+                let weak = self.this.clone();
+                let on_choice = move |id: u64, choice: BubbleChoice| {
+                    if let Some(app) = weak.upgrade() {
+                        app.permission_chosen(id, choice);
+                    }
+                };
+                self.permissions.borrow_mut().ask(
+                    self.mtm,
+                    asked,
+                    self.asleep.get(),
+                    prefers_portuguese(),
+                    on_choice,
+                );
+            }
+            Permission::Withdrawn(id) => {
+                self.permissions.borrow_mut().withdraw(id);
+            }
+        }
+        self.place_bubbles();
+    }
+
+    fn permission_chosen(&self, id: u64, choice: BubbleChoice) {
+        self.permissions.borrow_mut().choose(id, choice);
+        self.place_bubbles();
+    }
+
+    /// Beside the pet, unless it is hidden.
+    fn place_bubbles(&self) {
+        let permissions = self.permissions.borrow();
+        if permissions.is_empty() || self.pet.is_hidden() {
+            return;
+        }
+        let Some(work) = self.pet.work_area() else {
+            return;
+        };
+        permissions.place(rect(self.pet.window()), work, self.on_top.get());
+    }
+
     fn fit_side(&self) -> bool {
         let Some(work) = self.pet.work_area() else {
             return false;
@@ -853,6 +910,8 @@ impl App {
             self.pet.set_side(side);
             self.pet.save_place();
         }
+        // The pet was dropped or its display changed: the bubbles follow.
+        self.place_bubbles();
         changed
     }
 
@@ -893,10 +952,12 @@ impl App {
             self.end_walk(Hold::Blocked, now);
             self.pet.set_hidden(true);
             self.pet.save_place();
+            self.permissions.borrow().set_hidden(true);
         } else {
             self.pet.set_hidden(false);
             // Gravity: whatever stopped in the air drops.
             self.start_fall(None);
+            self.place_bubbles();
         }
         self.refresh(None, now);
     }

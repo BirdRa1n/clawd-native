@@ -61,3 +61,7 @@ harness = false
 [[test]]
 name = "appearance"
 harness = false
+
+[[test]]
+name = "bubble"
+harness = false

@@ -39,8 +39,25 @@ impl Status {
     }
 }
 
+/// The paths there are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Route {
+    State,
+    Permission,
+}
+
+impl Route {
+    fn max_body(self) -> usize {
+        match self {
+            Self::State => MAX_BODY,
+            Self::Permission => clawd_core::permission::MAX_BODY,
+        }
+    }
+}
+
 pub(crate) struct Request {
     pub method: String,
+    pub route: Route,
     /// Only for `POST`.
     pub body: Option<Vec<u8>>,
 }
@@ -57,13 +74,25 @@ impl From<io::Error> for Failure {
     }
 }
 
-pub(crate) fn serve(mut stream: TcpStream, respond: impl FnOnce(&Request) -> (Status, String)) {
+/// `respond` may wait, watching the connection; `None` closes it without an answer.
+pub(crate) fn serve(
+    mut stream: TcpStream,
+    respond: impl FnOnce(&Request, &TcpStream) -> Option<(Status, String)>,
+) {
     let deadline = Instant::now() + TIME_LIMIT;
     let (status, body) = match read(&mut stream, deadline) {
-        Ok(request) => respond(&request),
+        Ok(request) => match respond(&request, &stream) {
+            Some(answer) => answer,
+            None => {
+                let _ = stream.shutdown(Shutdown::Both);
+                return;
+            }
+        },
         Err(Failure::Answer(status)) => (status, String::new()),
         Err(Failure::Gone) => return,
     };
+    // After a long wait, the time to read is long gone; writing gets its own.
+    let deadline = Instant::now() + TIME_LIMIT;
     let head = format!(
         "HTTP/1.1 {}\r\nx-clawd-native-server: {APP}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         status.line(),
@@ -101,10 +130,14 @@ fn read(stream: &mut TcpStream, deadline: Instant) -> Result<Request, Failure> {
     };
     let head =
         std::str::from_utf8(&data[..end]).map_err(|_| Failure::Answer(Status::BadRequest))?;
-    let (method, length) = check(head).map_err(Failure::Answer)?;
+    let (method, route, length) = check(head).map_err(Failure::Answer)?;
     let method = method.to_owned();
     let Some(length) = length else {
-        return Ok(Request { method, body: None });
+        return Ok(Request {
+            method,
+            route,
+            body: None,
+        });
     };
     let mut body = data.split_off(end + 4);
     while body.len() < length {
@@ -116,6 +149,7 @@ fn read(stream: &mut TcpStream, deadline: Instant) -> Result<Request, Failure> {
     body.truncate(length);
     Ok(Request {
         method,
+        route,
         body: Some(body),
     })
 }
@@ -130,11 +164,12 @@ fn read_some(stream: &mut TcpStream, chunk: &mut [u8], deadline: Instant) -> io:
     stream.read(chunk)
 }
 
-/// Checks everything before the body. Returns the method and, for `POST`, the body's length.
+/// Checks everything before the body. Returns the method, the path and, for `POST`, the body's
+/// length.
 ///
 /// These requests come from hooks, never from a web page: a page can send one to localhost, but
 /// its browser adds `Origin` or a foreign `Host`.
-fn check(head: &str) -> Result<(&str, Option<usize>), Status> {
+fn check(head: &str) -> Result<(&str, Route, Option<usize>), Status> {
     let mut lines = head.split("\r\n");
     let mut first = lines.next().unwrap_or_default().split(' ');
     let (Some(method), Some(path), Some("HTTP/1.1" | "HTTP/1.0"), None) =
@@ -168,11 +203,13 @@ fn check(head: &str) -> Result<(&str, Option<usize>), Status> {
     if has_origin || !host.is_some_and(is_local) {
         return Err(Status::Forbidden);
     }
-    if path != "/state" {
-        return Err(Status::NotFound);
-    }
+    let route = match path {
+        "/state" => Route::State,
+        "/permission" => Route::Permission,
+        _ => return Err(Status::NotFound),
+    };
     match method {
-        "GET" => Ok((method, None)),
+        "GET" if route == Route::State => Ok((method, route, None)),
         "POST" => {
             let kind = kind
                 .unwrap_or_default()
@@ -185,8 +222,8 @@ fn check(head: &str) -> Result<(&str, Option<usize>), Status> {
             let digits = length.filter(|text| text.bytes().all(|byte| byte.is_ascii_digit()));
             let length = digits.and_then(|text| text.parse::<usize>().ok());
             match length.ok_or(Status::BadRequest)? {
-                length if length > MAX_BODY => Err(Status::TooLarge),
-                length => Ok((method, Some(length))),
+                length if length > route.max_body() => Err(Status::TooLarge),
+                length => Ok((method, route, Some(length))),
             }
         }
         _ => Err(Status::MethodNotAllowed),

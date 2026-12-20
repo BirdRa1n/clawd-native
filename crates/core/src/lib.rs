@@ -11,6 +11,7 @@ mod gravity;
 mod machine;
 mod mini;
 mod movement;
+pub mod permission;
 mod reactions;
 mod roam;
 mod sessions;

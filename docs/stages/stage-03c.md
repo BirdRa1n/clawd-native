@@ -55,9 +55,11 @@ Enter by dropping the pet within 30 points of the place where a quarter of it is
 
 Mini states: *enter*, *enter-sleep*, *crabwalk*, *idle*, *peek*, *peek-hold*, *working*, *alert*, *happy*, *sleep*, *sleep-peek*. *notification* becomes *alert*, *attention* becomes *happy*, the working states become *working* if the theme has it. A theme without `miniMode` or with `supported: false` has no menu item.
 
-- [ ] **Step 1:** extend `tools/record-themes.cjs` with mini themes, and write `drops_near_the_edge_enter`, `peeks_and_hides_again`, `alerts_come_out`, `leaving_returns_to_the_place_before`, `restored_on_another_display`, `themes_without_mini_leave_it`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again. Expected: pass.
-- [ ] **Step 3:** at a border between two displays, clip the hidden part. Test with `seam_is_clipped`. Commit `feat: mini mode`.
+- [x] **Step 1:** extend `tools/record-themes.cjs` with mini themes, and write `drops_near_the_edge_enter`, `peeks_and_hides_again`, `alerts_come_out`, `leaving_returns_to_the_place_before`, `restored_on_another_display`, `themes_without_mini_leave_it`. Run. Expected: failure.
+- [x] **Step 2:** implement, run again. Expected: pass.
+- [x] **Step 3:** at a border between two displays, clip the hidden part. Test with `seam_is_clipped`. Commit `feat: mini mode`.
+
+  Done 2026-12-20. Pebble got ten original `side-*.svg` drawings and a `miniMode` block. Checked in a copy of the app that drove the menu walk, a peek, leaving, a drop at the left edge and Do Not Disturb, with screenshots. The seam cut was checked only by `seam_is_clipped`: the machine has one display. At the left edge the pet shows its back until task 3 mirrors the drawings.
 
 ### Task 3: mirrored drawings
 

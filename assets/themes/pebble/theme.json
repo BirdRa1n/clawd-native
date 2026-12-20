@@ -50,5 +50,20 @@
     { "file": "look-around.svg", "duration": 5000 },
     { "file": "leaf-in-the-wind.svg", "duration": 4000 }
   ],
+  "miniMode": {
+    "states": {
+      "mini-idle": ["side-idle.svg"],
+      "mini-enter": ["side-enter.svg"],
+      "mini-enter-sleep": ["side-enter-sleep.svg"],
+      "mini-crabwalk": ["side-crabwalk.svg"],
+      "mini-peek": ["side-peek.svg"],
+      "mini-alert": ["side-alert.svg"],
+      "mini-happy": ["side-happy.svg"],
+      "mini-working": ["side-working.svg"],
+      "mini-sleep": ["side-sleep.svg"],
+      "mini-sleep-peek": ["side-sleep-peek.svg"]
+    },
+    "sleepPeek": { "delayMs": 400, "durationMs": 300 }
+  },
   "hitBoxes": { "default": { "x": 12, "y": 10, "w": 40, "h": 48 } }
 }

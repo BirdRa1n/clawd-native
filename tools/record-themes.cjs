@@ -105,6 +105,33 @@ const CASES = {
   completion_visuals_as_list: base({ completionVisualMap: [] }),
   bad_mirroring: base({ idleAnimations: [{ file: "a.svg", duration: 1, mirrorOnRightSide: "yes" }] }),
   missing_canvas_side: base({ viewBox: { x: 0, y: 0, width: 64 } }),
+  mini_complete: base({ miniMode: {
+    offsetRatio: 0.4,
+    states: {
+      "mini-idle": ["m-idle.svg"], "mini-enter": ["m-enter.svg"], "mini-enter-sleep": ["m-enter-sleep.svg"],
+      "mini-crabwalk": ["m-walk.svg"], "mini-peek": ["m-peek.svg"], "mini-alert": ["m-alert.svg"],
+      "mini-happy": ["m-happy.svg"], "mini-sleep": ["m-sleep.svg"], "mini-working": ["m-work.svg"],
+      "mini-peek-hold": ["m-hold.svg"], "mini-sleep-peek": ["m-sleep-peek.svg"],
+    },
+    peek: { offsetRatio: 0.2, delayMs: 150, durationMs: 300 },
+    sleepPeek: { delayMs: 600 },
+    timings: { minDisplay: { "mini-alert": 3000 }, autoReturn: { "mini-alert": 3000, "mini-happy": 2000 } },
+  } }),
+  mini_defaults: base({ miniMode: { states: {
+    "mini-idle": ["a.svg"], "mini-enter": ["a.svg"], "mini-enter-sleep": ["a.svg"], "mini-crabwalk": ["a.svg"],
+    "mini-peek": ["a.svg"], "mini-alert": ["a.svg"], "mini-happy": ["a.svg"], "mini-sleep": ["a.svg"],
+  } } }),
+  mini_missing_states: base({ miniMode: { states: { "mini-idle": ["a.svg"], "mini-peek": [], "mini-peek-hold": [] } } }),
+  mini_bad_peek: base({ miniMode: { states: {
+    "mini-idle": ["a.svg"], "mini-enter": ["a.svg"], "mini-enter-sleep": ["a.svg"], "mini-crabwalk": ["a.svg"],
+    "mini-peek": ["a.svg"], "mini-alert": ["a.svg"], "mini-happy": ["a.svg"], "mini-sleep": ["a.svg"],
+  }, peek: { offsetRatio: 0.9, delayMs: 100, durationMs: "x" }, sleepPeek: "slow" } }),
+  mini_empty_peek_state: base({ miniMode: { states: {
+    "mini-idle": ["a.svg"], "mini-enter": ["a.svg"], "mini-enter-sleep": ["a.svg"], "mini-crabwalk": ["a.svg"],
+    "mini-peek": ["a.svg"], "mini-alert": ["a.svg"], "mini-happy": ["a.svg"], "mini-sleep": ["a.svg"],
+    "mini-sleep-peek": ["b.svg", ""],
+  } } }),
+  mini_unsupported: base({ miniMode: { supported: false, states: { "mini-idle": ["a.svg"] } } }),
 };
 
 const SIDE = 240;
@@ -161,6 +188,24 @@ function describe(theme, tierFiles) {
     displayHintMap: theme.displayHintMap,
     completionVisualMap: theme.completionVisualMap,
     sounds: theme.sounds,
+    miniMode: describeMini(theme.miniMode),
+  };
+}
+
+/** As `mini.js` reads it: `null` without mini mode, and the peeks as `getPeekMotion` fills them in. */
+function describeMini(mini) {
+  if (!mini || mini.supported === false) return null;
+  const motion = (own, under = {}) => ({
+    offsetRatio: own.offsetRatio ?? under.offsetRatio ?? null,
+    delayMs: own.delayMs ?? under.delayMs ?? 0,
+    durationMs: own.durationMs ?? under.durationMs ?? 200,
+  });
+  const awake = mini.peek || {};
+  return {
+    offsetRatio: mini.offsetRatio,
+    states: mini.states || {},
+    peek: motion(awake),
+    sleepPeek: motion(mini.sleepPeek || {}, awake),
   };
 }
 

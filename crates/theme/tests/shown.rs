@@ -255,3 +255,59 @@ fn a_hint_has_its_own_drawing() {
     json["states"]["executing"] = json!(["run.svg"]);
     assert_eq!(drawn(&json, State::Executing, "design"), "run.svg");
 }
+
+#[test]
+fn themes_without_mini_leave_it() {
+    for name in ["smallest_valid", "mini_unsupported"] {
+        let case = &cases().into_iter().find(|(n, _)| n == name).unwrap().1;
+        assert!(
+            theme(case["theme"].clone()).mini_rules().is_none(),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn mini_drawings_and_rules() {
+    use clawd_core::MiniState;
+    let case = &cases()
+        .into_iter()
+        .find(|(n, _)| n == "mini_complete")
+        .unwrap()
+        .1;
+    let complete = theme(case["theme"].clone());
+    let rules = complete.mini_rules().expect("mini mode");
+    assert_eq!(rules.offset_ratio, 0.4);
+    assert_eq!(rules.peek.delay_ms, 150.0);
+    assert_eq!(rules.sleep_peek.delay_ms, 600.0);
+    assert_eq!(rules.sleep_peek.offset_ratio, Some(0.2));
+    assert!(rules.has_working && rules.has_sleep_peek);
+    // Until the drawing's own length is known.
+    assert_eq!(rules.enter_ms, 3200);
+    assert_eq!(complete.mini_files(MiniState::Alert), ["m-alert.svg"]);
+    assert_eq!(
+        complete.mini_files(MiniState::SleepPeek),
+        ["m-sleep-peek.svg"]
+    );
+    assert!(
+        complete.files().contains(&"m-walk.svg"),
+        "converted with the others"
+    );
+
+    let case = &cases()
+        .into_iter()
+        .find(|(n, _)| n == "mini_defaults")
+        .unwrap()
+        .1;
+    let defaults = theme(case["theme"].clone());
+    let rules = defaults.mini_rules().expect("mini mode");
+    assert_eq!(rules.offset_ratio, 0.486);
+    assert!(!rules.has_working && !rules.has_sleep_peek);
+    assert_eq!(
+        (rules.peek.offset_ratio, rules.peek.duration_ms),
+        (None, 200.0)
+    );
+    // Without their own drawings: the sleeping one peeks, and work shows the idle one.
+    assert_eq!(defaults.mini_files(MiniState::SleepPeek), ["a.svg"]);
+    assert_eq!(defaults.mini_files(MiniState::Working), ["a.svg"]);
+}

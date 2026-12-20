@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble" at the side of the screen, arriving: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #slide { animation: arrive 900ms ease-out 1 both; }
+    #body { transform-origin: 32px 56px; animation: wave 700ms ease-in-out 900ms 1 forwards; }
+    @keyframes arrive { 0% { transform: translateX(26px); } 100% { transform: translateX(0); } }
+    @keyframes wave { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="slide"><g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><ellipse cx="19" cy="40" rx="2.5" ry="4"/><ellipse cx="29" cy="40" rx="2.5" ry="4"/></g>
+  </g></g>
+</svg>

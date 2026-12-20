@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble" at the side of the screen, done and happy: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 56px; animation: jump 1000ms ease-in-out infinite; }
+    #star1 { animation: twinkle 1000ms step-end infinite; }
+    #star2 { animation: twinkle 1000ms step-end -500ms infinite; }
+    @keyframes jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="none" stroke="#0b2a33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 41 Q19 37 22 41"/><path d="M26 41 Q29 37 32 41"/></g><path d="M20 45 Q23 49 26 45 Z" fill="#0b2a33"/>
+  </g>
+  <g id="star1"><path d="M9 15 L10.5 18.5 L14 20 L10.5 21.5 L9 25 L7.5 21.5 L4 20 L7.5 18.5 Z" fill="#f2b84b"/></g>
+  <g id="star2"><path d="M22 5 L23.2 7.8 L26 9 L23.2 10.2 L22 13 L20.8 10.2 L18 9 L20.8 7.8 Z" fill="#f2b84b"/></g>
+</svg>

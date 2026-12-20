@@ -1,0 +1,445 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ]
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  },
+  "miniMode": {
+   "supported": false,
+   "states": {
+    "mini-idle": [
+     "a.svg"
+    ]
+   }
+  }
+ },
+ "errors": [],
+ "filled": {
+  "name": "Test",
+  "viewBox": [
+   0,
+   0,
+   64,
+   64
+  ],
+  "states": {
+   "idle": {
+    "files": [
+     "idle.svg"
+    ],
+    "fallbackTo": null
+   },
+   "working": {
+    "files": [
+     "working.svg"
+    ],
+    "fallbackTo": null
+   },
+   "thinking": {
+    "files": [
+     "thinking.svg"
+    ],
+    "fallbackTo": null
+   },
+   "sleeping": {
+    "files": [
+     "sleeping.svg"
+    ],
+    "fallbackTo": null
+   }
+  },
+  "workingTiers": [],
+  "jugglingTiers": [],
+  "directSleep": true,
+  "timings": {
+   "minDisplay": {
+    "attention": 4000,
+    "error": 5000,
+    "sweeping": 5500,
+    "notification": 2500,
+    "carrying": 3000,
+    "working": 1000,
+    "thinking": 1000
+   },
+   "autoReturn": {
+    "attention": 4000,
+    "error": 5000,
+    "sweeping": 300000,
+    "notification": 2500,
+    "carrying": 3000
+   },
+   "yawnDuration": 3000,
+   "wakeDuration": 1500,
+   "deepSleepTimeout": 600000,
+   "mouseSleepTimeout": 60000,
+   "mouseIdleTimeout": 20000,
+   "collapseDuration": 0,
+   "dndSkipYawn": false
+  },
+  "layout": null,
+  "objectScale": {
+   "widthRatio": 1.9,
+   "heightRatio": 1.3,
+   "offsetX": -0.45,
+   "objBottom": -0.050000000000000044,
+   "imgWidthRatio": 1.3,
+   "imgOffsetX": -0.15000000000000008,
+   "imgBottom": -0.050000000000000044,
+   "fileScales": {},
+   "fileOffsets": {}
+  },
+  "hitBoxes": {
+   "default": [
+    -1,
+    5,
+    17,
+    12
+   ],
+   "sleeping": [
+    -2,
+    9,
+    19,
+    7
+   ],
+   "wide": [
+    -3,
+    3,
+    21,
+    14
+   ]
+  },
+  "fileHitBoxes": {},
+  "fileViewBoxes": {},
+  "wideHitboxFiles": [],
+  "sleepingHitboxFiles": [],
+  "eyeTracking": {
+   "enabled": false,
+   "states": [],
+   "eyeRatioX": 0.5,
+   "eyeRatioY": 0.5,
+   "maxOffset": 3,
+   "bodyScale": 0.33,
+   "shadowStretch": 0.15,
+   "shadowShift": 0.3
+  },
+  "reactions": {},
+  "idleAnimations": [],
+  "transitions": {},
+  "displayHintMap": {},
+  "completionVisualMap": {},
+  "sounds": {
+   "complete": "complete.mp3",
+   "confirm": "confirm.mp3"
+  },
+  "miniMode": null
+ },
+ "shown": [
+  {
+   "state": "idle",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "thinking",
+   "count": 1,
+   "files": [
+    "thinking.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "working",
+   "count": 1,
+   "files": [
+    "working.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "executing",
+   "count": 1,
+   "files": [
+    "working.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "juggling",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "attention",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "error",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "notification",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "sweeping",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "carrying",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "yawning",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "dozing",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "collapsing",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "sleeping",
+   "count": 1,
+   "files": [
+    "sleeping.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  },
+  {
+   "state": "waking",
+   "count": 1,
+   "files": [
+    "idle.svg"
+   ],
+   "canvas": [
+    -36.00000000000002,
+    -59.999999999999986,
+    312,
+    312
+   ],
+   "hit": [
+    -40.87500000000002,
+    -35.624999999999986,
+    82.875,
+    58.5
+   ]
+  }
+ ]
+}

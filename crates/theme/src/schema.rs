@@ -1,7 +1,7 @@
 // Adapted from clawd-on-desk, Copyright (C) the clawd-on-desk authors, AGPL-3.0-only.
 //! `theme.json` with the original's defaults filled in, as `mergeDefaults` does.
 
-use crate::check::{check, fallback, files, is_truthy, sleeps_directly};
+use crate::check::{check, fallback, files, has_mini, is_truthy, sleeps_directly};
 use clawd_core::State;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -48,6 +48,8 @@ pub struct Theme {
     pub completion_visual_map: BTreeMap<String, String>,
     /// `None` is silent.
     pub sounds: BTreeMap<String, Option<String>>,
+    /// `None` when the theme has no mini mode or turns it off.
+    pub mini_mode: Option<MiniMode>,
     /// Drawings the original shows as documents, which changes their place without a layout.
     #[serde(skip)]
     pub document_files: Vec<String>,
@@ -81,6 +83,29 @@ pub struct Reacting {
 pub struct IdleDrawing {
     pub file: String,
     pub duration: f64,
+}
+
+/// The pet hidden at the side of a display.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MiniMode {
+    /// How much of the window is outside the display at rest.
+    pub offset_ratio: f64,
+    /// By the original's names, such as `mini-idle`.
+    pub states: BTreeMap<String, Vec<String>>,
+    pub peek: PeekMotion,
+    /// While asleep. What it does not say comes from `peek`.
+    pub sleep_peek: PeekMotion,
+}
+
+/// In milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PeekMotion {
+    /// Of the window's width. `None` is 25 points.
+    pub offset_ratio: Option<f64>,
+    pub delay_ms: f64,
+    pub duration_ms: f64,
 }
 
 /// In milliseconds.
@@ -173,7 +198,12 @@ impl Theme {
         let states = states.map(|(_, state)| &state.files);
         let tiers = self.working_tiers.iter().chain(&self.juggling_tiers);
         let files = states.chain(tiers.map(|tier| &tier.files)).flatten();
+        let mini = self
+            .mini_mode
+            .iter()
+            .flat_map(|mini| mini.states.values().flatten());
         let mut files: Vec<&str> = files
+            .chain(mini)
             .chain(self.extra_files())
             .map(String::as_str)
             .collect();
@@ -232,7 +262,7 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
         working_tiers: tiers(raw.get("workingTiers")),
         juggling_tiers: tiers(raw.get("jugglingTiers")),
         direct_sleep: sleeps_directly(raw),
-        timings: fill_timings(raw.get("timings")),
+        timings: fill_timings(raw.get("timings"), raw.get("miniMode")),
         layout,
         object_scale: fill_object_scale(raw.get("objectScale"), view_box),
         hit_boxes: {
@@ -276,6 +306,7 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
             sounds.extend(entries(raw.get("sounds"), |file| Some(file_name(file))));
             sounds
         },
+        mini_mode: has_mini(raw).then(|| fill_mini(&raw["miniMode"])),
         document_files: names(rendering.and_then(|r| r.get("objectChannelFiles"))),
         all_documents: rendering.and_then(|r| r.get("svgChannel")?.as_str()) == Some("object"),
     })
@@ -341,12 +372,46 @@ fn fill_object_scale(raw: Option<&Value>, [_, _, width, height]: Box4) -> Object
     }
 }
 
-fn fill_timings(raw: Option<&Value>) -> Timings {
+fn fill_mini(raw: &Value) -> MiniMode {
+    let peek = fill_peek(raw.get("peek"), None);
+    MiniMode {
+        offset_ratio: number(Some(raw), "offsetRatio", 0.486),
+        states: entries(raw.get("states"), |files| {
+            files.as_array().map(|_| names(Some(files)))
+        }),
+        peek,
+        sleep_peek: fill_peek(raw.get("sleepPeek"), Some(peek)),
+    }
+}
+
+/// Values out of range are dropped, as the original does.
+fn fill_peek(raw: Option<&Value>, under: Option<PeekMotion>) -> PeekMotion {
+    let raw = raw.filter(|raw| raw.is_object());
+    let field = |name: &str, low: f64, high: f64| {
+        let value = raw.and_then(|raw| raw.get(name)).and_then(finite);
+        value.filter(|value| (low..=high).contains(value))
+    };
+    PeekMotion {
+        offset_ratio: field("offsetRatio", 0.0, 0.5).or(under.and_then(|u| u.offset_ratio)),
+        delay_ms: field("delayMs", 0.0, 5000.0)
+            .or(under.map(|u| u.delay_ms))
+            .unwrap_or(0.0),
+        duration_ms: field("durationMs", 16.0, 5000.0)
+            .or(under.map(|u| u.duration_ms))
+            .unwrap_or(200.0),
+    }
+}
+
+/// The mini mode's own times are added to the others.
+fn fill_timings(raw: Option<&Value>, mini: Option<&Value>) -> Timings {
+    let mini = mini.filter(|mini| is_truthy(mini));
+    let mini = mini.and_then(|mini| mini.get("timings"));
     let per_state = |name: &str, defaults: &[(&str, f64)]| {
         let mut times: BTreeMap<String, f64> = (defaults.iter())
             .map(|(state, time)| (state.to_string(), *time))
             .collect();
         times.extend(entries(raw.and_then(|raw| raw.get(name)), time));
+        times.extend(entries(mini.and_then(|mini| mini.get(name)), time));
         times
     };
     let one = |name, default| {

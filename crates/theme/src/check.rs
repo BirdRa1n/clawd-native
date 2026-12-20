@@ -1,7 +1,7 @@
 // Adapted from clawd-on-desk, Copyright (C) the clawd-on-desk authors, AGPL-3.0-only.
 //! The checks of the original's `validateTheme`, with its messages.
 //!
-//! Accessories, mini mode, easter eggs and other parts that are not supported yet are not checked.
+//! Accessories, easter eggs and other parts that are not supported yet are not checked.
 
 use serde_json::{Map, Value};
 
@@ -18,6 +18,17 @@ pub const MAY_FALL_BACK: [&str; 7] = [
     "roam",
 ];
 pub const MAX_HOPS: usize = 3;
+const MINI_REQUIRED: [&str; 8] = [
+    "mini-idle",
+    "mini-enter",
+    "mini-enter-sleep",
+    "mini-crabwalk",
+    "mini-peek",
+    "mini-alert",
+    "mini-happy",
+    "mini-sleep",
+];
+const MINI_OPTIONAL: [&str; 2] = ["mini-peek-hold", "mini-sleep-peek"];
 
 pub fn check(theme: &Map<String, Value>) -> Vec<String> {
     let mut errors = Vec::new();
@@ -73,6 +84,7 @@ pub fn check(theme: &Map<String, Value>) -> Vec<String> {
         }
     }
     check_fallbacks(theme, &mut errors);
+    check_mini(theme, &mut errors);
     if field("layout").is_some_and(|layout| !layout.get("contentBox").is_some_and(has_sides)) {
         errors.push("layout.contentBox must include x, y, width, height".into());
     }
@@ -126,6 +138,42 @@ fn check_eyes(theme: &Map<String, Value>, eyes: Option<&Value>, errors: &mut Vec
                     "eyeTracking state \"{state}\" file \"{file}\" must be .svg"
                 ));
             }
+        }
+    }
+}
+
+/// Mini mode is on unless the theme turns it off.
+pub fn has_mini(theme: &Map<String, Value>) -> bool {
+    let mini = theme.get("miniMode").filter(|mini| mini.is_object());
+    mini.is_some_and(|mini| mini.get("supported") != Some(&Value::Bool(false)))
+}
+
+fn check_mini(theme: &Map<String, Value>, errors: &mut Vec<String>) {
+    if !has_mini(theme) {
+        return;
+    }
+    let states = theme["miniMode"].get("states");
+    let state = |name: &str| states.and_then(|states| states.get(name));
+    for name in MINI_REQUIRED {
+        if !state(name)
+            .and_then(Value::as_array)
+            .is_some_and(|files| !files.is_empty())
+        {
+            errors.push(format!(
+                "miniMode.supported=true requires miniMode.states.{name} to be a non-empty array"
+            ));
+        }
+    }
+    for name in MINI_OPTIONAL {
+        let Some(files) = state(name) else { continue };
+        let named = |file: &Value| file.as_str().is_some_and(|file| !file.is_empty());
+        if !files
+            .as_array()
+            .is_some_and(|files| !files.is_empty() && files.iter().all(named))
+        {
+            errors.push(format!(
+                "miniMode.states.{name} must be a non-empty array of files when declared"
+            ));
         }
     }
 }

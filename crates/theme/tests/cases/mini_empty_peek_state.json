@@ -1,0 +1,65 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ]
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  },
+  "miniMode": {
+   "states": {
+    "mini-idle": [
+     "a.svg"
+    ],
+    "mini-enter": [
+     "a.svg"
+    ],
+    "mini-enter-sleep": [
+     "a.svg"
+    ],
+    "mini-crabwalk": [
+     "a.svg"
+    ],
+    "mini-peek": [
+     "a.svg"
+    ],
+    "mini-alert": [
+     "a.svg"
+    ],
+    "mini-happy": [
+     "a.svg"
+    ],
+    "mini-sleep": [
+     "a.svg"
+    ],
+    "mini-sleep-peek": [
+     "b.svg",
+     ""
+    ]
+   }
+  }
+ },
+ "errors": [
+  "miniMode.states.mini-sleep-peek must be a non-empty array of files when declared"
+ ]
+}

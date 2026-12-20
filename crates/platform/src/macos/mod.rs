@@ -16,7 +16,7 @@ mod status_item;
 pub use alert::show_alert;
 pub use cursor::{CursorMonitor, cursor_position};
 pub use display_link::FrameClock;
-pub use displays::{DisplayMonitor, work_areas};
+pub use displays::{DisplayMonitor, screens, work_areas};
 pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
 pub use main_loop::{Timer, on_main};

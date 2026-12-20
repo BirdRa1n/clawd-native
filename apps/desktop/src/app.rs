@@ -6,15 +6,17 @@ use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
-use clawd_core::{Machine, Reactions, Shown, Spin, State};
+use clawd_core::{
+    Machine, Mini, MiniRules, MiniState, Path, PeekMove, Reactions, Screen, Shown, Spin, State,
+};
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    CursorMonitor, ExitMonitor, StatusItem, Timer, low_power_mode, on_main, read_process,
+    CursorMonitor, ExitMonitor, StatusItem, Timer, low_power_mode, on_main, read_process, screens,
     show_alert,
 };
-use platform::{MenuItem, find_owner};
+use platform::{MenuItem, Rect, find_owner};
 use server::{Report, Server};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -44,15 +46,39 @@ pub struct App {
     /// The processes of the sessions, as of the machine's version.
     watched: RefCell<BTreeMap<u32, ExitMonitor>>,
     watched_version: Cell<u64>,
-    /// Only while awake.
+    /// While awake, and in mini mode, which peeks also while asleep.
     cursor: RefCell<Option<CursorMonitor>>,
+    /// Do Not Disturb.
+    asleep: Cell<bool>,
     /// `None` until the first check, then what it found.
     hook: RefCell<Option<Option<Hook>>>,
     /// What the open menu does.
     actions: RefCell<Vec<Action>>,
     status_item: OnceCell<StatusItem>,
     server: RefCell<Option<Server>>,
+    /// The theme's rules for it, `None` without mini mode.
+    mini_rules: Cell<Option<MiniRules>>,
+    mini: RefCell<Mini>,
 }
+
+/// For a theme without mini mode, until another theme has it.
+const NO_MINI: MiniRules = MiniRules {
+    offset_ratio: 0.486,
+    peek: clawd_core::Peek {
+        offset_ratio: None,
+        delay_ms: 0.0,
+        duration_ms: 200.0,
+    },
+    sleep_peek: clawd_core::Peek {
+        offset_ratio: None,
+        delay_ms: 0.0,
+        duration_ms: 200.0,
+    },
+    has_working: false,
+    has_sleep_peek: false,
+    enter_ms: 0,
+    enter_sleep_ms: 0,
+};
 
 /// The app, reachable from other threads.
 type Remote = Arc<MainThreadBound<Weak<App>>>;
@@ -98,14 +124,33 @@ impl App {
                 watched: RefCell::default(),
                 watched_version: Cell::default(),
                 cursor: RefCell::default(),
+                asleep: Cell::new(false),
                 hook: RefCell::default(),
                 actions: RefCell::default(),
                 status_item: OnceCell::new(),
                 server: RefCell::default(),
+                mini_rules: Cell::new(None),
+                mini: RefCell::new(Mini::new(NO_MINI)),
             }
         });
+        app.mini_rules.set(app.read_mini_rules());
+        if let (Some(rules), Some(saved)) = (app.mini_rules.get(), app.settings.borrow().mini()) {
+            let size = window_size(app.pet.window());
+            let (mini, at) = Mini::restore(rules, saved, size, &app.screens());
+            app.mini.replace(mini);
+            app.pet.set_mini_input(true);
+            app.pet.place_at(at);
+            app.update_seam();
+        }
+        app.set_asleep(false);
 
         app.pet.set_menu(app.items(), app.choose());
+        let weak = app.this.clone();
+        app.pet.on_displays(move || {
+            if let Some(app) = weak.upgrade() {
+                app.displays_changed();
+            }
+        });
         let weak = app.this.clone();
         app.pet.on_touch(move |touch| {
             if let Some(app) = weak.upgrade() {
@@ -120,7 +165,6 @@ impl App {
         let remote = app.remote();
         let server = Server::start(&home, move |report| receive(report, remote.clone()))?;
         app.server.replace(Some(server));
-        app.set_asleep(false);
         app.update(Machine::tick);
 
         if let Some(id) = later {
@@ -139,8 +183,21 @@ impl App {
 
     /// Do Not Disturb.
     pub fn set_asleep(&self, asleep: bool) {
+        self.asleep.set(asleep);
+        self.follow_cursor();
+        let now = self.now();
+        self.reactions.borrow_mut().set_do_not_disturb(asleep, now);
+        self.update(|machine, now| machine.set_do_not_disturb(asleep, now));
+    }
+
+    /// Watches the cursor only while something uses it.
+    fn follow_cursor(&self) {
+        let wanted = !self.asleep.get() || self.mini.borrow().is_on();
+        if wanted == self.cursor.borrow().is_some() {
+            return;
+        }
         let weak = self.this.clone();
-        let monitor = (!asleep).then(|| {
+        let monitor = wanted.then(|| {
             CursorMonitor::new(self.mtm, move |cursor, pressed| {
                 if let Some(app) = weak.upgrade() {
                     if !pressed {
@@ -151,9 +208,6 @@ impl App {
             })
         });
         self.cursor.replace(monitor);
-        let now = self.now();
-        self.reactions.borrow_mut().set_do_not_disturb(asleep, now);
-        self.update(|machine, now| machine.set_do_not_disturb(asleep, now));
     }
 
     fn now(&self) -> u64 {
@@ -173,6 +227,13 @@ impl App {
 
     fn touched(&self, touch: Touch) {
         let now = self.now();
+        if self.mini.borrow().is_on() {
+            // A click brings the pet back; it cannot be dragged there.
+            if matches!(touch, Touch::Click(_)) {
+                self.leave_mini();
+            }
+            return;
+        }
         {
             let mut reactions = self.reactions.borrow_mut();
             match touch {
@@ -182,11 +243,28 @@ impl App {
                 Touch::RightClick => reactions.forget_clicks(),
             }
         }
+        if touch == Touch::DragEnd {
+            self.drop_into_mini();
+        }
         self.refresh(None, now);
     }
 
     fn cursor_moved(&self, cursor: [f64; 2]) {
         let now = self.now();
+        let peek = {
+            let mut mini = self.mini.borrow_mut();
+            let on = mini.is_on();
+            on.then(|| mini.hover(self.pet.is_under(cursor), now))
+                .flatten()
+        };
+        if let Some(peek) = peek {
+            self.peek(peek);
+        }
+        if self.asleep.get() {
+            // The cursor is only watched for mini mode then.
+            self.refresh(None, now);
+            return;
+        }
         self.reactions.borrow_mut().cursor_moved(now);
         self.update(Machine::on_cursor);
         self.pet.look(cursor);
@@ -201,14 +279,27 @@ impl App {
 
     /// Shows what changed, and plans the next wake-up.
     fn refresh(&self, shown: Option<Shown>, now: u64) {
-        let over = self.reactions.borrow().file().map(str::to_owned);
+        let state = shown.unwrap_or_else(|| self.pet.shown());
+        let (mini, peek) = {
+            let mut mini = self.mini.borrow_mut();
+            mini.set_machine(state.state);
+            let back = mini.set_dnd(self.asleep.get());
+            let peek = mini.tick(now).or(back);
+            (mini.shown(now), peek)
+        };
+        if let Some(peek) = peek {
+            self.peek(peek);
+        }
+        let in_mini = self.mini.borrow().is_on();
+        let over = (self.reactions.borrow().file())
+            .filter(|_| !in_mini)
+            .map(str::to_owned);
         let appears = shown.filter(|shown| shown.state != self.pet.shown().state);
         if let Some(cue) = appears.and_then(|shown| Cue::of(shown.state)) {
             self.play(cue, now);
         }
-        if shown.is_some() || !self.pet.is_over(over.as_deref()) {
-            let state = shown.unwrap_or_else(|| self.pet.shown());
-            let result = self.pet.show(state, over);
+        if shown.is_some() || !self.pet.is_over(over.as_deref()) || self.pet.mini() != mini {
+            let result = self.pet.show(state, over, mini);
             if result.is_err() {
                 // Otherwise it would be tried again with every move of the cursor.
                 self.reactions.borrow_mut().state_changed(state.state, now);
@@ -221,7 +312,8 @@ impl App {
             // One more, because `now` has no fractions.
             let rests = self.pet.rest(low_power_mode());
             let rests = rests.map(|left| now + left.as_millis() as u64 + 1);
-            let wakes = [machine.next_wake(), reactions, rests];
+            let mini = self.mini.borrow().next_wake();
+            let wakes = [machine.next_wake(), reactions, rests, mini];
             (wakes.into_iter().flatten().min(), machine.version())
         };
         // A wake-up that moved later, as with every cursor move, is planned again when it fires.
@@ -238,8 +330,7 @@ impl App {
     }
 
     fn play(&self, cue: Cue, now: u64) {
-        let is_asleep = self.cursor.borrow().is_none();
-        if !is_asleep && !self.settings.borrow().is_muted() {
+        if !self.asleep.get() && !self.settings.borrow().is_muted() {
             let Skin { theme, folder, .. } = self.pet.skin();
             self.sounds.play(cue, &theme, folder.as_deref(), now);
         }
@@ -273,11 +364,13 @@ impl App {
             let Some(app) = weak.upgrade() else {
                 return Vec::new();
             };
-            let asleep = app.cursor.borrow().is_none();
+            let asleep = app.asleep.get();
             let hooks = app.hook_status();
             let muted = app.settings.borrow().is_muted();
             let themes = app.themes.list();
-            let menu = Menu::new(asleep, muted, themes, &app.pet.theme(), hooks.as_ref());
+            let mini = (app.mini_rules.get()).map(|_| app.mini.borrow().is_on());
+            let theme = app.pet.theme();
+            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), mini);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -294,6 +387,8 @@ impl App {
                 Some(Action::Mute(muted)) => {
                     report(app.settings.borrow_mut().set_muted(muted));
                 }
+                Some(Action::Mini(true)) => app.walk_into_mini(),
+                Some(Action::Mini(false)) => app.leave_mini(),
                 Some(Action::UseTheme(id)) => app.use_theme(id, true),
                 Some(Action::ExplainTheme(id)) => app.explain_theme(&id),
                 Some(Action::OpenThemesFolder) => app.open_themes_folder(),
@@ -333,6 +428,7 @@ impl App {
         });
         match shown {
             Ok((rules, reactions)) => {
+                self.theme_changed_mini();
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
                 self.update(|machine, now| {
@@ -424,9 +520,203 @@ impl App {
         NSApplication::sharedApplication(self.mtm).terminate(None);
     }
 
+    fn screens(&self) -> Vec<Screen> {
+        let screens = screens(self.mtm).into_iter();
+        screens
+            .map(|(bounds, work)| Screen {
+                bounds: area(bounds),
+                work: area(work),
+            })
+            .collect()
+    }
+
+    /// With the length of the theme's entry drawings.
+    fn read_mini_rules(&self) -> Option<MiniRules> {
+        let skin = self.pet.skin();
+        let mut rules = skin.theme.mini_rules()?;
+        let length = |state: MiniState| {
+            let file = skin.theme.mini_files(state).first()?;
+            self.pet.length_of(file).map(|ms| ms.round() as u64)
+        };
+        rules.enter_ms = length(MiniState::Enter).unwrap_or(rules.enter_ms);
+        rules.enter_sleep_ms = length(MiniState::EnterSleep).unwrap_or(rules.enter_sleep_ms);
+        Some(rules)
+    }
+
+    fn walk_into_mini(&self) {
+        let Some(rules) = self.mini_rules.get() else {
+            return;
+        };
+        if self.mini.borrow().is_on() {
+            return;
+        }
+        self.pet.stop_moving();
+        let walk = {
+            let mut mini = self.mini.borrow_mut();
+            mini.set_rules(rules);
+            mini.walk_from(self.pet.window(), &self.screens())
+        };
+        self.pet.set_mini_input(true);
+        self.update(|machine, _| Some(machine.shown()));
+        let weak = self.this.clone();
+        self.pet.go(
+            |from, now| Path::walk(from, walk.walk_to, now, 120.0, 0.0),
+            move || {
+                let Some(app) = weak.upgrade() else { return };
+                let weak = app.this.clone();
+                app.pet.go(
+                    |from, now| Path::jump(from, walk.jump_to, now),
+                    move || {
+                        if let Some(app) = weak.upgrade() {
+                            app.landed_in_mini(walk.rest);
+                        }
+                    },
+                );
+            },
+        );
+    }
+
+    /// After a drag, if the pet was dropped at the side of a display.
+    fn drop_into_mini(&self) {
+        let Some(rules) = self.mini_rules.get() else {
+            return;
+        };
+        let entry = {
+            let mut mini = self.mini.borrow_mut();
+            mini.set_rules(rules);
+            mini.drop_at(self.pet.window(), &self.screens())
+        };
+        let Some(entry) = entry else { return };
+        self.pet.set_mini_input(true);
+        self.update_seam();
+        let weak = self.this.clone();
+        self.pet.go(
+            |from, now| Path::slide(from, entry.rest, now, entry.slide_ms),
+            move || {
+                if let Some(app) = weak.upgrade() {
+                    app.landed_in_mini(entry.rest);
+                }
+            },
+        );
+    }
+
+    fn landed_in_mini(&self, rest: [f64; 2]) {
+        self.pet.place_at(rest);
+        let now = self.now();
+        self.mini.borrow_mut().arrived(now);
+        self.follow_cursor();
+        self.update_seam();
+        self.save_mini();
+        self.update(|machine, _| Some(machine.shown()));
+    }
+
+    fn leave_mini(&self) {
+        let to = {
+            let mut mini = self.mini.borrow_mut();
+            if !mini.is_on() || mini.is_leaving() {
+                return;
+            }
+            self.pet.stop_moving();
+            mini.leave(&self.screens(), |at| self.pet.on_screen_place(at))
+        };
+        self.update(|machine, _| Some(machine.shown()));
+        let weak = self.this.clone();
+        self.pet.go(
+            |from, now| Path::jump(from, to, now),
+            move || {
+                if let Some(app) = weak.upgrade() {
+                    app.left_mini();
+                }
+            },
+        );
+    }
+
+    fn left_mini(&self) {
+        self.mini.borrow_mut().left();
+        self.follow_cursor();
+        self.pet.set_mini_input(false);
+        self.pet.set_seam(None);
+        self.pet.keep_on_screen();
+        self.pet.save_place();
+        self.save_mini();
+        self.update(|machine, _| Some(machine.shown()));
+    }
+
+    fn peek(&self, peek: PeekMove) {
+        self.pet
+            .go(|from, now| Path::slide(from, peek.to, now, peek.ms), || {});
+    }
+
+    /// The pet's movement was stopped first.
+    fn displays_changed(&self) {
+        let (on, leaving) = {
+            let mini = self.mini.borrow();
+            (mini.is_on(), mini.is_leaving())
+        };
+        if !on {
+            self.pet.keep_on_screen();
+        } else if leaving {
+            self.left_mini();
+        } else {
+            let size = window_size(self.pet.window());
+            let at = self
+                .mini
+                .borrow_mut()
+                .display_changed(size, &self.screens());
+            self.pet.place_at(at);
+            self.update_seam();
+            self.save_mini();
+            self.update(|machine, _| Some(machine.shown()));
+        }
+    }
+
+    /// A theme without mini mode puts the pet back at once.
+    fn theme_changed_mini(&self) {
+        let rules = self.read_mini_rules();
+        self.mini_rules.set(rules);
+        if !self.mini.borrow().is_on() {
+            return;
+        }
+        match rules {
+            None => {
+                let to = self
+                    .mini
+                    .borrow_mut()
+                    .leave(&self.screens(), |at| self.pet.on_screen_place(at));
+                self.pet.place_at(to);
+                self.left_mini();
+            }
+            Some(rules) => {
+                self.mini.borrow_mut().set_rules(rules);
+                self.displays_changed();
+            }
+        }
+    }
+
+    fn update_seam(&self) {
+        let seam = {
+            let mini = self.mini.borrow();
+            mini.seam().map(|seam| (seam, mini.edge()))
+        };
+        self.pet.set_seam(seam);
+    }
+
+    fn save_mini(&self) {
+        let saved = self.mini.borrow().saved();
+        report(self.settings.borrow_mut().set_mini(saved));
+    }
+
     fn remote(&self) -> Remote {
         Arc::new(MainThreadBound::new(self.this.clone(), self.mtm))
     }
+}
+
+fn area(Rect { x, y, w, h }: Rect) -> [f64; 4] {
+    [x, y, w, h]
+}
+
+fn window_size([_, _, w, h]: [f64; 4]) -> [f64; 2] {
+    [w, h]
 }
 
 fn with_app(remote: Remote, work: impl FnOnce(&App) + Send + 'static) {

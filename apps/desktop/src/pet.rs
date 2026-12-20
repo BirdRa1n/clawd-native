@@ -1,7 +1,7 @@
 use crate::report;
 use crate::themes::Skin;
 use anim::{Clip, body_offset, eye_offset, rest_after, shadow};
-use clawd_core::{Mover, Path, Shown, Side, State};
+use clawd_core::{Edge, Mini, MiniState, Mover, Path, Shown, Side, State};
 use objc2::MainThreadMarker;
 use platform::macos::{
     DisplayMonitor, Fade, FrameClock, HitPanel, PetPanel, cursor_position, reduce_motion,
@@ -23,6 +23,7 @@ type Items = Box<dyn Fn() -> Vec<MenuItem>>;
 type Choose = Box<dyn Fn(usize)>;
 type OnTouch = Box<dyn Fn(Touch)>;
 type OnArrive = Box<dyn FnOnce()>;
+type OnDisplays = Box<dyn Fn()>;
 
 /// What the window shows.
 #[derive(Clone, PartialEq)]
@@ -32,11 +33,26 @@ struct OnScreen {
     resting: String,
     /// A reaction over it.
     over: Option<String>,
+    /// Mini mode's drawing, instead of the state's.
+    mini: Option<MiniState>,
 }
 
 impl OnScreen {
     fn file(&self) -> &str {
         self.over.as_deref().unwrap_or(&self.resting)
+    }
+
+    /// The state whose rules place the drawing.
+    fn state(&self) -> State {
+        self.mini.map_or(self.shown.state, MiniState::as_state)
+    }
+}
+
+/// The drawings to choose from.
+fn files(skin: &Skin, shown: Shown, mini: Option<MiniState>) -> &[String] {
+    match mini {
+        Some(mini) => skin.theme.mini_files(mini),
+        None => skin.theme.files_for(shown),
     }
 }
 
@@ -75,6 +91,11 @@ pub struct Pet {
     mover: RefCell<Mover>,
     on_arrive: RefCell<Option<OnArrive>>,
     started: Instant,
+    on_displays: OnceCell<OnDisplays>,
+    /// In mini mode the pet cannot be dragged.
+    mini_input: Cell<bool>,
+    /// The x where the window is cut, and the side of the display it is on.
+    seam: Cell<Option<(f64, Edge)>>,
 }
 
 impl Pet {
@@ -90,6 +111,7 @@ impl Pet {
             shown,
             resting: pick(skin.theme.files_for(shown)),
             over: None,
+            mini: None,
         };
         let pet = Rc::new(Self {
             mtm,
@@ -111,6 +133,9 @@ impl Pet {
             mover: RefCell::new(Mover::new([frame.x, frame.y])),
             on_arrive: RefCell::default(),
             started: Instant::now(),
+            on_displays: OnceCell::new(),
+            mini_input: Cell::new(false),
+            seam: Cell::new(None),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -123,7 +148,10 @@ impl Pet {
         let displays = DisplayMonitor::new(mtm, move || {
             if let Some(pet) = weak.upgrade() {
                 pet.stop_moving();
-                pet.move_to(pet.frame.get());
+                match pet.on_displays.get() {
+                    Some(react) => react(),
+                    None => pet.keep_on_screen(),
+                }
             }
         });
         let weak = Rc::downgrade(&pet);
@@ -151,6 +179,12 @@ impl Pet {
             .get_or_init(|| (Box::new(items), Box::new(choose)));
     }
 
+    /// Hears about displays changing, instead of keeping the body on one. Only the first call
+    /// counts.
+    pub fn on_displays(&self, react: impl Fn() + 'static) {
+        self.on_displays.get_or_init(|| Box::new(react));
+    }
+
     /// Hears about the mouse. Only the first call counts.
     pub fn on_touch(&self, react: impl Fn(Touch) + 'static) {
         self.on_touch.get_or_init(|| Box::new(react));
@@ -160,19 +194,31 @@ impl Pet {
         self.on_screen.borrow().shown
     }
 
+    /// Mini mode's drawing on screen.
+    pub fn mini(&self) -> Option<MiniState> {
+        self.on_screen.borrow().mini
+    }
+
     /// Whether this is the reaction on screen.
     pub fn is_over(&self, file: Option<&str>) -> bool {
         self.on_screen.borrow().over.as_deref() == file
     }
 
-    /// Shows a state, or the drawing `over` it. What it draws starts from its first frame, unless it is already playing.
-    pub fn show(&self, shown: Shown, over: Option<String>) -> io::Result<()> {
+    /// Shows a state, or the drawing `over` it, or a drawing of mini mode instead. What it draws
+    /// starts from its first frame, unless it is already playing.
+    pub fn show(
+        &self,
+        shown: Shown,
+        over: Option<String>,
+        mini: Option<MiniState>,
+    ) -> io::Result<()> {
         let skin = self.skin.borrow().clone();
         let before = self.on_screen.borrow().clone();
-        let files = skin.theme.files_for(shown);
+        let files = files(&skin, shown, mini);
         // One of several drawings stays until the state or the choice changes.
         let same_choice = before.shown.state == shown.state
-            && skin.theme.files_for(before.shown) == files
+            && before.mini == mini
+            && self::files(&skin, before.shown, before.mini) == files
             && files.contains(&before.resting);
         let resting = if same_choice {
             before.resting.clone()
@@ -184,6 +230,7 @@ impl Pet {
             shown,
             resting,
             over,
+            mini,
         };
         if after.file() == before.file() && canvas(&after) == canvas(&before) {
             self.on_screen.replace(after);
@@ -195,11 +242,15 @@ impl Pet {
     /// Changes the theme. The state stays, and so does the pet's place. If the theme cannot be
     /// drawn, everything stays.
     pub fn set_skin(&self, skin: Skin) -> io::Result<()> {
-        let shown = self.on_screen.borrow().shown;
+        let (shown, mini) = {
+            let on_screen = self.on_screen.borrow();
+            (on_screen.shown, on_screen.mini)
+        };
         let on_screen = OnScreen {
             shown,
-            resting: pick(skin.theme.files_for(shown)),
+            resting: pick(files(&skin, shown, mini)),
             over: None,
+            mini,
         };
         self.stop_moving();
         // First, because drawing also turns the eyes.
@@ -209,7 +260,9 @@ impl Pet {
             return Err(error);
         }
         // The body may have another size.
-        self.move_to(self.frame.get());
+        if !self.mini_input.get() {
+            self.keep_on_screen();
+        }
         Ok(())
     }
 
@@ -218,7 +271,7 @@ impl Pet {
         let (after, resting) = self.rest.get();
         let on_screen = self.on_screen.borrow();
         let may_rest = on_screen.over.is_none()
-            && match on_screen.shown.state {
+            && match on_screen.state() {
                 State::Sleeping | State::Collapsing => true,
                 State::Idle | State::Dozing => low_power,
                 _ => false,
@@ -291,6 +344,13 @@ impl Pet {
     }
 
     fn on_input(&self, input: PetInput) {
+        let is_drag = matches!(
+            input,
+            PetInput::DragStart | PetInput::DragMove(_) | PetInput::DragEnd
+        );
+        if is_drag && self.mini_input.get() {
+            return;
+        }
         match input {
             PetInput::Click([x, _]) => {
                 let body = self.click_area();
@@ -326,10 +386,10 @@ impl Pet {
                 }
             }
             PetInput::DragEnd => {
+                self.keep_on_screen();
+                self.save_place();
+                // Last: it may start mini mode from the place where the pet landed.
                 self.touched(Touch::DragEnd);
-                self.move_to(self.frame.get());
-                let saved = saved(self.frame.get());
-                report(store_saved(&self.saved_at, &saved));
             }
             PetInput::RightClick => {
                 self.touched(Touch::RightClick);
@@ -349,12 +409,11 @@ impl Pet {
     }
 
     /// Whether the window follows a path.
-    #[expect(dead_code, reason = "mini mode and free roam use it")]
+    #[expect(dead_code, reason = "free roam uses it")]
     pub fn is_moving(&self) -> bool {
         self.mover.borrow().is_moving()
     }
 
-    #[expect(dead_code, reason = "mini mode and free roam use it")]
     /// Follows a path from where the window is. `path` gets that place and the time; `on_arrive`
     /// runs at its end, unless something stops it first. With Reduce Motion it goes straight to the end.
     pub fn go(&self, path: impl FnOnce([f64; 2], f64) -> Path, on_arrive: impl FnOnce() + 'static) {
@@ -425,26 +484,115 @@ impl Pet {
     }
 
     /// Moves to the closest place with the body fully on a display.
-    fn move_to(&self, frame: Rect) {
+    pub fn keep_on_screen(&self) {
+        let [x, y] = self.on_screen_place(self.window_at());
+        self.set_frame(Rect {
+            x,
+            y,
+            ..self.frame.get()
+        });
+    }
+
+    /// The closest place to this one with the body fully on a display.
+    pub fn on_screen_place(&self, [x, y]: [f64; 2]) -> [f64; 2] {
         let body = body(&self.skin.borrow());
         let areas = work_areas(self.mtm);
-        self.set_frame(place(Some(saved(frame)), SIZE, body, &areas));
+        let frame = Rect {
+            x,
+            y,
+            ..self.frame.get()
+        };
+        let Rect { x, y, .. } = place(Some(saved(frame)), SIZE, body, &areas);
+        [x, y]
+    }
+
+    /// Remembers where the pet is, for the next start.
+    pub fn save_place(&self) {
+        report(store_saved(&self.saved_at, &saved(self.frame.get())));
+    }
+
+    /// Puts the window there at once, which ends any path.
+    pub fn place_at(&self, [x, y]: [f64; 2]) {
+        self.stop_moving();
+        self.set_frame(Rect {
+            x,
+            y,
+            ..self.frame.get()
+        });
+    }
+
+    /// Top left corner of the window.
+    pub fn window_at(&self) -> [f64; 2] {
+        let Rect { x, y, .. } = self.frame.get();
+        [x, y]
+    }
+
+    /// The window: x, y, width, height.
+    pub fn window(&self) -> [f64; 4] {
+        let Rect { x, y, w, h } = self.frame.get();
+        [x, y, w, h]
+    }
+
+    /// Mini mode: no dragging, no eyes following the cursor.
+    pub fn set_mini_input(&self, on: bool) {
+        self.mini_input.set(on);
+        if on {
+            self.looking.set([0.0; 2]);
+        }
+    }
+
+    /// Cuts the window at this x of the screen, keeping the side toward `edge`'s display.
+    pub fn set_seam(&self, seam: Option<(f64, Edge)>) {
+        self.seam.set(seam);
+        self.set_frame(self.frame.get());
+    }
+
+    /// Whether the cursor is over the part that takes clicks.
+    pub fn is_under(&self, [x, y]: [f64; 2]) -> bool {
+        let area = self.click_area();
+        (area.x..=area.x + area.w).contains(&x) && (area.y..=area.y + area.h).contains(&y)
+    }
+
+    /// How long a drawing of the current theme plays, in milliseconds.
+    pub fn length_of(&self, file: &str) -> Option<f64> {
+        let dir = self.skin.borrow().clips.join(file);
+        let clip: Clip =
+            serde_json::from_slice(&std::fs::read(dir.join("clip.json")).ok()?).ok()?;
+        Some(clip.duration_ms).filter(|ms| ms.is_finite() && *ms > 0.0)
     }
 
     fn set_frame(&self, frame: Rect) {
         self.frame.set(frame);
         self.panel.set_frame(frame);
+        self.panel.set_visible_part(self.visible_part());
         if let Some(hit) = self.hit.get() {
             hit.set_frame(self.click_area());
         }
+    }
+
+    /// From the left edge of the window, while it is cut at a seam.
+    fn visible_part(&self) -> Option<[f64; 2]> {
+        let (seam, edge) = self.seam.get()?;
+        let Rect { x, y, w, .. } = self.frame.get();
+        let shown = Mini::visible_part([x, y], w, edge, seam) * w;
+        Some(match edge {
+            Edge::Right => [0.0, shown],
+            Edge::Left => [w - shown, w],
+        })
     }
 
     /// On the display.
     fn click_area(&self) -> Rect {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
-        let area = theme.hit_rect(on_screen.shown.state, on_screen.file(), WINDOW);
-        let (area, frame) = (rect(area), self.frame.get());
+        let area = theme.hit_rect(on_screen.state(), on_screen.file(), WINDOW);
+        let (mut area, frame) = (rect(area), self.frame.get());
+        if let Some([left, right]) = self.visible_part() {
+            let start = area.x.max(left);
+            area.w = (area.x + area.w).min(right) - start;
+            area.w = area.w.max(0.0);
+            area.x = start;
+        }
         Rect {
             x: frame.x + area.x,
             y: frame.y + area.y,
@@ -457,7 +605,7 @@ impl Pet {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
         let frame = self.frame.get();
-        let [x, y] = theme.eye_center(on_screen.shown.state, on_screen.file(), WINDOW);
+        let [x, y] = theme.eye_center(on_screen.state(), on_screen.file(), WINDOW);
         [cursor[0] - frame.x - x, cursor[1] - frame.y - y]
     }
 
@@ -465,7 +613,8 @@ impl Pet {
     pub fn look(&self, cursor: [f64; 2]) {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
-        if on_screen.over.is_some() || !theme.follows_cursor(on_screen.shown.state) {
+        let mini = on_screen.mini.is_some() || self.mini_input.get();
+        if mini || on_screen.over.is_some() || !theme.follows_cursor(on_screen.state()) {
             return;
         }
         let eyes = &theme.eye_tracking;
@@ -487,7 +636,7 @@ fn body(skin: &Skin) -> Rect {
 }
 
 fn canvas(skin: &Skin, on_screen: &OnScreen) -> Rect {
-    let state = on_screen.shown.state;
+    let state = on_screen.state();
     rect(skin.theme.canvas_rect(state, on_screen.file(), WINDOW))
 }
 

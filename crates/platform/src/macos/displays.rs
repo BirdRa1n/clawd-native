@@ -16,6 +16,17 @@ pub fn work_areas(mtm: MainThreadMarker) -> Vec<Rect> {
         .collect()
 }
 
+/// Each display and its work area, primary first.
+pub fn screens(mtm: MainThreadMarker) -> Vec<(Rect, Rect)> {
+    NSScreen::screens(mtm)
+        .iter()
+        .map(|screen| {
+            let frame = from_appkit(screen.frame(), mtm);
+            (frame, from_appkit(screen.visibleFrame(), mtm))
+        })
+        .collect()
+}
+
 /// Reports displays being added, removed or rearranged until dropped.
 pub struct DisplayMonitor(Retained<ProtocolObject<dyn NSObjectProtocol>>);
 

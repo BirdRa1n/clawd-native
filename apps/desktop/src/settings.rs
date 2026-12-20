@@ -1,6 +1,7 @@
 //! `~/.clawd-native/settings.json`.
 
-use serde_json::{Map, Value};
+use clawd_core::{Edge, MiniSaved};
+use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
@@ -47,6 +48,43 @@ impl Settings {
         self.store()
     }
 
+    /// Mini mode, if the pet was in it.
+    pub fn mini(&self) -> Option<MiniSaved> {
+        let mini = self.values.get("mini")?;
+        let number = |name: &str| mini.get(name)?.as_f64().filter(|n| n.is_finite());
+        let pair = |name: &str| -> Option<[f64; 2]> {
+            let pair = mini.get(name)?.as_array()?;
+            let at = |i: usize| pair.get(i)?.as_f64().filter(|n| n.is_finite());
+            Some([at(0)?, at(1)?])
+        };
+        let edge = match mini.get("edge")?.as_str()? {
+            "left" => Edge::Left,
+            "right" => Edge::Right,
+            _ => return None,
+        };
+        Some(MiniSaved {
+            edge,
+            before: pair("before")?,
+            x: number("x")?,
+            y: number("y")?,
+        })
+    }
+
+    pub fn set_mini(&mut self, mini: Option<MiniSaved>) -> io::Result<()> {
+        match mini {
+            None => self.values.remove("mini"),
+            Some(mini) => {
+                let edge = match mini.edge {
+                    Edge::Left => "left",
+                    Edge::Right => "right",
+                };
+                let value = json!({"edge": edge, "before": mini.before, "x": mini.x, "y": mini.y});
+                self.values.insert("mini".into(), value)
+            }
+        };
+        self.store()
+    }
+
     /// Replaces the file in one step, so a crash never leaves half of it.
     fn store(&self) -> io::Result<()> {
         fs::create_dir_all(self.path.parent().unwrap_or(Path::new(".")))?;
@@ -90,6 +128,30 @@ mod tests {
         let muted = Settings::load(path).is_muted();
         fs::remove_dir_all(&folder).unwrap();
         assert!(muted);
+    }
+
+    #[test]
+    fn remembers_mini_mode() {
+        use clawd_core::{Edge, MiniSaved};
+        let folder = folder("settings-mini");
+        let path = folder.join("settings.json");
+        assert_eq!(Settings::load(path.clone()).mini(), None);
+        let saved = MiniSaved {
+            edge: Edge::Left,
+            before: [300.0, 200.5],
+            x: -97.0,
+            y: 200.5,
+        };
+        Settings::load(path.clone()).set_mini(Some(saved)).unwrap();
+        let back = Settings::load(path.clone()).mini();
+        Settings::load(path.clone()).set_mini(None).unwrap();
+        let gone = Settings::load(path.clone()).mini();
+        fs::write(&path, r#"{"mini": {"edge": "up", "x": 1}}"#).unwrap();
+        let broken = Settings::load(path).mini();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(back, Some(saved));
+        assert_eq!(gone, None);
+        assert_eq!(broken, None);
     }
 
     #[test]

@@ -7,6 +7,8 @@ pub enum Action {
     Sleep,
     Wake,
     Mute(bool),
+    /// Enter, or leave.
+    Mini(bool),
     UseTheme(String),
     ExplainTheme(String),
     OpenThemesFolder,
@@ -24,19 +26,23 @@ pub struct Menu {
 }
 
 impl Menu {
-    /// `hooks` is `None` until they were checked.
+    /// `hooks` is `None` until they were checked; `mini` is `None` when the theme has no mini mode.
     pub fn new(
         asleep: bool,
         muted: bool,
         themes: Vec<Listed>,
         current: &str,
         hooks: Option<&HookStatus>,
+        mini: Option<bool>,
     ) -> Self {
         let mut menu = Self::default();
         if asleep {
             menu.add("Wake", Action::Wake);
         } else {
             menu.add("Sleep (Do Not Disturb)", Action::Sleep);
+        }
+        if let Some(on) = mini {
+            menu.add_checked("Mini Mode", on, Action::Mini(!on));
         }
         menu.add_checked("Mute Sounds", muted, Action::Mute(!muted));
         menu.add_submenu("Theme", Self::themes(themes, current));
@@ -99,7 +105,23 @@ mod tests {
     use super::*;
 
     fn menu(asleep: bool, hooks: Option<&HookStatus>) -> Menu {
-        Menu::new(asleep, false, Vec::new(), "", hooks)
+        Menu::new(asleep, false, Vec::new(), "", hooks, None)
+    }
+
+    #[test]
+    fn mini_mode_only_with_a_theme_that_has_it() {
+        let with = |mini| Menu::new(false, false, Vec::new(), "", None, mini);
+        assert!(!with(None).actions.contains(&Action::Mini(true)));
+        assert!(!with(None).actions.contains(&Action::Mini(false)));
+        let off = with(Some(false));
+        assert!(off.actions.contains(&Action::Mini(true)));
+        let on = with(Some(true));
+        let index = on.actions.iter().position(|a| *a == Action::Mini(false));
+        let checked = |items: &[MenuItem], index| match &items[index] {
+            MenuItem::Action { checked, .. } => *checked,
+            MenuItem::Submenu { .. } => false,
+        };
+        assert!(checked(&on.items, index.expect("an item to leave")));
     }
 
     #[test]
@@ -132,7 +154,7 @@ mod tests {
     #[test]
     fn mute_has_a_mark() {
         for muted in [false, true] {
-            let menu = Menu::new(false, muted, Vec::new(), "", None);
+            let menu = Menu::new(false, muted, Vec::new(), "", None, None);
             let title = "Mute Sounds".to_string();
             let checked = muted;
             assert_eq!(menu.items[1], MenuItem::Action { title, checked });
@@ -148,7 +170,7 @@ mod tests {
             problem: problem.map(String::from),
         };
         let themes = vec![theme("a", None), theme("b", None), theme("c", Some("x"))];
-        let menu = Menu::new(false, true, themes, "b", None);
+        let menu = Menu::new(false, true, themes, "b", None, None);
         let MenuItem::Submenu { items, .. } = &menu.items[2] else {
             panic!("a submenu");
         };

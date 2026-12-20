@@ -3,12 +3,14 @@
 
 use crate::check::{MAX_HOPS, MAY_FALL_BACK};
 use crate::{Theme, Tier};
-use clawd_core::{Drag, Reaction, ReactionRules, Rules, Shown, State};
+use clawd_core::{Drag, MiniRules, MiniState, Peek, Reaction, ReactionRules, Rules, Shown, State};
 use std::collections::BTreeMap;
 
 /// How long reactions play if the theme does not say.
 const JUMP: u64 = 3_500;
 const POKE: u64 = 2_500;
+/// How long the entry drawing of mini mode plays when its own length is not known.
+const MINI_ENTER: u64 = 3_200;
 /// The original lets the eyes go back to the middle before the yawn.
 const EYES_TO_CENTER: u64 = 250;
 
@@ -65,6 +67,45 @@ impl Theme {
             }
         }
         self.own_files("idle")
+    }
+
+    /// `None` when the theme has no mini mode.
+    pub fn mini_rules(&self) -> Option<MiniRules> {
+        let mini = self.mini_mode.as_ref()?;
+        let has = |state: MiniState| mini.states.get(state.name()).is_some_and(|f| !f.is_empty());
+        let peek = |motion: crate::PeekMotion| Peek {
+            offset_ratio: motion.offset_ratio,
+            delay_ms: motion.delay_ms,
+            duration_ms: motion.duration_ms,
+        };
+        Some(MiniRules {
+            offset_ratio: mini.offset_ratio,
+            peek: peek(mini.peek),
+            sleep_peek: peek(mini.sleep_peek),
+            has_working: has(MiniState::Working),
+            has_sleep_peek: has(MiniState::SleepPeek),
+            enter_ms: MINI_ENTER,
+            enter_sleep_ms: MINI_ENTER,
+        })
+    }
+
+    /// The drawings of a mini state, never empty while the theme has mini mode. The checks make
+    /// sure the required ones exist; the others borrow.
+    pub fn mini_files(&self, state: MiniState) -> &[String] {
+        let Some(mini) = &self.mini_mode else {
+            return self.own_files("idle");
+        };
+        let own = |state: MiniState| {
+            let files = mini.states.get(state.name()).map(Vec::as_slice);
+            files.filter(|files| !files.is_empty())
+        };
+        let borrowed = match state {
+            MiniState::SleepPeek => MiniState::Sleep,
+            _ => MiniState::Idle,
+        };
+        own(state)
+            .or_else(|| own(borrowed))
+            .unwrap_or_else(|| self.own_files("idle"))
     }
 
     pub fn rules(&self) -> Rules {

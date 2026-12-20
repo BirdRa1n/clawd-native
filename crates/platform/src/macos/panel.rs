@@ -13,8 +13,10 @@ use objc2_app_kit::{
     NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
     NSWorkspaceWillSleepNotification,
 };
+use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_core_graphics::CGColor;
 use objc2_foundation::{NSNotification, NSNotificationName, NSProcessInfo, NSSize};
-use objc2_quartz_core::CALayer;
+use objc2_quartz_core::{CALayer, CATransaction};
 use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::Path;
@@ -58,6 +60,7 @@ mod reason {
 
 struct Inner {
     panel: Retained<NSPanel>,
+    host: Retained<CALayer>,
     player: RefCell<Player>,
     paused: Cell<u8>,
 }
@@ -103,6 +106,7 @@ impl PetPanel {
         panel.setContentView(Some(&view));
         let inner = Rc::new(Inner {
             panel,
+            host: host.clone(),
             player: RefCell::new(Player::new(&host)),
             paused: Cell::new(reason::HIDDEN),
         });
@@ -169,6 +173,28 @@ impl PetPanel {
             panel.backingScaleFactor(),
             fade_ms,
         )
+    }
+
+    /// Shows only the part of the window between these x, in points from its left edge. `None`
+    /// shows all of it.
+    pub fn set_visible_part(&self, part: Option<[f64; 2]>) {
+        CATransaction::begin();
+        CATransaction::setDisableActions(true);
+        let mask = part.map(|[left, right]| {
+            let mask = CALayer::new();
+            let height = self.inner.panel.frame().size.height;
+            let width = (right - left).max(0.0);
+            mask.setFrame(CGRect::new(
+                CGPoint::new(left, 0.0),
+                CGSize::new(width, height),
+            ));
+            let black = CGColor::new_generic_gray(0.0, 1.0);
+            mask.setBackgroundColor(Some(&black));
+            mask
+        });
+        // SAFETY: the mask is a new layer with no superlayer, owned by the host from now on.
+        unsafe { self.inner.host.setMask(mask.as_deref()) };
+        CATransaction::commit();
     }
 
     /// Calls back once per frame of the display the pet is on, while it runs.

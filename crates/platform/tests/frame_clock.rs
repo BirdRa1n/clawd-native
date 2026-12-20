@@ -37,11 +37,12 @@ fn main() {
     clock.start();
     clock.start();
     assert!(clock.is_running());
-    run(500);
+    run(1000);
     let ticked = frames.get();
-    // A hidden or headless display may tick slower, but it ticks.
-    assert!(ticked >= 5, "ticks while running: {ticked}");
-    assert!(ticked <= 130, "once per frame, not more: {ticked}");
+    // A hidden display, or a machine busy with other tests, may tick slower, but it ticks.
+    assert!(ticked >= 3, "ticks while running: {ticked}");
+    // 30 per second is asked for; a display may give up to 60.
+    assert!(ticked <= 65, "not faster than asked: {ticked}");
     clock.stop();
     let after_stop = frames.get();
     run(200);

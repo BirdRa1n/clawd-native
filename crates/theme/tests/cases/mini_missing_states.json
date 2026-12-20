@@ -1,0 +1,49 @@
+{
+ "theme": {
+  "schemaVersion": 1,
+  "name": "Test",
+  "version": "1.0.0",
+  "viewBox": {
+   "x": 0,
+   "y": 0,
+   "width": 64,
+   "height": 64
+  },
+  "states": {
+   "idle": [
+    "idle.svg"
+   ],
+   "working": [
+    "working.svg"
+   ],
+   "thinking": [
+    "thinking.svg"
+   ],
+   "sleeping": [
+    "sleeping.svg"
+   ]
+  },
+  "sleepSequence": {
+   "mode": "direct"
+  },
+  "miniMode": {
+   "states": {
+    "mini-idle": [
+     "a.svg"
+    ],
+    "mini-peek": [],
+    "mini-peek-hold": []
+   }
+  }
+ },
+ "errors": [
+  "miniMode.supported=true requires miniMode.states.mini-enter to be a non-empty array",
+  "miniMode.supported=true requires miniMode.states.mini-enter-sleep to be a non-empty array",
+  "miniMode.supported=true requires miniMode.states.mini-crabwalk to be a non-empty array",
+  "miniMode.supported=true requires miniMode.states.mini-peek to be a non-empty array",
+  "miniMode.supported=true requires miniMode.states.mini-alert to be a non-empty array",
+  "miniMode.supported=true requires miniMode.states.mini-happy to be a non-empty array",
+  "miniMode.supported=true requires miniMode.states.mini-sleep to be a non-empty array",
+  "miniMode.states.mini-peek-hold must be a non-empty array of files when declared"
+ ]
+}

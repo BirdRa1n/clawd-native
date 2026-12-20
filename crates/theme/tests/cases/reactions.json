@@ -293,7 +293,8 @@
   "sounds": {
    "complete": "done.mp3",
    "confirm": "confirm.mp3"
-  }
+  },
+  "miniMode": null
  },
  "shown": [
   {

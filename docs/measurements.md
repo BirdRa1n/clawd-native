@@ -133,3 +133,13 @@ Same machine, in use, release build of the branch `stage-03c` with a temporary l
 | 30, without moving the click window | 11 to 12 MB | 5.6 to 5.7% | not measured |
 
 Almost all of it is the cost of moving a window: our process spends it in Core Animation commits and in calls to the window server, not in our code. The click window is a small part. **Both numbers are above the 5% target, but only while the pet walks**: the frame clock stops with the movement, and free roam is off by default and pauses 4 s between walks. A layer that moves inside a window the size of the display would avoid moving windows, but would keep a large transparent window over the desktop; not tried.
+
+### Mini mode (2026-12-20)
+
+Release build, `HOME` set to a temporary folder whose settings put the Pebble pet in mini mode at the right edge. `tools/measure.sh <pid> 20` from 6 s after the start, and `tools/measure.sh compare 3 10`.
+
+| Pet resting in mini mode | Memory | Our process | WindowServer increase |
+|---|---|---|---|
+| Pebble, right edge | 11 MB | 0.00% | 5.0 (5.0 to 6.0) |
+
+The cursor is watched while in mini mode, also during Do Not Disturb, so the pet can peek. Walking in and peeking cost what moving the window costs, measured above, for at most a few seconds.

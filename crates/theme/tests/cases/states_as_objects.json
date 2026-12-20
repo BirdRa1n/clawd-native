@@ -164,7 +164,8 @@
   "sounds": {
    "complete": "complete.mp3",
    "confirm": "confirm.mp3"
-  }
+  },
+  "miniMode": null
  },
  "shown": [
   {

@@ -10,4 +10,7 @@ mod visual;
 
 pub use cache::{Listed, WINDOW, cached, convert_all, find_sound, list, open, prepare, read};
 pub use pictures::{Picture, convert_picture};
-pub use schema::{Binding, Eyes, Layout, MAX_JSON_BYTES, ObjectScale, Theme, Tier, Timings, parse};
+pub use schema::{
+    Binding, Eyes, Layout, MAX_JSON_BYTES, MiniMode, ObjectScale, PeekMotion, Theme, Tier, Timings,
+    parse,
+};

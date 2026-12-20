@@ -611,6 +611,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "clawd-core"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

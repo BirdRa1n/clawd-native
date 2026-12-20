@@ -77,9 +77,9 @@ GIF, APNG, WebP, PNG and JPG become a clip with one layer per frame, which take 
 
 ### Task 6: accept
 
-- [ ] **Step 1:** measure memory and CPU with Pebble and with a theme made of invented GIF files. Expected: the targets of part 1, and at most 60 MB with pictures.
+- [x] **Step 1:** measure memory and CPU with Pebble and with a theme made of invented GIF files. Expected: the targets of part 1, and at most 60 MB with pictures. Result: met, except WindowServer with GIFs that fill the window (10%).
 - [ ] **Step 2 (owner):** click, drag and circle the pet, listen to both sounds, and try a GIF theme.
-- [ ] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03c.md` and commit `docs: record stage 3 part 2`.
+- [x] **Step 3:** update `CONTINUE-HERE.md`, write `docs/stages/stage-03c.md` and commit `docs: record stage 3 part 2`.
 
 ## Decisions
 
@@ -97,6 +97,15 @@ While building:
 - `displayHintMap` follows the original's only hint, `claude-design`: the hook reports a typed `/design` from the new `UserPromptExpansion` event (Claude Code 2.1.265 or later). Older installs show *Repair Claude Code Hooks* once.
 - The original switches its low power mode in its settings. Ours follows macOS until stage 5.
 - Cmd-click, which opens the dashboard, waits for stage 4 and counts as a click.
+
+## Known small problems
+
+Found by the independent review and left for later:
+
+- Pictures with other proportions than the theme's `viewBox` are centred. The original sets them at the bottom.
+- A JPG that a camera saved on its side (EXIF orientation) is not turned.
+- While dragging, each change between left and right loads the other drawing. With a GIF of 115 frames that takes about 35 ms, so the pet lags for a moment.
+- The shared 10 s between sounds can swallow a *confirm* right after a *complete*, as in the original.
 
 ## Out of scope
 

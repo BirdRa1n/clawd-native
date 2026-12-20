@@ -108,8 +108,8 @@ The recipes were made for the original's orange pet. Upstream swaps Vaporwave an
 
 ### Task 7: accept
 
-- [ ] **Step 1:** measure at rest with each filter, at the smallest and largest size, and in fullscreen.
-- [ ] **Step 1b:** replace Pebble's drawings with a copy that has other file names and sizes, only through `theme.json`, and check every state on screen: no code change may be needed.
+- [x] **Step 1:** measured at rest with each colour, at 6% and 18%, hidden behind a fullscreen app and with a dark look ([measurements](../measurements.md)). Photographed every colour with the pixel version: each matches its name, with Vaporwave and Matcha swapped for the blue pet as upstream does for Cloudling.
+- [x] **Step 1b:** made a copy of Pebble with every file renamed (`alt-*.svg`) and every drawing at twice the units (a 128-unit view box), changing only `theme.json` (file names, view box, content box, hit box). It converted and showed at the same size and place as Pebble, eyes and blinks included, with no code change.
 - [ ] **Step 2 (owner):** sizes, a second display, a filter, a fullscreen app, and importing a theme.
 - [ ] **Step 3:** update `CONTINUE-HERE.md` and commit `docs: record stage 3 part 4`.
 

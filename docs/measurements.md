@@ -188,3 +188,22 @@ Release build of `aa586dd`, Pebble, `tools/measure.sh <pid> 25`, one round each,
 | Standing | 12 MB | 0.04% | 6.8% |
 | Free roam on | 12 MB | 2.72% | 15.2% |
 | Resting in mini mode | 12 MB | 0.00% | 6.4% |
+
+### End of stage 3 part 4 (2026-12-20)
+
+Release build of `4c3c8e1`, Pebble standing, `tools/measure.sh <pid> 8`, one round each, a fresh start for each row. WindowServer varied with another app on screen.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| No colour | 12 MB | 0.00% | 13.8% |
+| Midnight | 14 MB | 0.00% | 16.3% |
+| Gold | 14 MB | 0.12% | 17.5% |
+| Vaporwave | 14 MB | 0.00% | 15.0% |
+| Matcha | 14 MB | 0.25% | 15.0% |
+| Monochrome | 14 MB | 0.12% | 15.0% |
+| Size 6% (87 pt) | 12 MB | 0.50% | 10.0% |
+| Size 18% (260 pt) | 12 MB | 0.00% | 11.3% |
+| Hidden behind a fullscreen app | 13 MB | 0.50% | 3.8% |
+| A theme with dark drawings, dark | 13 MB | 0.00% | 9.0% |
+
+A colour costs about 2 MB, the coloured copy of the pictures; it costs nothing while the pet moves.

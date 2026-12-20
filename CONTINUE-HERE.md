@@ -8,10 +8,11 @@
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
-- [ ] **Stage 3: themes and character** (parts 1 to 3 are merged into `main`; part 4, looks and displays, is planned)
-- [ ] Stages 4 to 12
+- [x] Stage 3: themes and character (parts 1 to 4 merged into `main`; accessories left for later by the owner; the owner's checks of part 4 remain: a second display, the file chooser of *Import Theme…*)
+- [ ] **Stage 4: permissions, bubbles and notifications**
+- [ ] Stages 5 to 12
 
-**Next action:** the owner tried [part 3](docs/stages/stage-03c.md) and reported that it worked. It is merged into `main` (not pushed). Next, [part 4](docs/stages/stage-03d.md) starts on a new branch `stage-03d`; its questions are answered (no accessories yet, a Size submenu, fullscreen with SkyLight, art only made replaceable). The cut at a border between two displays was only tested in `core`, since this machine has one display. The owner answered its questions: *Mini Mode*, *Free Roam* and *Gravity* are menu items, with roam and gravity off by default. Task 1 (the mover) is done: moving the window costs about 6% of our process and 22% of WindowServer at 30 frames per second, but only while the pet moves ([measurements](docs/measurements.md)). Still open from [part 1](docs/stages/stage-03.md): the comparison of 12 and 24 changes per second (task 1, step 5). Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** [part 4 of stage 3](docs/stages/stage-03d.md) is done and merged: sizes, displays, always on top and fullscreen, colours, variants, dark look and zip import. The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Next is stage 4 on branch `stage-04`. Still open: a second display was never tested here (this machine has one), and the file chooser of *Import Theme…* was not driven by hand. Edge pinning moved to stage 5. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -53,7 +54,7 @@ To try it without touching your own settings, start it with another home folder 
 
 - Talk to the owner in Brazilian Portuguese. Write commits and documents in English.
 - No AI co-author or "generated with" lines in commits.
-- Merging into `main` and pushing need the owner's OK each time.
+- Merging into `main` and pushing need the owner's OK each time (given on 2026-12-20 for the work through stage 5).
 - Keep the repository private, and copy no artwork or sounds from the original.
 - Tests never touch the real `~/.claude` or `~/.clawd`.
 - The owner runs the app from `target/release`. Build elsewhere with `CARGO_TARGET_DIR` while it is open.

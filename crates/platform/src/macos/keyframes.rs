@@ -1,0 +1,57 @@
+//! Clip tracks in the shape Core Animation expects. No AppKit calls here.
+
+use anim::{Pose, Property, Track};
+
+/// One discrete `CAKeyframeAnimation`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KeyframeSpec {
+    pub key_path: &'static str,
+    /// When each value starts, from 0 to 1, plus the closing 1.
+    pub key_times: Vec<f64>,
+    pub values: Vec<f64>,
+    pub duration_s: f64,
+    pub repeat: f32,
+    pub autoreverses: bool,
+}
+
+type Path = (&'static str, fn(&Pose) -> f64, f64);
+
+/// Key path, how to read it from a pose, and its neutral value.
+const TRANSFORM: [Path; 5] = [
+    ("transform.translation.x", |pose| pose.translate[0], 0.0),
+    ("transform.translation.y", |pose| pose.translate[1], 0.0),
+    (
+        "transform.rotation.z",
+        |pose| pose.rotate_deg.to_radians(),
+        0.0,
+    ),
+    ("transform.scale.x", |pose| pose.scale[0], 1.0),
+    ("transform.scale.y", |pose| pose.scale[1], 1.0),
+];
+const OPACITY: [Path; 1] = [("opacity", |pose| pose.opacity, 1.0)];
+
+/// `steps` is one iteration of `track`, from `anim::steps`.
+pub fn to_specs(track: &Track, steps: &[(f64, Pose)]) -> Vec<KeyframeSpec> {
+    let paths: &[Path] = match track.property {
+        Property::Transform => &TRANSFORM,
+        Property::Opacity => &OPACITY,
+    };
+    let cycles = track.iterations.map_or(f32::INFINITY, |count| count as f32);
+    paths
+        .iter()
+        .filter(|(_, read, neutral)| steps.iter().any(|(_, pose)| read(pose) != *neutral))
+        .map(|(key_path, read, _)| KeyframeSpec {
+            key_path,
+            key_times: steps.iter().map(|(at, _)| *at).chain([1.0]).collect(),
+            values: steps.iter().map(|(_, pose)| read(pose)).collect(),
+            duration_s: track.duration_ms / 1000.0,
+            // With autoreverse, Core Animation counts there and back as one.
+            repeat: if track.alternate {
+                cycles / 2.0
+            } else {
+                cycles
+            },
+            autoreverses: track.alternate,
+        })
+        .collect()
+}

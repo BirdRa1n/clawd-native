@@ -17,7 +17,7 @@
 - Prototype data only in `~/.clawd-native/`.
 - Animation capped at 24 fps; no animation when hidden or asleep.
 - `anim` does not depend on macOS. Unsafe code only in `platform`.
-- Targets: < 40 MB and < 5% of one core animating; < 0.5% asleep.
+- Targets: < 40 MB and < 5% of one core animating; < 0.5% asleep. CPU counts our process plus the WindowServer increase.
 
 ## Review Focus
 
@@ -133,8 +133,9 @@ Setup: borderless `NSPanel`, `NonactivatingPanel`, transparent background, no sh
 
 ```rust
 pub struct KeyframeSpec { pub key_path: &'static str, pub key_times: Vec<f64>, pub values: Vec<f64>,
-                          pub discrete: bool, pub duration_s: f64, pub repeat: f32, pub autoreverses: bool }
-pub fn to_specs(track: &anim::Track) -> Vec<KeyframeSpec>;
+                          pub duration_s: f64, pub repeat: f32, pub autoreverses: bool } // always discrete
+pub fn to_specs(track: &anim::Track, steps: &[(f64, Pose)]) -> Vec<KeyframeSpec>;
+pub fn anim::steps(track: &Track, reach: f64, tolerance: f64, fps: f64) -> Vec<(f64, Pose)>;
 impl PetPanel {
     pub fn load(&self, clip: &anim::Clip, dir: &Path) -> io::Result<()>;
     pub fn set_paused(&self, paused: bool);
@@ -142,16 +143,18 @@ impl PetPanel {
 }
 ```
 
-Use `CAKeyframeAnimation` with `preferredFrameRateRange` 12 to 24. `set_paused(true)` removes the animations and keeps the current frame; hiding the window is not enough. Change `contentsScale` when the window moves to another display. `set_layer_offset` moves a wrapper around the layer without disturbing its animation.
+Use discrete `CAKeyframeAnimation`s on a 24 fps grid, keeping only steps that move at least half a pixel. (The first version used `preferredFrameRateRange`; it is ignored and costs 17% of a core in WindowServer, see [measurements](../measurements.md).) `set_paused(true)` removes the animations and keeps the current frame; hiding the window is not enough. Images carry 2x pixels and are stretched to their box, so no change is needed between displays. `set_layer_offset` moves a wrapper around the layer without disturbing its animation.
 
-- [ ] **Step 1:** write the tests:
+- [x] **Step 1:** write the tests:
   - `infinite_repeat`: `iterations == None` gives `repeat == f32::INFINITY`
-  - `step_end_is_discrete`: gives `discrete == true`
+  - `discrete_times_have_one_more_entry_than_values`
+  - `anim`: `slow_motion_takes_few_steps`, `fast_motion_is_capped_at_the_frame_rate`, `jumps_keep_their_exact_time`, `finite_tracks_end_on_the_last_pose`
   - `only_changed_paths`: an opacity-only track gives one spec with `key_path == "opacity"`
-- [ ] **Step 2:** run `cargo test -p platform`. Expected: failure.
-- [ ] **Step 3:** implement. Pause when hidden, when the system sleeps and with *Reduce Motion* on.
-- [ ] **Step 4:** test and check on screen: continuous motion, no jump on restart, sharp on Retina and ordinary displays, still with *Reduce Motion*.
-- [ ] **Step 5:** commit `feat(platform): play clips with Core Animation`.
+- [x] **Step 2:** run `cargo test -p platform`. Expected: failure.
+- [x] **Step 3:** implement. Pause when hidden, when the system sleeps and with *Reduce Motion* on.
+- [x] **Step 4:** test and check on screen: breathing moves the expected 5 pixels, blinks every 4 s, sharp on Retina.
+- [ ] **Step 4b (owner, by eye):** motion looks smooth, sharp on an ordinary display, still with *Reduce Motion*.
+- [x] **Step 5:** commit `feat(platform): play clips with Core Animation`.
 
 ### Task 5: eyes follow the cursor
 
@@ -176,7 +179,7 @@ Same rule as upstream (`src/tick.js`, lines 585 to 630): within 300 px the offse
   - `body_follows`: `body_offset([2.55,0], 0.33)` gives `[0.8415,0]` within 0.001
 - [ ] **Step 2:** run `cargo test -p anim`. Expected: failure.
 - [ ] **Step 3:** implement. Update the layer only when the rounded value changes; stop the monitor when the pet sleeps or is hidden.
-- [ ] **Step 4:** run `cargo test -p anim` (15 tests pass) and check on screen.
+- [ ] **Step 4:** run `cargo test -p anim` (19 tests pass) and check on screen.
 - [ ] **Step 5:** commit `feat(anim): follow the cursor with the eyes`.
 
 ### Task 6: click, drag and position

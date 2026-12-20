@@ -1,8 +1,10 @@
 //! macOS windows, drawn by Core Animation.
 
+mod keyframes;
 mod panel;
 mod player;
 
+pub use keyframes::{KeyframeSpec, to_specs};
 pub use panel::PetPanel;
 
 use crate::Rect;

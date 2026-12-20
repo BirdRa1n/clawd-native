@@ -1,16 +1,24 @@
 use super::player::Player;
 use super::to_appkit;
 use crate::Rect;
+use block2::RcBlock;
 use objc2::rc::Retained;
+use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
     NSBackingStoreType, NSColor, NSPanel, NSScreenSaverWindowLevel, NSView,
-    NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceDidWakeNotification,
+    NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
+    NSWorkspaceWillSleepNotification,
 };
+use objc2_foundation::{NSNotification, NSNotificationName, NSSize};
 use objc2_quartz_core::CALayer;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io;
 use std::path::Path;
+use std::ptr::NonNull;
+use std::rc::{Rc, Weak};
 
 /// Borderless, transparent, always on top, and never the active window.
 pub(super) fn floating_panel(mtm: MainThreadMarker, frame: Rect) -> Retained<NSPanel> {
@@ -37,14 +45,51 @@ pub(super) fn floating_panel(mtm: MainThreadMarker, frame: Rect) -> Retained<NSP
     panel
 }
 
+/// Why the animation is standing still. Any one is enough.
+mod reason {
+    pub const CALLER: u8 = 1;
+    pub const HIDDEN: u8 = 2;
+    pub const SYSTEM_ASLEEP: u8 = 4;
+    pub const DISPLAY_ASLEEP: u8 = 8;
+    pub const REDUCED_MOTION: u8 = 16;
+}
+
+struct Inner {
+    panel: Retained<NSPanel>,
+    player: RefCell<Player>,
+    paused: Cell<u8>,
+}
+
+impl Inner {
+    fn pause(&self, why: u8, on: bool) {
+        let paused = if on {
+            self.paused.get() | why
+        } else {
+            self.paused.get() & !why
+        };
+        self.paused.set(paused);
+        let mut player = self.player.borrow_mut();
+        if paused == 0 {
+            player.play();
+        } else if paused & reason::REDUCED_MOTION != 0 {
+            player.rewind();
+        } else {
+            player.stop();
+        }
+    }
+}
+
+type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
+
 /// The window that draws the pet. Clicks pass through it.
 pub struct PetPanel {
     mtm: MainThreadMarker,
-    panel: Retained<NSPanel>,
-    player: RefCell<Player>,
+    inner: Rc<Inner>,
+    observers: Vec<Observer>,
 }
 
 impl PetPanel {
+    /// Starts hidden.
     pub fn new(mtm: MainThreadMarker, frame: Rect) -> Self {
         let panel = floating_panel(mtm, frame);
         panel.setIgnoresMouseEvents(true);
@@ -54,32 +99,112 @@ impl PetPanel {
         view.setLayer(Some(&host));
         view.setWantsLayer(true);
         panel.setContentView(Some(&view));
-        Self {
-            mtm,
+        let inner = Rc::new(Inner {
             panel,
             player: RefCell::new(Player::new(&host)),
+            paused: Cell::new(reason::HIDDEN),
+        });
+        let observers = observe(&inner);
+        Self {
+            mtm,
+            inner,
+            observers,
         }
     }
 
     pub fn show(&self) {
-        self.panel.orderFrontRegardless();
+        self.inner.panel.orderFrontRegardless();
+        self.inner.pause(reason::HIDDEN, false);
     }
 
     pub fn hide(&self) {
-        self.panel.orderOut(None);
+        self.inner.panel.orderOut(None);
+        self.inner.pause(reason::HIDDEN, true);
+    }
+
+    /// Stops or resumes the animation from the same frame.
+    pub fn set_paused(&self, paused: bool) {
+        self.inner.pause(reason::CALLER, paused);
     }
 
     pub fn set_frame(&self, frame: Rect) {
-        self.panel
-            .setFrame_display(to_appkit(frame, self.mtm), false);
-        self.player.borrow().fit(frame.w, frame.h);
+        let panel = &self.inner.panel;
+        let resized = panel.frame().size != NSSize::new(frame.w, frame.h);
+        panel.setFrame_display(to_appkit(frame, self.mtm), false);
+        if resized {
+            let scale = panel.backingScaleFactor();
+            self.inner
+                .player
+                .borrow_mut()
+                .fit(panel.frame().size, scale);
+        }
     }
 
-    /// Shows the clip written by `svg2anim` to `dir`.
+    /// Shows the clip written by `svg2anim` to `dir`, from its first frame.
     pub fn load(&self, clip: &anim::Clip, dir: &Path) -> io::Result<()> {
-        self.player.borrow_mut().load(clip, dir)?;
-        let size = self.panel.frame().size;
-        self.player.borrow().fit(size.width, size.height);
-        Ok(())
+        let panel = &self.inner.panel;
+        let mut player = self.inner.player.borrow_mut();
+        player.load(clip, dir, panel.frame().size, panel.backingScaleFactor())
+    }
+
+    /// Moves a named layer by viewBox units without disturbing its animation.
+    pub fn set_layer_offset(&self, id: &str, dx: f64, dy: f64) {
+        self.inner.player.borrow().set_offset(id, dx, dy);
+    }
+}
+
+impl Drop for PetPanel {
+    fn drop(&mut self) {
+        let center = NSWorkspace::sharedWorkspace().notificationCenter();
+        for observer in &self.observers {
+            // SAFETY: the tokens came from this notification center.
+            unsafe { center.removeObserver((**observer).as_ref()) };
+        }
+        self.inner.panel.close();
+    }
+}
+
+/// Follows sleep and Reduce Motion.
+fn observe(inner: &Rc<Inner>) -> Vec<Observer> {
+    let workspace = NSWorkspace::sharedWorkspace();
+    let center = workspace.notificationCenter();
+    let reduced = workspace.accessibilityDisplayShouldReduceMotion();
+    inner.pause(reason::REDUCED_MOTION, reduced);
+
+    let on = |name: &NSNotificationName, react: fn(&Inner)| -> Observer {
+        let inner: Weak<Inner> = Rc::downgrade(inner);
+        let block = RcBlock::new(move |_: NonNull<NSNotification>| {
+            if let Some(inner) = inner.upgrade() {
+                react(&inner);
+            }
+        });
+        // SAFETY: AppKit posts these on the main thread, and without a queue the block runs
+        // there, which is the only thread that touches `inner`.
+        unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block) }
+    };
+    // SAFETY: constants exported by AppKit.
+    unsafe {
+        vec![
+            on(NSWorkspaceWillSleepNotification, |i| {
+                i.pause(reason::SYSTEM_ASLEEP, true)
+            }),
+            on(NSWorkspaceDidWakeNotification, |i| {
+                i.pause(reason::SYSTEM_ASLEEP, false)
+            }),
+            on(NSWorkspaceScreensDidSleepNotification, |i| {
+                i.pause(reason::DISPLAY_ASLEEP, true)
+            }),
+            on(NSWorkspaceScreensDidWakeNotification, |i| {
+                i.pause(reason::DISPLAY_ASLEEP, false)
+            }),
+            on(
+                NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+                |i| {
+                    let workspace = NSWorkspace::sharedWorkspace();
+                    let reduced = workspace.accessibilityDisplayShouldReduceMotion();
+                    i.pause(reason::REDUCED_MOTION, reduced);
+                },
+            ),
+        ]
     }
 }

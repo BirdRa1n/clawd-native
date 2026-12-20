@@ -117,9 +117,9 @@ impl Easing {
 
 /// Pose at `t_ms` after the clip started. Parts the track does not drive come from `base`.
 pub fn sample(track: &Track, base: &Pose, t_ms: f64) -> Pose {
-    let (Some(first), Some(last)) = (track.keys.first(), track.keys.last()) else {
+    if track.keys.is_empty() {
         return *base;
-    };
+    }
     let t = t_ms - track.delay_ms;
     if t < 0.0 || track.duration_ms <= 0.0 {
         return *base;
@@ -146,16 +146,7 @@ pub fn sample(track: &Track, base: &Pose, t_ms: f64) -> Pose {
         progress = 1.0 - progress;
     }
 
-    let pose = if progress <= first.at {
-        first.pose
-    } else if progress >= last.at {
-        last.pose
-    } else {
-        let next = track.keys.partition_point(|key| key.at <= progress);
-        let (a, b) = (&track.keys[next - 1], &track.keys[next]);
-        let local = a.easing.apply((progress - a.at) / (b.at - a.at));
-        mix(&a.pose, &b.pose, local)
-    };
+    let pose = pose_at(&track.keys, progress);
     match track.property {
         Property::Transform => Pose {
             opacity: base.opacity,
@@ -166,6 +157,69 @@ pub fn sample(track: &Track, base: &Pose, t_ms: f64) -> Pose {
             ..*base
         },
     }
+}
+
+/// Pose within one iteration. `keys` must not be empty.
+fn pose_at(keys: &[Key], progress: f64) -> Pose {
+    let next = keys.partition_point(|key| key.at <= progress);
+    if next == 0 {
+        return keys[0].pose;
+    }
+    let a = &keys[next - 1];
+    let Some(b) = keys.get(next) else {
+        return a.pose;
+    };
+    let local = a.easing.apply((progress - a.at) / (b.at - a.at));
+    mix(&a.pose, &b.pose, local)
+}
+
+/// One iteration as held poses: when each starts, from 0 to 1, and the pose.
+///
+/// Poses change at most `fps` times a second, and only once something within `reach` units of
+/// the pivot has moved by `tolerance` units. Redrawing the screen is what animation costs, so
+/// slow motion ends up far below `fps`.
+pub fn steps(track: &Track, reach: f64, tolerance: f64, fps: f64) -> Vec<(f64, Pose)> {
+    let (Some(first), Some(last)) = (track.keys.first(), track.keys.last()) else {
+        return Vec::new();
+    };
+    let frames = (track.duration_ms / 1000.0 * fps).round().max(1.0);
+    let mut times: Vec<f64> = (0..frames as usize).map(|n| n as f64 / frames).collect();
+    let jumps = track
+        .keys
+        .windows(2)
+        .filter(|pair| pair[0].easing == Easing::StepEnd);
+    times.extend(jumps.map(|pair| pair[1].at).filter(|at| *at < 1.0));
+    times.sort_by(f64::total_cmp);
+
+    let mut steps = vec![(0.0, first.pose)];
+    for at in times {
+        let pose = pose_at(&track.keys, at);
+        if moved(&steps[steps.len() - 1].1, &pose, reach, tolerance) {
+            steps.push((at, pose));
+        }
+    }
+    if track.iterations.is_some() && steps[steps.len() - 1].1 != last.pose {
+        // The final pose may stay on screen, so it gets the last frame.
+        let at = 1.0 - 1.0 / frames.max(2.0);
+        if steps.len() > 1 && steps[steps.len() - 1].0 >= at {
+            steps.pop();
+        }
+        steps.push((at, last.pose));
+    }
+    steps
+}
+
+/// Whether two poses look different enough to be worth a redraw.
+fn moved(a: &Pose, b: &Pose, reach: f64, tolerance: f64) -> bool {
+    const OPACITY_TOLERANCE: f64 = 1.0 / 32.0;
+    let shift = (a.translate[0] - b.translate[0]).hypot(a.translate[1] - b.translate[1]);
+    let grow = (0..2)
+        .map(|axis| (a.scale[axis] - b.scale[axis]).abs())
+        .fold(0.0, f64::max);
+    let turn = (a.rotate_deg - b.rotate_deg).to_radians().abs();
+    let largest = a.scale.iter().fold(0.0, |size: f64, s| size.max(s.abs()));
+    shift + (grow + turn * largest) * reach >= tolerance
+        || (a.opacity - b.opacity).abs() >= OPACITY_TOLERANCE
 }
 
 fn mix(a: &Pose, b: &Pose, t: f64) -> Pose {

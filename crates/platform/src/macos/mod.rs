@@ -7,12 +7,14 @@ mod keyframes;
 mod menu;
 mod panel;
 mod player;
+mod status_item;
 
 pub use cursor::{CursorMonitor, cursor_position};
 pub use displays::{DisplayMonitor, work_areas};
 pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
 pub use panel::PetPanel;
+pub use status_item::StatusItem;
 
 use crate::Rect;
 use objc2::MainThreadMarker;

@@ -104,7 +104,7 @@ impl HitPanel {
 
     /// Shows a menu at the cursor, in front of the pet, and waits. Returns the index of the
     /// chosen title.
-    pub fn popup_menu(&self, titles: &[&str]) -> Option<usize> {
+    pub fn popup_menu(&self, titles: Vec<String>) -> Option<usize> {
         popup_menu(&*self.panel.contentView()?, titles)
     }
 

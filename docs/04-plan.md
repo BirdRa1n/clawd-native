@@ -48,7 +48,7 @@ Detailed plan: [stage-01.md](stages/stage-01.md).
 **Acceptance:** one own theme covers every state; an invalid theme does not crash the app; a malicious SVG runs nothing.
 
 ### 4. Daily interaction
-1. Permission bubble. 2. Questions and plans. 3. Stack and queue. 4. Automation, review and session trust. 5. HUD and badge. 6. Terminal focus. 7. Menus, tray, meeting and power. 8. Shortcuts.
+1. Permission bubble. 2. Questions and plans. 3. Stack and queue. 4. Automation, review and session trust. 5. HUD and badge. 6. Terminal focus. 7. Menus, tray (macOS already has a simple icon, `StatusItem`), meeting and power. 8. Shortcuts.
 **Acceptance:** allow, deny, question and plan tested with real Claude and Codex; no failure approves or denies; drafts and IME preserved.
 
 ### 5. Screens

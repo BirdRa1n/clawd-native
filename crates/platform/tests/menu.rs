@@ -61,7 +61,7 @@ fn main() {
         )
     };
 
-    assert_eq!(hit.popup_menu(&["Sleep", "Quit"]), None);
+    assert_eq!(hit.popup_menu(vec!["Sleep".into(), "Quit".into()]), None);
     // SAFETY: the token came from this notification center.
     unsafe { NSNotificationCenter::defaultCenter().removeObserver((*observer).as_ref()) };
 

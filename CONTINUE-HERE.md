@@ -32,7 +32,7 @@ To see the pet on a Mac:
 cargo run --release -p prototype
 ```
 
-Right-click it for *Sleep* and *Quit*. Add `--features gpui` for the test screen.
+Right-click it, or use its icon in the menu bar, for *Sleep* and *Quit*. Add `--features gpui` for the test screen.
 
 ## Message for a new agent
 
@@ -68,6 +68,7 @@ Right-click it for *Sleep* and *Quit*. Add `--features gpui` for the test screen
 | 2026-12-19 | Stage 1 finished: converter, pet, mouse, GPUI test, measurements and review |
 | 2026-12-20 | The owner tested the pet on a Mac: real-mouse drag, right-click menu, second display, other workspace, over a fullscreen app, *Reduce Motion*, system sleep and wake. One problem: the right-click menu opened behind the pet |
 | 2026-12-20 | Menu fixed: it now opens one level above the pet (`crates/platform/tests/menu.rs`) |
+| 2026-12-20 | Simple menu bar icon added early at the owner's request, with the same menu as the pet. The full menus stay in stage 4 |
 
 ## Known small problems
 

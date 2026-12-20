@@ -30,3 +30,7 @@ harness = false
 [[test]]
 name = "menu"
 harness = false
+
+[[test]]
+name = "status_item"
+harness = false

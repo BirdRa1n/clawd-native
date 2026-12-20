@@ -73,6 +73,76 @@ fn main() {
         run(800);
         assert_eq!(canvases(), 1, "gone after the fade");
     }
+    // A colour goes into the pixels of the pictures loaded after it.
+    const ORANGE_PNG: [u8; 74] = [
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 2, 8, 6,
+        0, 0, 0, 114, 182, 13, 36, 0, 0, 0, 17, 73, 68, 65, 84, 120, 156, 99, 56, 145, 194, 240,
+        31, 132, 25, 96, 12, 0, 77, 156, 8, 173, 86, 214, 232, 190, 0, 0, 0, 0, 73, 69, 78, 68,
+        174, 66, 96, 130,
+    ];
+    let picture_folder = folder.join(format!("clawd-tint-{}", std::process::id()));
+    std::fs::create_dir_all(&picture_folder).unwrap();
+    std::fs::write(picture_folder.join("orange.png"), ORANGE_PNG).unwrap();
+    let pixel = || {
+        use objc2::AnyThread;
+        use objc2_app_kit::NSBitmapImageRep;
+        use objc2_quartz_core::CALayer;
+        fn picture(layer: &CALayer) -> Option<objc2::rc::Retained<objc2::runtime::AnyObject>> {
+            // SAFETY: only pictures this player made set contents, all of them CGImages.
+            if let Some(contents) = unsafe { layer.contents() } {
+                return Some(contents);
+            }
+            let sublayers = unsafe { layer.sublayers() }?;
+            sublayers.iter().find_map(|sublayer| picture(&sublayer))
+        }
+        let host = window.contentView().and_then(|view| view.layer()).unwrap();
+        let image = picture(&host).expect("a picture");
+        // SAFETY: the contents is a CGImage, as above.
+        let image = unsafe {
+            &*(objc2::rc::Retained::as_ptr(&image).cast::<objc2_core_graphics::CGImage>())
+        };
+        let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), image);
+        let color = bitmap.colorAtX_y(0, 0).unwrap();
+        [
+            color.redComponent(),
+            color.greenComponent(),
+            color.blueComponent(),
+        ]
+        .map(|c| (c * 255.0).round() as u8)
+    };
+    let swap = [
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0],
+    ];
+    pet.load(
+        &clip(Some("orange.png")),
+        &picture_folder,
+        area,
+        Fade::default(),
+    )
+    .unwrap();
+    assert_eq!(pixel(), [200, 100, 0], "as drawn");
+    pet.set_tint(&[swap]);
+    pet.load(
+        &clip(Some("orange.png")),
+        &picture_folder,
+        area,
+        Fade::default(),
+    )
+    .unwrap();
+    assert_eq!(pixel(), [0, 100, 200], "red and blue swapped");
+    pet.set_tint(&[]);
+    pet.load(
+        &clip(Some("orange.png")),
+        &picture_folder,
+        area,
+        Fade::default(),
+    )
+    .unwrap();
+    assert_eq!(pixel(), [200, 100, 0], "back");
+    std::fs::remove_dir_all(&picture_folder).unwrap();
+
     pet.set_paused(true);
     pet.load(&clip(None), &folder, area, slow).unwrap();
     assert_eq!(canvases(), 1, "nothing moves while paused");
@@ -118,6 +188,11 @@ fn main() {
     assert_eq!(squash(), Some(0.36), "the hardest landing");
     pet.squash(0.25, [10.0, 19.0]);
     assert_eq!(squash(), Some(0.24), "a new one replaces it");
+
+    pet.set_on_top(false);
+    assert_eq!(window.level(), 0, "the normal level");
+    pet.set_on_top(true);
+    assert_eq!(window.level(), 1000, "the screen saver level");
 
     println!("pet_panel: ok");
 }

@@ -17,9 +17,7 @@ use std::io;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use theme::{Facing, WINDOW};
-
-const SIZE: [f64; 2] = [WINDOW, WINDOW];
+use theme::Facing;
 
 type Items = Box<dyn Fn() -> Vec<MenuItem>>;
 type Choose = Box<dyn Fn(usize)>;
@@ -125,17 +123,27 @@ pub struct Pet {
     on_land: RefCell<Option<OnLand>>,
     /// The drawing turns while thrown.
     turns: Cell<bool>,
+    /// Out of the way of a fullscreen app.
+    hidden: Cell<bool>,
 }
 
 impl Pet {
-    /// `saved_at` remembers the position.
+    /// `saved_at` remembers the position. `side` gives the window's side for the work area the
+    /// pet starts on.
     pub fn new(
         mtm: MainThreadMarker,
         saved_at: PathBuf,
         skin: Skin,
         shown: Shown,
+        side: impl FnOnce(Rect) -> f64,
     ) -> io::Result<Rc<Self>> {
-        let frame = place(load_saved(&saved_at), SIZE, body(&skin), &work_areas(mtm));
+        let areas = work_areas(mtm);
+        let saved = load_saved(&saved_at);
+        // Placed once at its old size, to know which display it starts on.
+        let old = saved.map_or(theme::WINDOW, |saved| saved.side);
+        let first = place(saved, [old, old], body(&skin, old), &areas);
+        let side = nearest(first, &areas).map_or(theme::WINDOW, side);
+        let frame = place(saved, [side, side], body(&skin, side), &areas);
         let on_screen = OnScreen {
             shown,
             resting: pick(skin.theme.files_for(shown)),
@@ -172,6 +180,7 @@ impl Pet {
             fall: RefCell::default(),
             on_land: RefCell::default(),
             turns: Cell::new(false),
+            hidden: Cell::new(false),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -199,8 +208,8 @@ impl Pet {
         pet.clock.get_or_init(|| clock);
 
         pet.draw(&skin, on_screen)?;
-        pet.panel.show();
-        pet.hit.get_or_init(|| hit).show();
+        pet.hit.get_or_init(|| hit);
+        pet.show_windows();
         pet.displays.get_or_init(|| displays);
         Ok(pet)
     }
@@ -262,7 +271,8 @@ impl Pet {
         } else {
             pick(files)
         };
-        let canvas = |on_screen: &OnScreen| canvas(&skin, on_screen);
+        let side = self.side();
+        let canvas = |on_screen: &OnScreen| canvas(&skin, on_screen, side);
         let mut after = OnScreen {
             shown,
             resting,
@@ -417,7 +427,7 @@ impl Pet {
             before: fades(self.on_screen.borrow().file())[1],
             after: fades(on_screen.file())[0],
         };
-        let area = canvas(skin, &on_screen);
+        let area = canvas(skin, &on_screen, self.side());
         let turn_back = (skin.theme.glyph_flips()).map(|(id, width)| (id.to_owned(), width));
         self.panel
             .set_mirrored(on_screen.mirrored.then(|| turn_back.collect()));
@@ -534,7 +544,7 @@ impl Pet {
     /// Where the pet lands on the display it is closest to, and the walls and the top a throw
     /// bounces off, in whole points.
     pub fn fall_room(&self) -> Option<(f64, Walls)> {
-        let body = body(&self.skin.borrow());
+        let body = body(&self.skin.borrow(), self.side());
         let [min_x, max_x, min_y, max_y] =
             rest_range(self.window_at(), body, &work_areas(self.mtm))?;
         let round = |n: f64| (n + 0.5).floor();
@@ -571,7 +581,7 @@ impl Pet {
     pub fn squash(&self, intensity: f64) {
         let body = self.body_in_window();
         self.panel
-            .squash(intensity, [WINDOW / 2.0, body.y + body.h]);
+            .squash(intensity, [self.side() / 2.0, body.y + body.h]);
     }
 
     /// The part that takes clicks, from the window's top left corner.
@@ -720,15 +730,47 @@ impl Pet {
 
     /// The closest place to this one with the body fully on a display.
     pub fn on_screen_place(&self, [x, y]: [f64; 2]) -> [f64; 2] {
-        let body = body(&self.skin.borrow());
+        let side = self.side();
+        let body = body(&self.skin.borrow(), side);
         let areas = work_areas(self.mtm);
         let frame = Rect {
             x,
             y,
             ..self.frame.get()
         };
-        let Rect { x, y, .. } = place(Some(saved(frame)), SIZE, body, &areas);
+        let Rect { x, y, .. } = place(Some(saved(frame)), [side, side], body, &areas);
         [x, y]
+    }
+
+    /// Side of the window, in points.
+    pub fn side(&self) -> f64 {
+        self.frame.get().w
+    }
+
+    /// The work area of the display the pet is closest to.
+    pub fn work_area(&self) -> Option<Rect> {
+        nearest(self.frame.get(), &work_areas(self.mtm))
+    }
+
+    /// Changes the size of the window. The middle of its lower edge stays, unless that would
+    /// put the body off the display. Ends any movement.
+    pub fn set_side(&self, side: f64) {
+        if side == self.side() || !side.is_finite() || side <= 0.0 {
+            return;
+        }
+        self.stop_moving();
+        let body = body(&self.skin.borrow(), side);
+        let frame = place(
+            Some(saved(self.frame.get())),
+            [side, side],
+            body,
+            &work_areas(self.mtm),
+        );
+        self.set_frame(frame);
+        // The drawing's place in the window follows the size.
+        let skin = self.skin.borrow().clone();
+        let on_screen = self.on_screen.borrow().clone();
+        report(self.draw(&skin, on_screen));
     }
 
     /// Remembers where the pet is, for the next start.
@@ -760,6 +802,54 @@ impl Pet {
 
     /// Mini mode at this edge: no dragging, no eyes following the cursor, and drawings facing
     /// the display.
+    /// Hides or shows both windows. A hidden pet does not draw.
+    pub fn set_hidden(&self, hidden: bool) {
+        if self.hidden.replace(hidden) == hidden {
+            return;
+        }
+        if hidden {
+            self.stop_moving();
+            self.panel.hide();
+            if let Some(hit) = self.hit.get() {
+                hit.hide();
+            }
+        } else {
+            self.show_windows();
+        }
+    }
+
+    pub fn is_hidden(&self) -> bool {
+        self.hidden.get()
+    }
+
+    /// Colours the drawing through these steps; none takes the colour away. The drawing is
+    /// loaded again with its new colours.
+    pub fn set_tint(&self, steps: &[theme::ColorMatrix]) {
+        self.panel.set_tint(steps);
+        let skin = self.skin.borrow().clone();
+        let on_screen = self.on_screen.borrow().clone();
+        report(self.draw(&skin, on_screen));
+    }
+
+    /// Above every window, or among them. Shown again so the new level takes effect at once.
+    pub fn set_on_top(&self, on_top: bool) {
+        self.panel.set_on_top(on_top);
+        if let Some(hit) = self.hit.get() {
+            hit.set_on_top(on_top);
+        }
+        if !self.hidden.get() {
+            self.show_windows();
+        }
+    }
+
+    /// The clicks' window goes over the drawing's.
+    fn show_windows(&self) {
+        self.panel.show();
+        if let Some(hit) = self.hit.get() {
+            hit.show();
+        }
+    }
+
     pub fn set_mini(&self, edge: Option<Edge>) {
         if self.mini_edge.replace(edge) == edge {
             return;
@@ -815,11 +905,9 @@ impl Pet {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
         // From the drawing's own file: a variant only turns its text.
-        let area = theme.hit_rect(on_screen.state(), on_screen.file(), WINDOW);
-        let (mut area, frame) = (
-            mirrored_rect(rect(area), on_screen.mirrored),
-            self.frame.get(),
-        );
+        let frame = self.frame.get();
+        let area = theme.hit_rect(on_screen.state(), on_screen.file(), frame.w);
+        let mut area = mirrored_rect(rect(area), on_screen.mirrored, frame.w);
         if let Some([left, right]) = self.visible_part() {
             let start = area.x.max(left);
             area.w = (area.x + area.w).min(right) - start;
@@ -838,8 +926,8 @@ impl Pet {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
         let frame = self.frame.get();
-        let center = theme.eye_center(on_screen.state(), on_screen.file(), WINDOW);
-        let [x, y] = mirrored_point(center, on_screen.mirrored);
+        let center = theme.eye_center(on_screen.state(), on_screen.file(), frame.w);
+        let [x, y] = mirrored_point(center, on_screen.mirrored, frame.w);
         [cursor[0] - frame.x - x, cursor[1] - frame.y - y]
     }
 
@@ -864,30 +952,35 @@ impl Pet {
     }
 }
 
-/// The part that stays on a display, the same for every state.
-fn body(skin: &Skin) -> Rect {
+/// The part that stays on a display, the same for every state, in a window of this side.
+fn body(skin: &Skin, side: f64) -> Rect {
     let idle = &skin.theme.files_for(State::Idle.into())[0];
-    rect(skin.theme.hit_rect(State::Idle, idle, WINDOW))
+    rect(skin.theme.hit_rect(State::Idle, idle, side))
 }
 
 /// Where the drawing goes before it is turned: turning it moves everything with it.
-fn canvas(skin: &Skin, on_screen: &OnScreen) -> Rect {
+fn canvas(skin: &Skin, on_screen: &OnScreen, side: f64) -> Rect {
     let state = on_screen.state();
-    rect(skin.theme.canvas_rect(state, on_screen.drawn(skin), WINDOW))
+    rect(skin.theme.canvas_rect(state, on_screen.drawn(skin), side))
 }
 
-/// Turned around the middle of the window.
-fn mirrored_rect(area: Rect, mirrored: bool) -> Rect {
+/// Turned around the middle of a window of this side.
+fn mirrored_rect(area: Rect, mirrored: bool, side: f64) -> Rect {
     let x = if mirrored {
-        WINDOW - area.x - area.w
+        side - area.x - area.w
     } else {
         area.x
     };
     Rect { x, ..area }
 }
 
-fn mirrored_point([x, y]: [f64; 2], mirrored: bool) -> [f64; 2] {
-    [if mirrored { WINDOW - x } else { x }, y]
+fn mirrored_point([x, y]: [f64; 2], mirrored: bool, side: f64) -> [f64; 2] {
+    [if mirrored { side - x } else { x }, y]
+}
+
+/// The work area closest to the middle of the window.
+fn nearest(frame: Rect, areas: &[Rect]) -> Option<Rect> {
+    platform::nearest_display(frame, areas).map(|at| areas[at])
 }
 
 /// How far the layers move in their own drawing for the eyes to move by `offset` on screen.
@@ -899,8 +992,8 @@ fn rect([x, y, w, h]: [f64; 4]) -> Rect {
     Rect { x, y, w, h }
 }
 
-fn saved(Rect { x, y, .. }: Rect) -> Saved {
-    Saved { x, y, side: WINDOW }
+fn saved(Rect { x, y, w, .. }: Rect) -> Saved {
+    Saved { x, y, side: w }
 }
 
 /// Any of them.
@@ -926,20 +1019,20 @@ mod tests {
             w: 60.0,
             h: 40.0,
         };
-        assert_eq!(mirrored_rect(area, false), area);
-        let turned = mirrored_rect(area, true);
+        assert_eq!(mirrored_rect(area, false, 240.0), area);
+        let turned = mirrored_rect(area, true, 240.0);
         assert_eq!(
             [turned.x, turned.y, turned.w, turned.h],
             [130.0, 100.0, 60.0, 40.0]
         );
-        assert_eq!(mirrored_rect(turned, true), area);
+        assert_eq!(mirrored_rect(turned, true, 240.0), area);
         // The middle of the window stays.
         let middle = Rect {
             x: 100.0,
             w: 40.0,
             ..area
         };
-        assert_eq!(mirrored_rect(middle, true), middle);
+        assert_eq!(mirrored_rect(middle, true, 240.0), middle);
     }
 
     #[test]
@@ -950,7 +1043,7 @@ mod tests {
         // A mirrored drawing turns its own right into the screen's left, so it moves the other way.
         assert_eq!(drawn_offset(offset, true), [-3.0, -1.0]);
         // The eyes are found where they are drawn.
-        assert_eq!(mirrored_point([40.0, 80.0], true), [200.0, 80.0]);
-        assert_eq!(mirrored_point([40.0, 80.0], false), [40.0, 80.0]);
+        assert_eq!(mirrored_point([40.0, 80.0], true, 240.0), [200.0, 80.0]);
+        assert_eq!(mirrored_point([40.0, 80.0], false, 240.0), [40.0, 80.0]);
     }
 }

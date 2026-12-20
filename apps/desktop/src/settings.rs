@@ -58,6 +58,25 @@ impl Settings {
         self.store()
     }
 
+    /// The size: a share of the display, whether it is kept across displays, and the points
+    /// kept.
+    pub fn sizing(&self) -> (f64, bool, Option<f64>) {
+        let number = |key: &str| self.values.get(key).and_then(Value::as_f64);
+        let share = number("size").unwrap_or(platform::DEFAULT_SHARE);
+        let keep = self.values.get("keepSize").and_then(Value::as_bool) == Some(true);
+        (share, keep, number("keptSize"))
+    }
+
+    pub fn set_sizing(&mut self, sizing: &platform::Sizing) -> io::Result<()> {
+        self.values.insert("size".into(), sizing.share().into());
+        self.values.insert("keepSize".into(), sizing.keeps().into());
+        match sizing.kept() {
+            Some(points) => self.values.insert("keptSize".into(), points.into()),
+            None => self.values.remove("keptSize"),
+        };
+        self.store()
+    }
+
     /// Gravity, off until chosen.
     pub fn gravity(&self) -> bool {
         self.values.get("gravity").and_then(Value::as_bool) == Some(true)
@@ -66,6 +85,71 @@ impl Settings {
     pub fn set_gravity(&mut self, on: bool) -> io::Result<()> {
         self.values.insert("gravity".into(), on.into());
         self.store()
+    }
+
+    /// Above every window, fullscreen apps included. On until chosen.
+    pub fn on_top(&self) -> bool {
+        self.values.get("alwaysOnTop").and_then(Value::as_bool) != Some(false)
+    }
+
+    /// Out of the way of fullscreen apps. Off until chosen.
+    pub fn hides_in_fullscreen(&self) -> bool {
+        self.values.get("hideInFullscreen").and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn set_on_top(&mut self, on_top: bool, hides_in_fullscreen: bool) -> io::Result<()> {
+        self.values.insert("alwaysOnTop".into(), on_top.into());
+        let hides = hides_in_fullscreen.into();
+        self.values.insert("hideInFullscreen".into(), hides);
+        self.store()
+    }
+
+    /// The colour chosen for this theme, as the original keeps it: one per theme.
+    /// A text kept per theme in the map `key`.
+    fn per_theme(&self, key: &str, theme: &str) -> Option<&str> {
+        self.values.get(key)?.get(theme)?.as_str()
+    }
+
+    /// `None` removes the entry: the defaults have none, as upstream.
+    fn set_per_theme(&mut self, key: &str, theme: &str, value: Option<&str>) -> io::Result<()> {
+        let map = self.values.entry(key).or_insert_with(|| json!({}));
+        if !map.is_object() {
+            *map = json!({});
+        }
+        let map = map.as_object_mut().expect("made an object above");
+        match value {
+            None => map.remove(theme),
+            Some(value) => map.insert(theme.into(), value.into()),
+        };
+        self.store()
+    }
+
+    pub fn tint(&self, theme: &str) -> theme::Tint {
+        theme::Tint::from_id(self.per_theme("petTint", theme).unwrap_or_default())
+    }
+
+    pub fn set_tint(&mut self, theme: &str, tint: theme::Tint) -> io::Result<()> {
+        let id = (tint != theme::Tint::None).then(|| tint.id());
+        self.set_per_theme("petTint", theme, id)
+    }
+
+    /// The variant chosen for the theme; `None` is its default.
+    pub fn variant(&self, theme: &str) -> Option<&str> {
+        self.per_theme("themeVariant", theme)
+            .filter(|id| *id != "default")
+    }
+
+    pub fn set_variant(&mut self, theme: &str, variant: &str) -> io::Result<()> {
+        let id = (variant != "default").then_some(variant);
+        self.set_per_theme("themeVariant", theme, id)
+    }
+
+    pub fn appearance(&self, theme: &str) -> theme::Appearance {
+        theme::Appearance::from_setting(self.per_theme("themeAppearance", theme))
+    }
+
+    pub fn set_appearance(&mut self, theme: &str, look: theme::Appearance) -> io::Result<()> {
+        self.set_per_theme("themeAppearance", theme, look.setting())
     }
 
     /// Mini mode, if the pet was in it.
@@ -159,6 +243,117 @@ mod tests {
         let roams = Settings::load(path).roams();
         fs::remove_dir_all(&folder).unwrap();
         assert!(roams);
+    }
+
+    #[test]
+    fn remembers_the_size() {
+        let folder = folder("settings-size");
+        let path = folder.join("settings.json");
+        assert_eq!(Settings::load(path.clone()).sizing(), (18.0, false, None));
+        let work = platform::Rect {
+            x: 0.0,
+            y: 0.0,
+            w: 1000.0,
+            h: 800.0,
+        };
+        let mut sizing = platform::Sizing::new(12.0, false);
+        sizing.set_keep(true, work);
+        Settings::load(path.clone()).set_sizing(&sizing).unwrap();
+        let kept = Settings::load(path.clone()).sizing();
+        sizing.set_keep(false, work);
+        Settings::load(path.clone()).set_sizing(&sizing).unwrap();
+        let free = Settings::load(path).sizing();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(kept, (12.0, true, Some(120.0)));
+        assert_eq!(free, (12.0, false, None));
+    }
+
+    #[test]
+    fn variant_and_appearance_per_theme() {
+        use theme::Appearance;
+        let folder = folder("settings-look");
+        let path = folder.join("settings.json");
+        let mut settings = Settings::load(path.clone());
+        settings.set_variant("blob", "slow").unwrap();
+        settings.set_appearance("blob", Appearance::Dark).unwrap();
+        settings.set_appearance("other", Appearance::Light).unwrap();
+        let loaded = Settings::load(path.clone());
+        let read = (
+            loaded.variant("blob").map(str::to_owned),
+            loaded.variant("other").map(str::to_owned),
+            loaded.appearance("blob"),
+            loaded.appearance("other"),
+            loaded.appearance("third"),
+        );
+        let mut settings = Settings::load(path.clone());
+        settings.set_variant("blob", "default").unwrap();
+        settings.set_appearance("blob", Appearance::System).unwrap();
+        let raw: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(
+            read,
+            (
+                Some("slow".into()),
+                None,
+                Appearance::Dark,
+                Appearance::Light,
+                Appearance::System
+            )
+        );
+        // The defaults leave no entry, as upstream.
+        assert_eq!(raw["themeVariant"], json!({}));
+        assert_eq!(raw["themeAppearance"], json!({"other": "light"}));
+    }
+
+    #[test]
+    fn kept_per_theme() {
+        use theme::Tint;
+        let folder = folder("settings-tint");
+        let path = folder.join("settings.json");
+        Settings::load(path.clone())
+            .set_tint("pebble", Tint::Gold)
+            .unwrap();
+        Settings::load(path.clone())
+            .set_tint("other", Tint::Mono)
+            .unwrap();
+        let both = Settings::load(path.clone());
+        let both = (both.tint("pebble"), both.tint("other"), both.tint("third"));
+        Settings::load(path.clone())
+            .set_tint("pebble", Tint::None)
+            .unwrap();
+        let raw = fs::read_to_string(&path).unwrap();
+        // A broken value is no colour, not a failure.
+        fs::write(&path, r#"{"petTint": {"pebble": "neon"}}"#).unwrap();
+        let broken = Settings::load(path.clone()).tint("pebble");
+        fs::write(&path, r#"{"petTint": "gold"}"#).unwrap();
+        let mut odd = Settings::load(path.clone());
+        let odd_before = odd.tint("pebble");
+        odd.set_tint("pebble", Tint::Matcha).unwrap();
+        let odd_after = Settings::load(path).tint("pebble");
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(both, (Tint::Gold, Tint::Mono, Tint::None));
+        assert!(
+            !raw.contains("pebble") && raw.contains("\"other\": \"mono\""),
+            "{raw}"
+        );
+        assert_eq!(broken, Tint::None);
+        assert_eq!((odd_before, odd_after), (Tint::None, Tint::Matcha));
+    }
+
+    #[test]
+    fn on_top_until_chosen() {
+        let folder = folder("settings-on-top");
+        let path = folder.join("settings.json");
+        let fresh = Settings::load(path.clone());
+        let before = (fresh.on_top(), fresh.hides_in_fullscreen());
+        Settings::load(path.clone())
+            .set_on_top(false, true)
+            .unwrap();
+        let after = Settings::load(path);
+        let after = (after.on_top(), after.hides_in_fullscreen());
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(before, (true, false));
+        assert_eq!(after, (false, true));
     }
 
     #[test]

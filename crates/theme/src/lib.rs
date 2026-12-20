@@ -3,15 +3,24 @@
 
 mod cache;
 mod check;
+mod import;
 mod layout;
+mod look;
 mod pictures;
 mod schema;
+mod variants;
 mod visual;
+pub use import::{Imported, import_zip};
+pub use look::{Appearance, ColorMatrix, CssFilter, Tint, apply_steps, parse_filters};
+pub use variants::{Variant, apply_variant, list_variants};
 pub use visual::Facing;
 
-pub use cache::{Listed, WINDOW, cached, convert_all, find_sound, list, open, prepare, read};
+pub use cache::{
+    Listed, WINDOW, cached, convert_all, convert_look, dark_assets, find_sound, list, open,
+    prepare, read, read_variant,
+};
 pub use pictures::{Picture, convert_picture};
 pub use schema::{
     Binding, Eyes, Layout, MAX_JSON_BYTES, MiniMode, ObjectScale, PeekMotion, Theme, Tier, Timings,
-    parse,
+    parse, parse_variant,
 };

@@ -5,6 +5,7 @@
 //! so tracks are played as discrete steps that each change something visible, all on one clock.
 
 use super::keyframes::{KeyframeSpec, to_specs};
+use crate::ColorMatrix;
 use crate::Rect;
 use anim::{
     Clip, Layer, Pose, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks, reach, sample, steps,
@@ -12,7 +13,7 @@ use anim::{
 use block2::RcBlock;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::AnyObject;
-use objc2_app_kit::NSBitmapImageRep;
+use objc2_app_kit::{NSBitmapFormat, NSBitmapImageRep};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSArray, NSData, NSNumber, NSString, NSValue};
 use objc2_quartz_core::{
@@ -75,6 +76,8 @@ pub struct Player {
     leaving: Weak<CALayer>,
     /// Turned around the middle of the window, with the layers turned back in their own width.
     mirror: Option<Vec<(String, f64)>>,
+    /// Applied to each picture as it is loaded.
+    tint: Vec<ColorMatrix>,
 }
 
 impl Player {
@@ -103,7 +106,13 @@ impl Player {
             clock: Clock::Stopped { at_ms: 0.0 },
             leaving: Weak::default(),
             mirror: None,
+            tint: Vec::new(),
         }
+    }
+
+    /// Colours the pictures of the clips loaded from now on.
+    pub fn set_tint(&mut self, steps: &[ColorMatrix]) {
+        self.tint = steps.to_vec();
     }
 
     /// Replaces the clip and starts it from zero, keeping the paused state. `area` is where its
@@ -118,7 +127,7 @@ impl Player {
         fade_ms: Fade,
     ) -> io::Result<()> {
         let mut tree = Tree::default();
-        let root = build(&on_ticks(clip).root, dir, 1.0, &mut tree)?;
+        let root = build(&on_ticks(clip).root, dir, 1.0, &self.tint, &mut tree)?;
         let stage = CALayer::new();
         stage.addSublayer(&root);
         let running = matches!(self.clock, Clock::Running { .. });
@@ -423,8 +432,48 @@ fn pivot_layer(pivot: [f64; 2]) -> Retained<CALayer> {
     layer
 }
 
+/// Colours the pixels in place, before AppKit makes an image of them. Only 8-bit RGBA, the
+/// format of every converted picture; anything else keeps its colours.
+fn tint_bitmap(bitmap: &NSBitmapImageRep, tint: &[ColorMatrix]) {
+    let format = bitmap.bitmapFormat();
+    let rgba = bitmap.bitsPerSample() == 8
+        && bitmap.samplesPerPixel() == 4
+        && bitmap.bitsPerPixel() == 32
+        && bitmap.hasAlpha()
+        && !bitmap.isPlanar()
+        && !format.contains(NSBitmapFormat::AlphaFirst)
+        && !format.contains(NSBitmapFormat::FloatingPointSamples);
+    if tint.is_empty() || !rgba {
+        return;
+    }
+    let (row, width, height) = (
+        bitmap.bytesPerRow(),
+        bitmap.pixelsWide(),
+        bitmap.pixelsHigh(),
+    );
+    let data = bitmap.bitmapData();
+    if data.is_null() || width <= 0 || height <= 0 {
+        return;
+    }
+    let premultiplied = !format.contains(NSBitmapFormat::AlphaNonpremultiplied);
+    for y in 0..height as usize {
+        // SAFETY: each row holds `width` pixels of 4 bytes within `bytesPerRow`, inside the
+        // buffer the bitmap owns, and nothing else reads it meanwhile.
+        let pixels = unsafe {
+            std::slice::from_raw_parts_mut(data.add(y * row as usize), width as usize * 4)
+        };
+        crate::tint_rgba(pixels, premultiplied, tint);
+    }
+}
+
 /// `scale` is that of everything around the layer.
-fn build(source: &Layer, dir: &Path, scale: f64, tree: &mut Tree) -> io::Result<Retained<CALayer>> {
+fn build(
+    source: &Layer,
+    dir: &Path,
+    scale: f64,
+    tint: &[ColorMatrix],
+    tree: &mut Tree,
+) -> io::Result<Retained<CALayer>> {
     let layer = pivot_layer(source.origin);
     apply(&layer, &source.base);
     if let Some(image) = &source.image {
@@ -433,6 +482,7 @@ fn build(source: &Layer, dir: &Path, scale: f64, tree: &mut Tree) -> io::Result<
         picture.setFrame(CGRect::new(CGPoint::new(x, y), CGSize::new(w, h)));
         let png = NSData::with_bytes(&std::fs::read(dir.join(&image.file))?);
         let bitmap = NSBitmapImageRep::imageRepWithData(&png)
+            .inspect(|bitmap| tint_bitmap(bitmap, tint))
             .and_then(|bitmap| bitmap.CGImage())
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, image.file.clone()))?;
         // SAFETY: CGImage is one of the types `contents` accepts.
@@ -440,7 +490,8 @@ fn build(source: &Layer, dir: &Path, scale: f64, tree: &mut Tree) -> io::Result<
         layer.addSublayer(&picture);
     }
     for child in &source.children {
-        layer.addSublayer(&*build(child, dir, scale * largest_scale(source), tree)?);
+        let scale = scale * largest_scale(source);
+        layer.addSublayer(&*build(child, dir, scale, tint, tree)?);
     }
     if !source.tracks.is_empty() {
         tree.moving.push(Moving {

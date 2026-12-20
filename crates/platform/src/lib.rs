@@ -7,11 +7,16 @@ pub mod macos;
 mod menu_item;
 mod placement;
 mod process;
+mod tint;
 
 pub use gesture::{Gesture, PetInput};
 pub use menu_item::MenuItem;
-pub use placement::{Saved, load_saved, place, rest_range, store_saved};
+pub use placement::{
+    DEFAULT_SHARE, SIZE_STEPS, Saved, Sizing, centered, load_saved, nearest_display, pet_side,
+    place, rest_range, store_saved,
+};
 pub use process::{Owner, Process, find_owner};
+pub use tint::{ColorMatrix, tint_rgba};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rect {

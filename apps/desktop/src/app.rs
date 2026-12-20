@@ -5,21 +5,22 @@ use crate::report;
 use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
-use crate::themes::{Skin, Themes};
+use crate::themes::{Look, Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::{
-    Area, Fall, Fence, FenceStatus, Hold, Machine, Mini, MiniRules, MiniState, Path, PeekMove,
-    ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin, State, fits_area,
-    roam_target, selection_to_area,
+    Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
+    Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
+    State, fits_area, roam_target, selection_to_area,
 };
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AreaPicker, CursorMonitor, ExitMonitor, PickerText, StatusItem, Timer, low_power_mode, on_main,
-    prefers_portuguese, read_process, reduce_motion, screens, show_alert,
+    AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
+    StatusItem, Timer, choose_file, fullscreen_in_front, low_power_mode, on_main,
+    prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
 };
-use platform::{MenuItem, Rect, find_owner};
+use platform::{MenuItem, Rect, Sizing, find_owner};
 use server::{Report, Server};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -71,6 +72,13 @@ pub struct App {
     dragging: Cell<bool>,
     /// A pet let go of in the air falls.
     gravity: Cell<bool>,
+    sizing: Cell<Sizing>,
+    on_top: Cell<bool>,
+    fullscreen: Cell<FullscreenHide>,
+    /// Asks SkyLight only when the space changes, and only while the options call for it.
+    spaces: OnceCell<SpaceMonitor>,
+    /// Shows a theme's dark drawings when the system turns dark.
+    appearance: OnceCell<AppearanceMonitor>,
     /// The drag pose lasts until the fall that followed the drag ends.
     drag_pose_held: Cell<bool>,
 }
@@ -103,15 +111,30 @@ impl App {
         let places = Places::new(home.clone());
         let own = home.join(".clawd-native");
         let themes = Themes::new(&own);
-        let settings = Settings::load(own.join("settings.json"));
+        let mut settings = Settings::load(own.join("settings.json"));
         let chosen = settings.theme().map(str::to_owned);
-        let ready = chosen.as_deref().and_then(|id| themes.ready(id));
+        let ready = (chosen.as_deref()).and_then(|id| themes.ready(id, &look_for(&settings, id)));
         // Waits for the conversion with the built-in theme.
         let later = chosen.filter(|_| ready.is_none());
         let skin = ready.unwrap_or_else(Skin::fallback);
         let rules = skin.theme.rules();
         let reactions = Reactions::new(skin.theme.reaction_rules(), 0, random);
-        let pet = Pet::new(mtm, own.join("pet.json"), skin, State::Idle.into())?;
+        let (share, keep, kept) = settings.sizing();
+        let mut sizing = Sizing::new(share, keep);
+        let pet = Pet::new(
+            mtm,
+            own.join("pet.json"),
+            skin,
+            State::Idle.into(),
+            |work| {
+                sizing = Sizing::restore(share, keep, kept, work);
+                sizing.side(work)
+            },
+        )?;
+        if sizing.kept() != kept {
+            // The kept size was dropped, or taken from this display.
+            report(settings.set_sizing(&sizing));
+        }
         let app = Rc::new_cyclic(|this: &Weak<Self>| {
             let weak = this.clone();
             let on_fire = move || {
@@ -151,6 +174,11 @@ impl App {
                 picker: RefCell::default(),
                 dragging: Cell::new(false),
                 gravity: Cell::new(false),
+                sizing: Cell::new(sizing),
+                on_top: Cell::new(true),
+                fullscreen: Cell::new(FullscreenHide::new(false, true)),
+                spaces: OnceCell::new(),
+                appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
             }
         });
@@ -169,6 +197,27 @@ impl App {
         app.set_asleep(false);
 
         app.pet.set_menu(app.items(), app.choose());
+        let weak = app.this.clone();
+        let spaces = SpaceMonitor::new(mtm, move || {
+            if let Some(app) = weak.upgrade() {
+                let change = app.update_fullscreen(|hide| hide.space_changed(fullscreen_in_front));
+                app.fullscreen_changed(change);
+            }
+        });
+        app.spaces.get_or_init(|| spaces);
+        let weak = app.this.clone();
+        let appearance = AppearanceMonitor::new(move || {
+            if let Some(app) = weak.upgrade() {
+                app.appearance_changed();
+            }
+        });
+        app.appearance.get_or_init(|| appearance);
+        let (on_top, hides) = {
+            let settings = app.settings.borrow();
+            (settings.on_top(), settings.hides_in_fullscreen())
+        };
+        app.apply_on_top(on_top, hides);
+        app.apply_tint();
         let weak = app.this.clone();
         app.pet.on_displays(move || {
             if let Some(app) = weak.upgrade() {
@@ -280,6 +329,10 @@ impl App {
         }
         if let Touch::DragEnd(throw) = touch {
             self.drop_into_mini();
+            if !self.mini.borrow().is_on() {
+                // It may have been dragged onto a display of another size.
+                self.fit_side();
+            }
             let falls = !self.mini.borrow().is_on() && self.start_fall(throw);
             if falls {
                 self.drag_pose_held.set(true);
@@ -418,10 +471,31 @@ impl App {
             let theme = app.pet.theme();
             let pet = window_size(app.pet.window());
             let fits = |work: [f64; 4]| pet[0] <= work[2] && pet[1] <= work[3];
+            let screens = app.screens();
+            let bounds: Vec<Rect> = screens.iter().map(|screen| rect(screen.bounds)).collect();
+            let frame = rect(app.pet.window());
             let moving = Moving {
                 mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
                 gravity: app.gravity.get(),
+                size: app.sizing.get().share(),
+                keep_size: app.sizing.get().keeps(),
+                displays: bounds.iter().map(|b| [b.w, b.h]).collect(),
+                on_top: app.on_top.get(),
+                hides_in_fullscreen: app.settings.borrow().hides_in_fullscreen(),
+                tint: {
+                    let skin = app.pet.skin();
+                    let tint = app.settings.borrow().tint(&skin.theme.id);
+                    skin.theme.tints.then_some(tint)
+                },
+                variants: app.pet.skin().theme.variants,
+                variant: app.pet.skin().theme.variant,
+                appearance: {
+                    let skin = app.pet.skin();
+                    let look = app.settings.borrow().appearance(&skin.theme.id);
+                    app.themes.has_dark(&skin).then_some(look)
+                },
+                on_display: platform::nearest_display(frame, &bounds).unwrap_or(0),
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
             };
@@ -445,6 +519,32 @@ impl App {
                 Some(Action::Roam(on)) => app.set_roams(on),
                 Some(Action::ChooseArea) => app.choose_area(),
                 Some(Action::Gravity(on)) => app.set_gravity(on),
+                Some(Action::Size(percent)) => {
+                    app.change_size(|sizing, work| sizing.set_share(f64::from(percent), work));
+                }
+                Some(Action::KeepSize(on)) => {
+                    app.change_size(|sizing, work| sizing.set_keep(on, work));
+                }
+                Some(Action::SendToDisplay(at)) => app.send_to_display(at),
+                Some(Action::BringToPrimary) => app.send_to_display(0),
+                Some(Action::OnTop(on)) => {
+                    let hides = app.settings.borrow().hides_in_fullscreen();
+                    report(app.settings.borrow_mut().set_on_top(on, hides));
+                    app.apply_on_top(on, hides);
+                }
+                Some(Action::Tint(tint)) => {
+                    let id = app.pet.skin().theme.id;
+                    report(app.settings.borrow_mut().set_tint(&id, tint));
+                    app.apply_tint();
+                }
+                Some(Action::HideInFullscreen(hides)) => {
+                    report(
+                        app.settings
+                            .borrow_mut()
+                            .set_on_top(app.on_top.get(), hides),
+                    );
+                    app.apply_on_top(app.on_top.get(), hides);
+                }
                 Some(Action::RemoveArea) => {
                     report(app.area_file.remove());
                     app.read_area();
@@ -453,6 +553,17 @@ impl App {
                 Some(Action::Mini(false)) => app.leave_mini(),
                 Some(Action::UseTheme(id)) => app.use_theme(id, true),
                 Some(Action::ExplainTheme(id)) => app.explain_theme(&id),
+                Some(Action::Variant(variant)) => {
+                    let id = app.pet.theme();
+                    report(app.settings.borrow_mut().set_variant(&id, &variant));
+                    app.use_theme(id, true);
+                }
+                Some(Action::Appearance(look)) => {
+                    let id = app.pet.theme();
+                    report(app.settings.borrow_mut().set_appearance(&id, look));
+                    app.use_theme(id, true);
+                }
+                Some(Action::ImportTheme) => app.import_theme(),
                 Some(Action::OpenThemesFolder) => app.open_themes_folder(),
                 Some(Action::InstallHooks) => app.install_hooks(),
                 Some(Action::RemoveHooks) => app.remove_hooks(),
@@ -467,13 +578,14 @@ impl App {
     /// then it is remembered, and a problem is explained.
     fn use_theme(&self, id: String, chosen: bool) {
         self.wanted.replace(id.clone());
-        if let Some(skin) = self.themes.ready(&id) {
+        let look = look_for(&self.settings.borrow(), &id);
+        if let Some(skin) = self.themes.ready(&id, &look) {
             self.theme_prepared(&id, Ok(skin), chosen);
             return;
         }
         let (themes, remote) = (self.themes.clone(), self.remote());
         std::thread::spawn(move || {
-            let result = themes.prepare(&id);
+            let result = themes.prepare(&id, &look);
             with_app(remote, move |app| app.theme_prepared(&id, result, chosen));
         });
     }
@@ -491,6 +603,7 @@ impl App {
         match shown {
             Ok((rules, reactions)) => {
                 self.theme_changed_mini();
+                self.apply_tint();
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
                 self.update(|machine, now| {
@@ -520,6 +633,35 @@ impl App {
         {
             show_alert(self.mtm, "This theme cannot be used", &problem);
         }
+    }
+
+    /// The system turned light or dark: a theme that follows it changes drawings.
+    fn appearance_changed(&self) {
+        let skin = self.pet.skin();
+        let follows =
+            self.settings.borrow().appearance(&skin.theme.id) == theme::Appearance::System;
+        if follows && self.themes.has_dark(&skin) {
+            self.use_theme(skin.theme.id, false);
+        }
+    }
+
+    /// Asks for a `.zip`, unpacks it into the themes folder and shows it.
+    fn import_theme(&self) {
+        let (themes, remote) = (self.themes.clone(), self.remote());
+        choose_file(
+            self.mtm,
+            "Choose a theme package (.zip)",
+            "zip",
+            move |zip| {
+                std::thread::spawn(move || {
+                    let result = theme::import_zip(&zip, &themes.folder);
+                    with_app(remote, move |app| match result {
+                        Ok(imported) => app.use_theme(imported.id, true),
+                        Err(problem) => show_alert(app.mtm, "The theme was not imported", &problem),
+                    });
+                });
+            },
+        );
     }
 
     fn open_themes_folder(&self) {
@@ -619,6 +761,7 @@ impl App {
         let hold = if self.dragging.get() || self.pet.is_falling() {
             Hold::Held
         } else if self.mini.borrow().is_on()
+            || self.pet.is_hidden()
             || state != State::Idle
             || self.asleep.get()
             || self.reactions.borrow().file().is_some()
@@ -697,6 +840,106 @@ impl App {
                 }
             },
         );
+    }
+
+    /// Gives the window the size chosen for the display it is on. Returns whether it changed.
+    fn fit_side(&self) -> bool {
+        let Some(work) = self.pet.work_area() else {
+            return false;
+        };
+        let side = self.sizing.get().side(work);
+        let changed = side != self.pet.side();
+        if changed {
+            self.pet.set_side(side);
+            self.pet.save_place();
+        }
+        changed
+    }
+
+    /// The colour chosen for the theme shown, if it allows colours.
+    fn apply_tint(&self) {
+        let skin = self.pet.skin();
+        let theme = &skin.theme;
+        let tint = self.settings.borrow().tint(&theme.id);
+        let built_in = skin.folder.is_none();
+        self.pet
+            .set_tint(&tint.steps(&theme.id, theme.tints, built_in));
+    }
+
+    fn apply_on_top(&self, on_top: bool, hides: bool) {
+        self.on_top.set(on_top);
+        self.pet.set_on_top(on_top);
+        let change =
+            self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
+        self.fullscreen_changed(change);
+    }
+
+    fn update_fullscreen(
+        &self,
+        change: impl FnOnce(&mut FullscreenHide) -> Option<bool>,
+    ) -> Option<bool> {
+        let mut hide = self.fullscreen.get();
+        let changed = change(&mut hide);
+        self.fullscreen.set(hide);
+        changed
+    }
+
+    /// Hides the pet while a fullscreen app is in front, and shows it after.
+    fn fullscreen_changed(&self, hidden: Option<bool>) {
+        let Some(hidden) = hidden else { return };
+        let now = self.now();
+        if hidden {
+            // A walk ends where it is; it starts again once the pet is back.
+            self.end_walk(Hold::Blocked, now);
+            self.pet.set_hidden(true);
+            self.pet.save_place();
+        } else {
+            self.pet.set_hidden(false);
+            // Gravity: whatever stopped in the air drops.
+            self.start_fall(None);
+        }
+        self.refresh(None, now);
+    }
+
+    /// To the middle of this display, at the size chosen for it; with gravity, it then falls.
+    /// The display it is already on stays as it is, but the primary one is always a way back.
+    fn send_to_display(&self, at: usize) {
+        if self.mini.borrow().is_on() {
+            return;
+        }
+        let screens = self.screens();
+        let Some(screen) = screens.get(at) else {
+            return;
+        };
+        let bounds: Vec<Rect> = screens.iter().map(|screen| rect(screen.bounds)).collect();
+        let here = platform::nearest_display(rect(self.pet.window()), &bounds);
+        let on_screen = self.pet.on_screen_place(self.pet.window_at()) == self.pet.window_at();
+        if at != 0 && here == Some(at) && on_screen {
+            return;
+        }
+        let work = rect(screen.work);
+        self.pet.set_side(self.sizing.get().side(work));
+        self.pet.place_at(platform::centered(work, self.pet.side()));
+        self.pet.save_place();
+        self.start_fall(None);
+        self.refresh(None, self.now());
+    }
+
+    /// From the menu: `change` gets the size and the work area the pet is on.
+    fn change_size(&self, change: impl FnOnce(&mut Sizing, Rect)) {
+        let Some(work) = self.pet.work_area() else {
+            return;
+        };
+        let mut sizing = self.sizing.get();
+        change(&mut sizing, work);
+        self.sizing.set(sizing);
+        report(self.settings.borrow_mut().set_sizing(&sizing));
+        let changed = self.fit_side();
+        if changed && self.mini.borrow().is_on() {
+            // Back to the edge, at the new size.
+            self.displays_changed();
+        }
+        self.refresh(None, self.now());
     }
 
     fn set_gravity(&self, on: bool) {
@@ -915,6 +1158,7 @@ impl App {
         self.pet.set_mini(None);
         self.pet.set_seam(None);
         self.pet.keep_on_screen();
+        self.fit_side();
         self.pet.save_place();
         self.save_mini();
         self.update(|machine, _| Some(machine.shown()));
@@ -937,11 +1181,13 @@ impl App {
         };
         if !on {
             self.pet.keep_on_screen();
+            self.fit_side();
             // A fall the change stopped, or a pet the change moved, drops to the new floor.
             self.start_fall(None);
         } else if leaving {
             self.left_mini();
         } else {
+            self.fit_side();
             let size = window_size(self.pet.window());
             let at = self
                 .mini
@@ -1021,6 +1267,10 @@ fn picker_text() -> PickerText {
     }
 }
 
+fn rect([x, y, w, h]: [f64; 4]) -> Rect {
+    Rect { x, y, w, h }
+}
+
 fn area(Rect { x, y, w, h }: Rect) -> [f64; 4] {
     [x, y, w, h]
 }
@@ -1054,4 +1304,12 @@ fn receive(
     with_app(remote, move |app| {
         app.update(|machine, now| machine.on_event(event, now));
     });
+}
+
+/// How the theme is to be shown, from what was chosen for it.
+fn look_for(settings: &Settings, id: &str) -> Look {
+    Look {
+        variant: settings.variant(id).map(str::to_owned),
+        dark: settings.appearance(id).is_dark(system_is_dark()),
+    }
 }

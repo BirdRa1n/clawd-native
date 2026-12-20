@@ -7,7 +7,7 @@ use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2::{MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSPanel, NSScreenSaverWindowLevel, NSView,
+    NSBackingStoreType, NSColor, NSNormalWindowLevel, NSPanel, NSScreenSaverWindowLevel, NSView,
     NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification, NSWorkspaceDidWakeNotification,
     NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
@@ -46,6 +46,15 @@ pub(super) fn floating_panel(mtm: MainThreadMarker, frame: Rect) -> Retained<NSP
             | NSWindowCollectionBehavior::IgnoresCycle,
     );
     panel
+}
+
+/// Above every window, fullscreen apps included, or among the other apps' windows.
+pub(super) fn set_on_top(panel: &NSPanel, on_top: bool) {
+    panel.setLevel(if on_top {
+        NSScreenSaverWindowLevel
+    } else {
+        NSNormalWindowLevel
+    });
 }
 
 /// Why the animation is standing still. Any one is enough.
@@ -128,6 +137,11 @@ impl PetPanel {
         self.inner.pause(reason::HIDDEN, true);
     }
 
+    /// Above every window or among them; it can change at any time.
+    pub fn set_on_top(&self, on_top: bool) {
+        set_on_top(&self.inner.panel, on_top);
+    }
+
     /// Stops or resumes the animation from the same frame.
     pub fn set_paused(&self, paused: bool) {
         self.inner.pause(reason::CALLER, paused);
@@ -205,6 +219,12 @@ impl PetPanel {
     /// Turns the drawing around the middle of the window; see `Player::set_mirrored`.
     pub fn set_mirrored(&self, turn_back: Option<Vec<(String, f64)>>) {
         self.inner.player.borrow_mut().set_mirrored(turn_back);
+    }
+
+    /// Colours the drawings loaded from now on through these steps; none takes the colour
+    /// away. Load the drawing again to see it.
+    pub fn set_tint(&self, steps: &[crate::ColorMatrix]) {
+        self.inner.player.borrow_mut().set_tint(steps);
     }
 
     /// Turns the drawing clockwise around `pivot`, in points from the window's top left corner.

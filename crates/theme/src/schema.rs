@@ -54,6 +54,16 @@ pub struct Theme {
     pub sounds: BTreeMap<String, Option<String>>,
     /// `None` when the theme has no mini mode or turns it off.
     pub mini_mode: Option<MiniMode>,
+    /// The variants `theme.json` offers, the default first; empty without any.
+    #[serde(skip)]
+    pub variants: Vec<crate::Variant>,
+    /// The one shown.
+    #[serde(skip)]
+    pub variant: String,
+    /// The art suits the colour filters: `customization.petTint` is true. Not in the recorded
+    /// output the comparison uses.
+    #[serde(skip)]
+    pub tints: bool,
     /// Drawings the original shows as documents, which changes their place without a layout.
     #[serde(skip)]
     pub document_files: Vec<String>,
@@ -179,6 +189,11 @@ pub struct Eyes {
 
 /// Reads and checks a theme. The error lists everything that is wrong.
 pub fn parse(id: &str, json: &str) -> Result<Theme, Vec<String>> {
+    parse_variant(id, json, None)
+}
+
+/// As `parse`, with one of the theme's variants applied: `None` or an unknown one is the default.
+pub fn parse_variant(id: &str, json: &str, variant: Option<&str>) -> Result<Theme, Vec<String>> {
     if json.len() > MAX_JSON_BYTES {
         return Err(vec![format!("theme.json exceeds {MAX_JSON_BYTES} bytes")]);
     }
@@ -187,11 +202,15 @@ pub fn parse(id: &str, json: &str) -> Result<Theme, Vec<String>> {
     let Value::Object(raw) = raw else {
         return Err(vec!["theme.json must be an object".into()]);
     };
+    let variants = crate::list_variants(&raw);
+    let (variant, raw) = crate::apply_variant(&raw, variant);
     let errors = check(&raw);
     if !errors.is_empty() {
         return Err(errors);
     }
-    let theme = fill(id, &raw)?;
+    let mut theme = fill(id, &raw)?;
+    theme.variants = variants;
+    theme.variant = variant;
     let hidden = theme.out_of_sight();
     if !hidden.is_empty() {
         let hidden = hidden.join(", ");
@@ -329,6 +348,9 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
             sounds
         },
         mini_mode: has_mini(raw).then(|| fill_mini(&raw["miniMode"])),
+        tints: raw.get("customization").and_then(|c| c.get("petTint")) == Some(&Value::Bool(true)),
+        variants: Vec::new(),
+        variant: "default".into(),
         document_files: names(rendering.and_then(|r| r.get("objectChannelFiles"))),
         all_documents: rendering.and_then(|r| r.get("svgChannel")?.as_str()) == Some("object"),
     })

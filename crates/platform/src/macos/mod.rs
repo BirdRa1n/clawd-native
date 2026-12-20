@@ -1,10 +1,13 @@
 //! macOS windows, drawn by Core Animation.
 
 mod alert;
+mod appearance;
 mod area_picker;
+mod choose_file;
 mod cursor;
 mod display_link;
 mod displays;
+mod fullscreen;
 mod hit_panel;
 mod keyframes;
 mod main_loop;
@@ -15,10 +18,13 @@ mod process;
 mod status_item;
 
 pub use alert::show_alert;
+pub use appearance::{AppearanceMonitor, system_is_dark};
 pub use area_picker::{AreaPicker, PickerText, prefers_portuguese};
+pub use choose_file::choose_file;
 pub use cursor::{CursorMonitor, cursor_position};
 pub use display_link::FrameClock;
 pub use displays::{DisplayMonitor, screens, work_areas};
+pub use fullscreen::{SpaceMonitor, fullscreen_in_front};
 pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
 pub use main_loop::{Timer, on_main};

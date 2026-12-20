@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble", done and happy: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 56px; animation: jump 1000ms ease-in-out infinite; }
+    #shadow { transform-origin: 32px 57px; animation: shrink 1000ms ease-in-out infinite; }
+    #star1 { animation: twinkle 1000ms step-end infinite; }
+    #star2 { animation: twinkle 1000ms step-end -500ms infinite; }
+    @keyframes jump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    @keyframes shrink { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.75); } }
+    @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+  </style>
+  <g id="shadow"><ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/></g>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="none" stroke="#0b2a33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 41 Q25 37 28 41"/><path d="M36 41 Q39 37 42 41"/></g><path d="M29 45 Q32 49 35 45 Z" fill="#0b2a33"/>
+  </g>
+  <g id="star1"><path d="M9 15 L10.5 18.5 L14 20 L10.5 21.5 L9 25 L7.5 21.5 L4 20 L7.5 18.5 Z" fill="#f2b84b"/><path d="M54 26.5 L55.0 28.9 L57.5 30 L55.0 31.1 L54 33.5 L53.0 31.1 L50.5 30 L53.0 28.9 Z" fill="#f2b84b"/></g>
+  <g id="star2"><path d="M55 9 L56.5 12.5 L60 14 L56.5 15.5 L55 19 L53.5 15.5 L50 14 L53.5 12.5 Z" fill="#f2b84b"/><path d="M8 30.5 L9.1 33.0 L11.5 34 L9.1 35.0 L8 37.5 L7.0 35.0 L4.5 34 L7.0 33.0 Z" fill="#f2b84b"/></g>
+</svg>

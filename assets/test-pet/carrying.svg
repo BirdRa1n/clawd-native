@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble", carrying a box: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #all { transform-origin: 32px 56px; animation: walk 1000ms ease-in-out infinite; }
+    @keyframes walk { 0%, 100% { transform: translateY(0) rotate(-3deg); } 25%, 75% { transform: translateY(-2px) rotate(0deg); } 50% { transform: translateY(0) rotate(3deg); } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="all">
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><ellipse cx="25" cy="40" rx="2.5" ry="3.6"/><ellipse cx="39" cy="40" rx="2.5" ry="3.6"/></g><rect x="19" y="5" width="26" height="18" rx="1.5" fill="#c99a63"/><path d="M19 11 H45" stroke="#a9744f" stroke-width="1.4"/><rect x="29" y="5" width="6" height="8" fill="#e6c79b"/><ellipse cx="18" cy="23" rx="3" ry="4" fill="#6fb6c6"/><ellipse cx="46" cy="23" rx="3" ry="4" fill="#6fb6c6"/>
+  </g>
+</svg>

@@ -111,16 +111,22 @@ pub fn uninstall(claude_home: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Puts the script where it stays when the app moves.
+/// Where the script stays when the app moves.
+pub fn script_path(home: &Path) -> PathBuf {
+    home.join(".clawd-native/hooks").join(SCRIPT_NAME)
+}
+
+/// Writes the script or brings it up to date.
 pub fn write_script(home: &Path) -> io::Result<PathBuf> {
-    let folder = home.join(".clawd-native/hooks");
-    let path = folder.join(SCRIPT_NAME);
+    let path = script_path(home);
     if fs::read(&path).is_ok_and(|bytes| bytes == SCRIPT.as_bytes()) {
         return Ok(path);
     }
-    fs::create_dir_all(&folder)?;
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
     // A hook can start at any moment.
-    let draft = folder.join(format!("{SCRIPT_NAME}.{}.tmp", std::process::id()));
+    let draft = path.with_extension(format!("{}.tmp", std::process::id()));
     fs::write(&draft, SCRIPT)?;
     fs::rename(&draft, &path)?;
     Ok(path)

@@ -108,6 +108,11 @@ impl Machine {
         self.sessions.iter().flat_map(pids).flatten().collect()
     }
 
+    /// Moves when a session changes.
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         let view = |session: &Session| SessionView {
             id: session.id.clone(),

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble", half asleep: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 56px; animation: breathe 4800ms ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.03); } }
+    #z { animation: drift 4800ms linear infinite; }
+    @keyframes drift { 0% { transform: translate(0, 3px); opacity: 0; } 30%, 60% { opacity: 1; } 100% { transform: translate(3px, -5px); opacity: 0; } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><path d="M22.4 40.5 H27.6 A2.6 2.6 0 0 1 22.4 40.5 Z"/><path d="M36.4 40.5 H41.6 A2.6 2.6 0 0 1 36.4 40.5 Z"/></g>
+  </g>
+  <g id="z"><path d="M48 12 H55 L48 20 H55" fill="none" stroke="#6fb6c6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

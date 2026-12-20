@@ -4,12 +4,17 @@ use std::path::Path;
 
 fn main() {
     let out = std::env::var("OUT_DIR").unwrap();
-    for name in ["idle", "sleep"] {
-        let source = format!("../../assets/test-pet/{name}.svg");
-        println!("cargo::rerun-if-changed={source}");
+    let folder = Path::new("../../assets/test-pet");
+    println!("cargo::rerun-if-changed={}", folder.display());
+    for source in std::fs::read_dir(folder).unwrap() {
+        let source = source.unwrap().path();
+        let name = source.file_stem().unwrap().to_str().unwrap();
+        if name == "menu-bar" {
+            continue;
+        }
         // 2 points per unit on a 2x display.
         let output = svg2anim::convert(&std::fs::read_to_string(&source).unwrap(), 4.0).unwrap();
-        assert!(output.warnings.is_empty(), "{:?}", output.warnings);
+        assert!(output.warnings.is_empty(), "{name}: {:?}", output.warnings);
         let dir = Path::new(&out).join(name);
         std::fs::create_dir_all(&dir).unwrap();
         for (file, png) in &output.images {

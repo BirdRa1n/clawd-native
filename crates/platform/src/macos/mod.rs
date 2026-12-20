@@ -1,19 +1,25 @@
 //! macOS windows, drawn by Core Animation.
 
+mod alert;
 mod cursor;
 mod displays;
 mod hit_panel;
 mod keyframes;
+mod main_loop;
 mod menu;
 mod panel;
 mod player;
+mod process;
 mod status_item;
 
+pub use alert::show_alert;
 pub use cursor::{CursorMonitor, cursor_position};
 pub use displays::{DisplayMonitor, work_areas};
 pub use hit_panel::HitPanel;
 pub use keyframes::{KeyframeSpec, to_specs};
+pub use main_loop::{Timer, on_main};
 pub use panel::PetPanel;
+pub use process::{ExitMonitor, read_process};
 pub use status_item::StatusItem;
 
 use crate::Rect;

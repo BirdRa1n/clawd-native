@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** draft. Review it with the owner before task 1.
+**Status:** done, except for the owner's check in task 6, step 5. What changed from the plan is at the end.
 
 **Goal:** the native pet changes state when a real Claude Code session works, finishes, fails or ends.
 
@@ -40,10 +40,10 @@
 
 The tool loads upstream `src/state.js` the way `test/state.test.js` does (`makeCtx`, default theme), with a fake clock. It feeds a list of `{ at_ms, session, state, event, options }` and writes every state sent to the renderer as `{ at_ms, state }`. The traces hold only event names and numbers that we invent; no artwork, no user data.
 
-- [ ] **Step 1:** record these traces: `one_turn` (prompt, two tools, stop), `two_and_three_sessions`, `subagents` (start twice, stop twice), `tool_failure`, `compaction`, `notification_then_tool`, `session_end`, `stale_session` (no event for 10 minutes), `sleep_and_wake`, `do_not_disturb`.
-- [ ] **Step 2:** run the tool twice. Expected: identical files.
-- [ ] **Step 3:** compare the timings with [01-features.md](../01-features.md) and correct the document where they differ. Already known: the default theme holds notification for 5 s and sweeping for 5.5 s, while the document says 4 s and 2 s.
-- [ ] **Step 4:** commit `test(core): record reference state traces`.
+- [x] **Step 1:** record these traces: `one_turn` (prompt, two tools, stop), `two_and_three_sessions`, `subagents` (start twice, stop twice), `tool_failure`, `compaction`, `notification_then_tool`, `session_end`, `stale_session` (no event for 10 minutes), `sleep_and_wake`, `do_not_disturb`.
+- [x] **Step 2:** run the tool twice. Expected: identical files.
+- [x] **Step 3:** compare the timings with [01-features.md](../01-features.md) and correct the document where they differ. Already known: the default theme holds notification for 5 s and sweeping for 5.5 s, while the document says 4 s and 2 s.
+- [x] **Step 4:** commit `test(core): record reference state traces`.
 
 ### Task 2: priorities, minimum display and automatic return
 
@@ -67,11 +67,11 @@ impl Display {
 
 Order of priority: error, notification, sweeping, attention, carrying and juggling (equal), executing, working, thinking, idle, sleeping. One-shot states are attention, error, sweeping, notification and carrying.
 
-- [ ] **Step 1:** write the tests: `higher_priority_interrupts`, `lower_priority_waits_for_the_minimum`, `one_shot_returns`, `no_wake_needed_when_idle`.
-- [ ] **Step 2:** run `cargo test -p core`. Expected: failure.
-- [ ] **Step 3:** implement.
-- [ ] **Step 4:** run `cargo test -p core`. Expected: all pass.
-- [ ] **Step 5:** commit `feat(core): show states by priority`.
+- [x] **Step 1:** write the tests: `higher_priority_interrupts`, `lower_priority_waits_for_the_minimum`, `one_shot_returns`, `no_wake_needed_when_idle`.
+- [x] **Step 2:** run `cargo test -p core`. Expected: failure.
+- [x] **Step 3:** implement.
+- [x] **Step 4:** run `cargo test -p core`. Expected: all pass.
+- [x] **Step 5:** commit `feat(core): show states by priority`.
 
 ### Task 3: sessions, subagents, cleanup and sleep
 
@@ -95,12 +95,12 @@ impl Machine {
 
 Stale limits: 10 min for a session, 5 min for a working one, 30 s for a detached idle one. Headless sessions never change the pet.
 
-- [ ] **Step 1:** write `replay.rs`: each trace from task 1 goes through `Machine` and must give the same states at the same times, within 50 ms.
-- [ ] **Step 2:** write `late_event_after_end_is_ignored`, `duplicate_event_changes_nothing` and `headless_is_invisible`.
-- [ ] **Step 3:** run `cargo test -p core`. Expected: failure.
-- [ ] **Step 4:** implement. Where upstream's behaviour is a workaround for another agent, leave it out and list it in `docs/05-parity.md` notes for its stage.
-- [ ] **Step 5:** run `cargo test -p core`. Expected: all pass.
-- [ ] **Step 6:** commit `feat(core): track sessions and sleep`.
+- [x] **Step 1:** write `replay.rs`: each trace from task 1 goes through `Machine` and must give the same states at the same times, within 50 ms.
+- [x] **Step 2:** write `late_event_after_end_is_ignored`, `duplicate_event_changes_nothing` and `headless_is_invisible`.
+- [x] **Step 3:** run `cargo test -p core`. Expected: failure.
+- [x] **Step 4:** implement. Where upstream's behaviour is a workaround for another agent, leave it out and list it in `docs/05-parity.md` notes for its stage.
+- [x] **Step 5:** run `cargo test -p core`. Expected: all pass.
+- [x] **Step 6:** commit `feat(core): track sessions and sleep`.
 
 ### Task 4: local server
 
@@ -118,11 +118,11 @@ impl Server {
 
 Routes: `GET /state` answers `{"ok":true,"app":"clawd-native","port":N}`; `POST /state` takes at most 16 KiB and answers 200, 204 when the event is dropped on purpose, 400 for bad JSON and 413 when too large. Every answer carries `x-clawd-native-server: clawd-native`. `runtime.json` holds `app`, `port` and `ownerPid`, mode 0600, written to a temporary file and renamed.
 
-- [ ] **Step 1:** write the tests: `health`, `posts_an_event`, `rejects_origin`, `rejects_foreign_host`, `rejects_duplicate_host`, `too_large_is_413`, `busy_port_uses_the_next`, `keeps_another_owners_runtime_file`, `slow_client_does_not_block_others`.
-- [ ] **Step 2:** run `cargo test -p server`. Expected: failure.
-- [ ] **Step 3:** implement. Try `std::net` first; use `tiny_http` if the parser passes 150 lines. No async runtime.
-- [ ] **Step 4:** run `cargo test -p server`. Expected: all pass.
-- [ ] **Step 5:** commit `feat(server): receive agent events on localhost`.
+- [x] **Step 1:** write the tests: `health`, `posts_an_event`, `rejects_origin`, `rejects_foreign_host`, `rejects_duplicate_host`, `too_large_is_413`, `busy_port_uses_the_next`, `keeps_another_owners_runtime_file`, `slow_client_does_not_block_others`.
+- [x] **Step 2:** run `cargo test -p server`. Expected: failure.
+- [x] **Step 3:** implement. Try `std::net` first; use `tiny_http` if the parser passes 150 lines. No async runtime.
+- [x] **Step 4:** run `cargo test -p server`. Expected: all pass.
+- [x] **Step 5:** commit `feat(server): receive agent events on localhost`.
 
 ### Task 5: Claude Code hooks
 
@@ -141,24 +141,37 @@ pub fn uninstall(claude_home: &Path) -> io::Result<()>;
 
 Events: SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop, StopFailure, SubagentStart, SubagentStop, PreCompact, PostCompact, Notification, Elicitation and WorktreeCreate. PostToolBatch only for Claude Code 2.1.280 or later. No permission hook in this stage.
 
-- [ ] **Step 1:** write the tests with a temporary home: `install_then_uninstall_restores_the_file` (same bytes), `install_twice_changes_nothing`, `keeps_the_users_hooks`, `keeps_the_originals_hooks`, `invalid_json_is_untouched`, `repairs_a_moved_hook_path`.
-- [ ] **Step 2:** write `hooks/test/hook.test.js`: the hook posts the right state for each event and ends within 1 s when no server is running.
-- [ ] **Step 3:** run `cargo test -p agents` and `node --test hooks/test`. Expected: failure.
-- [ ] **Step 4:** implement.
-- [ ] **Step 5:** run both again. Expected: all pass.
-- [ ] **Step 6:** commit `feat(agents): install Claude Code hooks`.
+- [x] **Step 1:** write the tests with a temporary home: `install_then_uninstall_restores_the_file` (same bytes), `install_twice_changes_nothing`, `keeps_the_users_hooks`, `keeps_the_originals_hooks`, `invalid_json_is_untouched`, `repairs_a_moved_hook_path`.
+- [x] **Step 2:** write `hooks/test/hook.test.js`: the hook posts the right state for each event and ends within 1 s when no server is running.
+- [x] **Step 3:** run `cargo test -p agents` and `node --test hooks/test`. Expected: failure.
+- [x] **Step 4:** implement.
+- [x] **Step 5:** run both again. Expected: all pass.
+- [x] **Step 6:** commit `feat(agents): install Claude Code hooks`.
 
 ### Task 6: connect to the pet and accept
 
 **Files:** create `apps/desktop`; move the reusable parts out of `apps/prototype`, then delete it. Draw the missing states of the test character in `assets/test-pet/`.
 
-- [ ] **Step 1:** draw thinking, working (one, two and three or more sessions), juggling (one and two or more), attention, error, notification, sweeping, carrying, yawning, dozing and waking. Own drawings only. `svg2anim` must give no warnings.
-- [ ] **Step 2:** one main-thread timer follows `Machine::next_wake`. Server events reach the main thread through the main queue.
-- [ ] **Step 3:** add the menu item *Claude Code hooks* with install and remove. Installing is always the user's click, never automatic.
-- [ ] **Step 4:** measure as in stage 1: working, idle and asleep. Record in `docs/measurements.md`.
+- [x] **Step 1:** draw thinking, working (one, two and three or more sessions), juggling (one and two or more), attention, error, notification, sweeping, carrying, yawning, dozing and waking. Own drawings only. `svg2anim` must give no warnings.
+- [x] **Step 2:** one main-thread timer follows `Machine::next_wake`. Server events reach the main thread through the main queue.
+- [x] **Step 3:** add the menu item *Claude Code hooks* with install and remove. Installing is always the user's click, never automatic.
+- [x] **Step 4:** measure as in stage 1: working, idle and asleep. Record in `docs/measurements.md`.
 - [ ] **Step 5 (owner):** install the hooks, run a real Claude Code session and check each state; remove the hooks and compare `settings.json` with the earlier copy.
-- [ ] **Step 6:** update `CONTINUE-HERE.md`, write `docs/stages/stage-02b.md` for Codex and commit `feat(desktop): react to Claude Code`.
+- [x] **Step 6:** update `CONTINUE-HERE.md`, write `docs/stages/stage-02b.md` for Codex and commit `feat(desktop): react to Claude Code`.
 
 ## Out of scope
 
 Permissions and questions (stage 4), themes (stage 3), settings screens (stage 5), other agents (stage 7), remote and WSL (stage 9), quotas (stage 10).
+
+## Changes from the plan
+
+- The core's package is `clawd-core`, as `core` is Rust's own crate. Sleep lives in `display.rs`, and `turns.rs` sorts out late events.
+- `WorktreeCreate` is **not** installed: that hook has to create the worktree, so listening to it breaks `claude -w` (upstream issue 127).
+- PreCompact and PostCompact need Claude Code 2.1.76, and StopFailure 2.1.78. Without a known version, these and PostToolBatch are left out.
+- The hook sends the process that ran it, and the app finds the agent and the terminal while the hook waits. The original runs `ps` in the hook.
+- The hook is one file, copied to `~/.clawd-native/hooks/` on install, and only contacts the port in `runtime.json`.
+- The end of a process is reported by the system, not polled. Deadlines are exact, so some states come up to 10 s earlier than in the original, which checks on a timer.
+- Forgetting an old session does not wake a sleeping pet.
+- Headless sessions (`claude -p`) are invisible while they work but celebrate at the end, as in the original.
+- Left out: guessing the end of a turn from the transcript after a question (stage 4), and restoring sessions after the app restarts.
+- The GPUI test screen was removed. It is at commit `d915ca6`, in `apps/prototype/src/screen.rs`.

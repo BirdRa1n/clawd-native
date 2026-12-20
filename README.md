@@ -2,7 +2,7 @@
 
 A native, lighter version of [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk), with the same features, in English and Brazilian Portuguese.
 
-> Early stage: the survey and the native pet prototype for macOS are done. The name is provisional.
+> Early stage: on macOS, a native test pet follows Claude Code sessions. The name is provisional.
 
 **To continue the work, open [CONTINUE-HERE.md](CONTINUE-HERE.md).**
 

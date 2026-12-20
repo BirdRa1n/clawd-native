@@ -5,9 +5,11 @@ mod gesture;
 #[cfg(target_os = "macos")]
 pub mod macos;
 mod placement;
+mod process;
 
 pub use gesture::{Gesture, PetInput};
 pub use placement::{Saved, hit_rect, load_saved, place, store_saved};
+pub use process::{Owner, Process, find_owner};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rect {

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- "Pebble", working on two things: original test character for this project. AGPL-3.0-only. -->
+  <style>
+    #body { transform-origin: 32px 56px; animation: nod 1200ms ease-in-out infinite; }
+    #left { animation: tap 400ms step-end infinite; }
+    #right { animation: tap 400ms step-end -200ms infinite; }
+    @keyframes nod { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.98); } }
+    @keyframes tap { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+    #chip1 { animation: float 1800ms ease-in-out 0ms infinite; }
+    #chip2 { animation: float 1800ms ease-in-out -600ms infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  </style>
+  <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
+  <g id="body">
+    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
+    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
+    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><ellipse cx="25" cy="40.5" rx="2.5" ry="3"/><ellipse cx="39" cy="40.5" rx="2.5" ry="3"/></g>
+  </g>
+  <g id="chip1">
+    <rect x="5" y="10" width="10" height="8" rx="1.5" fill="#f2b84b"/><path d="M7.5 13 H12.5 M7.5 15.5 H10.5" stroke="#0b2a33" stroke-width="1" stroke-linecap="round"/>
+  </g>
+  <g id="chip2">
+    <rect x="49" y="12" width="10" height="8" rx="1.5" fill="#e8745a"/><path d="M51.5 15 H56.5 M51.5 17.5 H54.5" stroke="#0b2a33" stroke-width="1" stroke-linecap="round"/>
+  </g>
+  <path d="M19 46 H45 V58 H19 Z" fill="#d8dee2"/><path d="M16 58 H48 V60 H16 Z" fill="#aeb8be"/><circle cx="32" cy="52" r="1.8" fill="#7cc36a"/>
+  <g id="left"><ellipse cx="21" cy="46" rx="3.4" ry="2.6" fill="#6fb6c6"/></g>
+  <g id="right"><ellipse cx="43" cy="46" rx="3.4" ry="2.6" fill="#6fb6c6"/></g>
+</svg>

@@ -1,27 +1,29 @@
 [package]
-name = "prototype"
+name = "desktop"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[[bin]]
+name = "clawd-native"
+path = "src/main.rs"
+
 [lints]
 workspace = true
 
-[features]
-gpui = ["dep:gpui", "dep:gpui_platform"]
-
 [dependencies]
+agents = { path = "../../crates/agents" }
 anim = { path = "../../crates/anim" }
+clawd-core = { path = "../../crates/core" }
 platform = { path = "../../crates/platform" }
 serde_json = "=1.0.157"
+server = { path = "../../crates/server" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+dispatch2 = "=0.3.1"
 objc2 = "=0.6.5"
 objc2-app-kit = "=0.3.2"
-gpui = { version = "=0.3.0", optional = true }
-# Shaders compiled at launch: building them needs a separate Xcode download.
-gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"], optional = true }
 
 [build-dependencies]
 serde_json = "=1.0.157"

@@ -21,10 +21,16 @@ objc2-core-graphics = "=0.3.2"
 objc2-foundation = "=0.3.2"
 objc2-quartz-core = "=0.3.2"
 block2 = "=0.6.2"
+dispatch2 = "=0.3.1"
+libc = "=0.2.191"
 
 # AppKit only works on the main thread, which the standard harness does not give to tests.
 [[test]]
 name = "hit_panel"
+harness = false
+
+[[test]]
+name = "main_loop"
 harness = false
 
 [[test]]

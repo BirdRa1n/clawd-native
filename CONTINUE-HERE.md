@@ -6,10 +6,11 @@
 
 - [x] Stage 0: survey, plan and repository
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
-- [ ] **Stage 2: core, server and Claude Code (next)**
+- [x] Stage 2, Claude Code: core, server, hooks and app (the owner's check with a real session remains)
+- [ ] **Stage 2b: Codex (next)**
 - [ ] Stages 3 to 12
 
-**Next action:** review [docs/stages/stage-02.md](docs/stages/stage-02.md) with the owner, then start its task 1.
+**Next action:** the owner installs the hooks from the pet's menu and runs a real Claude Code session ([stage 2](docs/stages/stage-02.md), task 6, step 5). Then review [docs/stages/stage-02b.md](docs/stages/stage-02b.md) together and start its task 1.
 
 ## Set up the computer
 
@@ -29,10 +30,19 @@ The last two commands must leave no Git differences.
 To see the pet on a Mac:
 
 ```bash
-cargo run --release -p prototype
+cargo run --release -p desktop
 ```
 
-Right-click it, or use its icon in the menu bar, for *Sleep* and *Quit*. Add `--features gpui` for the test screen.
+Right-click it, or use its icon in the menu bar, to sleep, install or remove the Claude Code hooks, and quit.
+
+To run every test:
+
+```bash
+cargo test --workspace
+node --test hooks/test/*.test.js
+```
+
+To try it without touching your own settings, start it with another home folder that has a `.claude` folder inside, for example `HOME=/some/folder cargo run --release -p desktop`.
 
 ## Message for a new agent
 
@@ -59,6 +69,9 @@ Right-click it, or use its icon in the menu bar, for *Sleep* and *Quit*. Add `--
 - There are no screenshots.
 - The resource use of the full original app was not measured.
 
+- A real Claude Code session with the hooks installed. They were tested with invented input and a temporary home.
+- `claude --version` from a terminal install: this Mac only has the version inside the desktop app.
+
 ## Log
 
 | Date | What was done |
@@ -69,6 +82,7 @@ Right-click it, or use its icon in the menu bar, for *Sleep* and *Quit*. Add `--
 | 2026-12-20 | The owner tested the pet on a Mac: real-mouse drag, right-click menu, second display, other workspace, over a fullscreen app, *Reduce Motion*, system sleep and wake. One problem: the right-click menu opened behind the pet |
 | 2026-12-20 | Menu fixed: it now opens one level above the pet (`crates/platform/tests/menu.rs`) |
 | 2026-12-20 | Simple menu bar icon added early at the owner's request, with the same menu as the pet. The full menus stay in stage 4 |
+| 2026-12-20 | Stage 2 for Claude Code: 19 recordings of the original replayed by the core, local server, hooks with installer, 14 new drawings and the app |
 
 ## Known small problems
 
@@ -76,4 +90,5 @@ Found in the stage 1 review and left for stage 3, before other themes are accept
 
 - Converter: artwork far outside the viewBox makes the file fail; about 20,000 nested groups overflow the stack; `rotate(720deg) translateX()` becomes spinning in place; `visibility: visible` ignores the element's own opacity; `url('#id')` with single quotes is dropped; `!important` has no priority.
 - Playback: very short finite tracks can get steps out of order; a fade can stop at 3% instead of 0; a viewBox that is not square is stretched.
-- Prototype: in the GPUI build, a start-up error leaves the app running without a pet.
+- Starting the app twice gives two pets, and only the last one gets the events. A single instance comes with the settings.
+- The drawings are read from the build folder, so the program only runs on the computer that built it, until packaging (stage 12).

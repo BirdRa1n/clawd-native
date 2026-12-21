@@ -1,0 +1,113 @@
+# Stage 7: remaining agents and Doctor Implementation Plan
+
+> **For agentic workers:** work task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** started on 2026-12-21 on branch `stage-07`, from the tip of `stage-05`, in its own session ([finishing plan](../finish-plan.md), wave B1). Includes the old [stage 2b](stage-02b.md) (Codex), which comes first. The owner has none of these tools, so every agent is **not tested in the real tool** unless a note says otherwise.
+
+**Goal:** the pet follows the other 28 agents of the original next to Claude Code; each one can be installed, repaired and removed from the app without touching anything that is not ours; custom applications report over HTTP; Doctor tells what is wrong and how to repair it.
+
+**Architecture:**
+
+- **One table of agents, data only.** `agents::registry` holds the original's 29 agents (`agents/*.js`): id, name, process names, event → state map, capabilities and where their configuration lives. A recorder dumps the original's registry and a test compares the two, so a missing or changed agent fails.
+- **One hook script for every command-hook agent.** `hooks/clawd-native-agent-hook.js <agent> <event>` reads the agent's stdin, maps the event with the agent's table and posts the same body as `clawd-native-hook.js`. Per-agent quirks (session id prefixes, fields, what to print for gating events, which events are dropped) are rows of a table, not code paths. It is checked against recordings of the **original's hook scripts**, run as programs against a fake server in a temporary home.
+- **Installers by format, not by agent.** Most agents keep Claude Code's `{"hooks": {Event: [{matcher, hooks: [...]}]}}` shape in their own file; the rest use a flat `hooks.json`, a TOML file or a plugin file. Each format is written once (`agents::format::*`) and an agent is a row: file, format, events, timeouts. The rules of stage 2 hold for all: only our entries change, a backup on the first install, the original file comes back when nothing else changed, an unreadable file is left alone.
+- **The core stays generic.** Other agents' events go through the same `Machine`; only Codex has turn rules of its own (`core::codex`). The server accepts an event from a registered agent or a registered custom application, and drops others, as the original's `server-agent-id.js` does.
+- **Doctor is a crate of checks.** `doctor` runs pure checks over what the app and the files report (integrations, local server, settings file, theme, Codex features, permission policy, hook activity) and builds the original's report text. The window shows its result as a list with *Repair* buttons; the checks never change anything on their own.
+
+**Spec:** AG-CODEX, AG-OTHER, AG-BASE and DOC in the [parity matrix](../05-parity.md); upstream `agents/`, `hooks/*-hook.js`, `hooks/*-install.js`, `src/server-agent-id.js`, `src/custom-applications.js`, `src/doctor*.js`, all at commit `e911c8b0`.
+
+## Global Constraints
+
+- Tests use a temporary home. Never the real `~/.claude`, `~/.codex`, `~/.clawd` or any agent's folder; nothing is installed in the owner's account.
+- A failure, a timeout or a doubt in a permission hook never becomes an allow or a deny: the hook prints the agent's own *no decision* answer and the agent asks in its terminal.
+- Hooks send ids, states and counts; never what was written.
+- New code in its own modules. `apps/desktop/src/app.rs` changes stay small.
+- Strings in English and pt-BR.
+
+## Review Focus
+
+1. An agent's file has entries of the user next to ours: install, repair and remove change only ours (every format).
+2. The agent's file is not valid (JSON, JSONC or TOML): left alone, reported as unreadable.
+3. A Codex turn reported by the hook and by the log is celebrated once; Codex's own helper threads never show.
+4. A permission request when the app is closed or slow: the agent asks in its terminal.
+5. An event with an unknown `agent_id` or an unregistered `custom-…` id is dropped.
+
+---
+
+### Task 1: the agents table
+
+**Files:** create `tools/record-agents.cjs`, `crates/agents/tests/traces/registry.json`, `crates/agents/src/registry.rs`, `crates/agents/tests/registry.rs`.
+
+- [ ] **Step 1:** the recorder loads the original's `agents/registry.js` and writes every agent's id, name, macOS process names, event source, event map, log event map and capabilities. The test compares the Rust table with it. Fails to build.
+- [ ] **Step 2:** implement; passes.
+
+### Task 2: the shared hook, checked against the original's hooks
+
+**Files:** create `tools/record-agent-hooks.cjs`, `hooks/test/traces/*.json`, `hooks/clawd-native-agent-hook.js`, `hooks/test/agent-hook.test.js`.
+
+- [ ] **Step 1:** the recorder starts a fake server, writes the original's `~/.clawd/runtime.json` in a temporary home, runs each original hook script with invented stdin for every event it knows, and records the body it posts (or that it posts nothing) and what it prints. The node test replays each case through our script, which posts to a fake server of ours, and compares event, state, session, agent, tool and folder. Fails.
+- [ ] **Step 2:** implement; passes.
+
+### Task 3: other agents reach the pet
+
+**Files:** change `crates/server/src/report.rs`, `crates/core/src/event.rs`, `crates/platform/src/process.rs`; create `crates/server/tests/agents.rs`.
+
+- [ ] **Step 1:** tests: an event of each registered agent is accepted with its own agent id; an unknown id, and a `custom-…` id that is not registered, are dropped; the original's `server-agent-id` cases. Fail.
+- [ ] **Step 2:** implement; passes.
+
+### Task 4: Codex turns in the core (stage 2b, task 2)
+
+**Files:** extend `tools/record-states.cjs`; create `crates/core/src/codex.rs`, Codex traces in `crates/core/tests/traces/`.
+
+- [ ] **Step 1:** record the original's state machine for Codex: a turn with a tool, a turn with an answer only, a quiet stop, an interruption, a compaction, a subagent, Codex next to Claude Code. Replay. Fails.
+- [ ] **Step 2:** implement the `codex-turn-end` rule; passes.
+
+### Task 5: Codex hooks and installer, with approvals (stage 2b, task 3)
+
+**Files:** create `crates/agents/src/codex.rs`, `crates/agents/tests/codex.rs`; Codex rows of the shared hook.
+
+- [ ] **Step 1:** installer tests from `test/codex-install.test.js`: `~/.codex/hooks.json` gets only our entries, `CODEX_HOME` is honoured, `config.toml` keeps its comments and gets `[features] codex_hooks = true` only on install, a feature the user turned off is reported and not flipped, remove gives the files back. Hook tests: `PermissionRequest` asks the app and prints Codex's decision; with the app closed or slow, Codex's *no decision* answer. Fail.
+- [ ] **Step 2:** implement; passes.
+
+### Task 6: Codex log reader (stage 2b, task 4)
+
+**Files:** create `crates/agents/src/codex_log.rs`, `crates/agents/tests/codex_log.rs`, `crates/platform/src/macos/folder.rs`.
+
+- [ ] **Step 1:** tests from `test/codex-log-monitor.test.js` with invented lines: a turn, half a line waits, bad and huge lines are skipped, old files are read from their end, what the hook already said is not repeated, helper threads are ignored. Fail.
+- [ ] **Step 2:** implement; passes.
+
+### Task 7: installers by format, and the agents in the plan's groups
+
+**Files:** create `crates/agents/src/format/*.rs`, `crates/agents/src/install.rs`, `crates/agents/tests/install.rs`.
+
+Groups, from the plan: OpenCode family; Kiro; Qwen and Qoder; Pi and OMP; Copilot, Cursor, Gemini and Antigravity; the rest. For each format, the stage 2 installer tests (fresh file, file with the user's entries, repair, remove gives the file back, unreadable file left alone, link kept) and, for each agent, its file, events and timeouts as the original's installer writes them (recorded by running the original's installer in a temporary home).
+
+- [ ] **Step 1:** `tools/record-agent-installs.cjs` runs each original installer against a temporary home and records the file it writes. Tests compare our entries with the original's (paths of the script aside). Fail.
+- [ ] **Step 2:** implement format by format; passes.
+
+### Task 8: custom applications
+
+**Files:** create `crates/agents/src/custom.rs`, `crates/agents/tests/custom.rs`.
+
+- [ ] **Step 1:** tests from `test/custom-applications.test.js`: id from the path, name from the file, `.app` bundles, at most 32, only executables. Fail.
+- [ ] **Step 2:** implement; the server accepts their events.
+
+### Task 9: Doctor
+
+**Files:** create `crates/doctor/`.
+
+- [ ] **Step 1:** tests from `test/doctor*.test.js` that apply: each check's result for invented inputs, the report text, and that a check never writes. Fail.
+- [ ] **Step 2:** implement; passes.
+
+### Task 10: the screens and the menu
+
+**Files:** create `crates/ui/src/agents.rs`, `apps/desktop/src/agents.rs`; one line in `TABS`; keys out of `not_shown()`.
+
+- [ ] **Step 1:** the AI Coding Tools tab gets a section per agent (enabled, permission bubbles, notifications, install, repair, remove) and a Doctor tab; `crates/ui/tests/screens.rs` still passes with the moved keys.
+- [ ] **Step 2:** the menu offers install, repair and remove for every agent; the app follows the Codex log folder.
+
+### Task 11: acceptance
+
+- [ ] **Step 1:** workspace tests, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `node --test hooks/test/*.test.js`.
+- [ ] **Step 2:** measure with the app running, idle and with a Codex log growing 10 times a second; record in `docs/measurements.md`.
+- [ ] **Step 3 (owner):** run the agents they have.

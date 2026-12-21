@@ -1,0 +1,85 @@
+# Stage 5: screens Implementation Plan
+
+> **For agentic workers:** work task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Status:** started on 2026-12-21. The owner asked to carry on through stage 5, with freedom to decide how. Decisions taken under that freedom:
+
+- **The screens are native AppKit windows, not GPUI.** The architecture planned GPUI, but stage 4 already built bubbles, the HUD and the forms in AppKit, and native windows give for free what the acceptance asks: VoiceOver, the keyboard, dead keys and input methods, light and dark, and the system's controls (switches, pop-up menus, sliders). GPUI 0.3 has AccessKit but no ready controls, would have to own the application object (the whole main loop changes), and keeps about 11 MB. This retires the open decisions "screens in the same process" and "text input in GPUI" in [architecture](../03-architecture.md).
+- **What a screen shows is described once, outside AppKit.** A new crate `ui` holds the tabs, their sections and controls, which setting each one changes, when it shows, and its words in English and Portuguese. It has no I/O and no AppKit, so it is tested like `core`, and Windows (stage 6) and Linux (stage 11) only add a renderer. `platform` draws it; `ui` and `platform` do not know each other, as the architecture asks; `apps/desktop` connects them.
+- **One writer for the settings.** A new crate `settings` holds the original's schema (124 keys), its validation and its migrations, checked against the original's `prefs.js`; the app's `settings.rs` becomes a thin layer over it. Keys of later stages are kept exactly as they are and written back untouched.
+- **Areas of later stages are hidden, not broken:** Telegram, Feishu, Slack and LAN approval (remote stage), SSH hosts, Discord Presence, Footprints, quotas, the phone page, updates and other agents than Claude Code.
+
+**Goal:** the owner changes every setting this version uses from a Settings window, sees and picks sessions in a Dashboard, is greeted by a short guide on the first run, and can bring their preferences from the original.
+
+**Architecture:** `settings` (schema, validation, migration, atomic write) → `ui` (screen description, strings, visibility rules) → `platform::macos` (renders a description into a window, reports changes) → `apps/desktop` (applies each change to the live app: the effects the original's `settings-effect-router.js` runs).
+
+**Spec:** SET, DASH, TUT, SHORT and PREF in the [parity matrix](../05-parity.md); [settings.md](../catalog/settings.md), [screen-strings.md](../catalog/screen-strings.md), [styles.md](../catalog/styles.md); upstream `src/prefs.js`, `src/settings-*.js`, `src/dashboard*.js`, `src/tutorial*.js`, all at commit `e911c8b0`.
+
+## Global Constraints
+
+- Every key in [settings.md](../catalog/settings.md) has a control or a written reason why not (a test checks the list).
+- Never write to `~/.clawd/` or the original's preferences; the import only reads them.
+- A setting that cannot be saved shows an error and goes back to its old value.
+- VoiceOver reads every control with its label; every control works with the keyboard alone.
+- Memory comes back within 10 MB of the earlier value after a screen closes.
+- Strings in English and pt-BR.
+
+## Tasks
+
+### Task 1: the settings engine
+
+Crate `settings`: the original's schema, defaults, `validate` and `migrate`, the per-key rules (ranges, choices, normalizers of the keys this version uses), load (a broken file is set aside; a newer version is read and never overwritten), and an atomic write. `apps/desktop/src/settings.rs` reads and writes through it.
+
+- [ ] **Step 1:** `tools/record-prefs.cjs` runs the original's `prefs.js` over defaults, every key with good and bad values, old versions and broken files, and records what `migrate` + `validate` return; write `crates/settings/tests/prefs.rs`. It fails to build.
+- [ ] **Step 2:** implement; the app reads its settings through it.
+
+### Task 2: screen description and strings
+
+Crate `ui`: tabs, sections and controls (switch, choice, slider, number, text, button, list, shortcut), each bound to a key, with its words in both languages and its visibility rule; the hidden areas. The words come from the original's `settings-i18n.js` through a recorder.
+
+- [ ] **Step 1:** record the strings; write tests: every catalog key is reached by a control or listed with a reason; every string has both languages; each control's value round-trips through `settings`.
+- [ ] **Step 2:** implement.
+
+### Task 3: the Settings window
+
+`platform::macos` renders a description: a sidebar of tabs, a scrolling column of sections, the system's controls, keyboard and VoiceOver, light and dark, the text scale; it reports each change and shows an error when the app refuses one. The window's frame is saved in `settingsWindowBounds`; the window is let go on close.
+
+- [ ] **Step 1:** AppKit test with a small description: controls exist with their labels, a change is reported, a refused change goes back.
+- [ ] **Step 2:** implement; *Settings…* in the menus opens it; measure open and 1 minute after closing.
+
+### Task 4: the tabs of this version
+
+General, Pet, Notifications, Sessions, Permissions & approval (*On this machine*), AI tools (Claude Code), Shortcuts (recording a new combination) and About, each change applied to the live app as the original does.
+
+- [ ] **Step 1:** record the original's effects for each key; tests for the effects.
+- [ ] **Step 2:** implement.
+
+### Task 5: Theme, animation and sound
+
+The Theme tab (list, detail with appearance, colour and variant, import) and *Animation & sound* (`themeOverrides`: which file plays for each state, sounds on or off).
+
+- [ ] **Step 1:** tests from the original's override rules.
+- [ ] **Step 2:** implement.
+
+### Task 6: Dashboard and quick select
+
+The Dashboard window: sessions with state, agent, title and time; rename (`sessionAliases`), focus the terminal; the quick select shortcut.
+
+- [ ] **Step 1:** tests for the list and its order, as the original's dashboard model.
+- [ ] **Step 2:** implement; *Dashboard* in the menus opens it.
+
+### Task 7: the guide
+
+The first run's steps and language choice, shown once (`tutorialSeen`), and again from General.
+
+### Task 8: import from the original
+
+Read the original's `clawd-prefs.json` (never write it), migrate and validate it, and offer to bring the keys this version knows.
+
+### Task 9: accept
+
+Every key has a control or a reason; VoiceOver and keyboard pass through every tab; measure with Settings and Dashboard open and 1 minute after closing; update `CONTINUE-HERE.md`; commit `docs: record stage 5`.
+
+## Out of scope
+
+Channels, SSH, Discord, Footprints, quotas, the phone page, updates and other agents (their stages). Start on Login and the Dock icon need the app bundle (stage 12).

@@ -125,7 +125,12 @@ impl BubbleView {
     }
 }
 
-fn label(mtm: MainThreadMarker, text: &str, font: &NSFont, wraps: bool) -> Retained<NSTextField> {
+pub(super) fn label(
+    mtm: MainThreadMarker,
+    text: &str,
+    font: &NSFont,
+    wraps: bool,
+) -> Retained<NSTextField> {
     let text = NSString::from_str(text);
     let label = if wraps {
         NSTextField::wrappingLabelWithString(&text, mtm)
@@ -220,22 +225,7 @@ impl Bubble {
                 h: size[1],
             },
         );
-        panel.setHasShadow(true);
-        panel.setBecomesKeyOnlyIfNeeded(true);
-        let background = NSVisualEffectView::initWithFrame(
-            NSVisualEffectView::alloc(mtm),
-            NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(size[0], size[1])),
-        );
-        background.setMaterial(NSVisualEffectMaterial::Popover);
-        background.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
-        background.setState(NSVisualEffectState::Active);
-        background.setWantsLayer(true);
-        if let Some(layer) = background.layer() {
-            layer.setCornerRadius(12.0);
-            layer.setMasksToBounds(true);
-        }
-        background.addSubview(&view);
-        panel.setContentView(Some(&background));
+        dress(&panel, size, &view);
         Self { panel, view, size }
     }
 
@@ -275,6 +265,27 @@ impl Bubble {
             unsafe { button.performClick(None) };
         }
     }
+}
+
+/// A shadow and the popover's look around `view`, which fills the panel.
+pub(super) fn dress(panel: &NSPanel, size: [f64; 2], view: &NSView) {
+    let mtm = panel.mtm();
+    panel.setHasShadow(true);
+    panel.setBecomesKeyOnlyIfNeeded(true);
+    let background = NSVisualEffectView::initWithFrame(
+        NSVisualEffectView::alloc(mtm),
+        NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(size[0], size[1])),
+    );
+    background.setMaterial(NSVisualEffectMaterial::Popover);
+    background.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
+    background.setState(NSVisualEffectState::Active);
+    background.setWantsLayer(true);
+    if let Some(layer) = background.layer() {
+        layer.setCornerRadius(12.0);
+        layer.setMasksToBounds(true);
+    }
+    background.addSubview(view);
+    panel.setContentView(Some(&background));
 }
 
 impl Drop for Bubble {

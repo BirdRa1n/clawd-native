@@ -7,6 +7,14 @@ const path = require("path");
 const upstream = path.resolve(process.argv[2] || "../clawd-on-desk");
 const { formatDetail, parseMcpToolName } = require(path.join(upstream, "src/bubble-format.js"));
 const utils = require(path.join(upstream, "src/server-permission-utils.js"));
+// permission.js needs Electron only to open windows; its answer helpers do not.
+const Module = require("module");
+const load = Module._load;
+Module._load = function (request, ...rest) {
+  if (request === "electron") return { BrowserWindow: function () {}, globalShortcut: {}, app: { getPath: () => "/tmp" }, screen: {}, ipcMain: { on() {}, handle() {} } };
+  return load.call(this, request, ...rest);
+};
+const permission = require(path.join(upstream, "src/permission.js")).__test;
 
 const long = "x".repeat(300);
 const DETAILS = [
@@ -72,7 +80,74 @@ const answers = [
   },
 ];
 
-const out = { details, suggestions, answers, passthrough: ["TaskCreate", "TaskUpdate", "TaskGet", "TaskList", "TaskStop", "TaskOutput"] };
+// Questions: what the bubble shows, or why it hands the question back.
+const q = (question, options, extra = {}) => ({ question, header: "Pick", options, ...extra });
+const opt = (label, description) => (description === undefined ? { label } : { label, description });
+const QUESTIONS = [
+  { questions: [q("Which colour?", [opt("Red", "Warm"), opt("Blue")])] },
+  { questions: [q("  Spaces around?  ", [opt("Yes")], { header: "  Head  ", multiSelect: true }), q("Second?", [])] },
+  { questions: [q("Long " + "y".repeat(300), [opt("A", "d".repeat(200))], { header: "h".repeat(60) })] },
+  { questions: [] },
+  {},
+  { questions: "nope" },
+  { questions: Array.from({ length: 6 }, (_, i) => q(`Q${i}?`, [opt("A")])) },
+  { questions: [null] },
+  { questions: [q("   ", [opt("A")])] },
+  { questions: [q("Same?", [opt("A")]), q("Same?", [opt("B")])] },
+  { questions: [q("Many?", Array.from({ length: 6 }, (_, i) => opt(`O${i}`)))] },
+  { questions: [q("Bad option?", ["A"])] },
+  { questions: [q("Empty label?", [opt("  ")])] },
+  { questions: [q("Padded label?", [opt(" A ")])] },
+  { questions: [q("Long label?", [opt("L".repeat(81))])] },
+  { questions: [q("Twice?", [opt("A"), opt("A")])] },
+  { questions: [q("x".repeat(300) + "1", [opt("A")]), q("x".repeat(300) + "2", [opt("A")])] },
+  { questions: [{ question: "No header?", options: [{ label: "A", description: 5 }] }] },
+];
+const questions = QUESTIONS.map((input) => {
+  const prepared = utils.prepareElicitationToolInput(input);
+  return {
+    input,
+    ok: prepared.canAnswer,
+    reason: prepared.reason,
+    shown: prepared.canAnswer ? prepared.displayInput.questions : null,
+  };
+});
+
+// Answers by question index, and the body the original sends, or null for no answer.
+const answerBody = (input, indexed) => {
+  const checked = permission.validateAndRemapIndexedElicitationAnswers(input, indexed);
+  if (!checked.ok) return null;
+  return body({ behavior: "allow", updatedInput: permission.buildElicitationUpdatedInput(input, checked.answers) });
+};
+const two = { questions: [q("First?", [opt("A"), opt("B")]), q("Second?", [opt("C")], { multiSelect: true })], extra: 1 };
+const preset = { answers: { old: "x" }, questions: [q("Only?", [opt("A")])], note: "kept" };
+const ANSWERS = [
+  [two, { 0: "A", 1: "C, mine" }],
+  [two, { 0: "  A  ", 1: "C" }],
+  [two, { 0: "A" }],
+  [two, { 0: "A", 1: "  " }],
+  [two, { 0: "A", 1: "C", 2: "D" }],
+  [two, { 0: "A", 1: 5 }],
+  [preset, { 0: "A" }],
+];
+const questionAnswers = ANSWERS.map(([input, indexed]) => ({ input, answers: indexed, body: answerBody(input, indexed) }));
+
+// Plans: Approve sends the exact plan back; feedback is a deny that carries it.
+const PLAN_FEEDBACK_MAX = 4000;
+const plan = { plan: "1. Do it\n2. Test it", planFilePath: "/tmp/p.md" };
+const plans = {
+  input: plan,
+  approve: body({ behavior: "allow", updatedInput: plan }),
+  feedback: [
+    ["  Use smaller steps  ", body({ behavior: "deny", message: "Use smaller steps" })],
+    ["   ", null],
+    ["z".repeat(PLAN_FEEDBACK_MAX), body({ behavior: "deny", message: "z".repeat(PLAN_FEEDBACK_MAX) })],
+    ["z".repeat(PLAN_FEEDBACK_MAX + 1), null],
+    ["🦀".repeat(2001), null],
+  ].map(([text, answer]) => ({ text, body: answer })),
+};
+
+const out = { details, suggestions, answers, questions, question_answers: questionAnswers, plans, passthrough: ["TaskCreate", "TaskUpdate", "TaskGet", "TaskList", "TaskStop", "TaskOutput"] };
 const target = path.resolve(__dirname, "../crates/core/tests/permission_cases.json");
 fs.writeFileSync(target, JSON.stringify(out, null, 1) + "\n");
-console.log(`${details.length} details, ${suggestions.length} suggestion lists, ${answers.length} answers`);
+console.log(`${details.length} details, ${suggestions.length} suggestion lists, ${answers.length} answers, ${questions.length} questions, ${questionAnswers.length} question answers`);

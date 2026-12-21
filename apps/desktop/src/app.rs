@@ -1,6 +1,6 @@
 use crate::hooks::Places;
 use crate::menu::{Action, Menu, Moving};
-use crate::permissions::Permissions;
+use crate::permissions::{Permissions, Picked};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::roam_area::AreaFile;
@@ -16,7 +16,6 @@ use clawd_core::{
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
-use platform::macos::BubbleChoice;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
     StatusItem, Timer, choose_file, fullscreen_in_front, low_power_mode, on_main,
@@ -856,14 +855,13 @@ impl App {
         );
     }
 
-    /// Gives the window the size chosen for the display it is on. Returns whether it changed.
     /// A permission request arrived, or the agent stopped waiting for one.
     fn permission(&self, event: Permission) {
         match event {
             Permission::Asked(asked) => {
                 let asked = *asked;
                 let weak = self.this.clone();
-                let on_choice = move |id: u64, choice: BubbleChoice| {
+                let on_choice = move |id: u64, choice: Picked| {
                     if let Some(app) = weak.upgrade() {
                         app.permission_chosen(id, choice);
                     }
@@ -883,7 +881,7 @@ impl App {
         self.place_bubbles();
     }
 
-    fn permission_chosen(&self, id: u64, choice: BubbleChoice) {
+    fn permission_chosen(&self, id: u64, choice: Picked) {
         self.permissions.borrow_mut().choose(id, choice);
         self.place_bubbles();
     }
@@ -900,6 +898,7 @@ impl App {
         permissions.place(rect(self.pet.window()), work, self.on_top.get());
     }
 
+    /// Gives the window the size chosen for the display it is on. Returns whether it changed.
     fn fit_side(&self) -> bool {
         let Some(work) = self.pet.work_area() else {
             return false;

@@ -51,8 +51,13 @@ Notes:
 
 `AskUserQuestion` shows its questions with their options (and *Other* with a text field), and sends the answers back in `updatedInput`; `ExitPlanMode` shows the plan with *Approve* and *Keep Planning*. A shape the original would not answer goes back to the terminal.
 
-- [ ] **Step 1:** record the original's elicitation and plan answers; write `question_answers_match`, `unsupported_question_goes_back`, `plan_answers_match`. Run. Expected: failure.
-- [ ] **Step 2:** implement; commit `feat: questions and plans`.
+- [x] **Step 1:** `tools/record-permission.cjs` now also records the original's reading of 18 question shapes (what it shows, or why it hands the question back), 7 answer sets and the plan answers; wrote `question_shapes_match_the_original`, `unsupported_question_goes_back`, `question_answers_match`, `plan_answers_match` and the AppKit test `form` (pages, options, Other, buttons that wait for an answer, one finish only). They failed to build.
+- [x] **Step 2:** implemented; every test passes. A question shows one page per question, with *Other* and *Go to Terminal*, and sends the answers keyed by the exact question text; a plan shows the plan, scrolling when long, with *Approve* (the exact plan goes back), *Suggest changes* (a deny carrying the words, at most 4000) and *Go to Terminal*. Sent by `curl` to a test copy: both bubbles showed in Portuguese, and hanging up closed them. 22 MB and 0% CPU with a long plan open.
+
+Notes:
+- The bubble only takes the keyboard when the owner clicks into one of its fields, and even then the app is not brought forward.
+- Turning permission bubbles off does not silence questions and plans, as upstream: Claude Code would wait on them.
+- The plan's feedback strings are written in the recorder from upstream's `permission.js` (the check is inline there, not a function).
 
 ### Task 3: stack and queue
 

@@ -23,8 +23,128 @@ const PASSTHROUGH: [&str; 6] = [
     "TaskStop",
     "TaskOutput",
 ];
-/// Answered in the bubbles of questions and plans (task 2), not this one.
-const NOT_YET: [&str; 2] = ["AskUserQuestion", "ExitPlanMode"];
+const MAX_QUESTIONS: usize = 5;
+const MAX_OPTIONS: usize = 5;
+const MAX_HEADER: usize = 48;
+const MAX_PROMPT: usize = 240;
+const MAX_OPTION_LABEL: usize = 80;
+const MAX_OPTION_DESCRIPTION: usize = 160;
+/// The longest change to a plan the original sends.
+pub const MAX_PLAN_FEEDBACK: usize = 4000;
+
+/// What a request asks of the owner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// May a tool run?
+    Tool,
+    /// `AskUserQuestion`: questions with options.
+    Question,
+    /// `ExitPlanMode`: may Claude Code leave plan mode with this plan?
+    Plan,
+}
+
+impl Kind {
+    pub fn of(tool: &str) -> Self {
+        match tool {
+            "AskUserQuestion" => Self::Question,
+            "ExitPlanMode" => Self::Plan,
+            _ => Self::Tool,
+        }
+    }
+}
+
+/// One question as the bubble shows it, as upstream `prepareElicitationToolInput`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Question {
+    pub header: String,
+    pub question: String,
+    pub multi: bool,
+    pub options: Vec<QuestionOption>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuestionOption {
+    /// Exactly what goes back as the answer.
+    pub label: String,
+    pub description: String,
+}
+
+/// The questions to show, or why the original hands them back to the terminal: it never
+/// shows a question it could not answer with the exact words Claude Code sent.
+pub fn questions(input: &Value) -> Result<Vec<Question>, &'static str> {
+    let raw = match input.get("questions") {
+        Some(Value::Array(raw)) if !raw.is_empty() => raw,
+        _ => return Err("no-questions"),
+    };
+    if raw.len() > MAX_QUESTIONS {
+        return Err("too-many-questions");
+    }
+    let mut keys = Vec::new();
+    let mut shown: Vec<Question> = Vec::new();
+    for question in raw {
+        let Value::Object(question) = question else {
+            return Err("invalid-question");
+        };
+        let key = question
+            .get("question")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if key.trim().is_empty() {
+            return Err("missing-answer-key");
+        }
+        if keys.contains(&key) {
+            return Err("duplicate-answer-key");
+        }
+        keys.push(key);
+        let raw_options = match question.get("options") {
+            Some(Value::Array(options)) => options.as_slice(),
+            _ => &[],
+        };
+        if raw_options.len() > MAX_OPTIONS {
+            return Err("too-many-options");
+        }
+        let mut options: Vec<QuestionOption> = Vec::new();
+        for option in raw_options {
+            let Value::Object(option) = option else {
+                return Err("invalid-option");
+            };
+            let label = option.get("label").and_then(Value::as_str).unwrap_or("");
+            let shown_label = clamp_preview(Some(label), MAX_OPTION_LABEL);
+            if shown_label.is_empty() {
+                return Err("missing-option-label");
+            }
+            if shown_label != label {
+                return Err("unsafe-option-label-preview");
+            }
+            if options.iter().any(|seen| seen.label == label) {
+                return Err("duplicate-option-label");
+            }
+            options.push(QuestionOption {
+                label: shown_label,
+                description: clamp_preview(
+                    option.get("description").and_then(Value::as_str),
+                    MAX_OPTION_DESCRIPTION,
+                ),
+            });
+        }
+        let prompt = clamp_preview(Some(key), MAX_PROMPT);
+        if shown.iter().any(|seen| seen.question == prompt) {
+            return Err("duplicate-display-question");
+        }
+        shown.push(Question {
+            header: clamp_preview(question.get("header").and_then(Value::as_str), MAX_HEADER),
+            question: prompt,
+            multi: question.get("multiSelect") == Some(&Value::Bool(true)),
+            options,
+        });
+    }
+    Ok(shown)
+}
+
+/// As upstream `clampPreviewText`: trimmed, and cut with an ellipsis.
+fn clamp_preview(text: Option<&str>, max: usize) -> String {
+    truncate(text.unwrap_or("").trim(), max)
+}
 
 /// A `PermissionRequest` from Claude Code.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +155,8 @@ pub struct Request {
     pub tool: String,
     /// Always an object.
     pub input: Value,
+    /// Whether `tool_input` was an object, so `input` is exactly what Claude Code sent.
+    pub exact_input: bool,
     pub tool_use: Option<String>,
     /// Normalized as upstream.
     pub suggestions: Vec<Value>,
@@ -61,6 +183,7 @@ impl Request {
             session: session.unwrap_or_else(|| "default".into()),
             tool: text("tool_name").unwrap_or_else(|| "Unknown".into()),
             input: input.cloned().unwrap_or_else(|| json!({})),
+            exact_input: input.is_some(),
             tool_use: text("tool_use_id"),
             suggestions: normalize_suggestions(&suggestions),
         })
@@ -91,10 +214,13 @@ pub fn route(request: &Request, asleep: bool, bubbles: bool) -> Route {
     if PASSTHROUGH.contains(&request.tool.as_str()) {
         return Route::Allow;
     }
-    if !bubbles || NOT_YET.contains(&request.tool.as_str()) {
-        return Route::Leave;
+    match Kind::of(&request.tool) {
+        // Questions and plans are not permissions: turning bubbles off does not silence them.
+        Kind::Question if questions(&request.input).is_err() => Route::Leave,
+        Kind::Question | Kind::Plan => Route::Ask,
+        Kind::Tool if !bubbles => Route::Leave,
+        Kind::Tool => Route::Ask,
     }
-    Route::Ask
 }
 
 /// The owner's choice in a bubble.
@@ -104,21 +230,72 @@ pub enum Choice {
     Deny,
     /// Allow, and keep one of the request's suggestions.
     Suggestion(Value),
+    /// One answer per question, in order.
+    Answers(Vec<String>),
+    /// Keep planning: what should change in the plan.
+    Feedback(String),
 }
 
 /// The body that answers Claude Code; `None` means no answer.
-pub fn claude_answer(choice: &Choice) -> Option<String> {
+pub fn claude_answer(request: &Request, choice: &Choice) -> Option<String> {
+    let kind = Kind::of(&request.tool);
     let decision = match choice {
+        // A question allowed without answers would run with none.
+        Choice::Allow if kind == Kind::Question => return None,
+        // Approving sends back the exact plan; without it there is nothing to approve.
+        Choice::Allow if kind == Kind::Plan => {
+            if !request.exact_input {
+                return None;
+            }
+            json!({"behavior": "allow", "updatedInput": request.input})
+        }
         Choice::Allow => json!({"behavior": "allow"}),
         Choice::Deny => json!({"behavior": "deny"}),
         Choice::Suggestion(suggestion) => {
             json!({"behavior": "allow", "updatedPermissions": [resolve_suggestion(suggestion)?]})
         }
+        Choice::Answers(answers) if kind == Kind::Question => {
+            json!({"behavior": "allow", "updatedInput": answered(&request.input, answers)?})
+        }
+        Choice::Feedback(feedback) if kind == Kind::Plan => {
+            let feedback = feedback.trim();
+            if feedback.is_empty() || feedback.encode_utf16().count() > MAX_PLAN_FEEDBACK {
+                return None;
+            }
+            json!({"behavior": "deny", "message": feedback})
+        }
+        Choice::Answers(_) | Choice::Feedback(_) => return None,
     };
     Some(
         json!({"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": decision}})
             .to_string(),
     )
+}
+
+/// The question's input with the answers added, as upstream
+/// `validateAndRemapIndexedElicitationAnswers` and `buildElicitationUpdatedInput`: every
+/// question needs one answer that is not blank, keyed by its exact text.
+fn answered(input: &Value, answers: &[String]) -> Option<Value> {
+    let questions = input.get("questions")?.as_array()?;
+    if questions.is_empty() || questions.len() != answers.len() {
+        return None;
+    }
+    let mut keyed = Map::new();
+    for (question, answer) in questions.iter().zip(answers) {
+        let key = question
+            .get("question")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let answer = answer.trim();
+        if key.is_empty() || keyed.contains_key(key) || answer.is_empty() {
+            return None;
+        }
+        keyed.insert(key.into(), answer.into());
+    }
+    let mut out = input.as_object()?.clone();
+    out.insert("questions".into(), Value::Array(questions.clone()));
+    out.insert("answers".into(), Value::Object(keyed));
+    Some(Value::Object(out))
 }
 
 /// The rule a suggestion becomes, as upstream `applyPermissionSuggestion`.

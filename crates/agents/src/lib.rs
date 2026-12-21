@@ -3,6 +3,7 @@
 
 pub mod claude;
 pub mod node;
+pub mod registry;
 mod program;
 
 pub use program::search_folders;

@@ -27,7 +27,7 @@ use platform::macos::{
     cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
     read_process, reduce_motion, screens, show_alert, system_is_dark, tmux_clients, tmux_program,
 };
-use platform::{MenuItem, Rect, Sizing, find_owner};
+use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Permission, Report, Server, Tmux};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
@@ -1911,7 +1911,12 @@ fn receive(
     remote: Remote,
 ) {
     if let Some(pid) = hook_pid {
-        let mut owner = find_owner(pid, read_process);
+        let mut owner = match agents::registry::find(&event.agent) {
+            Some(agent) if agent.id != "claude-code" => {
+                find_owner_of(pid, &agent.process_names, read_process)
+            }
+            _ => find_owner(pid, read_process),
+        };
         if let Some(Tmux {
             socket,
             server: Some(server),

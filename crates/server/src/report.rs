@@ -111,7 +111,8 @@ fn hint<'de, D: Deserializer<'de>>(input: D) -> Result<Hint, D::Error> {
 
 impl Report {
     /// `Ok(None)` is a good request from an agent we do not follow.
-    pub(crate) fn parse(body: &[u8]) -> Result<Option<Self>, ()> {
+    /// `is_custom` tells the custom applications the owner registered.
+    pub(crate) fn parse(body: &[u8], is_custom: &dyn Fn(&str) -> bool) -> Result<Option<Self>, ()> {
         let body: Body = serde_json::from_slice(body).map_err(drop)?;
         let state = State::from_name(&body.state).ok_or(())?;
         let ids = [&body.session_id, &body.event, &body.agent_id];
@@ -135,7 +136,7 @@ impl Report {
         if body.tool_use_ids.len() > MAX_BATCH || !fine {
             return Err(());
         }
-        if body.agent_id != "claude-code" {
+        if !is_followed(&body.agent_id, is_custom) {
             return Ok(None);
         }
         let event = Event {
@@ -168,4 +169,25 @@ impl Report {
 
 fn is_id(text: &str) -> bool {
     !text.is_empty() && text.len() <= MAX_ID && !text.chars().any(char::is_control)
+}
+
+/// An agent of the table, or a registered custom application, as the original's
+/// `resolveHookAgentId`.
+fn is_followed(agent: &str, is_custom: &dyn Fn(&str) -> bool) -> bool {
+    agents::registry::find(agent).is_some() || (is_custom_id(agent) && is_custom(agent))
+}
+
+/// `custom-<name>-<12 hex digits>`, as `src/custom-applications.js` makes them.
+pub fn is_custom_id(id: &str) -> bool {
+    let Some(rest) = id.strip_prefix("custom-") else {
+        return false;
+    };
+    let Some((name, hash)) = rest.rsplit_once('-') else {
+        return false;
+    };
+    let is_name = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+    !name.is_empty()
+        && name.chars().all(is_name)
+        && hash.len() == 12
+        && hash.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
 }

@@ -4,3 +4,5 @@
 
 pub mod js;
 pub mod quota;
+pub mod alerts;
+pub mod ring;

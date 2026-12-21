@@ -15,6 +15,11 @@ pub struct Report {
     pub hook_pid: Option<u32>,
     /// The agent runs inside tmux.
     pub tmux: Option<Tmux>,
+    /// Claude's subscription limits from its status line: `{claudeFiveHour, claudeWeekly}`
+    /// buckets, checked by the app.
+    pub quota: Option<Value>,
+    /// Only for what it carries, such as `quota`: no session starts or changes.
+    pub metadata_only: bool,
 }
 
 /// What the hook knew of tmux, to find the terminal behind its server.
@@ -78,6 +83,12 @@ struct Body {
     #[serde(default)]
     folder: Value,
     #[serde(default)]
+    cwd: Value,
+    #[serde(default)]
+    claude_quota: Value,
+    #[serde(default)]
+    metadata_only: bool,
+    #[serde(default)]
     context_usage: Value,
     #[serde(default)]
     tmux: Value,
@@ -88,6 +99,13 @@ struct Body {
 fn name(value: &Value) -> Option<String> {
     let text = value.as_str()?.trim();
     (!text.is_empty()).then(|| text.chars().take(MAX_NAME).collect())
+}
+
+/// An absolute folder, without control characters.
+fn path(value: &Value) -> Option<String> {
+    let text = value.as_str()?;
+    let fine = text.starts_with('/') && text.len() <= 4096 && !text.chars().any(char::is_control);
+    fine.then(|| text.to_string())
 }
 
 fn context(value: &Value) -> Option<ContextUsage> {
@@ -155,6 +173,7 @@ impl Report {
             hint: body.display_hint,
             title: name(&body.session_title),
             folder: name(&body.folder),
+            cwd: path(&body.cwd),
             context: context(&body.context_usage),
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
@@ -162,6 +181,8 @@ impl Report {
             event,
             hook_pid: body.hook_pid,
             tmux: Tmux::read(&body.tmux, &body.tmux_pane),
+            quota: (body.claude_quota.is_object()).then_some(body.claude_quota),
+            metadata_only: body.metadata_only,
         }))
     }
 }

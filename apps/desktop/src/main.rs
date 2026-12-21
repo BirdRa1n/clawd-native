@@ -6,6 +6,8 @@
 
 #[cfg(target_os = "macos")]
 mod app;
+#[cfg(target_os = "macos")]
+mod extras;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod hooks;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

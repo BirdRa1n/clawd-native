@@ -76,6 +76,10 @@ function buildBody(event, payload, env) {
   const entries = readTranscriptTail(payload.transcript_path, session);
   body.session_title = toTitle(payload.session_title) || titleIn(entries);
   body.folder = toTitle(typeof payload.cwd === "string" ? path.basename(payload.cwd) : undefined);
+  // For the session history's resume command; never the folder's contents.
+  if (typeof payload.cwd === "string" && payload.cwd.length <= 4096 && !/[\0-\x1f]/.test(payload.cwd)) {
+    body.cwd = payload.cwd;
+  }
   body.context_usage = contextIn(entries);
   if (env.CLAUDE_CODE_ENTRYPOINT === "claude-desktop") body.claude_entrypoint = "claude-desktop";
   // Inside tmux the processes end at its server, so the app asks tmux for the terminal.

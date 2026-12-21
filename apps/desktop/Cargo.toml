@@ -16,6 +16,7 @@ workspace = true
 agents = { path = "../../crates/agents" }
 anim = { path = "../../crates/anim" }
 clawd-core = { path = "../../crates/core" }
+extras = { path = "../../crates/extras" }
 platform = { path = "../../crates/platform" }
 serde_json = "=1.0.157"
 server = { path = "../../crates/server" }

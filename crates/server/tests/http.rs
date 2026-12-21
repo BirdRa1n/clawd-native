@@ -134,8 +134,11 @@ fn posts_an_event() {
         event,
         hook_pid,
         tmux,
+        quota,
+        metadata_only,
     } = reports.try_recv().expect("reported before the answer");
     assert_eq!(tmux, None);
+    assert_eq!((quota, metadata_only), (None, false));
     assert_eq!(hook_pid, Some(42));
     assert_eq!(
         (event.state, event.name.as_str()),
@@ -172,6 +175,26 @@ fn names_and_context_for_the_hud() {
         let event = reports.try_recv().unwrap().event;
         (event.title, event.folder, event.context)
     };
+    let cwd = |fields: &str| {
+        let body = format!(
+            r#"{{"state":"working","event":"PreToolUse","session_id":"a","agent_id":"claude-code",{fields}}}"#
+        );
+        post(server.port(), &plain(server.port()), &body);
+        reports.try_recv().unwrap().event.cwd
+    };
+    assert_eq!(
+        cwd(r#""cwd":"/work/project""#),
+        Some("/work/project".into())
+    );
+    let body = r#"{"state":"idle","event":"StatusLine","session_id":"a","agent_id":"claude-code",
+        "metadata_only":true,"claude_quota":{"claudeWeekly":{"usedPercent":40}}}"#;
+    post(server.port(), &plain(server.port()), body);
+    let report = reports.try_recv().unwrap();
+    assert!(report.metadata_only);
+    assert_eq!(report.quota.unwrap()["claudeWeekly"]["usedPercent"], 40);
+    for fields in [r#""cwd":"relative""#, r#""cwd":"/a\nb""#, r#""cwd":7"#] {
+        assert_eq!(cwd(fields), None, "{fields}");
+    }
     let usage = ContextUsage {
         used: Some(50_000),
         limit: Some(200_000),

@@ -6,6 +6,12 @@ const fs = require("fs");
 const path = require("path");
 
 const upstream = path.resolve(process.argv[2] || "../clawd-on-desk");
+const Module = require("module");
+const load = Module._load;
+Module._load = function (request, ...rest) {
+  if (request === "electron") return { BrowserWindow: function () {}, screen: {}, app: { getPath: () => "/nonexistent" }, ipcMain: { on() {}, handle() {} }, globalShortcut: {}, Notification: function () {}, shell: {}, nativeTheme: {} };
+  return load.call(this, request, ...rest);
+};
 const src = (name) => path.join(upstream, "src", name);
 const out = path.join(__dirname, "../crates/channels/tests/recorded");
 fs.mkdirSync(out, { recursive: true });
@@ -82,4 +88,82 @@ const redact = REDACT.map((text) => [text, redactSecrets(text)]);
 redact.push([null, redactSecrets(null)]);
 
 console.log("redact", write("redact.json", redact));
+// --- words (i18n.js), English and Portuguese -----------------------------------------------
+{
+  const { i18n } = require(src("i18n.js"));
+  const wanted = (key) => /^(approval|tg|telegram|feishu|lark|slack|mobile|discord|ntfy|elicitation|remote)/i.test(key);
+  const words = {};
+  for (const lang of ["en", "pt-BR"]) {
+    words[lang] = Object.fromEntries(Object.entries(i18n[lang]).filter(([key, value]) => wanted(key) && typeof value === "string"));
+  }
+  const file = path.join(__dirname, "../crates/channels/src/strings.json");
+  fs.writeFileSync(file, `${JSON.stringify(words, null, 1)}\n`);
+  console.log("words", Object.keys(words.en).length, Object.keys(words["pt-BR"]).length);
+}
+
+// --- remote approval payloads (permission.js) ----------------------------------------------
+const initPermission = require(src("permission.js"));
+const { classifyPermissionInteraction } = require(src("permission-automation-policy.js"));
+const { prepareElicitationToolInput } = require(src("server-permission-utils.js"));
+const noop = () => {};
+function payloadOf(lang, entry, cwd) {
+  const seen = [];
+  const client = {
+    isEnabled: () => true,
+    requestApproval: (payload) => { seen.push({ kind: "approval", payload }); return new Promise(noop); },
+    requestElicitation: (payload) => { seen.push({ kind: "elicitation", payload }); return new Promise(noop); },
+  };
+  const perm = initPermission({
+    focusTerminalForSession: noop, getSettingsSnapshot: () => ({}), isAgentPermissionsEnabled: () => true,
+    getBubblePolicy: () => ({ enabled: true, autoCloseMs: 0 }), getPetWindowBounds: () => null,
+    getNearestWorkArea: () => ({ x: 0, y: 0, width: 1920, height: 1080 }), getHitRectScreen: () => null,
+    getHudReservedOffset: () => 0, guardAlwaysOnTop: noop, reapplyMacVisibility: noop, permDebugLog: null,
+    repositionUpdateBubble: noop, win: null, bubbleFollowPet: false, petHidden: false, doNotDisturb: false,
+    hideBubbles: false, subscribeShortcuts: noop, reportShortcutFailure: noop, clearShortcutFailure: noop,
+    sessions: new Map([["sid", { cwd }]]), lang, getTelegramApprovalClient: () => client,
+  });
+  const full = {
+    res: { writableEnded: false, destroyed: false, on: noop, removeListener: noop, end: noop, writeHead: noop, destroy: noop },
+    abortHandler: noop, suggestions: [], sessionId: "sid", bubble: null, hideTimer: null,
+    resolvedSuggestion: null, createdAt: Date.now(), agentId: "claude-code", ...entry,
+  };
+  if (full.toolName === "AskUserQuestion") full.toolInput = prepareElicitationToolInput(full.toolInput).displayInput;
+  full.interaction = classifyPermissionInteraction({ agentId: full.agentId, eventKind: "permission", toolName: full.toolName });
+  perm.pendingPermissions.push(full);
+  const started = perm.maybeStartRemoteApproval(full);
+  return { started, sent: seen[0] || null };
+}
+const suggestion = { type: "addRules", destination: "localSettings", behavior: "allow", rules: [{ toolName: "Bash", ruleContent: "npm test" }] };
+const PAYLOADS = [
+  { name: "description", entry: { toolName: "Bash", toolInput: { command: "npm test -- --token sk-1234567890123456", description: "Run project tests for chat 987654321 and telegram:123456789" } } },
+  { name: "suggestions", entry: { toolName: "Bash", toolInput: { command: "npm test", description: "Run tests" }, suggestions: [suggestion, { type: "setMode", mode: "acceptEdits", destination: "localSettings" }, { type: "setMode", mode: "plan" }, { type: "setMode", mode: "weird-mode-name-that-is-long" }, { type: "addRules", behavior: "deny", rules: [{ toolName: "Write" }] }, { type: "addRules", rules: [{}] }, { type: "addRules", behavior: "deny" }, suggestion, { type: "other" }] } },
+  { name: "codex no suggestions", entry: { agentId: "codex", toolName: "Bash", toolInput: { description: "x" }, suggestions: [suggestion] } },
+  { name: "codebuddy suggestions", entry: { agentId: "codebuddy", toolName: "Bash", toolInput: { description: "x" }, suggestions: [suggestion] } },
+  { name: "summary field", entry: { toolName: "Bash", toolInput: { summary: "  the\nsummary\t\there  " } } },
+  { name: "reason field", entry: { toolName: "Bash", toolInput: { reason: "because" } } },
+  { name: "write path", entry: { toolName: "Write", toolInput: { file_path: "/Users/me/project/src/secret.rs", content: "SECRET" } } },
+  { name: "windows path", entry: { toolName: "Edit", toolInput: { filePath: "C:\\work\\a\\b.txt" } } },
+  { name: "glob", entry: { toolName: "Glob", toolInput: { pattern: "src/**/*.rs" } } },
+  { name: "grep never", entry: { toolName: "Grep", toolInput: { pattern: "customer@example.com" } } },
+  { name: "url", entry: { toolName: "WebFetch", toolInput: { url: "https://user:pass@example.com/a/b?token=x#frag" } } },
+  { name: "bad url", entry: { toolName: "WebFetch", toolInput: { url: "not a url" } } },
+  { name: "nothing", entry: { toolName: "Write", toolInput: { content: "x" } } },
+  { name: "no tool", entry: { toolName: "", toolInput: { description: "d" } } },
+  { name: "long", entry: { toolName: "Bash", toolInput: { description: "word ".repeat(80) } } },
+  { name: "dollar", entry: { toolName: "Glob", toolInput: { pattern: "$$ $& $' a" } } },
+  { name: "mcp", entry: { toolName: "mcp__server__tool", toolInput: { description: "do it" } } },
+  { name: "passthrough", entry: { toolName: "TaskCreate", toolInput: { description: "x" } } },
+  { name: "question", entry: { toolName: "AskUserQuestion", toolInput: { description: "pick", questions: [{ question: "Which one?", header: "H", options: [{ label: "A", description: "first" }, { label: "B" }], multiSelect: false }] } } },
+  { name: "plan", entry: { toolName: "ExitPlanMode", toolInput: { plan: "do things" } } },
+];
+const payloads = [];
+for (const lang of ["en", "pt-BR"]) {
+  for (const { name, entry } of PAYLOADS) {
+    for (const cwd of ["D:\\work\\project-alpha", "/home/me/proj/", ""]) {
+      payloads.push({ lang, name, cwd, entry, ...payloadOf(lang, JSON.parse(JSON.stringify(entry)), cwd) });
+    }
+  }
+}
+console.log("payloads", write("payloads.json", payloads));
+
 process.exit(0);

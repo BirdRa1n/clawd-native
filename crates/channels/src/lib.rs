@@ -2,4 +2,48 @@
 //! preview and Discord presence. Nothing here decides a permission on its own: only an explicit
 //! answer of the configured person becomes a [`remote::Decision`].
 
+pub mod http;
+pub mod remote;
+pub mod secrets;
 pub mod text;
+
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+/// The two languages this version speaks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Lang {
+    #[default]
+    English,
+    Portuguese,
+}
+
+type Words = HashMap<String, String>;
+
+/// The original's words, recorded by `tools/record-channels.cjs`.
+static WORDS: LazyLock<(Words, Words)> = LazyLock::new(|| {
+    let file: Value = serde_json::from_str(include_str!("strings.json")).expect("recorded");
+    let words = |lang: &str| -> Words {
+        (file[lang].as_object().into_iter().flatten())
+            .map(|(key, text)| (key.clone(), text.as_str().unwrap_or_default().to_owned()))
+            .collect()
+    };
+    (words("en"), words("pt-BR"))
+});
+
+/// The original's words for `key`; English when Portuguese has none, the key when neither has.
+pub fn word(lang: Lang, key: &str) -> &str {
+    let (en, pt) = &*WORDS;
+    let found = match lang {
+        Lang::Portuguese => pt.get(key).or_else(|| en.get(key)),
+        Lang::English => en.get(key),
+    };
+    found.map_or(key, String::as_str)
+}
+
+/// Replaces `token` once, never reading `$` in the value as the original's string `replace`
+/// with a function does.
+pub fn fill(template: &str, token: &str, value: &str) -> String {
+    template.replacen(token, value, 1)
+}

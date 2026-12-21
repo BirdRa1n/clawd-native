@@ -41,8 +41,8 @@
 
 `secrets` (a `Secrets` trait, the Keychain store and a memory store for tests), `http` (a small blocking client: JSON, timeouts, no redirects, a base URL a test can point at a fake server, errors that never carry a URL or a body), `remote` (the payload the original's `buildRemoteApprovalPayload` and `buildRemoteElicitationPayload` build, which requests are actionable, and the `Decision` a channel returns).
 
-- [ ] **Step 1:** tests: the payload for tools with a description, a path, a Glob pattern, a Grep pattern (never sent), a URL with credentials and a query (stripped), nothing; suggestion buttons; questions; a fake server that answers late, drops, returns 500 and redirects; masks.
-- [ ] **Step 2:** implement; tests pass.
+- [x] **Step 1:** tests: the payload for tools with a description, a path, a Glob pattern, a Grep pattern (never sent), a URL with credentials and a query (stripped), nothing; suggestion buttons; questions; a fake server that answers late, drops, returns 500 and redirects; masks.
+- [x] **Step 2:** implemented; 15 tests pass, 120 recorded payloads (`permission.js` run with a stand-in for Electron).
 
 ### Task 3: Telegram
 

@@ -162,6 +162,61 @@ function recordSettings(name, defaults, normalize, validate, extra = {}) {
     slack.normalizeSlackNotify, slack.validateSlackNotify, { webhooks, botTokens, transports })));
 }
 
+{
+  const fs = require(src("feishu-approval-settings.js"));
+  const { classifyFeishuApprovalRecipient } = require(src("feishu-approval-recipient.js"));
+  const base = fs.cloneDefaultFeishuApproval();
+  const bindings = [];
+  for (const approverId of ["", "ou_abc", " ou_abc "]) {
+    for (const approverSource of [undefined, "none", "lookup", "manual", "unknown", "bad"]) {
+      for (const approverBoundPlatform of [undefined, "", "feishu", "lark", "x"]) {
+        for (const approverBoundAppId of [undefined, "", "cli_a1", " cli_a1 ", "c".repeat(300)]) {
+          for (const idType of ["open_id", "user_id"]) {
+            const value = { ...base, approverId, idType };
+            if (approverSource !== undefined) value.approverSource = approverSource; else delete value.approverSource;
+            if (approverBoundPlatform !== undefined) value.approverBoundPlatform = approverBoundPlatform; else delete value.approverBoundPlatform;
+            if (approverBoundAppId !== undefined) value.approverBoundAppId = approverBoundAppId; else delete value.approverBoundAppId;
+            bindings.push({ input: clean(value), absent: false, normalized: clean(fs.normalizeFeishuApproval(value)),
+              valid: fs.validateFeishuApproval(value).status === "ok" });
+          }
+        }
+      }
+    }
+  }
+  const ready = [];
+  const configs = [
+    { ...base, enabled: true, approverId: "ou_abc", approverSource: "lookup", approverBoundPlatform: "feishu", approverBoundAppId: "cli_a1" },
+    { ...base, enabled: true, platform: "lark", approverId: "ou_abc", approverSource: "manual", approverBoundPlatform: "lark", approverBoundAppId: "cli_a1" },
+    { ...base, enabled: true, approverId: "ou_abc", approverSource: "manual", approverBoundPlatform: "feishu", approverBoundAppId: "cli_other" },
+    { ...base, enabled: true, approverId: "ou_abc", approverSource: "manual", approverBoundPlatform: "lark", approverBoundAppId: "cli_a1" },
+    { ...base, enabled: true, approverId: "ou_abc" },
+    { ...base, enabled: true },
+    { ...base, enabled: false },
+    { ...base, enabled: true, idType: "nope" },
+  ];
+  for (const config of configs) {
+    for (const appId of ["", "cli_a1", " cli_a1 ", "bad id"]) {
+      for (const appSecret of ["", "s3cret"]) {
+        for (const credentialPlatform of ["", "feishu", "lark", "LARK "]) {
+          const secrets = { appId, appSecret, credentialPlatform };
+          const r = fs.readiness(config, secrets);
+          ready.push({ config, secrets, ready: r.ready, reason: r.reason || null });
+        }
+      }
+    }
+  }
+  const recipients = [];
+  for (const value of ["", "  ", "a@b.c", " me@example.com ", "a@b@c", "@b", "a b@c", "ou_abc", "ou_", "ou_a b",
+    "ou_a\u0007", "on_abc", "123", "ou_\u200b"]) {
+    for (const idType of ["open_id", "user_id", "union_id", "bad"]) {
+      recipients.push({ value, idType, result: classifyFeishuApprovalRecipient(value, idType) });
+    }
+  }
+  const file = recordSettings("feishuApproval", base, fs.normalizeFeishuApproval, fs.validateFeishuApproval, { ready, recipients });
+  file.cases.push(...bindings);
+  console.log("feishu settings", write("feishu-settings.json", file));
+}
+
 // --- remote approval payloads (permission.js) ----------------------------------------------
 const initPermission = require(src("permission.js"));
 const { classifyPermissionInteraction } = require(src("permission-automation-policy.js"));
@@ -270,5 +325,71 @@ for (const lang of ["en", "pt-BR"]) {
   slack.push({ lang, kind: "test", message: slackFormat.buildTestMessage({ lang }) });
 }
 console.log("slack", write("slack-format.json", slack));
+
+// --- Feishu cards (feishu-approval-client.js; the Lark SDK is only loaded to connect) -------------
+const feishu = require(src("feishu-approval-client.js"));
+const { createTranslator } = require(src("i18n.js"));
+const feishuCards = [];
+const OUTCOMES = ["allow", "deny", "terminal", "no-decision", "suggestion:0", { decision: "allow", source: "desktop" },
+  { decision: "deny", source: "feishu" }, { decision: "terminal", source: "remote" }, { decision: "allow", actionLabel: "Allowed *bold*" }];
+const Q_OUTCOMES = ["terminal", "elicitation-submit", "no-decision", { decision: "elicitation-submit", source: "feishu" },
+  { decision: "terminal", source: "desktop" }];
+const extraQuestions = { title: "Claude Code needs input", detail: "", agentId: "claude-code", folder: "proj", questions: [
+  { question: "First?", header: "One", multiSelect: false, options: [{ label: "A", description: "a" }, { label: "B *b*" }] },
+  { question: "Second [x](y)?", header: "", multiSelect: true, options: [{ label: "x" }, { label: "y" }, { label: "z" }] },
+  { question: "Free text", header: "Three", options: [] },
+] };
+for (const lang of ["en", "pt-BR"]) {
+  const t = createTranslator(() => lang);
+  for (const platform of ["feishu", "lark"]) {
+    const ctx = { t, platform };
+    for (const p of payloads.filter((x) => x.lang === lang && x.sent && x.cwd === "/home/me/proj/")) {
+      const payload = p.sent.payload;
+      if (p.sent.kind === "approval") {
+        feishuCards.push({ lang, platform, kind: "approval", payload, card: feishu.buildApprovalCard(payload, { requestId: "fs_1" }, ctx) });
+        for (const outcome of OUTCOMES) {
+          feishuCards.push({ lang, platform, kind: "status", payload, outcome, card: feishu.buildStatusCard(payload, outcome, ctx) });
+        }
+      }
+    }
+    for (const payload of [extraQuestions, ...payloads.filter((x) => x.lang === lang && x.sent && x.sent.kind === "elicitation").slice(0, 1).map((x) => x.sent.payload)]) {
+      for (const [questionIndex, answers] of [[0, {}], [1, { 0: "A" }], [2, { 0: "B *b*", 1: "x, y, other" }], [9, {}], [1, { 1: "y, typed" }]]) {
+        feishuCards.push({ lang, platform, kind: "question", payload, questionIndex, answers,
+          card: feishu.buildElicitationCard(payload, { requestId: "fsq_1", questionIndex, answers }, ctx) });
+      }
+      for (const outcome of Q_OUTCOMES) {
+        feishuCards.push({ lang, platform, kind: "question-status", payload, outcome, card: feishu.buildElicitationStatusCard(payload, outcome, ctx) });
+      }
+    }
+  }
+}
+const op = { operator: { open_id: "ou_me", user_id: "u_me" } };
+const EVENTS = [
+  { ...op, action: { value: { requestId: "fs_1", decision: "allow" } } },
+  { ...op, action: { value: JSON.stringify({ requestId: "fs_1", decision: "suggestion:2" }) } },
+  { ...op, action: { value: { requestId: "fs_1", decision: "suggestion:x" } } },
+  { ...op, action: { value: { requestId: "fs_1", decision: "maybe" } } },
+  { ...op, action: { value: { decision: "allow" } } },
+  { ...op, action: { value: "not json" } },
+  { open_id: "ou_top", action: { value: { requestId: "fs_1", decision: "deny" } } },
+  { action: { value: { requestId: "fs_1", decision: "terminal" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 0, final: false }, form_value: { q_0: "1" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 1, final: true }, form_value: { q_1: ["0", "2", "9"], q_1_other: "typed" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 2, final: true }, form_value: { q_2_other: "  free  " } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 2, final: true }, input_value: "typed in" } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 0, final: true }, form_value: {} } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 0 }, form_value: { q_0: ["1", "1"], q_0_other: "B *b*" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 7 }, form_value: { q_7: "0" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-back", questionIndex: 2 } } },
+  { ...op, action: { value: { requestId: "fsq_1", decision: "terminal" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "other" } } },
+  { ...op, action: { value: { requestId: "fsq_1", kind: "elicitation-step", questionIndex: 1, final: true }, form_value: { q_1: [{ value: "1" }, { text: { content: "2" } }] } } },
+];
+const normalizedQuestions = feishu.normalizeElicitationPayload(extraQuestions).questions;
+const feishuEvents = EVENTS.map((event) => ({ event,
+  approval: feishu.normalizeActionEvent(event, "open_id"),
+  approvalUser: feishu.normalizeActionEvent(event, "user_id"),
+  question: feishu.normalizeElicitationActionEvent(event, normalizedQuestions, "open_id") }));
+console.log("feishu cards", write("feishu-cards.json", { cards: feishuCards, events: feishuEvents, questions: extraQuestions }));
 
 process.exit(0);

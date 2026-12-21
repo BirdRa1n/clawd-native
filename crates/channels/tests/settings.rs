@@ -108,3 +108,51 @@ fn slack_settings_as_the_original() {
         }
     }
 }
+
+#[test]
+fn feishu_settings_as_the_original() {
+    use channels::feishu::settings::{
+        Credentials, Recipient, normalize, readiness, recipient, validate,
+    };
+    let file = recorded(include_str!("recorded/feishu-settings.json"));
+    assert_eq!(channels::feishu::settings::defaults(), file["defaults"]);
+    for case in file["cases"].as_array().unwrap() {
+        let value = input(case);
+        assert_eq!(normalize(value), case["normalized"], "{}", case["input"]);
+        assert_eq!(validate(value), case["valid"] == true, "{}", case["input"]);
+    }
+    for case in file["ready"].as_array().unwrap() {
+        let s = |k: &str| case["secrets"][k].as_str().unwrap().to_owned();
+        let credentials = Credentials {
+            app_id: s("appId"),
+            app_secret: s("appSecret"),
+            platform: s("credentialPlatform"),
+        };
+        let got = readiness(&case["config"], &credentials);
+        match got {
+            Ok(_) => assert_eq!(case["ready"], true, "{case}"),
+            Err(reason) => assert_eq!(case["reason"], reason, "{case}"),
+        }
+    }
+    for case in file["recipients"].as_array().unwrap() {
+        let r = &case["result"];
+        let expected = match r["kind"].as_str().unwrap() {
+            "empty" => Recipient::Empty,
+            "email" => Recipient::Email(r["email"].as_str().unwrap().into()),
+            "manual" => Recipient::Manual {
+                id_type: r["idType"].as_str().unwrap().into(),
+                id: r["approverId"].as_str().unwrap().into(),
+            },
+            _ => Recipient::Invalid(match r["code"].as_str().unwrap() {
+                "invalid-id-type" => "invalid-id-type",
+                "invalid-approver-id" => "invalid-approver-id",
+                _ => "invalid-email",
+            }),
+        };
+        let got = recipient(
+            case["value"].as_str().unwrap(),
+            case["idType"].as_str().unwrap(),
+        );
+        assert_eq!(got, expected, "{case}");
+    }
+}

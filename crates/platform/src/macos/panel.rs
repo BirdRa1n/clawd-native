@@ -28,10 +28,19 @@ pub(super) fn floating_panel(mtm: MainThreadMarker, frame: Rect) -> Retained<NSP
     let panel = NSPanel::initWithContentRect_styleMask_backing_defer(
         NSPanel::alloc(mtm),
         to_appkit(frame, mtm),
-        NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel,
+        FLOATING_STYLE,
         NSBackingStoreType::Buffered,
         false,
     );
+    make_floating(&panel);
+    panel
+}
+
+pub(super) const FLOATING_STYLE: NSWindowStyleMask =
+    NSWindowStyleMask(NSWindowStyleMask::Borderless.0 | NSWindowStyleMask::NonactivatingPanel.0);
+
+/// As [`floating_panel`] sets up the panels it makes.
+pub(super) fn make_floating(panel: &NSPanel) {
     // SAFETY: the panel is owned by `Retained`, so AppKit must not release it on close.
     unsafe { panel.setReleasedWhenClosed(false) };
     panel.setOpaque(false);
@@ -45,7 +54,6 @@ pub(super) fn floating_panel(mtm: MainThreadMarker, frame: Rect) -> Retained<NSP
             | NSWindowCollectionBehavior::FullScreenAuxiliary
             | NSWindowCollectionBehavior::IgnoresCycle,
     );
-    panel
 }
 
 /// Above every window, fullscreen apps included, or among the other apps' windows.

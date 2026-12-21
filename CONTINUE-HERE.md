@@ -1,6 +1,6 @@
 # Continue here
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-21
 
 ## Status
 
@@ -9,10 +9,10 @@
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
 - [x] Stage 3: themes and character (parts 1 to 4 merged into `main`; accessories left for later by the owner; the owner's checks of part 4 remain: a second display, the file chooser of *Import Theme…*)
-- [ ] **Stage 4: permissions, bubbles and notifications**
+- [x] Stage 4: permissions, bubbles and notifications (merged into `main`; the owner's check with a real Claude Code session remains)
 - [ ] Stages 5 to 12
 
-**Next action:** [part 4 of stage 3](docs/stages/stage-03d.md) is done and merged: sizes, displays, always on top and fullscreen, colours, variants, dark look and zip import. The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Next is stage 4 on branch `stage-04`. Still open: a second display was never tested here (this machine has one), and the file chooser of *Import Theme…* was not driven by hand. Edge pinning moved to stage 5. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** stages 3 and 4 are merged into `main`. In [stage 4](docs/stages/stage-04.md) tasks 1 to 9 are done (permission bubble, questions and plans, stack, automation, HUD and badge, terminal focus, menus with meeting mode and keep-awake, global shortcuts) and tested with `curl` and unit tests. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD, and a click on one of its rows or on *Go to Terminal* brings that session's terminal forward. The menus are now grouped as the original's and in Portuguese; meeting mode follows the original (a timed hide with Do Not Disturb, not camera or microphone detection). Global shortcuts as the original: ⌘⇧⌥C shows or hides the pet, ⌘⇧Y and ⌘⇧N allow or deny the newest tool bubble while one is on screen. Left for the owner (stage 4, task 9, step 3): allow, deny, a question and a plan with a real Claude Code session, and the menus by hand; a Claude Code started from an agent session cannot sign in, so it cannot be done from here. Next is stage 5, the screens ([plan](docs/04-plan.md#5-screens)), whose stage plan is still to be written. The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -113,6 +113,11 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | Stage 3 part 3, task 6: final measurements (0.04% standing, 0% in mini mode); part 4 drafted with questions for the owner |
 | 2026-12-20 | The owner tried stage 3 part 3 and reported that it worked |
 | 2026-12-20 | Stage 3 part 3 merged into `main` |
+| 2026-12-20 | Stage 4, task 5: session HUD and attention badge, checked against recordings of the original. Pinned, the HUD costs 0.2% of our process |
+| 2026-12-21 | Stage 4, task 6: terminal focus (app bundle, System Events fallback, iTerm2 tab, tmux pane), checked against 19 recorded scenes of the original. Not clicked by hand; iTerm2 and tmux not installed here |
+| 2026-12-21 | Stage 4, task 7: menus grouped and translated as the original's, Hide Bubbles, Permission handling with its warning, Show/Hide Pet, meeting mode (16 recorded stories) and keep-awake while working (checked with `pmset`). Menus not clicked by hand |
+| 2026-12-21 | Stage 4, task 8: global shortcuts (Carbon hot keys), the original's rules checked against 37 written combinations and 13 saved settings; Allow, Deny and the pet shortcut pressed for real on a test copy |
+| 2026-12-21 | Stage 4 accepted and merged: measured with four bubbles open (23 MB, nothing above WindowServer's noise); bubbles close unanswered when the agent hangs up. The owner's real Claude Code check remains |
 
 ## Known small problems
 

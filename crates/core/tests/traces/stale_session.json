@@ -16,5 +16,13 @@
     {"at":1009990,"state":"idle","tier":1},
     {"at":1070240,"state":"yawning","tier":1},
     {"at":1073240,"state":"dozing","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:PreToolUse"},
+    {"at":310000,"sessions":"a:idle:PreToolUse"},
+    {"at":700000,"sessions":"b:running:UserPromptSubmit a:idle:PreToolUse"},
+    {"at":920000,"sessions":"b:running:UserPromptSubmit"},
+    {"at":1010000,"sessions":"b:idle:UserPromptSubmit"}
   ]
 }

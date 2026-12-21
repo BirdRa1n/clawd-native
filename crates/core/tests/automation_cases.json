@@ -1,0 +1,869 @@
+{
+ "tools": [
+  {
+   "tool": "Bash",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "bash",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Edit",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Write",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Read",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Glob",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Grep",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "WebFetch",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "WebSearch",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Task",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Agent",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "TodoWrite",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "NotebookEdit",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "BashOutput",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "KillShell",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Skill",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "SlashCommand",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "ListMcpResourcesTool",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "ReadMcpResourceTool",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "EnterPlanMode",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "PowerShell",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Monitor",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "CronCreate",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "ToolSearch",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "SendMessage",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "TaskCreate",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "TaskUpdate",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "WaitForMcpServers",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Workflow",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "AskUserQuestion",
+   "intent": "human-question",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": false,
+   "answer_questions": true,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-answer",
+    "unattended+hold": "auto-answer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "askuserquestion",
+   "intent": "human-question",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": false,
+   "answer_questions": true,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-answer",
+    "unattended+hold": "auto-answer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "AskUserQuestionTool",
+   "intent": "human-question",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": false,
+   "answer_questions": true,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-answer",
+    "unattended+hold": "auto-answer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "ask_user_question",
+   "intent": "human-question",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": false,
+   "answer_questions": true,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-answer",
+    "unattended+hold": "auto-answer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "ExitPlanMode",
+   "intent": "plan-review",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "auto-allow",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "ExitPlanModeTool",
+   "intent": "plan-review",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "auto-allow",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "exitplanmode",
+   "intent": "plan-review",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "auto-allow",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "mcp__github__create_issue",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "mcp__a__b__c",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "mcp__github",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "mcp____x",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "MCP__Server__Tool",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "mcp__s__",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Unknown",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": false,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "defer",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "unknown",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": false,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "defer",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": false,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "defer",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "  Bash  ",
+   "intent": "tool-approval",
+   "auto_tools": true,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "auto-allow",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "SomeNewTool",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  },
+  {
+   "tool": "Clarify",
+   "intent": "unknown",
+   "auto_tools": false,
+   "unattended": true,
+   "allow_deny": true,
+   "answer_questions": false,
+   "actions": {
+    "off": "defer",
+    "off+hold": "defer",
+    "auto-tools": "defer",
+    "auto-tools+hold": "defer",
+    "unattended": "auto-allow",
+    "unattended+hold": "defer",
+    "bogus": "defer",
+    "bogus+hold": "defer"
+   }
+  }
+ ],
+ "auto_answer": "You choose whatever is best."
+}

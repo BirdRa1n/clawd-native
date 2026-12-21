@@ -21,5 +21,15 @@
     {"at":21990,"state":"idle","tier":1},
     {"at":30000,"state":"sweeping","tier":1},
     {"at":45000,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:PreToolUse"},
+    {"at":4000,"sessions":"a:idle:PreCompact"},
+    {"at":6000,"sessions":"a:running:PostCompact"},
+    {"at":14000,"sessions":"a:running:PreToolUse"},
+    {"at":18000,"sessions":"a:done:Stop"},
+    {"at":30000,"sessions":"a:idle:PreCompact"},
+    {"at":45000,"sessions":"a:idle:PostCompact"}
   ]
 }

@@ -1,0 +1,359 @@
+{
+  "upstream": "src/shortcut-actions.js",
+  "defaults": {
+    "togglePet": "CommandOrControl+Shift+Alt+C",
+    "quickSelectSession": null,
+    "permissionAllow": "CommandOrControl+Shift+Y",
+    "permissionDeny": "CommandOrControl+Shift+N"
+  },
+  "persistent": [
+    "togglePet",
+    "quickSelectSession"
+  ],
+  "parsed": [
+    {
+      "written": "CommandOrControl+Shift+Alt+C",
+      "accelerator": "CommandOrControl+Shift+Alt+C",
+      "dangerous": false
+    },
+    {
+      "written": "cmd+shift+y",
+      "accelerator": "CommandOrControl+Shift+Y",
+      "dangerous": false
+    },
+    {
+      "written": "Ctrl+Shift+N",
+      "accelerator": "CommandOrControl+Shift+N",
+      "dangerous": false
+    },
+    {
+      "written": "Control+Shift+N",
+      "accelerator": "Control+Shift+N",
+      "dangerous": false
+    },
+    {
+      "written": "Option+Shift+F5",
+      "accelerator": "Shift+Alt+F5",
+      "dangerous": false
+    },
+    {
+      "written": "Shift+Alt+CmdOrCtrl+Space",
+      "accelerator": "CommandOrControl+Shift+Alt+Space",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Return",
+      "accelerator": "CommandOrControl+Enter",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+esc",
+      "accelerator": "CommandOrControl+Escape",
+      "dangerous": false
+    },
+    {
+      "written": "Alt+ArrowUp",
+      "accelerator": "Alt+Up",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+PageDown",
+      "accelerator": "CommandOrControl+PageDown",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Del",
+      "accelerator": "CommandOrControl+Delete",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+F24",
+      "accelerator": "CommandOrControl+F24",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+F25",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+f1",
+      "accelerator": "CommandOrControl+F1",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Shift",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "C",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+C+D",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Cmd+C",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Command+C",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "+",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd++",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+é",
+      "accelerator": null,
+      "dangerous": false
+    },
+    {
+      "written": "Cmd + Shift + k",
+      "accelerator": "CommandOrControl+Shift+K",
+      "dangerous": false
+    },
+    {
+      "written": "Shift+Tab",
+      "accelerator": "Shift+Tab",
+      "dangerous": false
+    },
+    {
+      "written": "Control+Alt+Insert",
+      "accelerator": "Control+Alt+Insert",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Home",
+      "accelerator": "CommandOrControl+Home",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Backspace",
+      "accelerator": "CommandOrControl+Backspace",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+0",
+      "accelerator": "CommandOrControl+0",
+      "dangerous": false
+    },
+    {
+      "written": "cmd+shift+alt+control+z",
+      "accelerator": "CommandOrControl+Control+Shift+Alt+Z",
+      "dangerous": false
+    },
+    {
+      "written": "Cmd+Q",
+      "accelerator": "CommandOrControl+Q",
+      "dangerous": true
+    },
+    {
+      "written": "ctrl+c",
+      "accelerator": "CommandOrControl+C",
+      "dangerous": true
+    },
+    {
+      "written": "Control+C",
+      "accelerator": "Control+C",
+      "dangerous": true
+    },
+    {
+      "written": "Control+W",
+      "accelerator": "Control+W",
+      "dangerous": true
+    },
+    {
+      "written": "Cmd+Shift+Q",
+      "accelerator": "CommandOrControl+Shift+Q",
+      "dangerous": false
+    },
+    {
+      "written": "Alt+F4",
+      "accelerator": "Alt+F4",
+      "dangerous": true
+    },
+    {
+      "written": "Cmd+R",
+      "accelerator": "CommandOrControl+R",
+      "dangerous": true
+    }
+  ],
+  "normalized": [
+    {
+      "name": "missing",
+      "saved": null,
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "empty object",
+      "saved": {},
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "not an object",
+      "saved": "x",
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "unbound",
+      "saved": {
+        "togglePet": "",
+        "permissionAllow": null
+      },
+      "shortcuts": {
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "togglePet": null,
+        "quickSelectSession": null,
+        "permissionAllow": null
+      }
+    },
+    {
+      "name": "rewritten",
+      "saved": {
+        "togglePet": "cmd+alt+p",
+        "permissionDeny": "Shift+Cmd+D"
+      },
+      "shortcuts": {
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "togglePet": "CommandOrControl+Alt+P",
+        "quickSelectSession": null,
+        "permissionDeny": "CommandOrControl+Shift+D"
+      }
+    },
+    {
+      "name": "unreadable falls back",
+      "saved": {
+        "togglePet": "nonsense",
+        "permissionAllow": 42
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "dangerous falls back",
+      "saved": {
+        "togglePet": "Cmd+Q",
+        "permissionAllow": "Ctrl+C",
+        "permissionDeny": "Control+W"
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "same as another",
+      "saved": {
+        "togglePet": "Cmd+Shift+Y"
+      },
+      "shortcuts": {
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "both take one",
+      "saved": {
+        "permissionAllow": "Cmd+Shift+K",
+        "permissionDeny": "Cmd+Shift+K"
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "quickSelectSession": null,
+        "permissionAllow": "CommandOrControl+Shift+K",
+        "permissionDeny": "CommandOrControl+Shift+N"
+      }
+    },
+    {
+      "name": "taking a default",
+      "saved": {
+        "quickSelectSession": "Cmd+Shift+N"
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "name": "control is its own key",
+      "saved": {
+        "permissionAllow": "Control+Shift+Y"
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null,
+        "permissionAllow": "Control+Shift+Y"
+      }
+    },
+    {
+      "name": "swap",
+      "saved": {
+        "permissionAllow": "Cmd+Shift+N",
+        "permissionDeny": "Cmd+Shift+Y"
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "quickSelectSession": null,
+        "permissionAllow": "CommandOrControl+Shift+N",
+        "permissionDeny": "CommandOrControl+Shift+Y"
+      }
+    },
+    {
+      "name": "quick select",
+      "saved": {
+        "quickSelectSession": "Cmd+Shift+Alt+S"
+      },
+      "shortcuts": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": "CommandOrControl+Shift+Alt+S"
+      }
+    }
+  ]
+}

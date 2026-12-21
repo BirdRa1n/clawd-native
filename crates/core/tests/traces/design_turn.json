@@ -31,5 +31,19 @@
     {"at":34000,"state":"working","tier":1},
     {"at":36000,"state":"attention","tier":1},
     {"at":39990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":100,"sessions":"a:running:UserPromptExpansion"},
+    {"at":2000,"sessions":"a:running:PreToolUse"},
+    {"at":3500,"sessions":"a:running:PostToolUse"},
+    {"at":5000,"sessions":"a:interrupted:PostToolUseFailure"},
+    {"at":12000,"sessions":"a:running:PreToolUse"},
+    {"at":14000,"sessions":"a:idle:Notification"},
+    {"at":20000,"sessions":"a:running:PreToolUse"},
+    {"at":24000,"sessions":"a:done:Stop"},
+    {"at":32000,"sessions":"a:running:UserPromptSubmit"},
+    {"at":34000,"sessions":"a:running:PreToolUse"},
+    {"at":36000,"sessions":"a:done:Stop"}
   ]
 }

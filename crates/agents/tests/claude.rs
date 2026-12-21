@@ -143,12 +143,20 @@ fn writes_one_entry_per_event() {
     install(&folder.0, &hook()).unwrap();
     let json = folder.json();
     let hooks = json["hooks"].as_object().unwrap();
-    assert_eq!(hooks.len(), 16);
+    assert_eq!(hooks.len(), 17);
     assert!(
         !hooks.contains_key("WorktreeCreate"),
         "it would break `claude -w`"
     );
-    assert!(!hooks.contains_key("PermissionRequest"));
+    // The original's blocking HTTP hook, on our port.
+    assert_eq!(
+        hooks["PermissionRequest"],
+        json!([{ "matcher": "", "hooks": [{
+            "type": "http",
+            "url": "http://127.0.0.1:23433/permission",
+            "timeout": 600,
+        }]}])
+    );
     assert_eq!(
         hooks["Stop"],
         json!([{ "matcher": "", "hooks": [{
@@ -173,13 +181,13 @@ fn old_versions_only_get_events_they_know() {
             .cloned()
             .collect::<Vec<_>>()
     };
-    assert_eq!(events(None).len(), 11);
-    assert_eq!(events(Some(Version(2, 1, 75))).len(), 11);
-    assert_eq!(events(Some(Version(2, 1, 78))).len(), 14);
-    assert_eq!(events(Some(Version(2, 1, 264))).len(), 14);
+    assert_eq!(events(None).len(), 12);
+    assert_eq!(events(Some(Version(2, 1, 75))).len(), 12);
+    assert_eq!(events(Some(Version(2, 1, 78))).len(), 15);
+    assert_eq!(events(Some(Version(2, 1, 264))).len(), 15);
     let older = events(Some(Version(2, 1, 279)));
     assert!(!older.contains(&"PostToolBatch".to_owned()));
-    assert_eq!(events(Some(Version(3, 0, 0))).len(), 16);
+    assert_eq!(events(Some(Version(3, 0, 0))).len(), 17);
 }
 
 #[test]
@@ -234,10 +242,12 @@ fn keeps_the_originals_hooks() {
     let before: Value = serde_json::from_str(ORIGINALS).unwrap();
     let after = folder.json();
     assert_eq!(after["hooks"]["Stop"][0], before["hooks"]["Stop"][0]);
-    assert_eq!(
-        after["hooks"]["PermissionRequest"],
-        before["hooks"]["PermissionRequest"]
-    );
+    // Theirs stays first, ours is added beside it; removing ours leaves theirs.
+    let groups = after["hooks"]["PermissionRequest"].as_array().unwrap();
+    assert_eq!(groups[0], before["hooks"]["PermissionRequest"][0]);
+    assert_eq!(groups.len(), 2);
+    uninstall(&folder.0).unwrap();
+    assert_eq!(folder.json(), before);
 }
 
 #[test]

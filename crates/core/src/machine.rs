@@ -1,6 +1,8 @@
+use crate::focus::Target;
+use crate::hud::Badge;
 use crate::sessions::{Session, Stale};
 use crate::turns::{Phase, Turns};
-use crate::{Display, Event, Hint, Rules, Shown, State};
+use crate::{ContextUsage, Display, Event, Hint, Rules, Shown, State};
 use std::collections::{BTreeSet, VecDeque};
 
 const MAX_SESSIONS: usize = 20;
@@ -15,6 +17,15 @@ pub struct Snapshot {
     pub sessions: Vec<SessionView>,
 }
 
+impl Snapshot {
+    /// An agent is at work in a session with a window, as the original's
+    /// `isSessionInProgress`: what keeps the Mac awake when the owner asks for it.
+    pub fn in_progress(&self) -> bool {
+        (self.sessions.iter())
+            .any(|s| !s.headless && !matches!(s.state, State::Idle | State::Sleeping))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionView {
     pub id: String,
@@ -22,6 +33,17 @@ pub struct SessionView {
     pub state: State,
     pub headless: bool,
     pub updated_at: u64,
+    pub title: Option<String>,
+    pub folder: Option<String>,
+    pub context: Option<ContextUsage>,
+    pub badge: Badge,
+    /// The last event and when it came; empty for a stop that is not the end yet.
+    pub event: String,
+    pub event_at: u64,
+    /// It ended and its terminal is gone: only a moment is left until it is forgotten.
+    pub detached: bool,
+    /// Where its terminal is, while it is open.
+    pub focus: Option<Target>,
 }
 
 /// Follows the sessions of all agents and decides what the pet shows. Every method that takes the
@@ -83,7 +105,10 @@ impl Machine {
                 .sessions
                 .retain(|session| session.agent_pid != Some(pid));
             for session in &mut machine.sessions {
-                session.source_gone |= session.source_pid == Some(pid);
+                if session.source_pid == Some(pid) && !session.source_gone {
+                    session.source_gone = true;
+                    machine.version += 1;
+                }
             }
             if machine.sessions.len() != before {
                 machine.version += 1;
@@ -143,6 +168,24 @@ impl Machine {
             state: session.state,
             headless: session.headless,
             updated_at: session.updated_at,
+            title: session.title.clone(),
+            folder: session.folder.clone(),
+            context: session.context,
+            badge: session.badge(),
+            event: session.event.clone(),
+            event_at: session.event_at,
+            detached: session.state == State::Idle && session.is_detached(),
+            focus: session
+                .source_pid
+                .filter(|_| !session.source_gone)
+                .map(|source| {
+                    Target::new(
+                        source,
+                        session.pid_chain.clone(),
+                        session.tmux_socket.clone(),
+                        session.tmux_client.clone(),
+                    )
+                }),
         };
         Snapshot {
             version: self.version,
@@ -193,6 +236,7 @@ impl Machine {
             session.updated_at = now_ms;
             session.celebrated = true;
             session.ended = true;
+            (session.event, session.event_at) = ("Stop".into(), now_ms);
             let hint = completion(self.display.rules(), session.hint.take().as_deref());
             self.display.set_base(self.base());
             let done = Shown {
@@ -478,8 +522,21 @@ fn update(
     if event.source_pid.is_some() {
         session.source_pid = event.source_pid;
         session.source_gone = false;
+        session.pid_chain.clone_from(&event.pid_chain);
+        session.tmux_socket.clone_from(&event.tmux_socket);
+        session.tmux_client.clone_from(&event.tmux_client);
     }
     session.updated_at = now_ms;
+    for (known, new) in [
+        (&mut session.title, &event.title),
+        (&mut session.folder, &event.folder),
+    ] {
+        if new.is_some() {
+            known.clone_from(new);
+        }
+    }
+    // A subagent has a context of its own.
+    session.context = event.context.filter(|_| is_main).or(session.context);
     // A finishing subagent or a notification is not progress of the turn.
     if !matches!(
         name,
@@ -510,6 +567,8 @@ fn update(
         }
     }
 
+    session.event = if held { "" } else { name }.into();
+    session.event_at = now_ms;
     match name {
         "Stop" if held => session.ended = false,
         "Stop" => (session.celebrated, session.ended) = (true, true),

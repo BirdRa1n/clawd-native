@@ -10,6 +10,14 @@ pub enum Hint {
     Set(String),
 }
 
+/// How full the agent's context is. At least one of `used` and `percent` is known.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ContextUsage {
+    pub used: Option<u64>,
+    pub limit: Option<u64>,
+    pub percent: Option<u8>,
+}
+
 /// One thing an agent reported. `agent_pid` and `source_pid` (the terminal or app it runs in) must
 /// only be given for processes that are alive.
 #[derive(Clone, Debug)]
@@ -25,6 +33,12 @@ pub struct Event {
     pub desktop: bool,
     pub agent_pid: Option<u32>,
     pub source_pid: Option<u32>,
+    /// The processes from the hook up to the source, to find tabs and panes. Given with
+    /// `source_pid`, as are the next two.
+    pub pid_chain: Vec<u32>,
+    pub tmux_socket: Option<String>,
+    /// The tmux client in the terminal, such as its tty.
+    pub tmux_client: Option<String>,
     /// Why a session started: `startup`, `clear`, `resume` or `compact`.
     pub start_source: Option<String>,
     /// The subagent it comes from, if not the main one.
@@ -45,6 +59,11 @@ pub struct Event {
     /// A stop hook refused the stop, so the agent goes on.
     pub stop_hook_active: bool,
     pub hint: Hint,
+    /// The session's own title. `None` leaves the one it had, as with the next two.
+    pub title: Option<String>,
+    /// Name of the folder it works in.
+    pub folder: Option<String>,
+    pub context: Option<ContextUsage>,
 }
 
 impl Event {
@@ -58,6 +77,9 @@ impl Event {
             desktop: false,
             agent_pid: None,
             source_pid: None,
+            pid_chain: Vec::new(),
+            tmux_socket: None,
+            tmux_client: None,
             start_source: None,
             subagent: None,
             synthetic_subagent: false,
@@ -71,6 +93,9 @@ impl Event {
             session_crons: 0,
             stop_hook_active: false,
             hint: Hint::Keep,
+            title: None,
+            folder: None,
+            context: None,
         }
     }
 

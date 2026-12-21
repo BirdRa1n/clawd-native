@@ -1,5 +1,7 @@
 use crate::hooks::Places;
-use crate::menu::{Action, Menu, Moving};
+use crate::hud::{Clicked, Huds, Scene};
+use crate::menu::{Action, Menu, Moving, Status};
+use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::roam_area::AreaFile;
@@ -7,6 +9,10 @@ use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Look, Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
+use clawd_core::automation::Mode;
+use clawd_core::focus::{Gate, Submit, Target};
+use clawd_core::meeting::{Effects, Meeting, World};
+use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
@@ -16,18 +22,20 @@ use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
-    StatusItem, Timer, choose_file, fullscreen_in_front, low_power_mode, on_main,
-    prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
+    AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
+    PickerText, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
+    cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
+    read_process, reduce_motion, screens, show_alert, system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
-use server::{Report, Server};
+use server::{Permission, Report, Server, Tmux};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::io;
+use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Connects the agents' events to the pet. Everything here runs on the main thread.
 pub struct App {
@@ -77,6 +85,34 @@ pub struct App {
     fullscreen: Cell<FullscreenHide>,
     /// Asks SkyLight only when the space changes, and only while the options call for it.
     spaces: OnceCell<SpaceMonitor>,
+    /// Requests waiting for the owner, one bubble each.
+    permissions: RefCell<Permissions>,
+    huds: RefCell<Huds>,
+    /// Looks at the cursor while a click keeps the HUD open, and counts the time in it.
+    hud_timer: Timer,
+    /// The machine's version and whether the pet was there when the HUD was last updated.
+    hud_of: Cell<(u64, bool)>,
+    /// Hidden from the menu, by the owner or by meeting mode; not saved, as in the original.
+    owner_hid_pet: Cell<bool>,
+    /// The owner showed the pet while a fullscreen app hid it; until that app leaves.
+    shown_over_fullscreen: Cell<bool>,
+    /// The global shortcuts, each held under its place in `Shortcut::ALL`.
+    hot_keys: OnceCell<HotKeys>,
+    shortcuts: RefCell<Shortcuts>,
+    /// Meeting mode, timed by the wall clock, which goes on while the Mac sleeps.
+    meeting: Cell<Meeting>,
+    meeting_timer: Timer,
+    woke: OnceCell<WakeMonitor>,
+    /// Held while an agent works, when the owner asked for it.
+    keep_awake: RefCell<Option<KeepAwake>>,
+    /// The machine's version when that was last decided.
+    awake_of: Cell<u64>,
+    /// One terminal focus at a time, as the original.
+    focus_gate: RefCell<Gate<Target>>,
+    focus_timer: Timer,
+    tmux: Option<PathBuf>,
+    /// Permission automation for this run: *everything* is never saved.
+    automation: Cell<clawd_core::automation::Mode>,
     /// Shows a theme's dark drawings when the system turns dark.
     appearance: OnceCell<AppearanceMonitor>,
     /// The drag pose lasts until the fall that followed the drag ends.
@@ -135,12 +171,31 @@ impl App {
             // The kept size was dropped, or taken from this display.
             report(settings.set_sizing(&sizing));
         }
+        let automation = settings.automation();
         let app = Rc::new_cyclic(|this: &Weak<Self>| {
             let weak = this.clone();
             let on_fire = move || {
                 if let Some(app) = weak.upgrade() {
                     app.wakes_at.set(None);
                     app.update(Machine::tick);
+                }
+            };
+            let weak = this.clone();
+            let on_look = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.update_hud();
+                }
+            };
+            let weak = this.clone();
+            let on_meeting = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.check_meeting();
+                }
+            };
+            let weak = this.clone();
+            let on_focus = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.focus_due();
                 }
             };
             Self {
@@ -178,6 +233,23 @@ impl App {
                 on_top: Cell::new(true),
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
+                permissions: RefCell::default(),
+                huds: RefCell::default(),
+                hud_timer: Timer::new(mtm, on_look),
+                hud_of: Cell::default(),
+                owner_hid_pet: Cell::new(false),
+                shown_over_fullscreen: Cell::new(false),
+                hot_keys: OnceCell::new(),
+                shortcuts: RefCell::default(),
+                meeting: Cell::default(),
+                meeting_timer: Timer::new(mtm, on_meeting),
+                woke: OnceCell::new(),
+                keep_awake: RefCell::default(),
+                awake_of: Cell::new(u64::MAX),
+                focus_gate: RefCell::default(),
+                focus_timer: Timer::new(mtm, on_focus),
+                tmux: tmux_program(Some(&home)),
+                automation: Cell::new(automation),
                 appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
             }
@@ -225,6 +297,15 @@ impl App {
             }
         });
         let weak = app.this.clone();
+        app.pet.on_moved(move || {
+            if let Some(app) = weak.upgrade() {
+                if app.huds.borrow().is_visible() {
+                    app.update_hud();
+                }
+                app.place_bubbles();
+            }
+        });
+        let weak = app.this.clone();
         app.pet.on_touch(move |touch| {
             if let Some(app) = weak.upgrade() {
                 app.touched(touch);
@@ -234,9 +315,30 @@ impl App {
         let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.items(), app.choose())
             .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
         app.status_item.get_or_init(|| status_item);
+        let weak = app.this.clone();
+        let woke = WakeMonitor::new(mtm, move || {
+            if let Some(app) = weak.upgrade() {
+                app.check_meeting();
+            }
+        });
+        app.woke.get_or_init(|| woke);
+        let weak = app.this.clone();
+        let hot_keys = HotKeys::new(mtm, move |number| {
+            if let Some(app) = weak.upgrade() {
+                app.hot_key(number);
+            }
+        });
+        app.hot_keys.get_or_init(|| hot_keys);
+        app.shortcuts.replace(app.settings.borrow().shortcuts());
+        app.register_shortcuts();
 
-        let remote = app.remote();
-        let server = Server::start(&home, move |report| receive(report, remote.clone()))?;
+        let (remote, asks) = (app.remote(), app.remote());
+        let server = Server::start_with_permissions(
+            &home,
+            move |report| receive(report, remote.clone()),
+            // If the app is gone, the request is dropped, which leaves it to the agent.
+            move |event| with_app(asks.clone(), move |app| app.permission(event)),
+        )?;
         app.server.replace(Some(server));
         app.update(Machine::tick);
 
@@ -257,10 +359,206 @@ impl App {
     /// Do Not Disturb.
     pub fn set_asleep(&self, asleep: bool) {
         self.asleep.set(asleep);
+        if asleep {
+            // Do Not Disturb: the terminal asks instead.
+            self.permissions.borrow_mut().leave_all();
+            self.update_hud();
+        }
+        self.sync_permission_hotkeys();
         self.follow_cursor();
         let now = self.now();
         self.reactions.borrow_mut().set_do_not_disturb(asleep, now);
         self.update(|machine, now| machine.set_do_not_disturb(asleep, now));
+    }
+
+    /// *Wake* from the menu ends a meeting, which wakes the pet if it put it to sleep.
+    fn wake_by_owner(&self) {
+        let ended = self.end_meeting_by_owner();
+        if !ended || self.asleep.get() {
+            self.set_asleep(false);
+        }
+    }
+
+    /// *Show Pet* ends a meeting; *Hide Pet* hides it until shown again.
+    fn show_pet_by_owner(&self, visible: bool) {
+        if visible {
+            self.end_meeting_by_owner();
+            // Shown over a fullscreen app too, as the original.
+            (self.shown_over_fullscreen).set(self.fullscreen.get().is_hidden());
+        }
+        self.owner_hid_pet.set(!visible);
+        self.apply_visibility();
+    }
+
+    /// Holds the shortcut that is always on, as the original at start.
+    fn register_shortcuts(&self) {
+        // The dashboard's quick select waits for the dashboard (stage 5).
+        self.hold_shortcut(Shortcut::TogglePet, true);
+        self.sync_permission_hotkeys();
+    }
+
+    /// Allow and Deny are held only while a tool bubble is on screen, as the original, so
+    /// they take nothing from other apps the rest of the time.
+    fn sync_permission_hotkeys(&self) {
+        let useful = !self.asleep.get()
+            && self.settings.borrow().permission_bubbles()
+            && self.permissions.borrow().hotkey_target().is_some();
+        self.hold_shortcut(Shortcut::PermissionAllow, useful);
+        self.hold_shortcut(Shortcut::PermissionDeny, useful);
+    }
+
+    fn hold_shortcut(&self, action: Shortcut, wanted: bool) {
+        let Some(hot_keys) = self.hot_keys.get() else {
+            return;
+        };
+        let number = shortcut_number(action);
+        let accelerator = self.shortcuts.borrow().get(action).cloned();
+        match accelerator.filter(|_| wanted) {
+            Some(accelerator) => {
+                if !hot_keys.register(number, &accelerator) {
+                    eprintln!(
+                        "clawd-native: {accelerator} is taken; {} is off",
+                        action.id()
+                    );
+                }
+            }
+            None => hot_keys.unregister(number),
+        }
+    }
+
+    fn hot_key(&self, number: u32) {
+        match Shortcut::ALL.get(number as usize) {
+            Some(Shortcut::TogglePet) => self.show_pet_by_owner(self.pet.is_hidden()),
+            Some(Shortcut::PermissionAllow) => self.answer_by_hotkey(true),
+            Some(Shortcut::PermissionDeny) => self.answer_by_hotkey(false),
+            Some(Shortcut::QuickSelectSession) | None => {}
+        }
+    }
+
+    /// Answers the newest tool bubble on screen. The app in front keeps the keyboard.
+    fn answer_by_hotkey(&self, allow: bool) {
+        let target = self.permissions.borrow().hotkey_target();
+        if let Some(id) = target {
+            self.permission_chosen(id, Picked::Hotkey(allow));
+        }
+    }
+
+    fn meeting_world(&self) -> World {
+        World {
+            pet_hidden: self.owner_hid_pet.get(),
+            asleep: self.asleep.get(),
+            busy: self.mini.borrow().is_leaving(),
+        }
+    }
+
+    fn start_meeting(&self, minutes: u32) {
+        let mut meeting = self.meeting.get();
+        let effects = meeting.start(minutes, wall_ms(), self.meeting_world());
+        self.meeting.set(meeting);
+        self.meeting_changed(effects);
+    }
+
+    fn end_meeting(&self) {
+        let mut meeting = self.meeting.get();
+        let effects = meeting.end(self.meeting_world());
+        self.meeting.set(meeting);
+        self.meeting_changed(effects);
+    }
+
+    /// The owner showed the pet or woke it: that ends a meeting. Returns whether one was on.
+    fn end_meeting_by_owner(&self) -> bool {
+        let on = self.meeting.get().is_on();
+        self.end_meeting();
+        on
+    }
+
+    /// When its time is up, and on waking, since timers wait while the Mac sleeps.
+    fn check_meeting(&self) {
+        let mut meeting = self.meeting.get();
+        let effects = meeting.check(wall_ms(), self.meeting_world());
+        self.meeting.set(meeting);
+        self.meeting_changed(effects);
+    }
+
+    fn meeting_changed(&self, effects: Option<Effects>) {
+        if let Some(effects) = effects {
+            if effects.sleep {
+                self.set_asleep(true);
+            }
+            if effects.hide_pet {
+                self.owner_hid_pet.set(true);
+            }
+            if effects.wake {
+                self.set_asleep(false);
+            }
+            if effects.show_pet {
+                self.owner_hid_pet.set(false);
+            }
+            self.apply_visibility();
+        }
+        let meeting = self.meeting.get();
+        let after =
+            (meeting.wake_at()).map(|at| Duration::from_millis(at.saturating_sub(wall_ms())));
+        self.meeting_timer.set(after);
+        let tip = match (meeting.ends_at(), prefers_portuguese()) {
+            (Some(at), false) => format!("Clawd: meeting mode until {}", clock_time(at)),
+            (Some(at), true) => format!("Clawd: modo reunião até {}", clock_time(at)),
+            (None, _) => "Clawd Native".into(),
+        };
+        if let Some(item) = self.status_item.get() {
+            item.set_tool_tip(self.mtm, &tip);
+        }
+    }
+
+    /// Turned on, the bubbles that wait go away without an answer, as in the original.
+    fn hide_bubbles(&self, hidden: bool) {
+        report(self.settings.borrow_mut().set_bubbles_hidden(hidden));
+        if hidden {
+            self.permissions.borrow_mut().leave_all();
+            self.update_hud();
+        }
+        self.place_bubbles();
+    }
+
+    /// *Ask every time* at once; the others after the original's warning, unless the owner
+    /// said not to warn again.
+    fn choose_automation(&self, mode: Mode) {
+        if mode == self.automation.get() {
+            return;
+        }
+        if mode == Mode::Off || self.settings.borrow().automation_warning_dismissed(mode) {
+            self.set_automation(mode);
+            return;
+        }
+        let weak = self.this.clone();
+        let question = automation_warning(mode, prefers_portuguese());
+        confirm(self.mtm, question, move |confirmed, ticked| {
+            let Some(app) = weak.upgrade() else { return };
+            if !confirmed {
+                return;
+            }
+            if ticked {
+                report(app.settings.borrow_mut().dismiss_automation_warning(mode));
+            }
+            app.set_automation(mode);
+        });
+    }
+
+    fn set_automation(&self, mode: Mode) {
+        self.automation.set(mode);
+        report(self.settings.borrow_mut().set_automation(mode));
+    }
+
+    /// Keeps the Mac awake while an agent works, when the owner asked for it.
+    fn keep_awake_if_working(&self) {
+        let wanted =
+            self.settings.borrow().keeps_awake() && self.machine.borrow().snapshot().in_progress();
+        let mut held = self.keep_awake.borrow_mut();
+        if wanted && held.is_none() {
+            *held = KeepAwake::new("Clawd Native: an agent is working");
+        } else if !wanted {
+            held.take();
+        }
     }
 
     /// Watches the cursor only while something uses it.
@@ -291,6 +589,10 @@ impl App {
     fn update(&self, change: impl FnOnce(&mut Machine, u64) -> Option<Shown>) {
         let now = self.now();
         let shown = change(&mut self.machine.borrow_mut(), now);
+        let version = self.machine.borrow().version();
+        if self.awake_of.replace(version) != version {
+            self.keep_awake_if_working();
+        }
         match shown {
             Some(shown) => (self.reactions.borrow_mut()).state_changed(shown.state, now),
             None => self.reactions.borrow_mut().tick(now),
@@ -316,6 +618,10 @@ impl App {
                 self.leave_mini();
             }
             return;
+        }
+        if matches!(touch, Touch::Click(_)) {
+            self.huds.borrow_mut().open(now);
+            self.update_hud();
         }
         {
             let mut reactions = self.reactions.borrow_mut();
@@ -427,6 +733,9 @@ impl App {
         if self.watched_version.replace(version) != version {
             self.watch_processes();
         }
+        if self.hud_of.get() != (version, self.pet_is_there()) {
+            self.update_hud();
+        }
     }
 
     fn play(&self, cue: Cue, now: u64) {
@@ -499,7 +808,16 @@ impl App {
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
             };
-            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), moving);
+            let status = Status {
+                asleep,
+                muted,
+                portuguese: prefers_portuguese(),
+                meeting_until: app.meeting.get().ends_at().map(clock_time),
+                bubbles_hidden: app.settings.borrow().bubbles_hidden(),
+                automation: app.automation.get(),
+                pet_hidden: app.owner_hid_pet.get(),
+            };
+            let menu = Menu::build(&status, themes, &theme, hooks.as_ref(), moving);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -512,7 +830,12 @@ impl App {
             let action = app.actions.borrow().get(index).cloned();
             match action {
                 Some(Action::Sleep) => app.set_asleep(true),
-                Some(Action::Wake) => app.set_asleep(false),
+                Some(Action::Wake) => app.wake_by_owner(),
+                Some(Action::Meeting(minutes)) => app.start_meeting(minutes),
+                Some(Action::EndMeeting) => app.end_meeting(),
+                Some(Action::HideBubbles(hidden)) => app.hide_bubbles(hidden),
+                Some(Action::Automation(mode)) => app.choose_automation(mode),
+                Some(Action::ShowPet(visible)) => app.show_pet_by_owner(visible),
                 Some(Action::Mute(muted)) => {
                     report(app.settings.borrow_mut().set_muted(muted));
                 }
@@ -526,7 +849,13 @@ impl App {
                     app.change_size(|sizing, work| sizing.set_keep(on, work));
                 }
                 Some(Action::SendToDisplay(at)) => app.send_to_display(at),
-                Some(Action::BringToPrimary) => app.send_to_display(0),
+                Some(Action::BringToPrimary) => {
+                    // Wanting the pet back on screen ends a meeting, as in the original.
+                    if app.owner_hid_pet.get() && !app.mini.borrow().is_on() {
+                        app.show_pet_by_owner(true);
+                    }
+                    app.send_to_display(0);
+                }
                 Some(Action::OnTop(on)) => {
                     let hides = app.settings.borrow().hides_in_fullscreen();
                     report(app.settings.borrow_mut().set_on_top(on, hides));
@@ -604,6 +933,7 @@ impl App {
             Ok((rules, reactions)) => {
                 self.theme_changed_mini();
                 self.apply_tint();
+                self.update_hud();
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
                 self.update(|machine, now| {
@@ -638,6 +968,7 @@ impl App {
     /// The system turned light or dark: a theme that follows it changes drawings.
     fn appearance_changed(&self) {
         let skin = self.pet.skin();
+        self.update_hud();
         let follows =
             self.settings.borrow().appearance(&skin.theme.id) == theme::Appearance::System;
         if follows && self.themes.has_dark(&skin) {
@@ -842,6 +1173,193 @@ impl App {
         );
     }
 
+    /// A permission request arrived, or the agent stopped waiting for one.
+    fn permission(&self, event: Permission) {
+        match event {
+            Permission::Asked(asked) => {
+                let asked = *asked;
+                let weak = self.this.clone();
+                let on_choice = move |id: u64, choice: Picked| {
+                    if let Some(app) = weak.upgrade() {
+                        app.permission_chosen(id, choice);
+                    }
+                };
+                let rules = Rules {
+                    asleep: self.asleep.get(),
+                    bubbles: self.settings.borrow().permission_bubbles(),
+                    portuguese: prefers_portuguese(),
+                    automation: self.automation.get(),
+                    reminder: self.settings.borrow().destructive_reminder(),
+                };
+                self.permissions
+                    .borrow_mut()
+                    .ask(self.mtm, asked, &rules, on_choice);
+            }
+            Permission::Withdrawn(id) => {
+                self.permissions.borrow_mut().withdraw(id);
+            }
+        }
+        self.update_hud();
+        self.place_bubbles();
+    }
+
+    fn permission_chosen(&self, id: u64, choice: Picked) {
+        let terminal = self.permissions.borrow_mut().choose(id, choice);
+        self.update_hud();
+        self.place_bubbles();
+        if let Some(session) = terminal {
+            self.focus_session(&session);
+        }
+    }
+
+    /// Brings the session's terminal forward, as *Go to Terminal* and the HUD's rows do.
+    fn focus_session(&self, id: &str) {
+        let snapshot = self.machine.borrow().snapshot();
+        let Some(session) = snapshot.sessions.iter().find(|session| session.id == id) else {
+            return;
+        };
+        let Some(target) = session.focus.clone() else {
+            return;
+        };
+        let key = format!("{}|{id}", session.agent);
+        let submit = self
+            .focus_gate
+            .borrow_mut()
+            .request(&key, target, self.now());
+        match submit {
+            Submit::Run(target) => self.start_focus(target),
+            Submit::Queued => self.arm_focus_timer(),
+            Submit::Dropped => {}
+        }
+    }
+
+    fn start_focus(&self, target: Target) {
+        let remote = self.remote();
+        let done = move || with_app(remote, App::focus_done);
+        platform::macos::focus(target, self.tmux.clone(), done);
+    }
+
+    fn focus_done(&self) {
+        let next = self.focus_gate.borrow_mut().finished(self.now());
+        next.into_iter().for_each(|target| self.start_focus(target));
+        self.arm_focus_timer();
+    }
+
+    fn focus_due(&self) {
+        let next = self.focus_gate.borrow_mut().due(self.now());
+        next.into_iter().for_each(|target| self.start_focus(target));
+        self.arm_focus_timer();
+    }
+
+    fn arm_focus_timer(&self) {
+        let wake = self.focus_gate.borrow().wake_at();
+        let after = wake.map(|at| Duration::from_millis(at.saturating_sub(self.now())));
+        self.focus_timer.set(after);
+    }
+
+    /// On screen and not in mini mode.
+    fn pet_is_there(&self) -> bool {
+        !self.pet.is_hidden() && !self.mini.borrow().is_on()
+    }
+
+    /// The HUD and the badge, after anything they show or stand on changed.
+    fn update_hud(&self) {
+        let Some(work) = self.pet.work_area() else {
+            return;
+        };
+        let snapshot = self.machine.borrow().snapshot();
+        let pet_there = self.pet_is_there();
+        self.hud_of.set((snapshot.version, pet_there));
+        let (pet, body) = self.pet.standing_on_screen();
+        let scene = {
+            let settings = self.settings.borrow();
+            let (enabled, pinned) = settings.hud();
+            Scene {
+                sessions: &snapshot.sessions,
+                now: self.now(),
+                pet_there,
+                pet,
+                body,
+                clicks: self.pet.body_on_screen(),
+                work,
+                cursor: cursor_position(self.mtm),
+                on_top: self.on_top.get(),
+                enabled,
+                pinned,
+                badge: settings.attention_badge(),
+                options: settings.hud_options(prefers_portuguese()),
+            }
+        };
+        let (weak, badge) = (self.this.clone(), self.this.clone());
+        let next = self.huds.borrow_mut().update(
+            self.mtm,
+            &scene,
+            |session| self.permissions.borrow().waiting_in(session),
+            move |click| {
+                if let Some(app) = weak.upgrade() {
+                    let clicked = app.huds.borrow().clicked(click);
+                    clicked.into_iter().for_each(|it| app.hud_clicked(it));
+                }
+            },
+            move || {
+                if let Some(app) = badge.upgrade() {
+                    app.hud_clicked(Clicked::Badge);
+                }
+            },
+        );
+        self.hud_timer
+            .set(next.look_after.map(Duration::from_millis));
+        if next.moved {
+            self.place_bubbles();
+        }
+    }
+
+    fn hud_clicked(&self, clicked: Clicked) {
+        match clicked {
+            Clicked::Session(id) => {
+                self.huds.borrow_mut().read(&id);
+                self.focus_session(&id);
+            }
+            Clicked::Badge => self.huds.borrow_mut().open(self.now()),
+            Clicked::Pin => {
+                let (_, pinned) = self.settings.borrow().hud();
+                report(self.settings.borrow_mut().set_hud_pinned(!pinned));
+                // Unpinned, it stays until the cursor leaves.
+                self.huds.borrow_mut().open(self.now());
+            }
+        }
+        self.update_hud();
+    }
+
+    /// Where the settings say, unless the pet is hidden.
+    fn place_bubbles(&self) {
+        if self.permissions.borrow().is_empty() || self.pet.is_hidden() {
+            self.sync_permission_hotkeys();
+            return;
+        }
+        let Some(pet_work) = self.pet.work_area() else {
+            return;
+        };
+        let main_work = platform::macos::work_areas(self.mtm)
+            .first()
+            .copied()
+            .unwrap_or(pet_work);
+        let (follow, preference, corner) = self.settings.borrow().bubble_placement();
+        let placement = Placement {
+            follow,
+            preference,
+            corner,
+            body: self.pet.body_on_screen(),
+            pet_work,
+            main_work,
+            on_top: self.on_top.get(),
+            portuguese: prefers_portuguese(),
+            avoid: self.huds.borrow().covers().to_vec(),
+        };
+        self.permissions.borrow_mut().place(self.mtm, &placement);
+        self.sync_permission_hotkeys();
+    }
+
     /// Gives the window the size chosen for the display it is on. Returns whether it changed.
     fn fit_side(&self) -> bool {
         let Some(work) = self.pet.work_area() else {
@@ -853,6 +1371,9 @@ impl App {
             self.pet.set_side(side);
             self.pet.save_place();
         }
+        // The pet was dropped or its display changed: the HUD and the bubbles follow.
+        self.update_hud();
+        self.place_bubbles();
         changed
     }
 
@@ -869,6 +1390,7 @@ impl App {
     fn apply_on_top(&self, on_top: bool, hides: bool) {
         self.on_top.set(on_top);
         self.pet.set_on_top(on_top);
+        self.huds.borrow().set_on_top(on_top);
         let change =
             self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
         self.fullscreen_changed(change);
@@ -886,17 +1408,32 @@ impl App {
 
     /// Hides the pet while a fullscreen app is in front, and shows it after.
     fn fullscreen_changed(&self, hidden: Option<bool>) {
-        let Some(hidden) = hidden else { return };
+        if hidden.is_some() {
+            self.shown_over_fullscreen.set(false);
+            self.apply_visibility();
+        }
+    }
+
+    /// Hidden by the owner, by meeting mode or by a fullscreen app.
+    fn apply_visibility(&self) {
+        let by_fullscreen = self.fullscreen.get().is_hidden() && !self.shown_over_fullscreen.get();
+        let hidden = self.owner_hid_pet.get() || by_fullscreen;
+        if hidden == self.pet.is_hidden() {
+            return;
+        }
         let now = self.now();
         if hidden {
             // A walk ends where it is; it starts again once the pet is back.
             self.end_walk(Hold::Blocked, now);
             self.pet.set_hidden(true);
             self.pet.save_place();
+            self.permissions.borrow_mut().set_hidden(true);
+            self.sync_permission_hotkeys();
         } else {
             self.pet.set_hidden(false);
             // Gravity: whatever stopped in the air drops.
             self.start_fall(None);
+            self.place_bubbles();
         }
         self.refresh(None, now);
     }
@@ -1267,6 +1804,83 @@ fn picker_text() -> PickerText {
     }
 }
 
+fn shortcut_number(action: Shortcut) -> u32 {
+    let at = Shortcut::ALL.iter().position(|a| *a == action);
+    u32::try_from(at.unwrap_or_default()).unwrap_or_default()
+}
+
+/// Milliseconds since 1970, which go on while the Mac sleeps.
+fn wall_ms() -> u64 {
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+}
+
+/// Hours and minutes of a wall time, as the clock here shows them.
+fn clock_time(at_ms: u64) -> String {
+    let seconds = libc::time_t::try_from(at_ms / 1000).unwrap_or_default();
+    let mut local = std::mem::MaybeUninit::<libc::tm>::uninit();
+    // SAFETY: both pointers are valid; `localtime_r` fills `local` or returns null.
+    let local = unsafe {
+        if libc::localtime_r(&seconds, local.as_mut_ptr()).is_null() {
+            return String::new();
+        }
+        local.assume_init()
+    };
+    format!("{:02}:{:02}", local.tm_hour, local.tm_min)
+}
+
+/// The original's warning before permission automation is turned on.
+fn automation_warning(mode: Mode, portuguese: bool) -> Confirm {
+    let unattended = mode == Mode::Unattended;
+    let t = |en: &str, pt: &str| if portuguese { pt } else { en }.to_owned();
+    let title = match unattended {
+        false => t(
+            "Auto-approve tool requests?",
+            "Aprovar pedidos de ferramenta automaticamente?",
+        ),
+        true => t(
+            "Automate tools and decisions?",
+            "Automatizar ferramentas e decisões?",
+        ),
+    };
+    let text = match unattended {
+        false => t(
+            "When enabled, supported tool requests such as terminal commands, file writes, and \
+             deletions are approved without asking each time. Questions and plan reviews still \
+             wait for you.",
+            "Quando ativado, pedidos de ferramenta suportados — como comandos de terminal, \
+             escrita e exclusão de arquivos — são aprovados sem perguntar toda vez. Perguntas e \
+             revisões de plano continuam esperando por você.",
+        ),
+        true => t(
+            "When enabled, supported requests are handled automatically: tools are approved, \
+             questions are answered, and plans are approved. Use this only if you are \
+             comfortable letting the agent decide for you. After Clawd restarts, this resets to \
+             Question prompts only.",
+            "Quando ativado, os pedidos suportados são tratados automaticamente: ferramentas \
+             são aprovadas, perguntas são respondidas e planos são aprovados. Use isso só se \
+             você estiver à vontade para deixar o agente decidir por você. Depois que o Clawd \
+             reiniciar, esta opção volta para Somente perguntas.",
+        ),
+    };
+    let confirm = match unattended {
+        false => t("Auto-approve tools", "Aprovar ferramentas automaticamente"),
+        true => t("Handle all automatically", "Tratar tudo automaticamente"),
+    };
+    Confirm {
+        title,
+        text,
+        checkbox: t(
+            "I understand the risks. Don’t remind me when enabling this again.",
+            "Entendo os riscos. Não avisar novamente ao ativar esta opção.",
+        ),
+        confirm,
+        cancel: t("Cancel", "Cancelar"),
+    }
+}
+
 fn rect([x, y, w, h]: [f64; 4]) -> Rect {
     Rect { x, y, w, h }
 }
@@ -1292,14 +1906,29 @@ fn receive(
     Report {
         mut event,
         hook_pid,
+        tmux,
     }: Report,
     remote: Remote,
 ) {
     if let Some(pid) = hook_pid {
-        let owner = find_owner(pid, read_process);
+        let mut owner = find_owner(pid, read_process);
+        if let Some(Tmux {
+            socket,
+            server: Some(server),
+            pane: Some(pane),
+        }) = &tmux
+            && !owner.terminal
+            && owner.chain.contains(server)
+            && let Some(program) = tmux_program(std::env::home_dir().as_deref())
+        {
+            let clients = tmux_clients(&program, socket.as_deref(), pane);
+            event.tmux_client = owner.through_tmux(*server, &clients, read_process);
+        }
         event.agent_pid = owner.agent;
         event.source_pid = owner.source;
         event.headless |= owner.headless;
+        event.pid_chain = owner.chain;
+        event.tmux_socket = tmux.and_then(|tmux| tmux.socket);
     }
     with_app(remote, move |app| {
         app.update(|machine, now| machine.on_event(event, now));

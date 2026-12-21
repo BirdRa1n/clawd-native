@@ -101,7 +101,7 @@ test("sends ids but no content", async () => {
   const secret = "do-not-send";
   const body = await report("PreToolUse", {
     prompt: secret,
-    cwd: secret,
+    cwd: `/${secret}/project`,
     transcript_path: secret,
     tool_input: { command: secret },
     tool_name: "Bash",
@@ -114,6 +114,69 @@ test("sends ids but no content", async () => {
     [body.tool_name, body.tool_use_id, body.prompt_id, body.subagent_id],
     ["Bash", "t", "p", "sub"],
   );
+  assert.equal(body.folder, "project", "only the name of the folder");
+});
+
+function transcript(...entries) {
+  const file = path.join(home, "transcript.jsonl");
+  fs.writeFileSync(file, entries.map((entry) => JSON.stringify(entry)).join("\n"));
+  return file;
+}
+
+test("names the session by its title, never by what was typed", async () => {
+  const typed = { type: "user", message: { content: "do-not-send" } };
+  let transcript_path = transcript(typed);
+  let body = await report("UserPromptSubmit", { transcript_path, prompt: "do-not-send" });
+  assert.equal(JSON.stringify(body).includes("do-not-send"), false);
+  assert.equal(body.session_title, undefined);
+
+  received = [];
+  transcript_path = transcript(
+    { type: "custom-title", customTitle: "  Given\n name " }, { type: "ai-title", aiTitle: "Made up" },
+    { type: "ai-title", aiTitle: "Other", sessionId: "other" },
+  );
+  assert.equal((await report("PreToolUse", { transcript_path })).session_title, "Given name");
+
+  received = [];
+  transcript_path = transcript({ type: "ai-title", aiTitle: "x".repeat(100) });
+  body = await report("PreToolUse", { transcript_path });
+  assert.equal(body.session_title, `${"x".repeat(79)}\u2026`);
+
+  received = [];
+  body = await report("PreToolUse", { transcript_path, session_title: "From the payload" });
+  assert.equal(body.session_title, "From the payload");
+});
+
+test("context usage matches the original", async (t) => {
+  const upstream = path.join(__dirname, "../../../clawd-on-desk/hooks/context-usage.js");
+  const answer = (model, usage, more) => ({ type: "assistant", message: { model, usage }, ...more });
+  const some = { input_tokens: 10, cache_read_input_tokens: 40_000, cache_creation_input_tokens: 9_990 };
+  const cases = [
+    [[answer("claude-opus-5", some)], { used: 50_000, limit: 1_000_000, percent: 5 }],
+    [[answer("claude-opus-5-5", some)], { used: 50_000 }],
+    [[answer("claude-haiku-4-5-20251001", some)], { used: 50_000, limit: 200_000, percent: 25 }],
+    [[answer("us.anthropic.claude-sonnet-4-5-20250929-v1:0", some)], { used: 50_000, limit: 200_000, percent: 25 }],
+    [[answer("claude-opus-4-5[1m]", some)], { used: 50_000, limit: 1_000_000, percent: 5 }],
+    [[answer("claude-opus-4-8", some)], { used: 50_000, limit: 1_000_000, percent: 5 }],
+    [[answer("claude-sonnet-4", { input_tokens: 900_000 })], { used: 900_000, limit: 200_000, percent: 100 }],
+    [[answer("something-else", some)], { used: 50_000 }],
+    [[answer("claude-opus-5", some), answer("claude-opus-5", { input_tokens: 7 }, { isSidechain: true })],
+      { used: 50_000, limit: 1_000_000, percent: 5 }],
+    [[answer("claude-opus-5", some), answer("<synthetic>", { input_tokens: 0 }, { isApiErrorMessage: true })],
+      { used: 50_000, limit: 1_000_000, percent: 5 }],
+    [[{ type: "user" }], undefined],
+  ];
+  for (const [entries, expected] of cases) {
+    received = [];
+    const body = await report("PostToolUse", { transcript_path: transcript(...entries) });
+    assert.deepEqual(body.context_usage, expected, JSON.stringify(entries));
+    if (fs.existsSync(upstream)) {
+      const { source, ...theirs } = require(upstream).extractClaudeContextUsageFromEntries(entries, "s") ?? {};
+      assert.deepEqual(expected ?? {}, theirs, "as the original");
+    } else {
+      t.diagnostic("the original is not beside this repository");
+    }
+  }
 });
 
 test("launching an agent starts a subagent", async () => {
@@ -213,6 +276,21 @@ test("a stop says whether there is an answer", async () => {
 test("the desktop app is recognised", async () => {
   const body = await report("SessionStart", {}, { CLAUDE_CODE_ENTRYPOINT: "claude-desktop" });
   assert.equal(body.claude_entrypoint, "claude-desktop");
+});
+
+test("tmux is named for terminal focus", async () => {
+  const env = { TMUX: "/private/tmp/tmux-501/default,1234,0", TMUX_PANE: "%7" };
+  const body = await report("SessionStart", {}, env);
+  assert.equal(body.tmux, env.TMUX);
+  assert.equal(body.tmux_pane, "%7");
+  received = [];
+  const outside = await report("SessionStart", {});
+  assert.equal(outside.tmux, undefined);
+  assert.equal(outside.tmux_pane, undefined);
+  received = [];
+  const odd = await report("SessionStart", {}, { TMUX: "x".repeat(5000), TMUX_PANE: "7; rm" });
+  assert.equal(odd.tmux, undefined);
+  assert.equal(odd.tmux_pane, undefined);
 });
 
 test("other agents that read Claude's settings are left out", async () => {

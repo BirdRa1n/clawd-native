@@ -20,7 +20,7 @@ pub struct Process {
     pub args: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Owner {
     /// Claude Code.
     pub agent: Option<u32>,
@@ -28,6 +28,48 @@ pub struct Owner {
     pub source: Option<u32>,
     /// Runs without a window, as `claude -p`.
     pub headless: bool,
+    /// Every process passed, from the hook up: where to look for tabs and panes.
+    pub chain: Vec<u32>,
+    /// `source` is a known terminal.
+    pub terminal: bool,
+}
+
+/// How far up from a tmux client the original looks for its terminal.
+const CLIENT_DEPTH: usize = 4;
+
+impl Owner {
+    /// Inside tmux the walk ends at its server. Given the server's pid and the clients attached
+    /// to the pane (pid and name), goes on from the first client that runs in a terminal, and
+    /// returns that client's name. Does nothing if the walk did not end at that server.
+    pub fn through_tmux(
+        &mut self,
+        server: u32,
+        clients: &[(u32, Option<String>)],
+        read: impl Fn(u32) -> Option<Process>,
+    ) -> Option<String> {
+        if self.terminal || server <= 1 || !self.chain.contains(&server) {
+            return None;
+        }
+        for (client, name) in clients.iter().filter(|(pid, _)| *pid > 1) {
+            let (mut pid, mut passed) = (*client, Vec::new());
+            for _ in 0..CLIENT_DEPTH {
+                let Some(process) = read(pid) else { break };
+                if TERMINALS.contains(&self::name(&process.args).as_str()) {
+                    self.chain.extend(passed);
+                    self.chain.push(pid);
+                    self.source = Some(pid);
+                    self.terminal = true;
+                    return name.clone();
+                }
+                if process.parent <= 1 || process.parent == pid {
+                    break;
+                }
+                passed.push(pid);
+                pid = process.parent;
+            }
+        }
+        None
+    }
 }
 
 /// Walks up from `pid`. `read` returns `None` for a process that is gone.
@@ -47,10 +89,12 @@ pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
         if TERMINALS.contains(&name.as_str()) {
             terminal = Some(pid);
         }
+        owner.chain.push(pid);
         outermost = Some(pid);
         pid = process.parent;
     }
     owner.source = terminal.or(outermost);
+    owner.terminal = terminal.is_some();
     owner
 }
 

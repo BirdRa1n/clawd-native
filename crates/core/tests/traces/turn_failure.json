@@ -11,5 +11,10 @@
     {"at":3000,"state":"error","tier":1},
     {"at":7990,"state":"idle","tier":1},
     {"at":12000,"state":"thinking","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":3000,"sessions":"a:interrupted:StopFailure"},
+    {"at":12000,"sessions":"a:running:UserPromptSubmit"}
   ]
 }

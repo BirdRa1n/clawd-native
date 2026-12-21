@@ -74,6 +74,17 @@ impl Theme {
         inside(self.on_screen(state, file, *body, side), side).unwrap_or([0.0, 0.0, side, side])
     }
 
+    /// Where the pet stands while idle, whatever it is doing: the box its drawings share and its
+    /// body, in points in the window. The HUD and the badge follow these, so that a change of
+    /// drawing does not move them. The first is `None` for a theme without a layout.
+    pub fn standing(&self, side: f64) -> (Option<Area>, Area) {
+        let idle = self.states.get("idle").and_then(|idle| idle.files.first());
+        let file = idle.map_or("", String::as_str);
+        let on_screen = |part| self.on_screen(State::Idle, file, part, side);
+        let shared = self.layout.as_ref().map(|l| on_screen(l.content_box));
+        (shared, on_screen(self.hit_boxes["default"]))
+    }
+
     /// Whether the eyes of the drawing follow the cursor.
     pub fn follows_cursor(&self, state: State) -> bool {
         let eyes = &self.eye_tracking;

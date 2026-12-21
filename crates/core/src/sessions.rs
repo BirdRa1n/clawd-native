@@ -1,4 +1,5 @@
-use crate::State;
+use crate::hud::Badge;
+use crate::{ContextUsage, State};
 use std::collections::BTreeSet;
 
 const IDLE_LIMIT: u64 = 600_000;
@@ -25,6 +26,9 @@ pub(crate) struct Session {
     pub prompt: Option<String>,
     pub source_pid: Option<u32>,
     pub source_gone: bool,
+    pub pid_chain: Vec<u32>,
+    pub tmux_socket: Option<String>,
+    pub tmux_client: Option<String>,
     /// Named subagents that are running.
     pub subagents: BTreeSet<String>,
     /// At least one subagent without a name is running.
@@ -41,6 +45,12 @@ pub(crate) struct Session {
     pub ended: bool,
     /// The kind of work, if a theme has a drawing for it.
     pub hint: Option<String>,
+    pub title: Option<String>,
+    pub folder: Option<String>,
+    pub context: Option<ContextUsage>,
+    /// The last event, for the HUD: empty for a stop that is not the end yet.
+    pub event: String,
+    pub event_at: u64,
 }
 
 impl Session {
@@ -56,6 +66,9 @@ impl Session {
             prompt: None,
             source_pid: None,
             source_gone: false,
+            pid_chain: Vec::new(),
+            tmux_socket: None,
+            tmux_client: None,
             subagents: BTreeSet::new(),
             unnamed_subagent: false,
             background_subagents: false,
@@ -64,6 +77,21 @@ impl Session {
             celebrated: false,
             ended: false,
             hint: None,
+            title: None,
+            folder: None,
+            context: None,
+            event: String::new(),
+            event_at: now_ms,
+        }
+    }
+
+    /// As upstream `deriveSessionBadge`.
+    pub fn badge(&self) -> Badge {
+        match self.event.as_str() {
+            _ if self.state != State::Idle => Badge::Running,
+            "StopFailure" | "PostToolUseFailure" | "ApiError" => Badge::Interrupted,
+            "Stop" => Badge::Done,
+            _ => Badge::Idle,
         }
     }
 
@@ -100,7 +128,7 @@ impl Session {
         self.source_pid.is_some() && !self.source_gone
     }
 
-    fn is_detached(&self) -> bool {
+    pub fn is_detached(&self) -> bool {
         !self.headless && self.agent_pid.is_none() && self.source_gone && self.ended
     }
 }

@@ -72,6 +72,8 @@ impl MenuTarget {
                     self.fill(&submenu, items, next_tag);
                     add(&title, None).setSubmenu(Some(&submenu));
                 }
+                MenuItem::Separator => menu.addItem(&NSMenuItem::separatorItem(self.mtm())),
+                MenuItem::Label { title } => add(&title, None).setEnabled(false),
             }
         }
     }

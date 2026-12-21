@@ -11,6 +11,15 @@ pub struct Settings {
     values: Map<String, Value>,
 }
 
+fn automation_warning_key(mode: clawd_core::automation::Mode) -> Option<&'static str> {
+    use clawd_core::automation::Mode;
+    match mode {
+        Mode::Off => None,
+        Mode::AutoTools => Some("permissionAutomationAutoToolsWarningDismissed"),
+        Mode::Unattended => Some("permissionAutomationUnattendedWarningDismissed"),
+    }
+}
+
 impl Settings {
     /// A file that cannot be read is renamed, so that its content is not lost.
     pub fn load(path: PathBuf) -> Self {
@@ -46,6 +55,130 @@ impl Settings {
     pub fn set_muted(&mut self, muted: bool) -> io::Result<()> {
         self.values.insert("muted".into(), muted.into());
         self.store()
+    }
+
+    /// Where permission bubbles go, as the original's `bubbleFollowPet`,
+    /// `bubbleFollowPreference` and `bubbleFixedCorner`: by default in the bottom-right corner
+    /// of the main display.
+    pub fn bubble_placement(&self) -> (bool, String, clawd_core::bubble_stack::Corner) {
+        let text = |name: &str| self.values.get(name).and_then(Value::as_str);
+        let follow = self.values.get("bubbleFollowPet").and_then(Value::as_bool) == Some(true);
+        let preference = text("bubbleFollowPreference")
+            .filter(|p| ["auto", "left", "right"].contains(p))
+            .unwrap_or("auto");
+        let corner =
+            clawd_core::bubble_stack::Corner::from_setting(text("bubbleFixedCorner").unwrap_or(""));
+        (follow, preference.into(), corner)
+    }
+
+    /// Permission automation as saved; *everything* comes back as tools only.
+    pub fn automation(&self) -> clawd_core::automation::Mode {
+        let saved = self
+            .values
+            .get("permissionAutomationMode")
+            .and_then(Value::as_str);
+        clawd_core::automation::Mode::from_saved(saved.unwrap_or("off"))
+    }
+
+    /// Saves the automation mode. *Everything* is saved as itself and read back as tools only.
+    pub fn set_automation(&mut self, mode: clawd_core::automation::Mode) -> io::Result<()> {
+        use clawd_core::automation::Mode;
+        let name = match mode {
+            Mode::Off => "off",
+            Mode::AutoTools => "auto-tools",
+            Mode::Unattended => "unattended",
+        };
+        self.values
+            .insert("permissionAutomationMode".into(), name.into());
+        self.store()
+    }
+
+    /// The owner said not to warn again before turning on this mode. Each mode on its own, so
+    /// accepting tools only never silences the stronger warning.
+    pub fn automation_warning_dismissed(&self, mode: clawd_core::automation::Mode) -> bool {
+        automation_warning_key(mode).is_some_and(|key| self.flag(key, false))
+    }
+
+    pub fn dismiss_automation_warning(
+        &mut self,
+        mode: clawd_core::automation::Mode,
+    ) -> io::Result<()> {
+        let Some(key) = automation_warning_key(mode) else {
+            return Ok(());
+        };
+        self.values.insert(key.into(), true.into());
+        self.store()
+    }
+
+    /// *Hide Bubbles*: no permission bubbles; questions and plans still show.
+    pub fn bubbles_hidden(&self) -> bool {
+        self.flag("hideBubbles", false)
+    }
+
+    pub fn set_bubbles_hidden(&mut self, hidden: bool) -> io::Result<()> {
+        self.values.insert("hideBubbles".into(), hidden.into());
+        self.store()
+    }
+
+    /// Permission bubbles show, as the original's bubble policy decides.
+    pub fn permission_bubbles(&self) -> bool {
+        !self.bubbles_hidden() && self.flag("permissionBubblesEnabled", true)
+    }
+
+    /// The global shortcuts, cleaned as the original cleans them.
+    pub fn shortcuts(&self) -> clawd_core::shortcuts::Shortcuts {
+        let saved = self.values.get("shortcuts").unwrap_or(&Value::Null);
+        clawd_core::shortcuts::Shortcuts::from_saved(saved)
+    }
+
+    /// Keep the Mac awake while an agent works, off until chosen.
+    pub fn keeps_awake(&self) -> bool {
+        self.flag("keepAwakeWhileWorking", false)
+    }
+
+    /// The original's opt-in reminder about destructive commands.
+    pub fn destructive_reminder(&self) -> bool {
+        self.values
+            .get("destructiveActionReminder")
+            .and_then(Value::as_bool)
+            == Some(true)
+    }
+
+    fn flag(&self, name: &str, default: bool) -> bool {
+        (self.values.get(name).and_then(Value::as_bool)).unwrap_or(default)
+    }
+
+    /// The session HUD, on until turned off, and whether it stays open.
+    pub fn hud(&self) -> (bool, bool) {
+        (
+            self.flag("sessionHudEnabled", true),
+            self.flag("sessionHudPinned", false),
+        )
+    }
+
+    pub fn set_hud_pinned(&mut self, pinned: bool) -> io::Result<()> {
+        self.values.insert("sessionHudPinned".into(), pinned.into());
+        self.store()
+    }
+
+    /// The badge for what the owner has not seen, off until chosen, as in the original.
+    pub fn attention_badge(&self) -> bool {
+        self.flag("sessionStatusBadgeEnabled", false)
+    }
+
+    /// What the HUD says, by the original's names and defaults.
+    pub fn hud_options(&self, portuguese: bool) -> clawd_core::hud::Options {
+        let style = self
+            .values
+            .get("sessionHudStateLabelStyle")
+            .and_then(Value::as_str);
+        clawd_core::hud::Options {
+            labels: self.flag("sessionHudShowStateLabels", true),
+            style: clawd_core::hud::LabelStyle::from_setting(style.unwrap_or_default()),
+            elapsed: self.flag("sessionHudShowElapsed", false),
+            context: self.flag("sessionHudShowContextUsage", true),
+            portuguese,
+        }
     }
 
     /// Free roam, off until chosen.
@@ -224,6 +357,68 @@ mod tests {
     }
 
     #[test]
+    fn automation_bubbles_and_power() {
+        use clawd_core::automation::Mode;
+        let folder = folder("settings-automation");
+        let path = folder.join("settings.json");
+        let fresh = Settings::load(path.clone());
+        let defaults = (
+            fresh.automation(),
+            fresh.bubbles_hidden(),
+            fresh.permission_bubbles(),
+            fresh.keeps_awake(),
+            fresh.automation_warning_dismissed(Mode::AutoTools),
+        );
+        let mut settings = Settings::load(path.clone());
+        settings.set_automation(Mode::Unattended).unwrap();
+        settings.set_bubbles_hidden(true).unwrap();
+        settings
+            .dismiss_automation_warning(Mode::AutoTools)
+            .unwrap();
+        settings.dismiss_automation_warning(Mode::Off).unwrap();
+        let again = Settings::load(path.clone());
+        let saved = (
+            again.automation(),
+            again.permission_bubbles(),
+            again.automation_warning_dismissed(Mode::AutoTools),
+            again.automation_warning_dismissed(Mode::Unattended),
+        );
+        let text = fs::read_to_string(&path).unwrap();
+        fs::write(
+            &path,
+            r#"{"permissionBubblesEnabled": false, "keepAwakeWhileWorking": true}"#,
+        )
+        .unwrap();
+        let off = Settings::load(path.clone());
+        let off = (
+            off.permission_bubbles(),
+            off.bubbles_hidden(),
+            off.keeps_awake(),
+        );
+        fs::write(
+            &path,
+            r#"{"shortcuts": {"togglePet": "", "permissionAllow": "cmd+alt+a"}}"#,
+        )
+        .unwrap();
+        let shortcuts = Settings::load(path).shortcuts();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(defaults, (Mode::Off, false, true, false, false));
+        // *Everything* lasts one run; each warning is its own.
+        assert_eq!(saved, (Mode::AutoTools, false, true, false));
+        assert!(
+            text.contains(r#""permissionAutomationMode": "unattended""#),
+            "{text}"
+        );
+        assert_eq!(off, (false, false, true));
+        use clawd_core::shortcuts::Action;
+        assert_eq!(shortcuts.get(Action::TogglePet), None);
+        let allow = shortcuts
+            .get(Action::PermissionAllow)
+            .map(ToString::to_string);
+        assert_eq!(allow.as_deref(), Some("CommandOrControl+Alt+A"));
+    }
+
+    #[test]
     fn remembers_silence() {
         let folder = folder("settings-muted");
         let path = folder.join("settings.json");
@@ -232,6 +427,36 @@ mod tests {
         let muted = Settings::load(path).is_muted();
         fs::remove_dir_all(&folder).unwrap();
         assert!(muted);
+    }
+
+    #[test]
+    fn hud_defaults_and_pin() {
+        use clawd_core::hud::{LabelStyle, Options};
+        let folder = folder("settings-hud");
+        let path = folder.join("settings.json");
+        let fresh = Settings::load(path.clone());
+        let defaults = (
+            fresh.hud(),
+            fresh.attention_badge(),
+            fresh.hud_options(false),
+        );
+        Settings::load(path.clone()).set_hud_pinned(true).unwrap();
+        let pinned = Settings::load(path.clone()).hud();
+        let odd = r#"{"sessionHudEnabled": "no", "sessionHudStateLabelStyle": "dot-text"}"#;
+        fs::write(&path, odd).unwrap();
+        let odd = Settings::load(path);
+        let odd = (odd.hud(), odd.hud_options(true).style);
+        fs::remove_dir_all(&folder).unwrap();
+        let options = Options {
+            labels: true,
+            style: LabelStyle::Classic,
+            elapsed: false,
+            context: true,
+            portuguese: false,
+        };
+        assert_eq!(defaults, ((true, false), false, options));
+        assert_eq!(pinned, (true, true));
+        assert_eq!(odd, ((true, false), LabelStyle::DotText));
     }
 
     #[test]

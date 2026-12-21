@@ -257,3 +257,66 @@ fn new_rules_keep_the_state() {
     assert_eq!(after.tier, 2, "the variants are counted again");
     assert_eq!(machine.snapshot().sessions.len(), 2);
 }
+
+#[test]
+fn a_session_knows_where_to_focus() {
+    use clawd_core::focus::Target;
+    let mut machine = machine();
+    let start = Event {
+        agent_pid: Some(1),
+        source_pid: Some(9),
+        pid_chain: vec![1, 5, 9],
+        tmux_socket: Some("/tmp/tmux-501/default".into()),
+        tmux_client: Some("/dev/ttys004".into()),
+        ..event("a", "SessionStart", State::Idle)
+    };
+    machine.on_event(start, 0);
+    let want = Target::new(
+        9,
+        vec![1, 5, 9],
+        Some("/tmp/tmux-501/default".into()),
+        Some("/dev/ttys004".into()),
+    );
+    assert_eq!(machine.snapshot().sessions[0].focus, Some(want.clone()));
+    // An event that found no processes leaves what was known.
+    machine.on_event(event("a", "UserPromptSubmit", State::Thinking), 10);
+    assert_eq!(machine.snapshot().sessions[0].focus, Some(want));
+    // A new terminal replaces all of it.
+    let moved = Event {
+        source_pid: Some(20),
+        pid_chain: vec![1, 20],
+        ..event("a", "PreToolUse", State::Working)
+    };
+    machine.on_event(moved, 20);
+    let focus = machine.snapshot().sessions[0].focus.clone().unwrap();
+    assert_eq!((focus.source, focus.chain()), (20, &[1, 20][..]));
+    assert_eq!(focus.tmux_socket, None);
+    // Nothing to focus once the terminal is gone.
+    machine.on_process_gone(20, 30);
+    assert_eq!(machine.snapshot().sessions[0].focus, None);
+}
+
+#[test]
+fn work_in_progress_keeps_the_mac_awake() {
+    // As the original's `isSessionInProgress`: any state but idle and sleeping, never headless.
+    let mut machine = machine();
+    assert!(!machine.snapshot().in_progress());
+    machine.on_event(event("a", "SessionStart", State::Idle), 0);
+    assert!(!machine.snapshot().in_progress());
+    machine.on_event(event("a", "UserPromptSubmit", State::Thinking), 10);
+    assert!(machine.snapshot().in_progress());
+    let headless = Event {
+        headless: true,
+        ..event("b", "PreToolUse", State::Working)
+    };
+    machine.on_event(event("a", "Stop", State::Attention), 20);
+    machine.on_event(headless, 30);
+    let busy: Vec<_> = (machine.snapshot().sessions.iter())
+        .filter(|s| s.state != State::Idle && s.state != State::Sleeping)
+        .map(|s| (s.id.clone(), s.headless))
+        .collect();
+    assert_eq!(
+        machine.snapshot().in_progress(),
+        busy.iter().any(|(_, headless)| !headless)
+    );
+}

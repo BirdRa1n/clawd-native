@@ -24,5 +24,17 @@
     {"at":25990,"state":"working","tier":1},
     {"at":30000,"state":"attention","tier":1},
     {"at":33990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"b:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:UserPromptExpansion b:running:UserPromptSubmit"},
+    {"at":5000,"sessions":"b:running:PreToolUse a:running:UserPromptExpansion"},
+    {"at":8000,"sessions":"a:running:PreToolUse b:running:PreToolUse"},
+    {"at":11000,"sessions":"b:running:PreToolUse a:running:PreToolUse"},
+    {"at":14000,"sessions":"a:running:SubagentStart b:running:PreToolUse"},
+    {"at":17000,"sessions":"a:running:SubagentStop b:running:PreToolUse"},
+    {"at":20000,"sessions":"a:running:null b:running:PreToolUse"},
+    {"at":21990,"sessions":"a:done:Stop b:running:PreToolUse"},
+    {"at":30000,"sessions":"b:done:Stop a:done:Stop"}
   ]
 }

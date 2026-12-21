@@ -3,22 +3,31 @@
 //!
 //! Follows `src/state.js` of clawd-on-desk.
 
+pub mod automation;
+pub mod bubble_stack;
 mod display;
 mod event;
 mod fence;
+pub mod focus;
 mod fullscreen;
 mod gravity;
+pub mod hud;
 mod machine;
+pub mod markdown;
+pub mod meeting;
 mod mini;
 mod movement;
+pub mod permission;
 mod reactions;
+pub mod reminder;
 mod roam;
 mod sessions;
+pub mod shortcuts;
 mod state;
 mod turns;
 
 pub use display::{Display, Rules};
-pub use event::{Event, Hint};
+pub use event::{ContextUsage, Event, Hint};
 pub use fence::{
     Area, EDGE, Fence, FenceRead, FenceStatus, Grip, MAX_AREA_FILE, drag_selection, fits_area,
     hit_test, parse_area, selection_to_area,

@@ -1,0 +1,909 @@
+{
+ "durations": [
+  30,
+  60,
+  120
+ ],
+ "stories": [
+  {
+   "name": "plain",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1799999,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "ended early",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 60,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 3600000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 3600000
+    },
+    {
+     "op": "at",
+     "arg": 10000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 3600000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 3600000
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "already asleep",
+   "steps": [
+    {
+     "op": "sleep",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": true,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": true,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "already hidden",
+   "steps": [
+    {
+     "op": "hide",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": true,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": true,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "already both",
+   "steps": [
+    {
+     "op": "sleep",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": true,
+     "timer": null
+    },
+    {
+     "op": "hide",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": true,
+     "dnd": true,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": 120,
+     "flag": null,
+     "result": true,
+     "did": [],
+     "active": true,
+     "ends_at": 7200000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 7200000
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": true,
+     "dnd": true,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "extended",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 600000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "start",
+     "arg": 120,
+     "flag": null,
+     "result": true,
+     "did": [],
+     "active": true,
+     "ends_at": 7800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 7800000
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 7800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 7800000
+    },
+    {
+     "op": "at",
+     "arg": 7800000,
+     "flag": null,
+     "result": null,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "the owner wakes it",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "wake",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": false,
+     "timer": 1800000
+    },
+    {
+     "op": "override",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "the owner shows the pet",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "show",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": false,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "override",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "woken by hand, then ends",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "wake",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": false,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "shown by hand, then ends",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "show",
+     "arg": null,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": false,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [
+      "wake"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "busy at the start",
+   "steps": [
+    {
+     "op": "busy",
+     "arg": true,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "busy",
+     "arg": false,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "busy at the end",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "busy",
+     "arg": true,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 1800000,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800250
+    },
+    {
+     "op": "at",
+     "arg": 1800250,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800500
+    },
+    {
+     "op": "busy",
+     "arg": false,
+     "flag": null,
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800500
+    },
+    {
+     "op": "at",
+     "arg": 1800500,
+     "flag": null,
+     "result": null,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "slept through",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "check",
+     "arg": null,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "at",
+     "arg": 5000000,
+     "flag": "no-timer",
+     "result": null,
+     "did": [],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "check",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "nothing to end",
+   "steps": [
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "override",
+     "arg": null,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "check",
+     "arg": null,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "bad minutes",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 0,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": -5,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": "x",
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "start",
+     "arg": 0.5,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 30000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 30000
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  },
+  {
+   "name": "end twice",
+   "steps": [
+    {
+     "op": "start",
+     "arg": 30,
+     "flag": null,
+     "result": true,
+     "did": [
+      "sleep",
+      "hide-pet"
+     ],
+     "active": true,
+     "ends_at": 1800000,
+     "hidden": true,
+     "dnd": true,
+     "timer": 1800000
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": true,
+     "did": [
+      "wake",
+      "show-pet"
+     ],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    },
+    {
+     "op": "end",
+     "arg": null,
+     "flag": null,
+     "result": false,
+     "did": [],
+     "active": false,
+     "ends_at": 0,
+     "hidden": false,
+     "dnd": false,
+     "timer": null
+    }
+   ]
+  }
+ ]
+}

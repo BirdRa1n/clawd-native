@@ -15,10 +15,16 @@ const SCRIPT_NAME: &str = "clawd-native-hook.js";
 const SCRIPT: &str = include_str!("../../../hooks/clawd-native-hook.js");
 const BACKUP_NAME: &str = "settings.json.clawd-native-backup";
 const TIMEOUT_SECONDS: u32 = 5;
+/// The app's first port. If it ever runs on another, the request fails and Claude Code asks in
+/// the terminal, as it does when the app is closed.
+const PERMISSION_URL: &str = "http://127.0.0.1:23433/permission";
+/// As long as Claude Code waits for the original's hook.
+const PERMISSION_SECONDS: u32 = 600;
+const PERMISSION: &str = "PermissionRequest";
 
 /// `WorktreeCreate` is missing on purpose: that hook has to create the worktree, so listening
 /// to it breaks `claude -w`.
-const EVENTS: [(&str, Version); 16] = [
+const EVENTS: [(&str, Version); 17] = [
     ("SessionStart", ALWAYS),
     ("SessionEnd", ALWAYS),
     ("UserPromptSubmit", ALWAYS),
@@ -30,6 +36,8 @@ const EVENTS: [(&str, Version); 16] = [
     ("SubagentStop", ALWAYS),
     ("Notification", ALWAYS),
     ("Elicitation", ALWAYS),
+    // Blocking: the app answers it from the permission bubble.
+    (PERMISSION, ALWAYS),
     ("PreCompact", Version(2, 1, 76)),
     ("PostCompact", Version(2, 1, 76)),
     ("StopFailure", Version(2, 1, 78)),
@@ -310,6 +318,9 @@ fn parse(bytes: &[u8]) -> io::Result<Map<String, Value>> {
 }
 
 fn entry_for(hook: &Hook, event: &str) -> Value {
+    if event == PERMISSION {
+        return json!({ "type": "http", "url": PERMISSION_URL, "timeout": PERMISSION_SECONDS });
+    }
     let [node, script] = [&hook.node, &hook.script].map(|path| quote(path));
     json!({
         "type": "command",
@@ -328,6 +339,7 @@ fn quote(path: &Path) -> String {
 fn is_ours(entry: &Value) -> bool {
     let command = entry["command"].as_str();
     command.is_some_and(|command| command.contains(SCRIPT_NAME))
+        || entry["url"].as_str() == Some(PERMISSION_URL)
 }
 
 /// Without empty lists of hooks.

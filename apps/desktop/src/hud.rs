@@ -1,0 +1,212 @@
+//! The session HUD under the pet and the attention badge beside it.
+
+use clawd_core::SessionView;
+use clawd_core::bubble_stack::{Bounds, Edges};
+use clawd_core::hud::{self, Attention, LOOK_EVERY_MS, Options, Placed, Reminders, Reveal, Unread};
+use objc2::MainThreadMarker;
+use platform::Rect;
+use platform::macos::{AttentionBadge, Hud, HudClick};
+
+/// What the owner clicked.
+#[derive(Clone, Debug)]
+pub enum Clicked {
+    Session(String),
+    Pin,
+    Badge,
+}
+
+/// What decides whether and where the HUD shows.
+pub struct Scene<'a> {
+    pub sessions: &'a [SessionView],
+    pub now: u64,
+    /// The pet is on screen and not in mini mode.
+    pub pet_there: bool,
+    /// Where the pet stands, its body there, and where it takes clicks now.
+    pub pet: Rect,
+    pub body: Rect,
+    pub clicks: Rect,
+    pub work: Rect,
+    pub cursor: [f64; 2],
+    pub on_top: bool,
+    pub enabled: bool,
+    pub pinned: bool,
+    pub badge: bool,
+    pub options: Options,
+}
+
+#[derive(Default)]
+pub struct Huds {
+    hud: Option<Hud>,
+    badge: Option<AttentionBadge>,
+    reveal: Reveal,
+    unread: Unread,
+    reminders: Reminders,
+    /// The session of each row on screen.
+    rows: Vec<Option<String>>,
+    /// The room both take on screen, for the bubbles to keep clear of.
+    covers: Vec<Bounds>,
+}
+
+/// What follows from an update.
+pub struct Next {
+    /// The room taken changed: the bubbles must move.
+    pub moved: bool,
+    /// When to look again, in milliseconds.
+    pub look_after: Option<u64>,
+}
+
+impl Huds {
+    /// The pet was clicked, or the HUD was unpinned.
+    pub fn open(&mut self, now: u64) {
+        self.reveal.open(now);
+    }
+
+    pub fn covers(&self) -> &[Bounds] {
+        &self.covers
+    }
+
+    pub fn is_visible(&self) -> bool {
+        !self.covers.is_empty()
+    }
+
+    /// What a click on the HUD means.
+    pub fn clicked(&self, click: HudClick) -> Option<Clicked> {
+        match click {
+            HudClick::Pin => Some(Clicked::Pin),
+            // The line that counts the others opens the dashboard, once there is one.
+            HudClick::Row(row) => self.rows.get(row)?.clone().map(Clicked::Session),
+        }
+    }
+
+    pub fn read(&mut self, session: &str) {
+        self.unread.read(session);
+    }
+
+    pub fn set_on_top(&self, on_top: bool) {
+        if let Some(hud) = &self.hud {
+            hud.set_on_top(on_top);
+        }
+        if let Some(badge) = &self.badge {
+            badge.set_on_top(on_top);
+        }
+    }
+
+    /// Shows, moves or hides both. `waiting` gives a session's newest unanswered request.
+    pub fn update(
+        &mut self,
+        mtm: MainThreadMarker,
+        scene: &Scene,
+        waiting: impl Fn(&str) -> Option<u64>,
+        on_hud: impl Fn(HudClick) + 'static,
+        on_badge: impl Fn() + 'static,
+    ) -> Next {
+        let Scene { now, options, .. } = scene;
+        let sessions = hud::visible(scene.sessions);
+        self.unread.update(&sessions, *now);
+        if scene.badge {
+            self.reminders.update(&sessions, waiting, *now);
+        } else {
+            self.reminders = Reminders::default();
+        }
+
+        let work = bounds(scene.work);
+        let rows = hud::rows(&sessions, &self.unread, options, *now);
+        let size = [hud::width(options), hud::height(rows.len())];
+        let place = hud::place(edges(scene.pet), work, size);
+        let badge_place = hud::place_badge(edges(scene.body), work);
+        let shown = |reminders: &Reminders| reminders.current().filter(|_| scene.pet_there);
+
+        let eligible = scene.enabled && scene.pet_there && !rows.is_empty();
+        let mut near = vec![bounds(scene.clicks), place.content];
+        near.extend(shown(&self.reminders).map(|_| badge_place.content));
+        let is_near = hud::in_hot_zone(scene.cursor, &near);
+        let show = (self.reveal).look(eligible, scene.pinned, is_near, *now);
+
+        let mut covers = Vec::new();
+        if show {
+            let hud = self.hud.get_or_insert_with(|| {
+                let hud = Hud::new(mtm, on_hud);
+                hud.set_on_top(scene.on_top);
+                hud
+            });
+            let tooltip = match (scene.pinned, options.portuguese) {
+                (false, false) => "Pin HUD",
+                (false, true) => "Fixar o HUD",
+                (true, false) => "Unpin HUD",
+                (true, true) => "Desafixar o HUD",
+            };
+            hud.show(&rows, rect(place.content), scene.pinned, tooltip);
+            covers.push(place.outer);
+            // Only the sessions with a line of their own were seen.
+            let seen = rows.iter().filter_map(|row| row.session.as_deref());
+            seen.for_each(|id| self.reminders.seen(id));
+        } else if let Some(hud) = &self.hud {
+            hud.hide();
+        }
+        self.rows = rows.into_iter().map(|row| row.session).collect();
+
+        match shown(&self.reminders) {
+            Some(kind) => {
+                let badge = self.badge.get_or_insert_with(|| {
+                    let badge = AttentionBadge::new(mtm, on_badge);
+                    badge.set_on_top(scene.on_top);
+                    badge
+                });
+                let Placed { content, outer } = badge_place;
+                badge.show(kind, rect(content), badge_tooltip(kind, options.portuguese));
+                covers.push(outer);
+            }
+            None => {
+                if let Some(badge) = &self.badge {
+                    badge.hide();
+                }
+            }
+        }
+
+        let moved = self.covers != covers;
+        self.covers = covers;
+        let look_after = match show {
+            true if !scene.pinned => Some(LOOK_EVERY_MS),
+            true if options.elapsed => Some(1_000),
+            _ => None,
+        };
+        Next { moved, look_after }
+    }
+}
+
+/// A click opens the HUD: the original's dashboard, which it names, comes in stage 5.
+fn badge_tooltip(kind: Attention, portuguese: bool) -> &'static str {
+    match (kind, portuguese) {
+        (Attention::Waiting, false) => "Input needed. Show the sessions",
+        (Attention::Waiting, true) => "Uma sessão precisa de resposta. Mostrar as sessões",
+        (Attention::Done, false) => "New completion. Show the sessions",
+        (Attention::Done, true) => "Uma sessão foi concluída. Mostrar as sessões",
+    }
+}
+
+fn edges(Rect { x, y, w, h }: Rect) -> Edges {
+    Edges {
+        left: x,
+        top: y,
+        right: x + w,
+        bottom: y + h,
+    }
+}
+
+fn bounds(Rect { x, y, w, h }: Rect) -> Bounds {
+    Bounds {
+        x,
+        y,
+        width: w,
+        height: h,
+    }
+}
+
+fn rect(bounds: Bounds) -> Rect {
+    Rect {
+        x: bounds.x,
+        y: bounds.y,
+        w: bounds.width,
+        h: bounds.height,
+    }
+}

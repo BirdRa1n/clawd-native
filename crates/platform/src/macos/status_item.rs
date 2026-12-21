@@ -41,6 +41,15 @@ impl StatusItem {
     }
 }
 
+impl StatusItem {
+    /// What shows when the cursor rests on the icon.
+    pub fn set_tool_tip(&self, mtm: MainThreadMarker, text: &str) {
+        if let Some(button) = self.item.button(mtm) {
+            button.setToolTip(Some(&NSString::from_str(text)));
+        }
+    }
+}
+
 impl Drop for StatusItem {
     fn drop(&mut self) {
         NSStatusBar::systemStatusBar().removeStatusItem(&self.item);

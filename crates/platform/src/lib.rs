@@ -18,7 +18,7 @@ pub use placement::{
 pub use process::{Owner, Process, find_owner};
 pub use tint::{ColorMatrix, tint_rgba};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
     pub x: f64,
     pub y: f64,

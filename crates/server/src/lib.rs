@@ -1,12 +1,16 @@
-//! Receives agent events on `127.0.0.1`. It only listens: it never answers a permission.
+//! Receives agent events on `127.0.0.1`, and holds permission requests until the app answers
+//! them. It never answers one by itself: whatever goes wrong closes the connection unanswered.
 
 mod http;
+mod permission;
 mod report;
 mod runtime;
 
-pub use report::Report;
+pub use permission::{Asked, Permission, Reply};
+pub use report::{Report, Tmux};
 
-use http::{Request, Status};
+use http::{Request, Route, Status};
+use permission::Waited;
 use runtime::RuntimeFile;
 use std::io;
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
@@ -31,7 +35,13 @@ pub struct Server {
     /// Keeps the callback alive past the server's thread. Destroying it there could wait for the
     /// thread that waits in `drop`.
     _on_report: Arc<dyn Fn(Report) + Send + Sync>,
+    _on_permission: Arc<dyn Fn(Permission) + Send + Sync>,
 }
+
+type Callbacks = (
+    Arc<dyn Fn(Report) + Send + Sync>,
+    Arc<dyn Fn(Permission) + Send + Sync>,
+);
 
 impl Server {
     /// Listens and writes the port to `.clawd-native/runtime.json` in `home`. `on_report` runs
@@ -40,23 +50,36 @@ impl Server {
         home: &Path,
         on_report: impl Fn(Report) + Send + Sync + 'static,
     ) -> io::Result<Self> {
+        // Dropping the request leaves it to the agent.
+        Self::start_with_permissions(home, on_report, drop)
+    }
+
+    /// As `start`; `on_permission` also runs on another thread, and the agent waits until the
+    /// request's [`Reply`] is used or dropped.
+    pub fn start_with_permissions(
+        home: &Path,
+        on_report: impl Fn(Report) + Send + Sync + 'static,
+        on_permission: impl Fn(Permission) + Send + Sync + 'static,
+    ) -> io::Result<Self> {
         let listener = listen()?;
         let port = listener.local_addr()?.port();
         let runtime = RuntimeFile::write(home, port)?;
         let stopping = Arc::new(AtomicBool::new(false));
         let stop = stopping.clone();
-        let on_report = Arc::new(on_report);
-        let callback = on_report.clone();
+        let on_report: Arc<dyn Fn(Report) + Send + Sync> = Arc::new(on_report);
+        let on_permission: Arc<dyn Fn(Permission) + Send + Sync> = Arc::new(on_permission);
+        let callbacks = (on_report.clone(), on_permission.clone());
         let thread = std::thread::Builder::new()
             .name("server".into())
             .stack_size(THREAD_STACK)
-            .spawn(move || accept(&listener, port, &stop, callback))?;
+            .spawn(move || accept(&listener, port, &stop, callbacks))?;
         Ok(Self {
             port,
             stopping,
             thread: Some(thread),
             _runtime: runtime,
             _on_report: on_report,
+            _on_permission: on_permission,
         })
     }
 
@@ -84,12 +107,7 @@ fn listen() -> io::Result<TcpListener> {
         .unwrap_or_else(|| Err(io::Error::other("no free port")))
 }
 
-fn accept(
-    listener: &TcpListener,
-    port: u16,
-    stopping: &AtomicBool,
-    on_report: Arc<dyn Fn(Report) + Send + Sync>,
-) {
+fn accept(listener: &TcpListener, port: u16, stopping: &AtomicBool, callbacks: Callbacks) {
     let clients = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         if stopping.load(Ordering::SeqCst) {
@@ -105,13 +123,16 @@ fn accept(
         if clients.load(Ordering::SeqCst) > MAX_CLIENTS {
             continue;
         }
-        let on_report = on_report.clone();
+        let (on_report, on_permission) = callbacks.clone();
         let _ = std::thread::Builder::new()
             .name("client".into())
             .stack_size(THREAD_STACK)
             .spawn(move || {
                 let _client = client;
-                http::serve(stream, |request| respond(request, port, &*on_report));
+                http::serve(stream, |request, stream| match request.route {
+                    Route::State => Some(respond(request, port, &*on_report)),
+                    Route::Permission => hold(request, stream, &*on_permission),
+                });
             });
     }
 }
@@ -147,5 +168,28 @@ fn respond(request: &Request, port: u16, on_report: &dyn Fn(Report)) -> (Status,
             Err(()) => (Status::BadRequest, String::new()),
         },
         _ => (Status::BadRequest, String::new()),
+    }
+}
+
+/// Waits for the app's answer to a permission request. `None` closes the connection unanswered.
+fn hold(
+    request: &Request,
+    stream: &TcpStream,
+    on_permission: &dyn Fn(Permission),
+) -> Option<(Status, String)> {
+    let body = request.body.as_deref().unwrap_or_default();
+    let Some(asked) = clawd_core::permission::Request::parse(body) else {
+        return Some((Status::BadRequest, String::new()));
+    };
+    let (asked, answers) = permission::ask(asked);
+    let id = asked.id;
+    on_permission(Permission::Asked(Box::new(asked)));
+    match permission::wait(stream, &answers) {
+        Waited::Answer(body) => Some((Status::Ok, body)),
+        Waited::Left => None,
+        Waited::Withdrawn => {
+            on_permission(Permission::Withdrawn(id));
+            None
+        }
     }
 }

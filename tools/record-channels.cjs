@@ -392,4 +392,48 @@ const feishuEvents = EVENTS.map((event) => ({ event,
   question: feishu.normalizeElicitationActionEvent(event, normalizedQuestions, "open_id") }));
 console.log("feishu cards", write("feishu-cards.json", { cards: feishuCards, events: feishuEvents, questions: extraQuestions }));
 
+// Discord presence: settings, and the activity text (the images differ by design: this app
+// hosts no art, so it names assets the owner uploads to their own Discord application).
+{
+  const ds = require(src("discord-presence-settings.js"));
+  const rpc = require(src("discord-presence-rpc.js"));
+  const settings = recordSettings("discordPresence", ds.cloneDefaultDiscordPresence(), ds.normalizeDiscordPresence,
+    ds.validateDiscordPresence, {
+      ids: ["", "123", "12345678901234567", "123456789012345678901", " 1234-5678-9012-3456-7 ", "abc12345678901234567890"]
+        .map((id) => [id, ds.normalizeDiscordPresence({ applicationId: id }).applicationId,
+          ds.validateDiscordPresence({ applicationId: id }).status === "ok"]),
+      ready: [null, { enabled: true }, { enabled: true, applicationId: "12345678901234567" }, { enabled: false, applicationId: "12345678901234567" }]
+        .map((config) => { const r = ds.readiness(config, ""); return [config, r.ready, r.reason || null, r.appId || null]; }),
+    });
+  const STATES = ["idle", "thinking", "working", "executing", "juggling", "carrying", "sweeping", "notification",
+    "attention", "error", "sleeping", "mini-working", "mini-idle", "roam", "yawning", ""];
+  const sessions = [];
+  for (const state of STATES) {
+    for (const extra of [{}, { badge: "done" }, { badge: "interrupted" }, { requiresCompletionAck: true }]) {
+      sessions.push({ state, agentId: "claude-code", cwd: "/Users/me/projects/clawd", ...extra });
+    }
+  }
+  sessions.push({ state: "working", agentId: "codex", cwd: "C:\\Users\\me\\repo" });
+  sessions.push({ state: "working", agentId: "custom-app:foo", agentName: "Foo", cwd: "/x/" });
+  sessions.push({ state: "working", agentName: "Named", displayFolder: "" , cwd: "/secret" });
+  sessions.push({ state: "working", agentId: "claude-code", displayFolder: "/a/" + "\u00e9".repeat(200) });
+  sessions.push({ state: "thinking", agentId: "unknown-agent", cwd: "/p/q" });
+  const activities = [];
+  for (const session of sessions) {
+    for (const showProject of [false, true]) {
+      const a = rpc.buildPresencePayload(session, { privacyShowProject: showProject });
+      activities.push({ session, showProject, details: a.details, state: a.state,
+        coarse: rpc.toCoarseState(session.state), image: rpc.resolvePresenceState(session) });
+    }
+  }
+  const picks = [
+    [], [{ state: "idle" }, { state: "working" }], [{ state: "working", headless: true }, { state: "thinking" }],
+    [{ state: "sleeping" }], [{ state: "error", hiddenFromHud: true }, { state: "idle" }],
+    [{ state: "juggling" }, { state: "carrying" }], [{ state: "attention" }, { state: "notification" }],
+    [{ state: "executing" }, { state: "working" }],
+  ].map((list) => { const best = rpc.pickDominantSession({ sessions: list }); return [list, best ? list.indexOf(best) : null]; });
+  const frame = rpc.encodeFrame(1, { cmd: "SET_ACTIVITY", nonce: "n" }).toString("hex");
+  console.log("discord", write("discord.json", { settings, activities, picks, frame }));
+}
+
 process.exit(0);

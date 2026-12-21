@@ -3,6 +3,7 @@
 //! answer of the configured person becomes a [`remote::Decision`].
 
 pub mod completion;
+pub mod discord;
 pub mod feishu;
 pub mod http;
 pub mod ntfy;

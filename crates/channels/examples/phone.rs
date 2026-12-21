@@ -32,14 +32,13 @@ fn main() {
         presented_at: channels::phone::store::now_ms(),
     });
     let states = ["working", "thinking", "attention", "idle"];
-    for tick in 0.. {
-        let state = states[tick % states.len()];
+    for state in states.iter().cycle() {
         phone.sessions(&[Preview {
             session_id: "demo".into(),
             agent_id: "claude-code".into(),
             title: "Fix auth bug".into(),
             basename: "project".into(),
-            state: state.into(),
+            state: (*state).into(),
             updated_at: channels::phone::store::now_ms(),
             recent: Vec::new(),
         }]);

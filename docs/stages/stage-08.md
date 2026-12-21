@@ -96,8 +96,10 @@ Notes: the page is written for this app, not copied. There is no old shared toke
 
 `discord::activity` (the original's presence from the sessions: state priority, agent, project only with consent, timestamps, mirror of the pet's state), `discord::settings` (`discordPresence`), `discord::ipc` (the IPC socket `discord-ipc-0..9` in `$TMPDIR`, handshake, `SET_ACTIVITY`, reconnect with backoff, clear on quit).
 
-- [ ] **Step 1:** record the settings and activity rules; port `discord-presence-rpc` cases against a fake socket. Fails to build.
-- [ ] **Step 2:** implement; tests pass.
+- [x] **Step 1:** record the settings and activity rules; port `discord-presence-rpc` cases against a fake socket. Fails to build.
+- [x] **Step 2:** implemented as `channels::discord`; 9 tests pass: 207 recorded settings cases, application ids and readiness; 136 recorded activities (agent, coarse state, folder name only with consent, 128-character cut, custom agents hidden, the mirrored image state) and the busiest-session rule; frames across split reads; against a fake Discord socket: the second candidate socket found, the handshake, the first activity, two quick changes sent once after the interval with the same start time, no repeat of an unchanged activity, ping answered, quitting clears the presence, a dropped link replays the same presence, no READY means dialing again, a new application id reconnects, no Discord keeps retrying.
+
+Notes: images differ by design. The original points at pictures in its own GitHub repository and ships its own Discord application id; this app copies neither, so there is no built-in application (presence stays off until the owner enters an application id) and the images are asset keys (`clawd`, and with the mirror `clawd-<state>`) to upload to that application. The mirror follows the pet's state name rather than the original's sprite file names.
 
 ### Task 9: tabs and the app
 

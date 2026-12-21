@@ -1,0 +1,130 @@
+{
+  "upstream": "hooks/kiro-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "agentSpawn"
+      ],
+      "stdin": {
+        "hook_event_name": "agentSpawn",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "kiro-cli",
+          "event": "agentSpawn",
+          "session_id": "default",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "userPromptSubmit"
+      ],
+      "stdin": {
+        "hook_event_name": "userPromptSubmit",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "kiro-cli",
+          "event": "userPromptSubmit",
+          "session_id": "default",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "preToolUse"
+      ],
+      "stdin": {
+        "hook_event_name": "preToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "kiro-cli",
+          "event": "preToolUse",
+          "session_id": "default",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "postToolUse"
+      ],
+      "stdin": {
+        "hook_event_name": "postToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "kiro-cli",
+          "event": "postToolUse",
+          "session_id": "default",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "stop"
+      ],
+      "stdin": {
+        "hook_event_name": "stop",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "kiro-cli",
+          "event": "stop",
+          "session_id": "default",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

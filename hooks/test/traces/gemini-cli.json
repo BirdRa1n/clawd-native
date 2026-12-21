@@ -1,0 +1,206 @@
+{
+  "upstream": "hooks/gemini-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "stdin": {
+        "hook_event_name": "SessionStart",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "SessionStart",
+          "session_id": "gemini:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "SessionEnd"
+      ],
+      "stdin": {
+        "hook_event_name": "SessionEnd",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "SessionEnd",
+          "session_id": "gemini:s-1",
+          "state": "sleeping"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "BeforeAgent"
+      ],
+      "stdin": {
+        "hook_event_name": "BeforeAgent",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "UserPromptSubmit",
+          "session_id": "gemini:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "BeforeTool"
+      ],
+      "stdin": {
+        "hook_event_name": "BeforeTool",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{\"decision\":\"allow\"}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "PreToolUse",
+          "session_id": "gemini:s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "AfterTool"
+      ],
+      "stdin": {
+        "hook_event_name": "AfterTool",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{\"decision\":\"allow\"}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "PostToolUse",
+          "session_id": "gemini:s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "AfterAgent"
+      ],
+      "stdin": {
+        "hook_event_name": "AfterAgent",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "AfterAgent",
+          "session_id": "gemini:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Notification"
+      ],
+      "stdin": {
+        "hook_event_name": "Notification",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "Notification",
+          "session_id": "gemini:s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreCompress"
+      ],
+      "stdin": {
+        "hook_event_name": "PreCompress",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "gemini-cli",
+          "event": "PreCompress",
+          "preserve_state": true,
+          "session_id": "gemini:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

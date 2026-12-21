@@ -1,0 +1,109 @@
+{
+  "upstream": "hooks/antigravity-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "PreInvocation"
+      ],
+      "stdin": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "s-1",
+        "workspacePaths": [
+          "/work/demo-project"
+        ],
+        "toolName": "run_command",
+        "toolInput": {
+          "command": "ls"
+        }
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "antigravity-cli",
+          "event": "UserPromptSubmit",
+          "session_id": "antigravity:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "stdin": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "s-1",
+        "workspacePaths": [
+          "/work/demo-project"
+        ],
+        "toolName": "run_command",
+        "toolInput": {
+          "command": "ls"
+        }
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "antigravity-cli",
+          "event": "PostToolUse",
+          "session_id": "antigravity:s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostInvocation"
+      ],
+      "stdin": {
+        "hookEventName": "PostInvocation",
+        "conversationId": "s-1",
+        "workspacePaths": [
+          "/work/demo-project"
+        ],
+        "toolName": "run_command",
+        "toolInput": {
+          "command": "ls"
+        }
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "antigravity-cli",
+          "event": "AfterAgent",
+          "session_id": "antigravity:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "stdin": {
+        "hookEventName": "Stop",
+        "conversationId": "s-1",
+        "workspacePaths": [
+          "/work/demo-project"
+        ],
+        "toolName": "run_command",
+        "toolInput": {
+          "command": "ls"
+        }
+      },
+      "stdout": "{\"decision\":\"allow\"}",
+      "posts": [
+        {
+          "agent_id": "antigravity-cli",
+          "event": "Stop",
+          "session_id": "antigravity:s-1",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

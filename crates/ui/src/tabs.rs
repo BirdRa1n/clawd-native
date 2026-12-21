@@ -374,7 +374,7 @@ fn agents() -> Tab {
         id: "agents",
         title: "sidebarAgents",
         subtitle: Some("agentsSubtitle"),
-        sections: vec![section(
+        sections: [section(
             "ownClaudeCode",
             vec![
                 row(
@@ -384,7 +384,10 @@ fn agents() -> Tab {
                 row("rowStartWithClaude", switch("autoStartWithClaude"))
                     .enabled_when("manageClaudeHooksAutomatically", json!(true)),
             ],
-        )],
+        )]
+        .into_iter()
+        .chain(crate::agents::sections())
+        .collect(),
     }
 }
 
@@ -496,7 +499,6 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
             "claudeTurnAskReminderMinutes",
             "the Claude Desktop reminder comes with Claude Desktop (agents stage)",
         ),
-        ("agents", CODEX),
         ("customToolDiscoveryPaths", CODEX),
         ("customApplications", CODEX),
         ("dismissedAgentInstallHints", CODEX),

@@ -45,8 +45,15 @@ Notes:
 
 Crate `ui`: tabs, sections and controls (switch, choice, slider, number, text, button, list, shortcut), each bound to a key, with its words in both languages and its visibility rule; the hidden areas. The words come from the original's `settings-i18n.js` through a recorder.
 
-- [ ] **Step 1:** record the strings; write tests: every catalog key is reached by a control or listed with a reason; every string has both languages; each control's value round-trips through `settings`.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** `tools/record-ui-strings.cjs` copies the original's words that `crates/ui/src` names (and each `…Desc` the original has), in English and pt-BR, into `crates/ui/src/strings.json`: 137 words. `crates/ui/tests/screens.rs`: every schema key is reached by a control or listed with a reason, never both; every word exists in both languages; each control reads the defaults, writes them back unchanged, and a value other than the default passes the schema and reads back the same; the conversions of the original (size slider 1–100 for `P:0.3`–`P:30`, percent, minutes and seconds, sound on = not muted, one shortcut entry at a time); rows that show or enable by another key. They failed to build.
+- [x] **Step 2:** implemented; the 6 tests pass.
+
+Notes:
+- Eight tabs, in the original's order: General, Pet, Notifications, Sessions, Permissions & approval, AI Coding Tools (Claude Code), Shortcuts, About. Theme and *Animation & sound* come with task 5.
+- 90 keys have a written reason instead of a control: state the app keeps, other agents, quotas, remote approval, updates, Windows, Electron, and seven features not built yet (`idleActivities`, `lowPowerIdleMode`, `deepSleepAnimationOnAc`, `testReactionsEnabled`, `allowEdgePinning`, `fullscreenOverlay`, `sessionHudCleanupDetached`).
+- The idle behaviour offers *None* and *Roam* (as `freeRoam`), since activities are not built. The permission bubble's seconds are a row of their own, with four words of this version (`OWN` in `ui`), where the original puts them beside the switch.
+- `lang` offers English and Português (Brasil); a saved language this version does not speak follows the system's.
+- Some original words name Codex or Kimi; they are kept as the original has them.
 
 ### Task 3: the Settings window
 

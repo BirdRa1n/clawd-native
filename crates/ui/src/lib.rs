@@ -1,0 +1,339 @@
+//! What the screens show, with no I/O and no drawing: tabs, sections and controls, the setting
+//! each control changes, when it shows, and its words in English and Portuguese. A renderer
+//! (`platform` on macOS) draws it; `apps/desktop` connects the two.
+
+mod tabs;
+
+pub use tabs::{not_shown, tabs};
+
+use serde_json::{Map, Value};
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lang {
+    English,
+    Portuguese,
+}
+
+impl Lang {
+    /// The saved `lang`; a language this version does not speak follows the system's.
+    pub fn from_setting(lang: &str, system_portuguese: bool) -> Self {
+        match lang {
+            "pt-BR" => Self::Portuguese,
+            "en" => Self::English,
+            _ if system_portuguese => Self::Portuguese,
+            _ => Self::English,
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Portuguese => "pt-BR",
+        }
+    }
+}
+
+/// Words of this version that the original does not have: (key, English, Portuguese).
+const OWN: &[(&str, &str, &str)] = &[
+    (
+        "ownBubbleAutoClose",
+        "Close stuck bubbles after",
+        "Fechar balões travados após",
+    ),
+    (
+        "ownBubbleAutoCloseDesc",
+        "For a bubble whose hook connection stays half-alive. 0 never closes it.",
+        "Para um balão cuja conexão do hook fica semiviva. 0 nunca o fecha.",
+    ),
+    ("ownClaudeCode", "Claude Code", "Claude Code"),
+    ("ownRoamArea", "Where the pet roams", "Onde o pet passeia"),
+];
+
+type Words = HashMap<String, String>;
+
+/// The original's words, recorded by `tools/record-ui-strings.cjs`.
+static RECORDED: LazyLock<HashMap<String, Words>> = LazyLock::new(|| {
+    let file: Value = serde_json::from_str(include_str!("strings.json")).expect("recorded");
+    let words = |lang: &str| -> Words {
+        (file[lang].as_object().into_iter().flatten())
+            .map(|(key, text)| (key.clone(), text.as_str().unwrap_or_default().to_owned()))
+            .collect()
+    };
+    ["en", "pt-BR"]
+        .into_iter()
+        .map(|lang| (lang.to_owned(), words(lang)))
+        .collect()
+});
+
+/// The words for `key`, or `None` when there are none.
+pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
+    if let Some((_, en, pt)) = OWN.iter().find(|(own, ..)| *own == key) {
+        return Some(if lang == Lang::Portuguese { pt } else { en });
+    }
+    RECORDED[lang.id()].get(key).map(String::as_str)
+}
+
+/// The key itself, when it has words; lets a description name `…Desc` only when it exists.
+fn word(key: &str) -> Option<&'static str> {
+    if let Some((own, ..)) = OWN.iter().find(|(own, ..)| *own == key) {
+        return Some(own);
+    }
+    RECORDED["en"]
+        .get_key_value(key)
+        .map(|(key, _)| key.as_str())
+}
+
+pub struct Tab {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub subtitle: Option<&'static str>,
+    pub sections: Vec<Section>,
+}
+
+pub struct Section {
+    pub title: Option<&'static str>,
+    pub rows: Vec<Row>,
+}
+
+/// A setting's value, for a rule.
+#[derive(Debug)]
+pub struct When {
+    pub key: &'static str,
+    pub is: Value,
+}
+
+#[derive(Debug)]
+pub struct Row {
+    pub label: &'static str,
+    pub description: Option<&'static str>,
+    pub control: Control,
+    /// Shown only while every rule holds.
+    pub shows_when: Vec<When>,
+    /// Can be changed only while every rule holds.
+    pub enabled_when: Vec<When>,
+}
+
+impl Row {
+    pub fn visible(&self, get: &dyn Fn(&str) -> Value) -> bool {
+        self.shows_when.iter().all(|when| get(when.key) == when.is)
+    }
+
+    pub fn enabled(&self, get: &dyn Fn(&str) -> Value) -> bool {
+        self.enabled_when
+            .iter()
+            .all(|when| get(when.key) == when.is)
+    }
+}
+
+/// How a number is shown.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Scale {
+    /// As it is saved.
+    Same,
+    /// A share from 0 to 1, shown in percent.
+    Percent,
+    /// Milliseconds, shown in minutes.
+    Minutes,
+    /// Milliseconds, shown in seconds.
+    Seconds,
+    /// The pet's size, `"P:n"` for n% of the display, shown from 1 to 100 for 0.3% to 30%.
+    SizeShare,
+}
+
+/// The original's largest share, and the size slider's top.
+const SIZE_MAX_SHARE: f64 = 30.0;
+const SIZE_UI_MAX: f64 = 100.0;
+
+impl Scale {
+    fn shown(self, value: &Value) -> f64 {
+        let number = value.as_f64().unwrap_or_default();
+        match self {
+            Self::Same => number,
+            Self::Percent => (number * 100.0).round(),
+            Self::Minutes => (number / 60_000.0).round(),
+            Self::Seconds => (number / 1000.0).round(),
+            Self::SizeShare => {
+                let share = (value.as_str().and_then(|s| s.strip_prefix("P:")))
+                    .and_then(|n| n.parse::<f64>().ok())
+                    .unwrap_or(SIZE_MAX_SHARE * 0.3);
+                (share * SIZE_UI_MAX / SIZE_MAX_SHARE).round()
+            }
+        }
+    }
+
+    fn saved(self, shown: f64) -> Value {
+        let number = |n: f64| {
+            if n.fract() == 0.0 && n.abs() < 1e15 {
+                Value::from(n as i64)
+            } else {
+                Value::from(n)
+            }
+        };
+        match self {
+            Self::Same => number(shown),
+            Self::Percent => number((shown).round() / 100.0),
+            Self::Minutes => number((shown * 60_000.0).round()),
+            Self::Seconds => number((shown * 1000.0).round()),
+            Self::SizeShare => {
+                let share = (shown * SIZE_MAX_SHARE / SIZE_UI_MAX * 10.0).round() / 10.0;
+                Value::from(format!("P:{share}"))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    ReplayGuide,
+    OpenDashboard,
+    ResetSessionCleanup,
+    ChooseRoamArea,
+    ResetRoamArea,
+}
+
+#[derive(Debug)]
+pub enum Control {
+    Switch {
+        key: &'static str,
+        /// On means `false`, as *Enable sound effects* for `soundMuted`.
+        inverted: bool,
+    },
+    Choice {
+        key: &'static str,
+        options: Vec<(Value, &'static str)>,
+    },
+    Slider {
+        key: &'static str,
+        scale: Scale,
+        min: f64,
+        max: f64,
+        step: f64,
+        unit: Option<&'static str>,
+    },
+    Number {
+        key: &'static str,
+        scale: Scale,
+        min: f64,
+        max: f64,
+        unit: &'static str,
+        /// What 0 is called, when 0 turns it off.
+        zero: Option<&'static str>,
+    },
+    /// One entry of `shortcuts`.
+    Shortcut { action: &'static str },
+    Button {
+        command: Command,
+        label: &'static str,
+    },
+}
+
+/// What a control shows.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Shown {
+    Flag(bool),
+    /// Which option.
+    Pick(usize),
+    Amount(f64),
+    /// An accelerator as the original writes it; empty is none.
+    Keys(String),
+}
+
+impl Control {
+    /// The settings it reads and writes.
+    pub fn keys(&self) -> Vec<&'static str> {
+        match self {
+            Self::Switch { key, .. }
+            | Self::Choice { key, .. }
+            | Self::Slider { key, .. }
+            | Self::Number { key, .. } => vec![key],
+            Self::Shortcut { .. } => vec!["shortcuts"],
+            Self::Button { .. } => vec![],
+        }
+    }
+
+    /// Its own words: option labels, units, button labels.
+    pub fn words(&self) -> Vec<&'static str> {
+        match self {
+            Self::Choice { options, .. } => options.iter().map(|(_, label)| *label).collect(),
+            Self::Slider { unit, .. } => unit.iter().copied().collect(),
+            Self::Number { unit, zero, .. } => [Some(*unit), *zero].into_iter().flatten().collect(),
+            Self::Button { label, .. } => vec![label],
+            Self::Switch { .. } | Self::Shortcut { .. } => vec![],
+        }
+    }
+
+    /// What it shows for the settings `get` reads; `None` for a button.
+    pub fn shown(&self, get: &dyn Fn(&str) -> Value) -> Option<Shown> {
+        Some(match self {
+            Self::Switch { key, inverted } => Shown::Flag(get(key).as_bool() == Some(!inverted)),
+            Self::Choice { key, options } => {
+                let value = get(key);
+                Shown::Pick(options.iter().position(|(v, _)| *v == value).unwrap_or(0))
+            }
+            Self::Slider { key, scale, .. } | Self::Number { key, scale, .. } => {
+                Shown::Amount(scale.shown(&get(key)))
+            }
+            Self::Shortcut { action } => {
+                let saved = get("shortcuts");
+                Shown::Keys(saved[*action].as_str().unwrap_or_default().to_owned())
+            }
+            Self::Button { .. } => return None,
+        })
+    }
+
+    /// The settings to save for what it shows now.
+    pub fn changes(
+        &self,
+        shown: &Shown,
+        get: &dyn Fn(&str) -> Value,
+    ) -> Vec<(&'static str, Value)> {
+        match (self, shown) {
+            (Self::Switch { key, inverted }, Shown::Flag(on)) => {
+                vec![(key, (on != inverted).into())]
+            }
+            (Self::Choice { key, options }, Shown::Pick(at)) => {
+                (options.get(*at)).map_or_else(Vec::new, |(value, _)| vec![(*key, value.clone())])
+            }
+            (
+                Self::Slider {
+                    key,
+                    scale,
+                    min,
+                    max,
+                    step,
+                    ..
+                },
+                Shown::Amount(amount),
+            ) => {
+                let stepped = min + ((amount - min) / step).round() * step;
+                vec![(key, scale.saved(stepped.clamp(*min, *max)))]
+            }
+            (
+                Self::Number {
+                    key,
+                    scale,
+                    min,
+                    max,
+                    ..
+                },
+                Shown::Amount(amount),
+            ) => vec![(key, scale.saved(amount.round().clamp(*min, *max)))],
+            (Self::Shortcut { action }, Shown::Keys(keys)) => {
+                let mut saved = get("shortcuts")
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_else(Map::new);
+                let value = if keys.is_empty() {
+                    Value::Null
+                } else {
+                    keys.as_str().into()
+                };
+                saved.insert((*action).into(), value);
+                vec![("shortcuts", Value::Object(saved))]
+            }
+            _ => vec![],
+        }
+    }
+}

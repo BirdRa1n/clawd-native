@@ -12,6 +12,7 @@ use agents::claude::{self, Hook, HookStatus};
 use clawd_core::automation::Mode;
 use clawd_core::focus::{Gate, Submit, Target};
 use clawd_core::meeting::{Effects, Meeting, World};
+use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
@@ -21,10 +22,10 @@ use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, KeepAwake, PickerText,
-    SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm, cursor_position,
-    fullscreen_in_front, low_power_mode, on_main, prefers_portuguese, read_process, reduce_motion,
-    screens, show_alert, system_is_dark, tmux_clients, tmux_program,
+    AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
+    PickerText, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
+    cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
+    read_process, reduce_motion, screens, show_alert, system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
 use server::{Permission, Report, Server, Tmux};
@@ -93,6 +94,11 @@ pub struct App {
     hud_of: Cell<(u64, bool)>,
     /// Hidden from the menu, by the owner or by meeting mode; not saved, as in the original.
     owner_hid_pet: Cell<bool>,
+    /// The owner showed the pet while a fullscreen app hid it; until that app leaves.
+    shown_over_fullscreen: Cell<bool>,
+    /// The global shortcuts, each held under its place in `Shortcut::ALL`.
+    hot_keys: OnceCell<HotKeys>,
+    shortcuts: RefCell<Shortcuts>,
     /// Meeting mode, timed by the wall clock, which goes on while the Mac sleeps.
     meeting: Cell<Meeting>,
     meeting_timer: Timer,
@@ -232,6 +238,9 @@ impl App {
                 hud_timer: Timer::new(mtm, on_look),
                 hud_of: Cell::default(),
                 owner_hid_pet: Cell::new(false),
+                shown_over_fullscreen: Cell::new(false),
+                hot_keys: OnceCell::new(),
+                shortcuts: RefCell::default(),
                 meeting: Cell::default(),
                 meeting_timer: Timer::new(mtm, on_meeting),
                 woke: OnceCell::new(),
@@ -313,6 +322,15 @@ impl App {
             }
         });
         app.woke.get_or_init(|| woke);
+        let weak = app.this.clone();
+        let hot_keys = HotKeys::new(mtm, move |number| {
+            if let Some(app) = weak.upgrade() {
+                app.hot_key(number);
+            }
+        });
+        app.hot_keys.get_or_init(|| hot_keys);
+        app.shortcuts.replace(app.settings.borrow().shortcuts());
+        app.register_shortcuts();
 
         let (remote, asks) = (app.remote(), app.remote());
         let server = Server::start_with_permissions(
@@ -346,6 +364,7 @@ impl App {
             self.permissions.borrow_mut().leave_all();
             self.update_hud();
         }
+        self.sync_permission_hotkeys();
         self.follow_cursor();
         let now = self.now();
         self.reactions.borrow_mut().set_do_not_disturb(asleep, now);
@@ -364,9 +383,64 @@ impl App {
     fn show_pet_by_owner(&self, visible: bool) {
         if visible {
             self.end_meeting_by_owner();
+            // Shown over a fullscreen app too, as the original.
+            (self.shown_over_fullscreen).set(self.fullscreen.get().is_hidden());
         }
         self.owner_hid_pet.set(!visible);
         self.apply_visibility();
+    }
+
+    /// Holds the shortcut that is always on, as the original at start.
+    fn register_shortcuts(&self) {
+        // The dashboard's quick select waits for the dashboard (stage 5).
+        self.hold_shortcut(Shortcut::TogglePet, true);
+        self.sync_permission_hotkeys();
+    }
+
+    /// Allow and Deny are held only while a tool bubble is on screen, as the original, so
+    /// they take nothing from other apps the rest of the time.
+    fn sync_permission_hotkeys(&self) {
+        let useful = !self.asleep.get()
+            && self.settings.borrow().permission_bubbles()
+            && self.permissions.borrow().hotkey_target().is_some();
+        self.hold_shortcut(Shortcut::PermissionAllow, useful);
+        self.hold_shortcut(Shortcut::PermissionDeny, useful);
+    }
+
+    fn hold_shortcut(&self, action: Shortcut, wanted: bool) {
+        let Some(hot_keys) = self.hot_keys.get() else {
+            return;
+        };
+        let number = shortcut_number(action);
+        let accelerator = self.shortcuts.borrow().get(action).cloned();
+        match accelerator.filter(|_| wanted) {
+            Some(accelerator) => {
+                if !hot_keys.register(number, &accelerator) {
+                    eprintln!(
+                        "clawd-native: {accelerator} is taken; {} is off",
+                        action.id()
+                    );
+                }
+            }
+            None => hot_keys.unregister(number),
+        }
+    }
+
+    fn hot_key(&self, number: u32) {
+        match Shortcut::ALL.get(number as usize) {
+            Some(Shortcut::TogglePet) => self.show_pet_by_owner(self.pet.is_hidden()),
+            Some(Shortcut::PermissionAllow) => self.answer_by_hotkey(true),
+            Some(Shortcut::PermissionDeny) => self.answer_by_hotkey(false),
+            Some(Shortcut::QuickSelectSession) | None => {}
+        }
+    }
+
+    /// Answers the newest tool bubble on screen. The app in front keeps the keyboard.
+    fn answer_by_hotkey(&self, allow: bool) {
+        let target = self.permissions.borrow().hotkey_target();
+        if let Some(id) = target {
+            self.permission_chosen(id, Picked::Hotkey(allow));
+        }
     }
 
     fn meeting_world(&self) -> World {
@@ -442,8 +516,8 @@ impl App {
         if hidden {
             self.permissions.borrow_mut().leave_all();
             self.update_hud();
-            self.place_bubbles();
         }
+        self.place_bubbles();
     }
 
     /// *Ask every time* at once; the others after the original's warning, unless the owner
@@ -1260,6 +1334,7 @@ impl App {
     /// Where the settings say, unless the pet is hidden.
     fn place_bubbles(&self) {
         if self.permissions.borrow().is_empty() || self.pet.is_hidden() {
+            self.sync_permission_hotkeys();
             return;
         }
         let Some(pet_work) = self.pet.work_area() else {
@@ -1282,6 +1357,7 @@ impl App {
             avoid: self.huds.borrow().covers().to_vec(),
         };
         self.permissions.borrow_mut().place(self.mtm, &placement);
+        self.sync_permission_hotkeys();
     }
 
     /// Gives the window the size chosen for the display it is on. Returns whether it changed.
@@ -1333,13 +1409,15 @@ impl App {
     /// Hides the pet while a fullscreen app is in front, and shows it after.
     fn fullscreen_changed(&self, hidden: Option<bool>) {
         if hidden.is_some() {
+            self.shown_over_fullscreen.set(false);
             self.apply_visibility();
         }
     }
 
     /// Hidden by the owner, by meeting mode or by a fullscreen app.
     fn apply_visibility(&self) {
-        let hidden = self.owner_hid_pet.get() || self.fullscreen.get().is_hidden();
+        let by_fullscreen = self.fullscreen.get().is_hidden() && !self.shown_over_fullscreen.get();
+        let hidden = self.owner_hid_pet.get() || by_fullscreen;
         if hidden == self.pet.is_hidden() {
             return;
         }
@@ -1349,7 +1427,8 @@ impl App {
             self.end_walk(Hold::Blocked, now);
             self.pet.set_hidden(true);
             self.pet.save_place();
-            self.permissions.borrow().set_hidden(true);
+            self.permissions.borrow_mut().set_hidden(true);
+            self.sync_permission_hotkeys();
         } else {
             self.pet.set_hidden(false);
             // Gravity: whatever stopped in the air drops.
@@ -1723,6 +1802,11 @@ fn picker_text() -> PickerText {
         cancel: cancel.into(),
         apply: apply.into(),
     }
+}
+
+fn shortcut_number(action: Shortcut) -> u32 {
+    let at = Shortcut::ALL.iter().position(|a| *a == action);
+    u32::try_from(at.unwrap_or_default()).unwrap_or_default()
 }
 
 /// Milliseconds since 1970, which go on while the Mac sleeps.

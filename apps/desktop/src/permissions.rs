@@ -7,6 +7,7 @@ use clawd_core::permission::{
     suggestion_label, summary,
 };
 use clawd_core::reminder;
+use clawd_core::shortcuts::hotkey_target;
 use objc2::MainThreadMarker;
 use platform::Rect;
 use platform::macos::{
@@ -35,6 +36,8 @@ mod code {
 pub enum Picked {
     Button(BubbleChoice),
     Form(FormResult),
+    /// A global shortcut: allow, or deny.
+    Hotkey(bool),
 }
 
 /// A tool's bubble, or the pages of a question or a plan.
@@ -78,6 +81,8 @@ struct Waiting {
     /// `None` once answered.
     reply: Option<Reply>,
     bubble: Shown,
+    /// Its bubble is on screen now.
+    on_screen: bool,
 }
 
 /// Oldest first.
@@ -194,6 +199,7 @@ impl Permissions {
                     request,
                     reply: Some(reply),
                     bubble,
+                    on_screen: false,
                 });
             }
         }
@@ -218,6 +224,8 @@ impl Permissions {
             Picked::Button(BubbleChoice::Suggestion(index)) => (waiting.request.suggestions)
                 .get(index)
                 .map(|suggestion| Choice::Suggestion(suggestion.clone())),
+            Picked::Hotkey(true) => Some(Choice::Allow),
+            Picked::Hotkey(false) => Some(Choice::DenyBecause("Denied via hotkey".into())),
             Picked::Form(result) => match result.code {
                 code::ANSWER => Some(Choice::Answers(result.answers)),
                 code::APPROVE => Some(Choice::Allow),
@@ -307,9 +315,11 @@ impl Permissions {
         let frames = bubble_stack::layout(&input(sizes));
         for (&index, frame) in shown.iter().zip(&frames) {
             self.waiting[index].bubble.show(rect(*frame), at.on_top);
+            self.waiting[index].on_screen = true;
         }
         for &index in &hidden {
             self.waiting[index].bubble.close();
+            self.waiting[index].on_screen = false;
         }
         if let (Some((_, form)), Some(frame)) = (&self.queue, frames.get(shown.len())) {
             form.set_on_top(at.on_top);
@@ -317,11 +327,18 @@ impl Permissions {
         }
     }
 
-    pub fn set_hidden(&self, hidden: bool) {
+    /// What the permission shortcuts answer: the newest tool bubble on screen.
+    pub fn hotkey_target(&self) -> Option<u64> {
+        let waiting = self.waiting.iter();
+        hotkey_target(waiting.map(|w| (w.id, Kind::of(&w.request.tool), w.on_screen)))
+    }
+
+    pub fn set_hidden(&mut self, hidden: bool) {
         if hidden {
-            self.waiting
-                .iter()
-                .for_each(|waiting| waiting.bubble.close());
+            for waiting in &mut self.waiting {
+                waiting.bubble.close();
+                waiting.on_screen = false;
+            }
             if let Some((_, form)) = &self.queue {
                 form.close();
             }

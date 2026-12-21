@@ -74,3 +74,7 @@ harness = false
 [[test]]
 name = "hud"
 harness = false
+
+[[test]]
+name = "hot_keys"
+harness = false

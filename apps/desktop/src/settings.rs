@@ -125,6 +125,12 @@ impl Settings {
         !self.bubbles_hidden() && self.flag("permissionBubblesEnabled", true)
     }
 
+    /// The global shortcuts, cleaned as the original cleans them.
+    pub fn shortcuts(&self) -> clawd_core::shortcuts::Shortcuts {
+        let saved = self.values.get("shortcuts").unwrap_or(&Value::Null);
+        clawd_core::shortcuts::Shortcuts::from_saved(saved)
+    }
+
     /// Keep the Mac awake while an agent works, off until chosen.
     pub fn keeps_awake(&self) -> bool {
         self.flag("keepAwakeWhileWorking", false)
@@ -383,12 +389,18 @@ mod tests {
             r#"{"permissionBubblesEnabled": false, "keepAwakeWhileWorking": true}"#,
         )
         .unwrap();
-        let off = Settings::load(path);
+        let off = Settings::load(path.clone());
         let off = (
             off.permission_bubbles(),
             off.bubbles_hidden(),
             off.keeps_awake(),
         );
+        fs::write(
+            &path,
+            r#"{"shortcuts": {"togglePet": "", "permissionAllow": "cmd+alt+a"}}"#,
+        )
+        .unwrap();
+        let shortcuts = Settings::load(path).shortcuts();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(defaults, (Mode::Off, false, true, false, false));
         // *Everything* lasts one run; each warning is its own.
@@ -398,6 +410,12 @@ mod tests {
             "{text}"
         );
         assert_eq!(off, (false, false, true));
+        use clawd_core::shortcuts::Action;
+        assert_eq!(shortcuts.get(Action::TogglePet), None);
+        let allow = shortcuts
+            .get(Action::PermissionAllow)
+            .map(ToString::to_string);
+        assert_eq!(allow.as_deref(), Some("CommandOrControl+Alt+A"));
     }
 
     #[test]

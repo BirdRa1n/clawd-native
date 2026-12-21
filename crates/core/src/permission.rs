@@ -229,6 +229,8 @@ pub fn route(request: &Request, asleep: bool, bubbles: bool) -> Route {
 pub enum Choice {
     Allow,
     Deny,
+    /// Deny, telling the agent why.
+    DenyBecause(String),
     /// Allow, and keep one of the request's suggestions.
     Suggestion(Value),
     /// One answer per question, in order.
@@ -252,6 +254,7 @@ pub fn claude_answer(request: &Request, choice: &Choice) -> Option<String> {
         }
         Choice::Allow => json!({"behavior": "allow"}),
         Choice::Deny => json!({"behavior": "deny"}),
+        Choice::DenyBecause(why) => json!({"behavior": "deny", "message": why}),
         Choice::Suggestion(suggestion) => {
             json!({"behavior": "allow", "updatedPermissions": [resolve_suggestion(suggestion)?]})
         }

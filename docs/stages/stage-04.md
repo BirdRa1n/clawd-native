@@ -137,6 +137,17 @@ Notes:
 
 Global shortcuts for Allow and Deny of the newest bubble, and the original's other shortcuts, registered only while they are useful.
 
+- [x] **Step 1:** `tools/record-shortcuts.cjs` runs the original's `shortcut-actions.js` as on macOS and records its defaults, 37 written combinations (read or refused, and which are dangerous) and 13 saved settings as it cleans them; wrote `crates/core/tests/shortcuts.rs` (with the hotkey target), `a_hotkey_denies_with_the_originals_words`, the `shortcuts` part of `automation_bubbles_and_power` and `crates/platform/tests/hot_keys.rs`. They failed to build.
+- [x] **Step 2:** implemented; every test passes. On a test copy, with the shortcuts set to ⌘⌃⇧⌥ and a letter and the Calculator in front: Deny answered a waiting `curl` request with `{"behavior": "deny", "message": "Denied via hotkey"}`, Allow answered the next with `allow`, and the pet shortcut hid the pet (no window on screen) and showed it again. 17 MB and 0% CPU.
+
+Notes:
+- As the original: *Show or hide the pet* (⌘⇧⌥C) is held while the app runs; *Allow* (⌘⇧Y) and *Deny* (⌘⇧N) only while a tool bubble is on screen and bubbles are on, so the rest of the time those keys belong to other apps. They answer the newest tool bubble on screen; questions and plans need their own answer. The app in front keeps the keyboard.
+- The `shortcuts` setting is read and cleaned as the original: an empty value unbinds, anything unreadable or dangerous (⌘Q, ⌘C…) is the default, and two actions never share a combination. A combination another app holds is reported in the log and left off. Changing them waits for the settings window (stage 5), as do the original's recording of a new combination and its failure messages.
+- Carbon hot keys, which need no Accessibility permission. Keys are read at their place on a US keyboard, as Electron does; F21 to F24 do not exist on a Mac and stay off.
+- *Show Pet* from the menu or the shortcut now also shows the pet over a fullscreen app until that app leaves, as the original.
+- Different: in the original, while some bubbles wait behind the count, the shortcuts answer the bubble lowest on screen; here, the newest on screen.
+- Not ported: *Quick select session* (unbound by default; it needs the dashboard, stage 5), and the original's bubble keys for questions (next option, submit), which come with keyboard focus in the bubbles.
+
 ### Task 9: accept
 
 Measure with bubbles open; the owner tries allow, deny, a question and a plan with a real Claude Code session; update `CONTINUE-HERE.md`; commit `docs: record stage 4`.

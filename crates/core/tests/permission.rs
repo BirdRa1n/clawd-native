@@ -287,3 +287,17 @@ fn plan_answers_match() {
         )
     );
 }
+
+#[test]
+fn a_hotkey_denies_with_the_originals_words() {
+    let asked =
+        Request::parse(br#"{"tool_name": "Bash", "tool_input": {"command": "ls"}}"#).unwrap();
+    let because = Choice::DenyBecause("Denied via hotkey".into());
+    assert_eq!(
+        parsed(claude_answer(&asked, &because)),
+        Some(
+            json!({"hookSpecificOutput": {"hookEventName": "PermissionRequest",
+            "decision": {"behavior": "deny", "message": "Denied via hotkey"}}})
+        )
+    );
+}

@@ -22,6 +22,7 @@ mod reactions;
 pub mod reminder;
 mod roam;
 mod sessions;
+pub mod shortcuts;
 mod state;
 mod turns;
 

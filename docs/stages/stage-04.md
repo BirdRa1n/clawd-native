@@ -2,7 +2,7 @@
 
 > **For agentic workers:** work task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** started on 2026-12-20. The owner asked to carry on through stage 5, with freedom to decide how. Decisions taken under that freedom:
+**Status:** started on 2026-12-20; done on 2026-12-21 except the owner's check with a real Claude Code session (task 9, step 3). The owner asked to carry on through stage 5, with freedom to decide how. Decisions taken under that freedom:
 
 - **Bubbles are native AppKit panels**, beside the pet, like the pet itself. They are small, need no web view and no GPUI, and cannot steal focus from the terminal (non-activating panels). GPUI stays for the screens of stage 5.
 - **One process for the screens of stage 5** (the open question in [architecture](../03-architecture.md)): the 11 MB GPUI keeps does not grow, and one process needs no messages between two.
@@ -151,3 +151,11 @@ Notes:
 ### Task 9: accept
 
 Measure with bubbles open; the owner tries allow, deny, a question and a plan with a real Claude Code session; update `CONTINUE-HERE.md`; commit `docs: record stage 4`.
+
+- [x] **Step 1:** measured with four bubbles open (two tools, a question, a long plan): 23 MB, 0 to 3.9% of our process, nothing above WindowServer's noise ([measurements](../measurements.md)). When the four requests gave up, every bubble closed and none was answered.
+- [x] **Step 2:** the Allow and Deny shortcuts answered real waiting requests (task 8).
+- [ ] **Step 3 (the owner):** with a real Claude Code session: allow, deny, answer a question, approve a plan and suggest changes to another; a click on *Go to Terminal*; the menus and the *Permission handling* warning by hand. A Claude Code started from here cannot sign in (the desktop app's sign-in is not shared with programs it starts), so this cannot be done from a session.
+
+Review focus, as checked: (1) the agent hanging up closes the bubble with no answer (above, and task 1); (2) two sessions asking at once stack oldest first, the oldest of each session kept on screen (task 3); (3) Do Not Disturb, *Hide Bubbles* and sleep leave every waiting request to the terminal (tasks 1 and 7); (4) a huge or strange `tool_input` is cut for the bubble and sent back unchanged (task 1).
+
+**Stage 4 is done** except the owner's step 3. Merged into `main` on 2026-12-21.

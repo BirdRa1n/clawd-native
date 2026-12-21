@@ -219,3 +219,15 @@ Release build, Pebble, three sessions at work, `tools/measure.sh <pid> 12`, one 
 | HUD pinned, with the time counting seconds | 20 MB | 1.83% | 20.8% |
 
 The HUD is only drawn again when its words change. The time is off by default, and counts whole minutes after the fifth.
+
+### Bubbles open (2026-12-21)
+
+Release build, a test copy, four requests sent by `curl` and left waiting: two tools, a question and a 60-line plan (six windows with the pet). Three samples of `ps` 3 s apart; WindowServer measured again with the app closed.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Four bubbles open | 23 MB | 0.0 to 3.9% | 29 to 34% |
+| Pet only, after the agent hung up | 17 MB | 0.0% | 37.5 to 43.8% |
+| App closed | | | 36.6 to 42.5% |
+
+WindowServer was busy with other apps the whole time; the app adds nothing that shows above that. When the requests gave up, every bubble closed and no answer was sent.

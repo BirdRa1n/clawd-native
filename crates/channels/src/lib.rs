@@ -5,7 +5,7 @@
 pub mod http;
 pub mod remote;
 pub mod secrets;
-mod settings_util;
+pub(crate) mod settings_util;
 pub mod slack;
 pub mod telegram;
 pub mod text;
@@ -36,7 +36,7 @@ static WORDS: LazyLock<(Words, Words)> = LazyLock::new(|| {
 });
 
 /// The original's words for `key`; English when Portuguese has none, the key when neither has.
-pub fn word(lang: Lang, key: &str) -> &str {
+pub fn word(lang: Lang, key: &'static str) -> &'static str {
     let (en, pt) = &*WORDS;
     let found = match lang {
         Lang::Portuguese => pt.get(key).or_else(|| en.get(key)),
@@ -49,4 +49,18 @@ pub fn word(lang: Lang, key: &str) -> &str {
 /// with a function does.
 pub fn fill(template: &str, token: &str, value: &str) -> String {
     template.replacen(token, value, 1)
+}
+
+/// Ten random base-36 characters, as the original's card ids.
+pub fn random_id() -> String {
+    const DIGITS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut bytes = [0u8; 10];
+    if getrandom::fill(&mut bytes).is_err() {
+        // A clock is a poor nonce, but a card still needs one; taps are checked by person too.
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        bytes = (nanos as u128).to_le_bytes()[..10].try_into().unwrap_or_default();
+    }
+    bytes.iter().map(|b| DIGITS[*b as usize % 36] as char).collect()
 }

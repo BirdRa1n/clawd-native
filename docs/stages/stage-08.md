@@ -48,8 +48,13 @@
 
 `telegram::format` (the original's `telegram-message-format.js`: completion HTML from a Markdown subset, escaped cards, the full-width `＠`), `telegram::settings` (normalize and validate `tgApproval`, the token's shape and mask, readiness), `telegram::api` (Bot API: `getUpdates`, `sendMessage`, `editMessageText`, `answerCallbackQuery`, with the original's error classes 400/401/403/409/429/network/timeout), `telegram::runner` (one poller; approval cards with Allow, Deny and suggestion buttons whose callback data carries a random nonce; only the configured user in the configured chat; first tap wins; cards edited to the outcome; the 60-second verification card; completion notifications; replies mapped to their session, at most 1,000 for 24 hours, copied to the clipboard; questions with option buttons and an *Other* reply).
 
-- [ ] **Step 1:** record `telegram-message-format.js` and `telegram-approval-settings.js`; port the cases of `telegram-native-client`, `telegram-native-runner`, `telegram-verification-failure`, `telegram-elicitation` and `permission-telegram-approval` against a fake Bot API. Fails to build.
-- [ ] **Step 2:** implement; tests pass.
+- [x] **Step 1:** record `telegram-message-format.js` and `telegram-approval-settings.js`; port the cases of `telegram-native-client`, `telegram-native-runner`, `telegram-verification-failure`, `telegram-elicitation` and `permission-telegram-approval` against a fake Bot API. Fails to build.
+- [x] **Step 2:** implemented; 22 tests pass (settings: 307 recorded cases; format: 6; runner: 14 against a fake Bot API).
+
+Notes:
+- `telegram-message-format.js` needs `markdown-it`, which is not installed beside the original, so its rules were ported from its test file, not recorded. Agent output is rendered from `clawd_core::markdown`: links stay text (the original makes credential-free `http(s)` links clickable), and `~~strike~~` stays as written.
+- Completion notifications carry no assistant output: the app's snapshot does not keep it (`completionOutputMode` "full" sends the same as "off").
+- Not built: session trust from Telegram (*Trust this session*), the `/status` command, and the legacy sidecar migration. A reply to a completion is copied to the clipboard, as the original does on macOS; no confirmation message is sent back.
 
 ### Task 4: Slack
 

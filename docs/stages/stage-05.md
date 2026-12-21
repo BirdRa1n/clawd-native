@@ -50,7 +50,7 @@ Crate `ui`: tabs, sections and controls (switch, choice, slider, number, text, b
 
 Notes:
 - Eight tabs, in the original's order: General, Pet, Notifications, Sessions, Permissions & approval, AI Coding Tools (Claude Code), Shortcuts, About. Theme and *Animation & sound* come with task 5.
-- 90 keys have a written reason instead of a control: state the app keeps, other agents, quotas, remote approval, updates, Windows, Electron, and seven features not built yet (`idleActivities`, `lowPowerIdleMode`, `deepSleepAnimationOnAc`, `testReactionsEnabled`, `allowEdgePinning`, `fullscreenOverlay`, `sessionHudCleanupDetached`).
+- 37 keys have a control and 87 a written reason instead: state the app keeps, other agents, quotas, remote approval, updates, Windows, Electron, and seven features not built yet (`idleActivities`, `lowPowerIdleMode`, `deepSleepAnimationOnAc`, `testReactionsEnabled`, `allowEdgePinning`, `fullscreenOverlay`, `sessionHudCleanupDetached`).
 - The idle behaviour offers *None* and *Roam* (as `freeRoam`), since activities are not built. The permission bubble's seconds are a row of their own, with four words of this version (`OWN` in `ui`), where the original puts them beside the switch.
 - `lang` offers English and Português (Brasil); a saved language this version does not speak follows the system's.
 - Some original words name Codex or Kimi; they are kept as the original has them.

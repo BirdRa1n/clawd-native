@@ -43,6 +43,13 @@ impl Settings {
         self.store.set(key, value).map_err(io_error)
     }
 
+    /// These keys, as they are now.
+    pub fn values(&self, keys: &[&str]) -> serde_json::Map<String, Value> {
+        keys.iter()
+            .map(|key| ((*key).to_owned(), self.store.get(key).clone()))
+            .collect()
+    }
+
     fn set_extra(&mut self, key: &str, value: Option<Value>) -> io::Result<()> {
         self.store.set_extra(key, value).map_err(io_error)
     }

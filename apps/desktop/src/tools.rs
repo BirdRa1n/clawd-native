@@ -1,0 +1,183 @@
+//! The other AI coding tools: their hooks or plugins installed, repaired and removed on the
+//! user's request, Codex's session logs read for what its hooks miss, the registered custom
+//! applications handed to the server, and Doctor. Nothing is installed unless the user asks.
+
+use agents::codex_log::{self, HookFence, LogEvent, Reader};
+use agents::install::{self, Command, Status};
+use agents::{node, plugins, registry, search_folders};
+use clawd_core::{Event, State};
+use serde_json::{Map, Value};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
+use std::time::SystemTime;
+
+/// Codex sessions whose hooks were heard lately: their log says nothing the hooks said.
+static FENCE: LazyLock<Mutex<HookFence>> = LazyLock::new(Mutex::default);
+
+/// An agent the user has, and how it is connected.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tool {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub status: Status,
+}
+
+/// The agents installed on this Mac, with their status. Reads a few small files.
+pub fn tools(home: &Path, node: Option<&Path>) -> Vec<Tool> {
+    let name = |id: &str| registry::find(id).map_or("", |agent| agent.name.as_str());
+    let command = |agent| Command {
+        node: node.map(Path::to_path_buf).unwrap_or_default(),
+        script: install::script_path(home),
+        agent,
+    };
+    let hooks = install::INTEGRATIONS.iter().map(|integration| Tool {
+        id: integration.agent,
+        name: name(integration.agent),
+        status: integration.status(home, &command(integration.agent)),
+    });
+    let plugins = plugins::PLUGINS.iter().map(|plugin| Tool {
+        id: plugin.agent,
+        name: name(plugin.agent),
+        status: plugin.status(home),
+    });
+    let mut found: Vec<Tool> = hooks
+        .chain(plugins)
+        .filter(|tool| tool.status != Status::NoAgent)
+        .collect();
+    found.sort_by_key(|tool| tool.name.to_lowercase());
+    found
+}
+
+/// The Node.js the hooks run with. Slow: it may run programs.
+pub fn find_node(home: &Path) -> Option<PathBuf> {
+    node::find(home, &search_folders(home))
+}
+
+/// Installs or repairs an agent's hooks or plugin. Returns a warning to show, if any. Slow.
+pub fn connect(home: &Path, agent: &str) -> io::Result<Option<String>> {
+    if let Some(plugin) = plugins::find(agent) {
+        plugin.install(home)?;
+        return Ok(None);
+    }
+    let integration = install::find(agent)
+        .ok_or_else(|| io::Error::other(format!("{agent} cannot be connected yet")))?;
+    let node = find_node(home)
+        .ok_or_else(|| io::Error::other("Node.js was not found; the hooks need it to run"))?;
+    let script = install::write_scripts(home)?;
+    integration.install(
+        home,
+        &Command {
+            node,
+            script,
+            agent: integration.agent,
+        },
+    )
+}
+
+/// Removes them, giving back the agent's files as they were where nothing else changed.
+pub fn disconnect(home: &Path, agent: &str) -> io::Result<()> {
+    if let Some(plugin) = plugins::find(agent) {
+        return plugin.uninstall(home);
+    }
+    match install::find(agent) {
+        Some(integration) => integration.uninstall(home),
+        None => Ok(()),
+    }
+}
+
+/// The ids of the registered custom applications, for the server.
+pub fn custom_ids(settings: &Map<String, Value>) -> Vec<String> {
+    agents::custom::ids(settings)
+}
+
+/// Whether the user follows this agent: a missing flag is on, as the original.
+pub fn follows(agents: &Value, agent: &str) -> bool {
+    agents[agent]["enabled"].as_bool() != Some(false)
+}
+
+/// A hook event was heard: for Codex, its log is quiet about what the hooks tell.
+pub fn heard(event: &Event) {
+    if event.agent == "codex"
+        && let Ok(mut fence) = FENCE.lock()
+    {
+        fence.heard(&event.session, SystemTime::now());
+    }
+}
+
+fn to_event(log: LogEvent) -> Option<Event> {
+    let state = State::from_name(&log.state)?;
+    let mut event = Event::new("codex", &log.session, &log.record, state);
+    event.folder = log.folder;
+    Some(event)
+}
+
+/// Reads Codex's logs on a thread of its own while Codex is installed, and hands each event
+/// its hooks did not tell to `deliver`. `follows` is asked before each look.
+pub fn follow_codex_log(
+    home: &Path,
+    follows: impl Fn() -> bool + Send + 'static,
+    deliver: impl Fn(Event) + Send + 'static,
+) {
+    let codex = agents::codex::home(home);
+    if !codex.is_dir() {
+        return;
+    }
+    let mut reader = Reader::new(codex.join("sessions"), SystemTime::now());
+    let spawned = std::thread::Builder::new()
+        .name("codex-log".into())
+        .spawn(move || {
+            loop {
+                std::thread::sleep(codex_log::POLL);
+                if !follows() {
+                    continue;
+                }
+                let now = SystemTime::now();
+                for log in reader.poll(now) {
+                    let covered = FENCE.lock().is_ok_and(|fence| fence.covers(&log, now));
+                    if covered {
+                        continue;
+                    }
+                    if let Some(event) = to_event(log) {
+                        deliver(event);
+                    }
+                }
+            }
+        });
+    if let Err(error) = spawned {
+        eprintln!("codex log: {error}");
+    }
+}
+
+/// Doctor's report, for the user to read and copy. Slow.
+pub fn doctor_report(
+    home: &Path,
+    settings: &Map<String, Value>,
+    port: Option<u16>,
+    do_not_disturb: bool,
+) -> doctor::Report {
+    let runtime = std::fs::read_to_string(home.join(".clawd-native/runtime.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .filter(|runtime| runtime["app"] == "clawd-native");
+    let runtime_port = runtime
+        .as_ref()
+        .and_then(|runtime| runtime["port"].as_u64())
+        .and_then(|port| u16::try_from(port).ok());
+    let owner_alive = runtime
+        .as_ref()
+        .and_then(|runtime| runtime["ownerPid"].as_u64())
+        .is_some_and(|pid| pid == u64::from(std::process::id()));
+    doctor::run(&doctor::Input {
+        home,
+        settings,
+        settings_unreadable: false,
+        server: doctor::Server {
+            port,
+            runtime_port,
+            runtime_owner_alive: owner_alive,
+        },
+        node: find_node(home),
+        do_not_disturb,
+    })
+}

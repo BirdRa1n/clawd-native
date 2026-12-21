@@ -8,6 +8,9 @@ use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Look, Skin, Themes};
+use crate::tools;
+
+mod tools_menu;
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::automation::Mode;
 use clawd_core::focus::{Gate, Submit, Target};
@@ -339,8 +342,11 @@ impl App {
             // If the app is gone, the request is dropped, which leaves it to the agent.
             move |event| with_app(asks.clone(), move |app| app.permission(event)),
         )?;
+        let saved = app.settings.borrow().values(&["customApplications"]);
+        server.set_custom_agents(tools::custom_ids(&saved));
         app.server.replace(Some(server));
         app.update(Machine::tick);
+        app.follow_codex_log(&home);
 
         if let Some(id) = later {
             app.use_theme(id, false);
@@ -817,7 +823,9 @@ impl App {
                 automation: app.automation.get(),
                 pet_hidden: app.owner_hid_pet.get(),
             };
-            let menu = Menu::build(&status, themes, &theme, hooks.as_ref(), moving);
+            let node = app.hook.borrow().clone().flatten().map(|hook| hook.node);
+            let tools = tools::tools(&app.places.home, node.as_deref());
+            let menu = Menu::build(&status, themes, &theme, hooks.as_ref(), &tools, moving);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -897,6 +905,10 @@ impl App {
                 Some(Action::InstallHooks) => app.install_hooks(),
                 Some(Action::RemoveHooks) => app.remove_hooks(),
                 Some(Action::ExplainHooks) => app.explain_hooks(),
+                Some(Action::Connect(agent)) => app.connect_tool(agent),
+                Some(Action::Disconnect(agent)) => app.disconnect_tool(&agent),
+                Some(Action::ExplainTool(agent)) => app.explain_tool(&agent),
+                Some(Action::Doctor) => app.doctor(),
                 Some(Action::Quit) => app.quit(),
                 None => {}
             }
@@ -1935,6 +1947,7 @@ fn receive(
         event.pid_chain = owner.chain;
         event.tmux_socket = tmux.and_then(|tmux| tmux.socket);
     }
+    tools::heard(&event);
     with_app(remote, move |app| {
         app.update(|machine, now| machine.on_event(event, now));
     });

@@ -1,4 +1,6 @@
+use crate::tools::Tool;
 use agents::claude::HookStatus;
+use agents::install::Status as ToolStatus;
 use clawd_core::automation::Mode;
 use clawd_core::meeting::DURATIONS_MIN;
 use platform::MenuItem;
@@ -46,6 +48,13 @@ pub enum Action {
     InstallHooks,
     RemoveHooks,
     ExplainHooks,
+    /// Install or repair this agent's hooks or plugin.
+    Connect(String),
+    /// Remove them.
+    Disconnect(String),
+    /// Why this agent's files are left alone.
+    ExplainTool(String),
+    Doctor,
     Quit,
 }
 
@@ -115,7 +124,7 @@ impl Menu {
             muted,
             ..Status::default()
         };
-        Self::build(&status, themes, current, hooks, moving)
+        Self::build(&status, themes, current, hooks, &[], moving)
     }
 
     /// Grouped as the original's menus are: state, noise, work, the pet, its theme, the hooks,
@@ -125,6 +134,7 @@ impl Menu {
         themes: Vec<Listed>,
         current: &str,
         hooks: Option<&HookStatus>,
+        tools: &[Tool],
         moving: Moving,
     ) -> Self {
         let mut menu = Self::in_language(status.portuguese);
@@ -229,6 +239,8 @@ impl Menu {
             }
         }
 
+        menu.tool_items(tools);
+
         menu.separate();
         if status.pet_hidden {
             menu.add(t("Show Pet", "Mostrar o pet"), Action::ShowPet(true));
@@ -257,6 +269,45 @@ impl Menu {
     }
 
     /// How the pet moves and where it is.
+    /// *AI Coding Tools*: each agent on this Mac, connected or not, and Doctor.
+    fn tool_items(&mut self, tools: &[Tool]) {
+        let pt = self.portuguese;
+        let t = |en: &'static str, pt_text: &'static str| if pt { pt_text } else { en };
+        let mut sub = self.sub();
+        for tool in tools {
+            let id = tool.id.to_owned();
+            let mut items = sub.sub();
+            match &tool.status {
+                ToolStatus::Missing => {
+                    items.add(t("Connect", "Conectar"), Action::Connect(id));
+                }
+                ToolStatus::Partial => {
+                    items.add(t("Repair", "Reparar"), Action::Connect(id.clone()));
+                    items.add(t("Disconnect", "Desconectar"), Action::Disconnect(id));
+                }
+                ToolStatus::Installed => {
+                    items.add(t("Disconnect", "Desconectar"), Action::Disconnect(id));
+                }
+                ToolStatus::Unreadable(_) => {
+                    items.add(t("Problem…", "Problema…"), Action::ExplainTool(id));
+                }
+                ToolStatus::NoAgent => continue,
+            }
+            let state = match tool.status {
+                ToolStatus::Installed => t("connected", "conectado"),
+                ToolStatus::Partial => t("needs repair", "precisa de reparo"),
+                ToolStatus::Unreadable(_) => t("problem", "problema"),
+                _ => t("not connected", "não conectado"),
+            };
+            sub.add_submenu(&format!("{} ({state})", tool.name), items);
+        }
+        if !tools.is_empty() {
+            sub.separate();
+        }
+        sub.add(t("Doctor…", "Doctor…"), Action::Doctor);
+        self.add_submenu(t("AI Coding Tools", "Ferramentas de IA para código"), sub);
+    }
+
     fn pet_items(&mut self, moving: &Moving) {
         let roams = moving.roams;
         let title = self.t("Free Roam", "Passeio livre");
@@ -523,6 +574,7 @@ mod tests {
             Vec::new(),
             "",
             Some(&HookStatus::Installed),
+            &[],
             Moving {
                 mini: Some(false),
                 ..Moving::default()
@@ -549,6 +601,7 @@ mod tests {
                 "Theme",
                 "—",
                 "Remove Claude Code Hooks",
+                "AI Coding Tools",
                 "—",
                 "Hide Pet",
                 "—",
@@ -567,7 +620,7 @@ mod tests {
             pet_hidden: true,
             ..Status::default()
         };
-        let menu = Menu::build(&status, Vec::new(), "", None, Moving::default());
+        let menu = Menu::build(&status, Vec::new(), "", None, &[], Moving::default());
         let top = top(&menu.items);
         for title in [
             "Acordar o Clawd",
@@ -600,7 +653,7 @@ mod tests {
             meeting_until: Some("09:05".into()),
             ..Status::default()
         };
-        let on = Menu::build(&status, Vec::new(), "", None, Moving::default());
+        let on = Menu::build(&status, Vec::new(), "", None, &[], Moving::default());
         let end = item(&on, &Action::EndMeeting);
         assert_eq!(end, ("End Meeting Mode (until 09:05)".into(), false));
         assert!(!on.actions.contains(&Action::Meeting(30)));
@@ -613,7 +666,7 @@ mod tests {
                 automation: mode,
                 ..Status::default()
             };
-            let menu = Menu::build(&status, Vec::new(), "", None, Moving::default());
+            let menu = Menu::build(&status, Vec::new(), "", None, &[], Moving::default());
             let marks: Vec<bool> = [Mode::Off, Mode::AutoTools, Mode::Unattended]
                 .iter()
                 .map(|m| item(&menu, &Action::Automation(*m)).1)
@@ -634,7 +687,7 @@ mod tests {
             pet_hidden,
             ..Status::default()
         };
-        let build = |s: Status| Menu::build(&s, Vec::new(), "", None, Moving::default());
+        let build = |s: Status| Menu::build(&s, Vec::new(), "", None, &[], Moving::default());
         let off = build(status(false, false, false));
         assert!(!item(&off, &Action::HideBubbles(true)).1);
         assert_eq!(
@@ -813,7 +866,10 @@ mod tests {
             let folder = (actions.iter())
                 .position(|action| *action == Action::OpenThemesFolder)
                 .expect("the themes folder");
-            actions[folder + 1..actions.len() - 2].to_vec()
+            // The other tools' submenu follows: only *Doctor* without tools.
+            let rest = &actions[folder + 1..actions.len() - 2];
+            assert_eq!(rest.last(), Some(&Action::Doctor));
+            rest[..rest.len() - 1].to_vec()
         };
         assert_eq!(actions(None), []);
         assert_eq!(actions(Some(HookStatus::Missing)), [InstallHooks]);
@@ -867,5 +923,49 @@ mod tests {
         );
         assert!(menu.actions.contains(&Action::ExplainTheme("c".into())));
         assert_eq!(menu.actions.last(), Some(&Action::Quit));
+    }
+}
+
+#[cfg(test)]
+mod tool_tests {
+    use super::*;
+
+    #[test]
+    fn each_agent_on_this_mac_can_be_connected_repaired_or_removed() {
+        let tool = |id, name, status| Tool { id, name, status };
+        let tools = [
+            tool("gemini-cli", "Gemini CLI", ToolStatus::Missing),
+            tool("codex", "Codex CLI", ToolStatus::Partial),
+            tool("pi", "Pi", ToolStatus::Installed),
+            tool("qoder", "Qoder", ToolStatus::Unreadable("x".into())),
+        ];
+        let menu = Menu::build(
+            &Status::default(),
+            Vec::new(),
+            "",
+            None,
+            &tools,
+            Moving::default(),
+        );
+        let has = |action: Action| menu.actions.contains(&action);
+        assert!(has(Action::Connect("gemini-cli".into())));
+        assert!(!has(Action::Disconnect("gemini-cli".into())));
+        assert!(has(Action::Connect("codex".into())));
+        assert!(has(Action::Disconnect("codex".into())));
+        assert!(has(Action::Disconnect("pi".into())));
+        assert!(!has(Action::Connect("pi".into())));
+        assert!(has(Action::ExplainTool("qoder".into())));
+        assert!(has(Action::Doctor));
+        // Nothing is offered for an agent that is not here.
+        let none = Menu::build(
+            &Status::default(),
+            Vec::new(),
+            "",
+            None,
+            &[],
+            Moving::default(),
+        );
+        assert!(none.actions.contains(&Action::Doctor));
+        assert!(!none.actions.iter().any(|a| matches!(a, Action::Connect(_))));
     }
 }

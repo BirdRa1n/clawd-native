@@ -38,76 +38,117 @@
 
 **Files:** create `tools/record-agents.cjs`, `crates/agents/tests/traces/registry.json`, `crates/agents/src/registry.rs`, `crates/agents/tests/registry.rs`.
 
-- [ ] **Step 1:** the recorder loads the original's `agents/registry.js` and writes every agent's id, name, macOS process names, event source, event map, log event map and capabilities. The test compares the Rust table with it. Fails to build.
-- [ ] **Step 2:** implement; passes.
+- [x] **Step 1:** the recorder loads the original's `agents/registry.js` and writes every agent's id, name, macOS process names, event source, event map, log event map and capabilities. The test compares the Rust table with it. Fails to build.
+- [x] **Step 2:** implement; passes.
 
 ### Task 2: the shared hook, checked against the original's hooks
 
 **Files:** create `tools/record-agent-hooks.cjs`, `hooks/test/traces/*.json`, `hooks/clawd-native-agent-hook.js`, `hooks/test/agent-hook.test.js`.
 
-- [ ] **Step 1:** the recorder starts a fake server, writes the original's `~/.clawd/runtime.json` in a temporary home, runs each original hook script with invented stdin for every event it knows, and records the body it posts (or that it posts nothing) and what it prints. The node test replays each case through our script, which posts to a fake server of ours, and compares event, state, session, agent, tool and folder. Fails.
-- [ ] **Step 2:** implement; passes.
+- [x] **Step 1:** the recorder starts a fake server, writes the original's `~/.clawd/runtime.json` in a temporary home, runs each original hook script with invented stdin for every event it knows, and records the body it posts (or that it posts nothing) and what it prints. The node test replays each case through our script, which posts to a fake server of ours, and compares event, state, session, agent, tool and folder. Fails.
+- [x] **Step 2:** implement; passes.
 
 ### Task 3: other agents reach the pet
 
 **Files:** change `crates/server/src/report.rs`, `crates/core/src/event.rs`, `crates/platform/src/process.rs`; create `crates/server/tests/agents.rs`.
 
-- [ ] **Step 1:** tests: an event of each registered agent is accepted with its own agent id; an unknown id, and a `custom-…` id that is not registered, are dropped; the original's `server-agent-id` cases. Fail.
-- [ ] **Step 2:** implement; passes.
+- [x] **Step 1:** tests: an event of each registered agent is accepted with its own agent id; an unknown id, and a `custom-…` id that is not registered, are dropped; the original's `server-agent-id` cases. Fail.
+- [x] **Step 2:** implement; passes.
 
 ### Task 4: Codex turns in the core (stage 2b, task 2)
 
 **Files:** extend `tools/record-states.cjs`; create `crates/core/src/codex.rs`, Codex traces in `crates/core/tests/traces/`.
 
-- [ ] **Step 1:** record the original's state machine for Codex: a turn with a tool, a turn with an answer only, a quiet stop, an interruption, a compaction, a subagent, Codex next to Claude Code. Replay. Fails.
-- [ ] **Step 2:** implement the `codex-turn-end` rule; passes.
+- [x] **Step 1:** record the original's state machine for Codex: a turn with a tool, a turn with an answer only, a quiet stop, an interruption, a compaction, a subagent, Codex next to Claude Code. Replay. Fails.
+- [x] **Step 2:** implement the `codex-turn-end` rule; passes.
 
 ### Task 5: Codex hooks and installer, with approvals (stage 2b, task 3)
 
 **Files:** create `crates/agents/src/codex.rs`, `crates/agents/tests/codex.rs`; Codex rows of the shared hook.
 
-- [ ] **Step 1:** installer tests from `test/codex-install.test.js`: `~/.codex/hooks.json` gets only our entries, `CODEX_HOME` is honoured, `config.toml` keeps its comments and gets `[features] codex_hooks = true` only on install, a feature the user turned off is reported and not flipped, remove gives the files back. Hook tests: `PermissionRequest` asks the app and prints Codex's decision; with the app closed or slow, Codex's *no decision* answer. Fail.
-- [ ] **Step 2:** implement; passes.
+- [x] **Step 1:** installer tests from `test/codex-install.test.js`: `~/.codex/hooks.json` gets only our entries, `CODEX_HOME` is honoured, `config.toml` keeps its comments and gets `[features] codex_hooks = true` only on install, a feature the user turned off is reported and not flipped, remove gives the files back. Hook tests: `PermissionRequest` asks the app and prints Codex's decision; with the app closed or slow, Codex's *no decision* answer. Fail.
+- [x] **Step 2:** implement; passes.
 
 ### Task 6: Codex log reader (stage 2b, task 4)
 
-**Files:** create `crates/agents/src/codex_log.rs`, `crates/agents/tests/codex_log.rs`, `crates/platform/src/macos/folder.rs`.
+**Files:** create `crates/agents/src/codex_log.rs`, `crates/agents/tests/codex_log.rs`, `tools/record-codex-log.cjs`.
 
-- [ ] **Step 1:** tests from `test/codex-log-monitor.test.js` with invented lines: a turn, half a line waits, bad and huge lines are skipped, old files are read from their end, what the hook already said is not repeated, helper threads are ignored. Fail.
-- [ ] **Step 2:** implement; passes.
+> Done without FSEvents: the reader looks every 1.5 s, as the original does (`logConfig.pollIntervalMs`), so `platform/src/macos/folder.rs` was not needed.
+
+- [x] **Step 1:** tests from `test/codex-log-monitor.test.js` with invented lines: a turn, half a line waits, bad and huge lines are skipped, old files are read from their end, what the hook already said is not repeated, helper threads are ignored. Fail.
+- [x] **Step 2:** implement; passes.
 
 ### Task 7: installers by format, and the agents in the plan's groups
 
-**Files:** create `crates/agents/src/format/*.rs`, `crates/agents/src/install.rs`, `crates/agents/tests/install.rs`.
+**Files:** create `crates/agents/src/install.rs`, `crates/agents/src/toml_hooks.rs`, `crates/agents/src/file.rs`, `crates/agents/src/plugins.rs`, `crates/agents/tests/install.rs`, `crates/agents/tests/plugins.rs`; `hooks/clawd-native-pi.js`, `hooks/clawd-native-opencode.mjs`, `hooks/test/agent-plugins.test.js`, `tools/record-agent-plugins.cjs`.
 
 Groups, from the plan: OpenCode family; Kiro; Qwen and Qoder; Pi and OMP; Copilot, Cursor, Gemini and Antigravity; the rest. For each format, the stage 2 installer tests (fresh file, file with the user's entries, repair, remove gives the file back, unreadable file left alone, link kept) and, for each agent, its file, events and timeouts as the original's installer writes them (recorded by running the original's installer in a temporary home).
 
-- [ ] **Step 1:** `tools/record-agent-installs.cjs` runs each original installer against a temporary home and records the file it writes. Tests compare our entries with the original's (paths of the script aside). Fail.
-- [ ] **Step 2:** implement format by format; passes.
+- [x] **Step 1:** `tools/record-agent-installs.cjs` runs each original installer against a temporary home and records the file it writes. Tests compare our entries with the original's (paths of the script aside). Fail.
+- [x] **Step 2:** implement format by format; passes.
 
 ### Task 8: custom applications
 
 **Files:** create `crates/agents/src/custom.rs`, `crates/agents/tests/custom.rs`.
 
-- [ ] **Step 1:** tests from `test/custom-applications.test.js`: id from the path, name from the file, `.app` bundles, at most 32, only executables. Fail.
-- [ ] **Step 2:** implement; the server accepts their events.
+- [x] **Step 1:** tests from `test/custom-applications.test.js`: id from the path, name from the file, `.app` bundles, at most 32, only executables. Fail.
+- [x] **Step 2:** implement; the server accepts their events.
 
 ### Task 9: Doctor
 
 **Files:** create `crates/doctor/`.
 
-- [ ] **Step 1:** tests from `test/doctor*.test.js` that apply: each check's result for invented inputs, the report text, and that a check never writes. Fail.
-- [ ] **Step 2:** implement; passes.
+- [x] **Step 1:** tests from `test/doctor*.test.js` that apply: each check's result for invented inputs, the report text, and that a check never writes. Fail.
+- [x] **Step 2:** implement; passes.
 
 ### Task 10: the screens and the menu
 
-**Files:** create `crates/ui/src/agents.rs`, `apps/desktop/src/agents.rs`; one line in `TABS`; keys out of `not_shown()`.
+**Files:** create `crates/ui/src/agents.rs`, `apps/desktop/src/tools.rs`, `apps/desktop/src/app/tools_menu.rs`; one line in the agents tab; `agents` out of `not_shown()`.
 
-- [ ] **Step 1:** the AI Coding Tools tab gets a section per agent (enabled, permission bubbles, notifications, install, repair, remove) and a Doctor tab; `crates/ui/tests/screens.rs` still passes with the moved keys.
-- [ ] **Step 2:** the menu offers install, repair and remove for every agent; the app follows the Codex log folder.
+> The app's module is `tools`, not `agents`: a module of that name would hide the `agents` crate. The AI Coding Tools tab already was in `TABS` (Claude Code's section), so its cards are added by one line there instead. The Settings window is not drawn on this branch: the rows are described, and the menu offers the same actions.
+
+- [x] **Step 1:** the AI Coding Tools tab gets a section per agent (enabled, permission bubbles, notifications, install, repair, remove) and a Doctor tab; `crates/ui/tests/screens.rs` still passes with the moved keys.
+- [x] **Step 2:** the menu offers install, repair and remove for every agent; the app follows the Codex log folder.
 
 ### Task 11: acceptance
 
-- [ ] **Step 1:** workspace tests, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `node --test hooks/test/*.test.js`.
-- [ ] **Step 2:** measure with the app running, idle and with a Codex log growing 10 times a second; record in `docs/measurements.md`.
+- [x] **Step 1:** workspace tests, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `node --test hooks/test/*.test.js`.
+- [x] **Step 2:** measure with the app running, idle and with a Codex log growing 10 times a second; record in `docs/measurements.md`.
 - [ ] **Step 3 (owner):** run the agents they have.
+
+---
+
+## Notes
+
+**Done on branch `stage-07`.** Every agent below is **not tested in the real tool**: the owner has none of them, Codex included. What is checked is that each piece does what the original's code does, by recordings of that code run in temporary folders.
+
+### What the pet follows, and how
+
+| Agents | How | Install from the menu |
+|---|---|---|
+| Codex | hooks (`~/.codex/hooks.json`, `[features] hooks = true`) and its session logs | yes |
+| CodeBuddy, Copilot CLI, Cursor Agent, Gemini CLI, Grok Build, Kimi Code, Kiro CLI, Kiro IDE, Qoder, QoderWork, Qwen Code, QwenWork, Reasonix, TraeCode, WorkBuddy, ZCode, CodeWhale | the shared hook | yes |
+| Pi, Oh My Pi | an extension folder of ours | yes |
+| OpenCode, MiMo Code | a plugin folder listed in their configuration | yes |
+| Antigravity, KiroCrew, MiniMax Code, OpenClaw, Hermes Agent, DeepSeek Harness | the hook understands their events if they run it | **no installer yet** |
+| Registered custom applications | they post to `/state` themselves | registered in `customApplications` |
+
+Permission bubbles: Codex, Qwen Code and ZCode ask the app; CodeBuddy's permission entry is the original's HTTP one. Anything but a clear allow or deny is the agent's *no decision*.
+
+### Gaps
+
+- **No installer** for Antigravity (the original's only writes a status line), KiroCrew, MiniMax Code, OpenClaw, Hermes Agent and DeepSeek Harness.
+- **OpenCode 2.x** reads a `plugins` key with another plugin form; only 1.x's `plugin` key is written. A configuration with comments (JSONC) is left alone and reported, never rewritten.
+- **Copilot CLI**'s permission hook is not registered: it asks in its terminal.
+- **Kiro CLI**: our agent file is `clawd-native.json`; the user may have to pick that agent in Kiro.
+- The **Codex log reader** does not follow subagent threads, request_user_input questions, plan progress, quotas or titles; history before the app started is not replayed, as in the original.
+- The permission bubble does not yet say which agent asks (the request carries it).
+- **Doctor** covers the settings file, the local address, each agent's connection, Codex's feature and its trust in our hooks (`/hooks` review), and the permission bubbles. Not ported: theme health, hook activity, Feishu, remote SSH, WSL. Its report opens in an alert; there is no Doctor tab yet.
+- `autoStartWithCodex`, `codexHookHealthNotify*`, `codexWorkingStaleMs`, the Codex ephemeral HUD keys, `customToolDiscoveryPaths` and the install/cleanup hints stay in `not_shown()`.
+- Custom applications are followed when registered in the settings file; there is no picker to register one yet (`agents::custom::identify` is ready for it).
+
+### Checks for the owner
+
+1. Settings file untouched, the menu shows *AI Coding Tools* with *Doctor…*; Doctor says all is well.
+2. With any of the agents installed: *Connect*, start a session, the pet follows it; *Disconnect* gives the agent's file back as it was.
+3. With Codex: after *Connect*, run `/hooks` in Codex and trust the hooks; Doctor reports them trusted.

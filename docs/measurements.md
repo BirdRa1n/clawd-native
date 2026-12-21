@@ -231,3 +231,14 @@ Release build, a test copy, four requests sent by `curl` and left waiting: two t
 | App closed | | | 36.6 to 42.5% |
 
 WindowServer was busy with other apps the whole time; the app adds nothing that shows above that. When the requests gave up, every bubble closed and no answer was sent.
+
+### Other agents and Codex's log (2026-12-21)
+
+Release build of `909a067`, started as `clawd-native asleep` in a temporary home that holds an empty `~/.codex/sessions` folder, so the Codex log reader runs (its thread was seen with `sample`). `tools/measure.sh <pid> 10`, one round each. Then a script appended a rollout line about 9 times a second (a turn of four records, again and again).
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Idle, log reader looking every 1.5 s | 13 MB | 0.10% | 37.0% |
+| Codex log growing about 9 lines a second | 13 MB | 0.10% | 28.0% |
+
+The reader looks at the two newest day folders every 1.5 s, as the original, and reads only what was added. WindowServer varied with other apps on screen.

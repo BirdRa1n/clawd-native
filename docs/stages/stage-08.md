@@ -78,8 +78,10 @@ Notes: the long connection (`feishu::ws`: protobuf frames, pings, acknowledgemen
 
 `clawd-ntfy-bridge`, a small program of the crate: the original's `scripts/ntfy-bridge.js` (arguments and environment, the `clawd-*` tags, the server URL rules, live start then resume from the last id, replay suppression of 1,024 ids, 90-second idle reconnect with backoff up to 30 s, posting to this app's `/state` from `runtime.json`, the token never logged).
 
-- [ ] **Step 1:** port `ntfy-bridge.test.js` against a fake ntfy and a fake `/state`. Fails to build.
-- [ ] **Step 2:** implement; tests pass.
+- [x] **Step 1:** port `ntfy-bridge.test.js` against a fake ntfy and a fake `/state`. Fails to build.
+- [x] **Step 2:** implemented (`channels::ntfy` and the `clawd-ntfy-bridge` binary); 7 tests pass against a fake ntfy on loopback (chunked and plain bodies) and a temporary home folder.
+
+Notes: the bridge reads `~/.clawd-native/runtime.json` (app `clawd-native`). Today's `/state` route only acts on `claude-code`, so a custom agent's states reach the app and are ignored until custom agents exist; that is outside this stage. The subscription is a small HTTP/1.1 client over the system TLS, so a silent link is caught by the socket's own read timeout.
 
 ### Task 7: the phone
 

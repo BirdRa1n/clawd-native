@@ -1,0 +1,19 @@
+[package]
+name = "channels"
+description = "Remote channels and the phone: Telegram, Feishu/Lark, Slack, ntfy, the LAN page and Discord."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "clawd-ntfy-bridge"
+path = "src/bin/ntfy_bridge.rs"
+
+[dependencies]
+clawd-core = { path = "../core" }
+regex = "1.13.2"
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }

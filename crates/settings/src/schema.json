@@ -1,0 +1,1131 @@
+{
+  "upstream": "src/prefs.js",
+  "fields": [
+    {
+      "key": "version",
+      "type": "number",
+      "default": 21,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "x",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "y",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "positionSaved",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "positionThemeId",
+      "type": "string",
+      "default": "",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "positionVariantId",
+      "type": "string",
+      "default": "",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "positionDisplay",
+      "type": "object",
+      "default": null,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "savedPixelWidth",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "savedPixelHeight",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "savedPixelWorkArea",
+      "type": "object",
+      "default": null,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "settingsWindowBounds",
+      "type": "object",
+      "default": null,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "dashboardWindowBounds",
+      "type": "object",
+      "default": null,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "size",
+      "type": "string",
+      "default": "P:9",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "miniMode",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "miniEdge",
+      "type": "string",
+      "default": "right",
+      "choices": [
+        "left",
+        "right"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "preMiniX",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "preMiniY",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "lang",
+      "type": "string",
+      "default": "en",
+      "choices": [
+        "en",
+        "zh",
+        "zh-TW",
+        "ko",
+        "ja",
+        "pt-BR",
+        "es"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "showTray",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "recapEnabled",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "showDock",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "manageClaudeHooksAutomatically",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "autoStartWithClaude",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "autoStartWithCodex",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "codexHookHealthNotifyEnabled",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "codexHookHealthLastNotified",
+      "type": "string",
+      "default": "",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "telegramMigrationLastNotified",
+      "type": "string",
+      "default": "",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "feishuApprovalMigrationLastNotified",
+      "type": "string",
+      "default": "",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "openAtLogin",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "openAtLoginHydrated",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "bubbleFollowPet",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "bubbleFollowPreference",
+      "type": "string",
+      "default": "auto",
+      "choices": [
+        "auto",
+        "left",
+        "right"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "bubbleFixedCorner",
+      "type": "string",
+      "default": "bottom-right",
+      "choices": [
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudEnabled",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionStatusBadgeEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudShowStateLabels",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudStateLabelStyle",
+      "type": "string",
+      "default": "classic",
+      "choices": [
+        "classic",
+        "text",
+        "dot-text"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudShowElapsed",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudShowContextUsage",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudHideCompletedCodexEphemeral",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudHideActiveCodexEphemeral",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudShowQuota",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "quotaRingDisplayMode",
+      "type": "string",
+      "default": "used",
+      "choices": [
+        "used",
+        "remaining"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "quotaAlertsEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "quotaAlertThresholds",
+      "type": "array",
+      "default": [
+        20,
+        10
+      ],
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "quotaRecoveryAlertsEnabled",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "quotaRingShownProviders",
+      "type": "array",
+      "default": null,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "quotaRingHiddenProviders",
+      "type": "array",
+      "default": [],
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "claudeQuotaCollectionEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "kimiQuotaCollectionEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "deepseekBalanceCollectionEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "quotaMergeSources",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudCleanupDetached",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionHudPinned",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionStaleMs",
+      "type": "number",
+      "default": 600000,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "workingStaleMs",
+      "type": "number",
+      "default": 300000,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "codexWorkingStaleMs",
+      "type": "number",
+      "default": 1200000,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "detachedIdleStaleMs",
+      "type": "number",
+      "default": 30000,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "hideBubbles",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "permissionBubblesEnabled",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "permissionAutomationMode",
+      "type": "string",
+      "default": "off",
+      "choices": [
+        "off",
+        "auto-tools",
+        "unattended"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "permissionAutomationAutoToolsWarningDismissed",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "permissionAutomationUnattendedWarningDismissed",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "destructiveActionReminder",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "permissionReviewCommand",
+      "type": "array",
+      "default": [],
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "permissionReviewTimeoutMs",
+      "type": "number",
+      "default": 5000,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "autoApproveAllPermissions",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": true
+    },
+    {
+      "key": "notificationBubbleAutoCloseSeconds",
+      "type": "number",
+      "default": 6,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "permissionBubbleAutoCloseSeconds",
+      "type": "number",
+      "default": 0,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "updateBubbleAutoCloseSeconds",
+      "type": "number",
+      "default": 9,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "soundMuted",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "soundVolume",
+      "type": "number",
+      "default": 1,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "flashTaskbarOnComplete",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "flashIntervalMs",
+      "type": "number",
+      "default": 500,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "flashDurationMs",
+      "type": "number",
+      "default": 5000,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "claudeTurnAskReminder",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "claudeTurnAskReminderMinutes",
+      "type": "number",
+      "default": 5,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "testReactionsEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "lowPowerIdleMode",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "deepSleepAnimationOnAc",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "mobilePreviewEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "mobilePermissionPreviewEnabled",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "keepAwakeWhileWorking",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "allowEdgePinning",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "disableMiniMode",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "eyeTrackingEnabled",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "keepSizeAcrossDisplays",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "freeRoam",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "roamConstrainAxis",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "gravity",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "idleActivities",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "idleActivityFrequency",
+      "type": "string",
+      "default": "medium",
+      "choices": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "ephemeral": false
+    },
+    {
+      "key": "fullscreenOverlay",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "fullscreenAutoHide",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "petAlwaysOnTop",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "disableHardwareAcceleration",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "textScale",
+      "type": "number",
+      "default": 1,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "textScaleByDisplay",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "shortcuts",
+      "type": "object",
+      "default": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "quickSelectSession": null,
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N"
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "theme",
+      "type": "string",
+      "default": "clawd",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "petTint",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "themeAppearance",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "petAccessory",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "petMouthAccessory",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "holidayAccessoryEnabled",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "agents",
+      "type": "object",
+      "default": {
+        "claude-code": {
+          "integrationInstalled": true,
+          "enabled": true,
+          "permissionsEnabled": true,
+          "subagentPermissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "deepseek-harness": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "codex": {
+          "integrationInstalled": true,
+          "enabled": true,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true,
+          "permissionMode": "auto",
+          "nativeNotificationSoundEnabled": false
+        },
+        "copilot-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "cursor-agent": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "gemini-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "antigravity-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false
+        },
+        "codebuddy": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true,
+          "customPermissionUrl": ""
+        },
+        "workbuddy": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "traecode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "minimax": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": false
+        },
+        "kiro-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "kimi-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "qwen-code": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "zcode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "codewhale": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "opencode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "mimocode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "pi": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "omp": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "openclaw": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "hermes": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "qoder": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "reasonix": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "qoderwork": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "qwenwork": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "grok-build": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "kirocrew": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": false
+        },
+        "kiro-desktop": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true
+        }
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "customToolDiscoveryPaths",
+      "type": "array",
+      "default": [],
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "customApplications",
+      "type": "array",
+      "default": [],
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "dismissedAgentInstallHints",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "dismissedAgentCleanupHints",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "themeOverrides",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "themeVariant",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "idleVisual",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "sessionAliases",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "remoteSsh",
+      "type": "object",
+      "default": {
+        "profiles": []
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "tgApproval",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "allowedTgUserId": "",
+        "targetSessionKey": "",
+        "notifyOnComplete": false,
+        "completionOutputMode": "off",
+        "r3DirectSendEnabled": false
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "discordPresence",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "applicationId": "",
+        "privacyShowProject": false,
+        "mirrorPetAnimation": false
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "feishuApproval",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "platform": "feishu",
+        "idType": "open_id",
+        "approverId": "",
+        "approverSource": "none",
+        "approverBoundPlatform": "",
+        "approverBoundAppId": "",
+        "connectionTimeoutSeconds": 15
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "slackNotify",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "channelId": "",
+        "notifyOnDone": true,
+        "notifyOnError": true,
+        "notifyOnPermission": true,
+        "outputMode": "off"
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "tgMigration",
+      "type": "object",
+      "default": {
+        "transport": null,
+        "nativeVerifiedAt": null,
+        "legacyEnabled": null,
+        "migration": {
+          "importedAt": null,
+          "importError": null
+        }
+      },
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "autoUpdateCheck",
+      "type": "boolean",
+      "default": true,
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "pendingUpdateVersion",
+      "type": "string",
+      "default": "",
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "dismissedUpdateVersions",
+      "type": "object",
+      "default": {},
+      "choices": null,
+      "ephemeral": false
+    },
+    {
+      "key": "tutorialSeen",
+      "type": "boolean",
+      "default": false,
+      "choices": null,
+      "ephemeral": false
+    }
+  ]
+}

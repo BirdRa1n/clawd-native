@@ -147,6 +147,7 @@ dependencies = [
  "platform",
  "serde_json",
  "server",
+ "settings",
  "theme",
 ]
 
@@ -827,6 +828,14 @@ version = "0.0.1"
 dependencies = [
  "clawd-core",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "settings"
+version = "0.0.1"
+dependencies = [
+ "clawd-core",
  "serde_json",
 ]
 

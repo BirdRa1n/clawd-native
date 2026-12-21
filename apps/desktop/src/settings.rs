@@ -1,14 +1,15 @@
-//! `~/.clawd-native/settings.json`.
+//! `~/.clawd-native/settings.json`, through the `settings` crate: the original's keys and
+//! rules, read and written in one place.
 
 use clawd_core::{Edge, MiniSaved};
-use serde_json::{Map, Value, json};
-use std::path::{Path, PathBuf};
-use std::{fs, io};
+use serde_json::{Value, json};
+use settings::{Refused, Store};
+use std::io;
+use std::path::PathBuf;
 
 /// The user's choices. What this version does not know stays in the file.
 pub struct Settings {
-    path: PathBuf,
-    values: Map<String, Value>,
+    store: Store,
 }
 
 fn automation_warning_key(mode: clawd_core::automation::Mode) -> Option<&'static str> {
@@ -20,83 +21,84 @@ fn automation_warning_key(mode: clawd_core::automation::Mode) -> Option<&'static
     }
 }
 
+fn io_error(refused: Refused) -> io::Error {
+    match refused {
+        Refused::Write(reason) => io::Error::other(reason),
+        Refused::Locked => io::Error::other(
+            "the settings file is from a newer version or cannot be read; it is left as it is",
+        ),
+        other => io::Error::other(format!("{other:?}")),
+    }
+}
+
 impl Settings {
-    /// A file that cannot be read is renamed, so that its content is not lost.
     pub fn load(path: PathBuf) -> Self {
-        let set_aside = || {
-            crate::report(fs::rename(&path, path.with_extension("json.broken")));
-            Map::new()
-        };
-        let values = match fs::read(&path) {
-            Ok(text) => match serde_json::from_slice(&text) {
-                Ok(Value::Object(values)) => values,
-                _ => set_aside(),
-            },
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Map::new(),
-            Err(_) => set_aside(),
-        };
-        Self { path, values }
+        Self {
+            store: Store::load(path),
+        }
     }
 
-    /// ID of the chosen theme.
+    /// Changes one of the original's keys.
+    pub fn set(&mut self, key: &str, value: Value) -> io::Result<()> {
+        self.store.set(key, value).map_err(io_error)
+    }
+
+    fn set_extra(&mut self, key: &str, value: Option<Value>) -> io::Result<()> {
+        self.store.set_extra(key, value).map_err(io_error)
+    }
+
+    fn flag(&self, key: &str) -> bool {
+        self.store.flag(key)
+    }
+
+    /// ID of the chosen theme; `None` until one was chosen, which shows the built-in one.
     pub fn theme(&self) -> Option<&str> {
-        self.values.get("theme")?.as_str()
+        (self.store.is_saved("theme")).then(|| self.store.text("theme"))
     }
 
     pub fn set_theme(&mut self, id: &str) -> io::Result<()> {
-        self.values.insert("theme".into(), id.into());
-        self.store()
+        self.set("theme", id.into())
     }
 
     pub fn is_muted(&self) -> bool {
-        self.values.get("muted").and_then(Value::as_bool) == Some(true)
+        self.flag("soundMuted")
     }
 
     pub fn set_muted(&mut self, muted: bool) -> io::Result<()> {
-        self.values.insert("muted".into(), muted.into());
-        self.store()
+        self.set("soundMuted", muted.into())
     }
 
     /// Where permission bubbles go, as the original's `bubbleFollowPet`,
     /// `bubbleFollowPreference` and `bubbleFixedCorner`: by default in the bottom-right corner
     /// of the main display.
     pub fn bubble_placement(&self) -> (bool, String, clawd_core::bubble_stack::Corner) {
-        let text = |name: &str| self.values.get(name).and_then(Value::as_str);
-        let follow = self.values.get("bubbleFollowPet").and_then(Value::as_bool) == Some(true);
-        let preference = text("bubbleFollowPreference")
-            .filter(|p| ["auto", "left", "right"].contains(p))
-            .unwrap_or("auto");
-        let corner =
-            clawd_core::bubble_stack::Corner::from_setting(text("bubbleFixedCorner").unwrap_or(""));
-        (follow, preference.into(), corner)
+        let corner = self.store.text("bubbleFixedCorner");
+        (
+            self.flag("bubbleFollowPet"),
+            self.store.text("bubbleFollowPreference").to_owned(),
+            clawd_core::bubble_stack::Corner::from_setting(corner),
+        )
     }
 
     /// Permission automation as saved; *everything* comes back as tools only.
     pub fn automation(&self) -> clawd_core::automation::Mode {
-        let saved = self
-            .values
-            .get("permissionAutomationMode")
-            .and_then(Value::as_str);
-        clawd_core::automation::Mode::from_saved(saved.unwrap_or("off"))
+        clawd_core::automation::Mode::from_saved(self.store.text("permissionAutomationMode"))
     }
 
-    /// Saves the automation mode. *Everything* is saved as itself and read back as tools only.
+    /// Saves the automation mode. *Everything* is read back as tools only, as the original.
     pub fn set_automation(&mut self, mode: clawd_core::automation::Mode) -> io::Result<()> {
         use clawd_core::automation::Mode;
         let name = match mode {
             Mode::Off => "off",
-            Mode::AutoTools => "auto-tools",
-            Mode::Unattended => "unattended",
+            Mode::AutoTools | Mode::Unattended => "auto-tools",
         };
-        self.values
-            .insert("permissionAutomationMode".into(), name.into());
-        self.store()
+        self.set("permissionAutomationMode", name.into())
     }
 
     /// The owner said not to warn again before turning on this mode. Each mode on its own, so
     /// accepting tools only never silences the stronger warning.
     pub fn automation_warning_dismissed(&self, mode: clawd_core::automation::Mode) -> bool {
-        automation_warning_key(mode).is_some_and(|key| self.flag(key, false))
+        automation_warning_key(mode).is_some_and(|key| self.flag(key))
     }
 
     pub fn dismiss_automation_warning(
@@ -106,155 +108,130 @@ impl Settings {
         let Some(key) = automation_warning_key(mode) else {
             return Ok(());
         };
-        self.values.insert(key.into(), true.into());
-        self.store()
+        self.set(key, true.into())
     }
 
     /// *Hide Bubbles*: no permission bubbles; questions and plans still show.
     pub fn bubbles_hidden(&self) -> bool {
-        self.flag("hideBubbles", false)
+        self.flag("hideBubbles")
     }
 
     pub fn set_bubbles_hidden(&mut self, hidden: bool) -> io::Result<()> {
-        self.values.insert("hideBubbles".into(), hidden.into());
-        self.store()
+        self.set("hideBubbles", hidden.into())
     }
 
     /// Permission bubbles show, as the original's bubble policy decides.
     pub fn permission_bubbles(&self) -> bool {
-        !self.bubbles_hidden() && self.flag("permissionBubblesEnabled", true)
+        !self.bubbles_hidden() && self.flag("permissionBubblesEnabled")
     }
 
     /// The global shortcuts, cleaned as the original cleans them.
     pub fn shortcuts(&self) -> clawd_core::shortcuts::Shortcuts {
-        let saved = self.values.get("shortcuts").unwrap_or(&Value::Null);
-        clawd_core::shortcuts::Shortcuts::from_saved(saved)
+        clawd_core::shortcuts::Shortcuts::from_saved(self.store.get("shortcuts"))
     }
 
     /// Keep the Mac awake while an agent works, off until chosen.
     pub fn keeps_awake(&self) -> bool {
-        self.flag("keepAwakeWhileWorking", false)
+        self.flag("keepAwakeWhileWorking")
     }
 
     /// The original's opt-in reminder about destructive commands.
     pub fn destructive_reminder(&self) -> bool {
-        self.values
-            .get("destructiveActionReminder")
-            .and_then(Value::as_bool)
-            == Some(true)
-    }
-
-    fn flag(&self, name: &str, default: bool) -> bool {
-        (self.values.get(name).and_then(Value::as_bool)).unwrap_or(default)
+        self.flag("destructiveActionReminder")
     }
 
     /// The session HUD, on until turned off, and whether it stays open.
     pub fn hud(&self) -> (bool, bool) {
         (
-            self.flag("sessionHudEnabled", true),
-            self.flag("sessionHudPinned", false),
+            self.flag("sessionHudEnabled"),
+            self.flag("sessionHudPinned"),
         )
     }
 
     pub fn set_hud_pinned(&mut self, pinned: bool) -> io::Result<()> {
-        self.values.insert("sessionHudPinned".into(), pinned.into());
-        self.store()
+        self.set("sessionHudPinned", pinned.into())
     }
 
     /// The badge for what the owner has not seen, off until chosen, as in the original.
     pub fn attention_badge(&self) -> bool {
-        self.flag("sessionStatusBadgeEnabled", false)
+        self.flag("sessionStatusBadgeEnabled")
     }
 
     /// What the HUD says, by the original's names and defaults.
     pub fn hud_options(&self, portuguese: bool) -> clawd_core::hud::Options {
-        let style = self
-            .values
-            .get("sessionHudStateLabelStyle")
-            .and_then(Value::as_str);
+        let style = self.store.text("sessionHudStateLabelStyle");
         clawd_core::hud::Options {
-            labels: self.flag("sessionHudShowStateLabels", true),
-            style: clawd_core::hud::LabelStyle::from_setting(style.unwrap_or_default()),
-            elapsed: self.flag("sessionHudShowElapsed", false),
-            context: self.flag("sessionHudShowContextUsage", true),
+            labels: self.flag("sessionHudShowStateLabels"),
+            style: clawd_core::hud::LabelStyle::from_setting(style),
+            elapsed: self.flag("sessionHudShowElapsed"),
+            context: self.flag("sessionHudShowContextUsage"),
             portuguese,
         }
     }
 
     /// Free roam, off until chosen.
     pub fn roams(&self) -> bool {
-        self.values.get("roam").and_then(Value::as_bool) == Some(true)
+        self.flag("freeRoam")
     }
 
     pub fn set_roams(&mut self, on: bool) -> io::Result<()> {
-        self.values.insert("roam".into(), on.into());
-        self.store()
+        self.set("freeRoam", on.into())
     }
 
     /// The size: a share of the display, whether it is kept across displays, and the points
-    /// kept.
+    /// kept. Until chosen, this app's own default (twice the original's, see stage 3).
     pub fn sizing(&self) -> (f64, bool, Option<f64>) {
-        let number = |key: &str| self.values.get(key).and_then(Value::as_f64);
-        let share = number("size").unwrap_or(platform::DEFAULT_SHARE);
-        let keep = self.values.get("keepSize").and_then(Value::as_bool) == Some(true);
-        (share, keep, number("keptSize"))
+        let size = self.store.text("size");
+        let share = (size.strip_prefix("P:").and_then(|n| n.parse().ok()))
+            .filter(|_| self.store.is_saved("size"))
+            .unwrap_or(platform::DEFAULT_SHARE);
+        let kept = self.store.extra("keptSize").and_then(Value::as_f64);
+        (share, self.flag("keepSizeAcrossDisplays"), kept)
     }
 
     pub fn set_sizing(&mut self, sizing: &platform::Sizing) -> io::Result<()> {
-        self.values.insert("size".into(), sizing.share().into());
-        self.values.insert("keepSize".into(), sizing.keeps().into());
-        match sizing.kept() {
-            Some(points) => self.values.insert("keptSize".into(), points.into()),
-            None => self.values.remove("keptSize"),
-        };
-        self.store()
+        self.set("size", format!("P:{}", sizing.share()).into())?;
+        self.set("keepSizeAcrossDisplays", sizing.keeps().into())?;
+        self.set_extra("keptSize", sizing.kept().map(Value::from))
     }
 
     /// Gravity, off until chosen.
     pub fn gravity(&self) -> bool {
-        self.values.get("gravity").and_then(Value::as_bool) == Some(true)
+        self.flag("gravity")
     }
 
     pub fn set_gravity(&mut self, on: bool) -> io::Result<()> {
-        self.values.insert("gravity".into(), on.into());
-        self.store()
+        self.set("gravity", on.into())
     }
 
     /// Above every window, fullscreen apps included. On until chosen.
     pub fn on_top(&self) -> bool {
-        self.values.get("alwaysOnTop").and_then(Value::as_bool) != Some(false)
+        self.flag("petAlwaysOnTop")
     }
 
     /// Out of the way of fullscreen apps. Off until chosen.
     pub fn hides_in_fullscreen(&self) -> bool {
-        self.values.get("hideInFullscreen").and_then(Value::as_bool) == Some(true)
+        self.flag("fullscreenAutoHide")
     }
 
     pub fn set_on_top(&mut self, on_top: bool, hides_in_fullscreen: bool) -> io::Result<()> {
-        self.values.insert("alwaysOnTop".into(), on_top.into());
-        let hides = hides_in_fullscreen.into();
-        self.values.insert("hideInFullscreen".into(), hides);
-        self.store()
+        self.set("petAlwaysOnTop", on_top.into())?;
+        self.set("fullscreenAutoHide", hides_in_fullscreen.into())
     }
 
-    /// The colour chosen for this theme, as the original keeps it: one per theme.
     /// A text kept per theme in the map `key`.
     fn per_theme(&self, key: &str, theme: &str) -> Option<&str> {
-        self.values.get(key)?.get(theme)?.as_str()
+        self.store.get(key).get(theme)?.as_str()
     }
 
     /// `None` removes the entry: the defaults have none, as upstream.
     fn set_per_theme(&mut self, key: &str, theme: &str, value: Option<&str>) -> io::Result<()> {
-        let map = self.values.entry(key).or_insert_with(|| json!({}));
-        if !map.is_object() {
-            *map = json!({});
-        }
-        let map = map.as_object_mut().expect("made an object above");
+        let mut map = self.store.get(key).as_object().cloned().unwrap_or_default();
         match value {
             None => map.remove(theme),
             Some(value) => map.insert(theme.into(), value.into()),
         };
-        self.store()
+        self.set(key, Value::Object(map))
     }
 
     pub fn tint(&self, theme: &str) -> theme::Tint {
@@ -285,9 +262,10 @@ impl Settings {
         self.set_per_theme("themeAppearance", theme, look.setting())
     }
 
-    /// Mini mode, if the pet was in it.
+    /// Mini mode, if the pet was in it. Kept in this app's own `mini` with its place on the
+    /// edge, and in the original's `miniMode`, `miniEdge` and `preMini*` too.
     pub fn mini(&self) -> Option<MiniSaved> {
-        let mini = self.values.get("mini")?;
+        let mini = self.store.extra("mini")?;
         let number = |name: &str| mini.get(name)?.as_f64().filter(|n| n.is_finite());
         let pair = |name: &str| -> Option<[f64; 2]> {
             let pair = mini.get(name)?.as_array()?;
@@ -308,32 +286,26 @@ impl Settings {
     }
 
     pub fn set_mini(&mut self, mini: Option<MiniSaved>) -> io::Result<()> {
-        match mini {
-            None => self.values.remove("mini"),
-            Some(mini) => {
-                let edge = match mini.edge {
-                    Edge::Left => "left",
-                    Edge::Right => "right",
-                };
-                let value = json!({"edge": edge, "before": mini.before, "x": mini.x, "y": mini.y});
-                self.values.insert("mini".into(), value)
-            }
+        self.set("miniMode", mini.is_some().into())?;
+        let Some(mini) = mini else {
+            return self.set_extra("mini", None);
         };
-        self.store()
-    }
-
-    /// Replaces the file in one step, so a crash never leaves half of it.
-    fn store(&self) -> io::Result<()> {
-        fs::create_dir_all(self.path.parent().unwrap_or(Path::new(".")))?;
-        let temporary = self.path.with_extension("json.tmp");
-        fs::write(&temporary, serde_json::to_vec_pretty(&self.values)?)?;
-        fs::rename(&temporary, &self.path)
+        let edge = match mini.edge {
+            Edge::Left => "left",
+            Edge::Right => "right",
+        };
+        self.set("miniEdge", edge.into())?;
+        self.set("preMiniX", mini.before[0].into())?;
+        self.set("preMiniY", mini.before[1].into())?;
+        let value = json!({"edge": edge, "before": mini.before, "x": mini.x, "y": mini.y});
+        self.set_extra("mini", Some(value))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("clawd-{name}-{}", std::process::id()));
@@ -405,8 +377,9 @@ mod tests {
         assert_eq!(defaults, (Mode::Off, false, true, false, false));
         // *Everything* lasts one run; each warning is its own.
         assert_eq!(saved, (Mode::AutoTools, false, true, false));
+        // Never saved: the original reads it back as tools only anyway.
         assert!(
-            text.contains(r#""permissionAutomationMode": "unattended""#),
+            text.contains(r#""permissionAutomationMode": "auto-tools""#),
             "{text}"
         );
         assert_eq!(off, (false, false, true));
@@ -617,17 +590,19 @@ mod tests {
     }
 
     #[test]
-    fn unreadable_settings_file_is_kept_aside() {
+    fn an_unreadable_settings_file_is_never_overwritten() {
         use std::os::unix::fs::PermissionsExt;
         let folder = folder("settings-unreadable");
         let path = folder.join("settings.json");
         fs::create_dir_all(&folder).unwrap();
         fs::write(&path, r#"{"future": 1}"#).unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
-        Settings::load(path).set_theme("pebble").unwrap();
-        let kept = folder.join("settings.json.broken").exists();
+        let refused = Settings::load(path.clone()).set_theme("pebble").is_err();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let kept = fs::read_to_string(&path).unwrap();
         fs::remove_dir_all(&folder).unwrap();
-        assert!(kept);
+        assert!(refused);
+        assert_eq!(kept, r#"{"future": 1}"#);
     }
 
     #[test]
@@ -639,7 +614,7 @@ mod tests {
         let mut settings = Settings::load(path.clone());
         assert_eq!(settings.theme(), None);
         settings.set_theme("pebble").unwrap();
-        let kept = fs::read_to_string(folder.join("settings.json.broken")).unwrap();
+        let kept = fs::read_to_string(folder.join("settings.json.bak")).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(kept, "{oops");
     }

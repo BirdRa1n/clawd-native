@@ -19,6 +19,7 @@ clawd-core = { path = "../../crates/core" }
 platform = { path = "../../crates/platform" }
 serde_json = "=1.0.157"
 server = { path = "../../crates/server" }
+settings = { path = "../../crates/settings" }
 theme = { path = "../../crates/theme" }
 
 [target.'cfg(target_os = "macos")'.dependencies]

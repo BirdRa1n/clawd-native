@@ -30,8 +30,16 @@
 
 Crate `settings`: the original's schema, defaults, `validate` and `migrate`, the per-key rules (ranges, choices, normalizers of the keys this version uses), load (a broken file is set aside; a newer version is read and never overwritten), and an atomic write. `apps/desktop/src/settings.rs` reads and writes through it.
 
-- [ ] **Step 1:** `tools/record-prefs.cjs` runs the original's `prefs.js` over defaults, every key with good and bad values, old versions and broken files, and records what `migrate` + `validate` return; write `crates/settings/tests/prefs.rs`. It fails to build.
-- [ ] **Step 2:** implement; the app reads its settings through it.
+- [x] **Step 1:** `tools/record-prefs.cjs` runs the original's `prefs.js` and records the 124 keys with their defaults, which of 71 probe values each plain key takes, 28 normalizations of the object keys this version uses and 7 rules between keys; it also writes `crates/settings/src/schema.json`, the table the crate reads. Wrote `crates/settings/tests/prefs.rs` and `store.rs`. They failed to build.
+- [x] **Step 2:** implemented; every test passes. The app reads and writes through it. A test copy started with a copy of the owner's file (the earlier names): the pet came back with its theme, free roam, gravity and its 259-point size.
+
+Notes:
+- The file now uses the original's names. A file of an earlier build (no `version`) is renamed once: `roam` → `freeRoam`, `muted` → `soundMuted`, `alwaysOnTop` → `petAlwaysOnTop`, `hideInFullscreen` → `fullscreenAutoHide`, `keepSize` → `keepSizeAcrossDisplays`, `size: 18` → `"P:18"`.
+- Only the keys that were chosen are written (with `version`); a missing key is its default, as the original reads it. So this app's own defaults stay where they differ on purpose: the size (18%, stage 3) and the built-in theme until one is chosen.
+- As the original: a file that is not a settings object is copied to `settings.json.bak` and replaced on the next change; a file from a newer version, or one that cannot be read, is read (or not) and never written; *Auto-approve* is saved as *Question prompts only*.
+- Kept as they are, with no normalizing yet: the object keys of later stages (channels, SSH, agents, quotas, accessories, `themeOverrides`, `sessionAliases`…); a value of the wrong kind is the default. Each stage adds the original's rules for its keys.
+- This app's own keys outside the schema stay in the file: `keptSize` and `mini` (the place on the edge); mini mode also fills the original's `miniMode`, `miniEdge` and `preMini*`.
+- The original's version migrations (`migrate`) come with the import (task 8), the only place that reads a file of the original.
 
 ### Task 2: screen description and strings
 

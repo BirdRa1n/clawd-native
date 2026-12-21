@@ -3,6 +3,7 @@
 
 pub mod claude;
 pub mod codex;
+pub mod codex_log;
 mod file;
 pub mod install;
 pub mod node;

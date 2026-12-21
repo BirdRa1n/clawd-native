@@ -6,6 +6,7 @@ pub mod codex;
 mod file;
 pub mod install;
 pub mod node;
+pub mod plugins;
 mod program;
 pub mod registry;
 mod toml_hooks;

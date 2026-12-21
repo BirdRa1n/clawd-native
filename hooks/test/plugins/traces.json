@@ -1,0 +1,698 @@
+{
+  "upstream": "hooks/pi-extension-core.js, hooks/omp-extension-core.js, hooks/opencode-family-plugin/core.mjs",
+  "pi": {
+    "one_turn": [
+      {
+        "event": "session_start",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "SessionStart",
+            "state": "idle",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "before_agent_start",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "UserPromptSubmit",
+            "state": "thinking",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "tool_call",
+        "native": {
+          "toolName": "bash",
+          "toolCallId": "c1"
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PreToolUse",
+            "state": "working",
+            "session_id": "pi:s1",
+            "tool_name": "bash"
+          }
+        ]
+      },
+      {
+        "event": "tool_result",
+        "native": {
+          "toolName": "bash",
+          "toolCallId": "c1"
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PostToolUse",
+            "state": "working",
+            "session_id": "pi:s1",
+            "tool_name": "bash"
+          }
+        ]
+      },
+      {
+        "event": "tool_call",
+        "native": {
+          "toolName": "edit"
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PreToolUse",
+            "state": "working",
+            "session_id": "pi:s1",
+            "tool_name": "edit"
+          }
+        ]
+      },
+      {
+        "event": "tool_result",
+        "native": {
+          "toolName": "edit",
+          "isError": true
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PostToolUseFailure",
+            "state": "error",
+            "session_id": "pi:s1",
+            "tool_name": "edit"
+          }
+        ]
+      },
+      {
+        "event": "session_stop",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "Stop",
+            "state": "attention",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_before_compact",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PreCompact",
+            "state": "sweeping",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_compact",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PostCompact",
+            "state": "attention",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_shutdown",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "SessionEnd",
+            "state": "sleeping",
+            "session_id": "pi:s1"
+          }
+        ]
+      }
+    ],
+    "continued": [
+      {
+        "event": "before_agent_start",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "UserPromptSubmit",
+            "state": "thinking",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_stop",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {
+          "willContinue": true
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "Stop",
+            "state": "attention",
+            "session_id": "pi:s1"
+          }
+        ]
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "Stop",
+            "state": "attention",
+            "session_id": "pi:s1"
+          }
+        ]
+      }
+    ],
+    "switched": [
+      {
+        "event": "session_switch",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "session_branch",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "Stop",
+            "state": "attention",
+            "session_id": "pi:s1"
+          }
+        ]
+      }
+    ],
+    "print_mode": [
+      {
+        "event": "session_start",
+        "native": {},
+        "has_ui": false,
+        "posts": []
+      },
+      {
+        "event": "before_agent_start",
+        "native": {},
+        "has_ui": false,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": false,
+        "posts": []
+      }
+    ]
+  },
+  "omp": {
+    "one_turn": [
+      {
+        "event": "session_start",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "SessionStart",
+            "state": "idle",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "before_agent_start",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "UserPromptSubmit",
+            "state": "thinking",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "tool_call",
+        "native": {
+          "toolName": "bash",
+          "toolCallId": "c1"
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PreToolUse",
+            "state": "working",
+            "session_id": "omp:s1",
+            "tool_name": "bash"
+          }
+        ]
+      },
+      {
+        "event": "tool_result",
+        "native": {
+          "toolName": "bash",
+          "toolCallId": "c1"
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PostToolUse",
+            "state": "working",
+            "session_id": "omp:s1",
+            "tool_name": "bash"
+          }
+        ]
+      },
+      {
+        "event": "tool_call",
+        "native": {
+          "toolName": "edit"
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PreToolUse",
+            "state": "working",
+            "session_id": "omp:s1",
+            "tool_name": "edit"
+          }
+        ]
+      },
+      {
+        "event": "tool_result",
+        "native": {
+          "toolName": "edit",
+          "isError": true
+        },
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PostToolUseFailure",
+            "state": "error",
+            "session_id": "omp:s1",
+            "tool_name": "edit"
+          }
+        ]
+      },
+      {
+        "event": "session_stop",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "Stop",
+            "state": "attention",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_before_compact",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PreCompact",
+            "state": "sweeping",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_compact",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "PostCompact",
+            "state": "attention",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_shutdown",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "SessionEnd",
+            "state": "sleeping",
+            "session_id": "omp:s1"
+          }
+        ]
+      }
+    ],
+    "continued": [
+      {
+        "event": "before_agent_start",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "UserPromptSubmit",
+            "state": "thinking",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_stop",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {
+          "willContinue": true
+        },
+        "has_ui": true,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      }
+    ],
+    "switched": [
+      {
+        "event": "session_switch",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "SessionStart",
+            "state": "idle",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "session_branch",
+        "native": {},
+        "has_ui": true,
+        "posts": [
+          {
+            "event": "SessionStart",
+            "state": "idle",
+            "session_id": "omp:s1"
+          }
+        ]
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": true,
+        "posts": []
+      }
+    ],
+    "print_mode": [
+      {
+        "event": "session_start",
+        "native": {},
+        "has_ui": false,
+        "posts": []
+      },
+      {
+        "event": "before_agent_start",
+        "native": {},
+        "has_ui": false,
+        "posts": []
+      },
+      {
+        "event": "agent_end",
+        "native": {},
+        "has_ui": false,
+        "posts": []
+      }
+    ]
+  },
+  "opencode": [
+    {
+      "event": {
+        "type": "session.created",
+        "properties": {
+          "info": {
+            "id": "ses_1"
+          }
+        }
+      },
+      "mapped": {
+        "state": "idle",
+        "event": "SessionStart"
+      }
+    },
+    {
+      "event": {
+        "type": "session.status",
+        "properties": {
+          "sessionID": "ses_1",
+          "status": {
+            "type": "busy"
+          }
+        }
+      },
+      "mapped": {
+        "state": "thinking",
+        "event": "UserPromptSubmit"
+      }
+    },
+    {
+      "event": {
+        "type": "session.status",
+        "properties": {
+          "sessionID": "ses_1",
+          "status": {
+            "type": "idle"
+          }
+        }
+      },
+      "mapped": null
+    },
+    {
+      "event": {
+        "type": "message.part.updated",
+        "properties": {
+          "part": {
+            "sessionID": "ses_1",
+            "type": "tool",
+            "tool": "bash",
+            "callID": "c1",
+            "state": {
+              "status": "pending"
+            }
+          }
+        }
+      },
+      "mapped": null
+    },
+    {
+      "event": {
+        "type": "message.part.updated",
+        "properties": {
+          "part": {
+            "sessionID": "ses_1",
+            "type": "tool",
+            "tool": "bash",
+            "callID": "c1",
+            "state": {
+              "status": "running"
+            }
+          }
+        }
+      },
+      "mapped": {
+        "state": "working",
+        "event": "PreToolUse"
+      }
+    },
+    {
+      "event": {
+        "type": "message.part.updated",
+        "properties": {
+          "part": {
+            "sessionID": "ses_1",
+            "type": "tool",
+            "tool": "bash",
+            "callID": "c1",
+            "state": {
+              "status": "completed"
+            }
+          }
+        }
+      },
+      "mapped": {
+        "state": "working",
+        "event": "PostToolUse"
+      }
+    },
+    {
+      "event": {
+        "type": "message.part.updated",
+        "properties": {
+          "part": {
+            "sessionID": "ses_1",
+            "type": "tool",
+            "tool": "bash",
+            "callID": "c2",
+            "state": {
+              "status": "error"
+            }
+          }
+        }
+      },
+      "mapped": {
+        "state": "error",
+        "event": "PostToolUseFailure"
+      }
+    },
+    {
+      "event": {
+        "type": "message.part.updated",
+        "properties": {
+          "part": {
+            "sessionID": "ses_1",
+            "type": "compaction"
+          }
+        }
+      },
+      "mapped": {
+        "state": "sweeping",
+        "event": "PreCompact"
+      }
+    },
+    {
+      "event": {
+        "type": "message.part.updated",
+        "properties": {
+          "part": {
+            "sessionID": "ses_1",
+            "type": "text",
+            "text": "secret"
+          }
+        }
+      },
+      "mapped": null
+    },
+    {
+      "event": {
+        "type": "session.compacted",
+        "properties": {
+          "sessionID": "ses_1"
+        }
+      },
+      "mapped": {
+        "state": "sweeping",
+        "event": "PreCompact"
+      }
+    },
+    {
+      "event": {
+        "type": "session.idle",
+        "properties": {
+          "sessionID": "ses_1"
+        }
+      },
+      "mapped": {
+        "state": "attention",
+        "event": "Stop"
+      }
+    },
+    {
+      "event": {
+        "type": "session.idle",
+        "properties": {
+          "sessionID": "ses_child"
+        }
+      },
+      "mapped": {
+        "state": "attention",
+        "event": "Stop"
+      }
+    },
+    {
+      "event": {
+        "type": "session.error",
+        "properties": {
+          "sessionID": "ses_1"
+        }
+      },
+      "mapped": {
+        "state": "error",
+        "event": "StopFailure"
+      }
+    },
+    {
+      "event": {
+        "type": "session.deleted",
+        "properties": {
+          "info": {
+            "id": "ses_1"
+          }
+        }
+      },
+      "mapped": {
+        "state": "sleeping",
+        "event": "SessionEnd"
+      }
+    },
+    {
+      "event": {
+        "type": "server.instance.disposed",
+        "properties": {}
+      },
+      "mapped": {
+        "state": "sleeping",
+        "event": "SessionEnd"
+      }
+    },
+    {
+      "event": {
+        "type": "tui.toast.show",
+        "properties": {}
+      },
+      "mapped": null
+    }
+  ]
+}

@@ -15,26 +15,36 @@ fn is_agent(id: &str) -> bool {
     !b.is_empty()
         && b.len() <= 128
         && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
-        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
-        && !matches!(id, "constructor" | "__proto__" | "hasOwnProperty" | "toString" | "valueOf")
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_' || *c == b'-')
+        && !matches!(
+            id,
+            "constructor" | "__proto__" | "hasOwnProperty" | "toString" | "valueOf"
+        )
 }
 
 fn is_theme_key(key: &Value) -> bool {
     key.as_str().is_some_and(|k| {
         !k.trim().is_empty()
             && k.chars().count() <= 255
-            && !k.chars().any(|c| matches!(c, '\\' | '/' | ':') || (c as u32) < 0x20)
+            && !k
+                .chars()
+                .any(|c| matches!(c, '\\' | '/' | ':') || (c as u32) < 0x20)
             && k != "."
             && k != ".."
     })
 }
 
 fn is_size(size: &Value) -> bool {
-    let Some(size) = size.as_str() else { return false };
+    let Some(size) = size.as_str() else {
+        return false;
+    };
     if matches!(size, "S" | "M" | "L") {
         return true;
     }
-    let Some(number) = size.strip_prefix("P:") else { return false };
+    let Some(number) = size.strip_prefix("P:") else {
+        return false;
+    };
     let shape = {
         let mut parts = number.splitn(2, '.');
         let whole = parts.next().unwrap_or_default();
@@ -43,13 +53,19 @@ fn is_size(size: &Value) -> bool {
             && whole.bytes().all(|b| b.is_ascii_digit())
             && fraction.is_none_or(|f| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit()))
     };
-    shape && number.parse::<f64>().is_ok_and(|r| (0.3..=30.0).contains(&r))
+    shape
+        && number
+            .parse::<f64>()
+            .is_ok_and(|r| (0.3..=30.0).contains(&r))
 }
 
 fn pet_name(name: &Value) -> Result<String, String> {
     let name = name.as_str().unwrap_or_default();
     let trimmed = name.trim();
-    if trimmed.is_empty() || trimmed.chars().count() > 64 || name.chars().any(|c| matches!(c as u32, 0..=0x1f | 0x7f)) {
+    if trimmed.is_empty()
+        || trimmed.chars().count() > 64
+        || name.chars().any(|c| matches!(c as u32, 0..=0x1f | 0x7f))
+    {
         return Err("Invalid pet name".into());
     }
     Ok(trimmed.to_owned())
@@ -67,7 +83,11 @@ fn display_ok(value: &Value) -> bool {
 /// Checks a catalog and drops assignments to pets that are gone, as `validate`.
 pub fn validate(mut data: Value) -> Result<Value, String> {
     let invalid = || "Invalid pet catalog".to_string();
-    if data["version"] != 1 || !data["enabled"].is_boolean() || !data["pets"].is_array() || !data["assignments"].is_object() {
+    if data["version"] != 1
+        || !data["enabled"].is_boolean()
+        || !data["pets"].is_array()
+        || !data["assignments"].is_object()
+    {
         return Err(invalid());
     }
     let mut ids: Vec<String> = Vec::new();
@@ -108,13 +128,21 @@ pub enum Op {
     Enable(bool),
     Create(String),
     /// `None` gives the agent back to the main pet.
-    Assign { agent: String, pet: Option<String> },
+    Assign {
+        agent: String,
+        pet: Option<String>,
+    },
     Delete(String),
     Visibility(String, bool),
     Rename(String, String),
     Theme(String, String),
     Size(String, String),
-    Position { pet: String, x: f64, y: f64, display: Value },
+    Position {
+        pet: String,
+        x: f64,
+        y: f64,
+        display: Value,
+    },
 }
 
 /// The catalog file, with a backup of the previous version.
@@ -128,7 +156,11 @@ pub struct Catalog {
 impl Catalog {
     pub fn open(folder: &Path) -> Self {
         let file = folder.join(FILE);
-        let mut catalog = Self { file: file.clone(), data: empty(), locked: false };
+        let mut catalog = Self {
+            file: file.clone(),
+            data: empty(),
+            locked: false,
+        };
         for target in [file.clone(), backup(&file)] {
             let text = match std::fs::read_to_string(&target) {
                 Ok(text) => text,
@@ -139,7 +171,11 @@ impl Catalog {
                 }
             };
             let parsed: Option<Value> = serde_json::from_str(&text).ok();
-            if parsed.as_ref().and_then(|p| p["version"].as_f64()).is_some_and(|v| v > 1.0) {
+            if parsed
+                .as_ref()
+                .and_then(|p| p["version"].as_f64())
+                .is_some_and(|v| v > 1.0)
+            {
                 catalog.locked = true;
                 break;
             }
@@ -173,7 +209,9 @@ impl Catalog {
         }
         let mut next = self.data.clone();
         let index = |next: &Value, id: &str| {
-            next["pets"].as_array().and_then(|pets| pets.iter().position(|p| p["id"] == id))
+            next["pets"]
+                .as_array()
+                .and_then(|pets| pets.iter().position(|p| p["id"] == id))
         };
         match op {
             Op::Enable(on) => next["enabled"] = on.into(),
@@ -188,14 +226,19 @@ impl Catalog {
                     "variant": "default", "size": "P:9", "x": 0, "y": 0, "positionSaved": false,
                     "positionDisplay": null,
                 });
-                next["pets"].as_array_mut().ok_or("Invalid pet catalog")?.push(pet);
+                next["pets"]
+                    .as_array_mut()
+                    .ok_or("Invalid pet catalog")?
+                    .push(pet);
             }
             Op::Assign { agent, pet } => {
                 let known = pet.as_ref().is_none_or(|id| index(&next, id).is_some());
                 if !is_agent(&agent) || !known {
                     return Err("Invalid assignment".into());
                 }
-                let assignments = next["assignments"].as_object_mut().ok_or("Invalid pet catalog")?;
+                let assignments = next["assignments"]
+                    .as_object_mut()
+                    .ok_or("Invalid pet catalog")?;
                 match pet {
                     None => {
                         assignments.remove(&agent);
@@ -217,7 +260,10 @@ impl Catalog {
             }
             Op::Delete(id) => {
                 let at = index(&next, &id).unwrap_or_default();
-                next["pets"].as_array_mut().ok_or("Invalid pet catalog")?.remove(at);
+                next["pets"]
+                    .as_array_mut()
+                    .ok_or("Invalid pet catalog")?
+                    .remove(at);
             }
             Op::Visibility(id, visible) => {
                 let at = index(&next, &id).unwrap_or_default();
@@ -246,7 +292,8 @@ impl Catalog {
             }
         }
         let next = validate(next)?;
-        js::write_private(&backup(&self.file), self.data.to_string().as_bytes()).map_err(|e| e.to_string())?;
+        js::write_private(&backup(&self.file), self.data.to_string().as_bytes())
+            .map_err(|e| e.to_string())?;
         js::write_private(&self.file, next.to_string().as_bytes()).map_err(|e| e.to_string())?;
         self.data = next;
         Ok(&self.data)
@@ -265,7 +312,8 @@ pub fn displayed_on(catalog: &Value, agent: &str) -> Option<String> {
         return None;
     }
     let owner = catalog["assignments"][agent].as_str()?;
-    let visible = (catalog["pets"].as_array().into_iter().flatten()).any(|p| p["id"] == owner && p["visible"] == true);
+    let visible = (catalog["pets"].as_array().into_iter().flatten())
+        .any(|p| p["id"] == owner && p["visible"] == true);
     visible.then(|| owner.to_owned())
 }
 
@@ -315,14 +363,18 @@ fn priority(state: &str) -> f64 {
 
 fn completion(recent: &Recent) -> bool {
     match recent.event.as_deref() {
-        Some(e) => matches!(e, "Stop" | "event_msg:task_complete" | "agentStop" | "stop" | "AfterAgent"),
+        Some(e) => matches!(
+            e,
+            "Stop" | "event_msg:task_complete" | "agentStop" | "stop" | "AfterAgent"
+        ),
         None => recent.state.as_deref() == Some("attention"),
     }
 }
 
 /// `projectCompanionState`: the state an extra pet shows, and until when for a short one.
 pub fn project(pet: &str, catalog: &Value, facts: &Facts, now_ms: f64) -> (String, Option<f64>) {
-    let visible = (catalog["pets"].as_array().into_iter().flatten()).any(|p| p["id"] == pet && p["visible"] == true);
+    let visible = (catalog["pets"].as_array().into_iter().flatten())
+        .any(|p| p["id"] == pet && p["visible"] == true);
     if catalog["enabled"] != true || !visible {
         return ("idle".into(), None);
     }
@@ -330,7 +382,11 @@ pub fn project(pet: &str, catalog: &Value, facts: &Facts, now_ms: f64) -> (Strin
         return ("sleeping".into(), None);
     }
     let assigned = |agent: &str| catalog["assignments"][agent] == pet;
-    if facts.waiting_permissions.iter().any(|agent| agent != "codex" && assigned(agent)) {
+    if facts
+        .waiting_permissions
+        .iter()
+        .any(|agent| agent != "codex" && assigned(agent))
+    {
         return ("notification".into(), None);
     }
     let mut work = "idle".to_owned();
@@ -342,15 +398,20 @@ pub fn project(pet: &str, catalog: &Value, facts: &Facts, now_ms: f64) -> (Strin
         if session.state == "notification" {
             return ("notification".into(), None);
         }
-        let working = matches!(session.state.as_str(), "working" | "executing" | "juggling" | "thinking");
+        let working = matches!(
+            session.state.as_str(),
+            "working" | "executing" | "juggling" | "thinking"
+        );
         if working && priority(&session.state) > priority(&work) {
             work.clone_from(&session.state);
         }
         if session.state != "idle" {
             continue;
         }
-        let last = (session.recent.iter().rev())
-            .find(|r| r.event.as_deref() != Some("event_msg:token_count") && (r.event.is_some() || r.state.as_deref() == Some("attention")));
+        let last = (session.recent.iter().rev()).find(|r| {
+            r.event.as_deref() != Some("event_msg:token_count")
+                && (r.event.is_some() || r.state.as_deref() == Some("attention"))
+        });
         if let Some(last) = last
             && matches!(last.event.as_deref(), Some("Notification" | "notification"))
             && (facts.notifications_enabled)(&session.agent)
@@ -359,7 +420,9 @@ pub fn project(pet: &str, catalog: &Value, facts: &Facts, now_ms: f64) -> (Strin
             return ("notification".into(), None);
         }
         if session.awaiting_input_since_stop || last.is_some_and(completion) {
-            let stop_at = (session.recent.iter().rev()).find(|r| completion(r)).map_or(session.last_stop_at, |r| r.at);
+            let stop_at = (session.recent.iter().rev())
+                .find(|r| completion(r))
+                .map_or(session.last_stop_at, |r| r.at);
             if let Some(stop_at) = stop_at.filter(|s| s.is_finite()) {
                 completed_until = completed_until.max(stop_at + COMPLETION_MS);
             }
@@ -371,7 +434,15 @@ pub fn project(pet: &str, catalog: &Value, facts: &Facts, now_ms: f64) -> (Strin
     if completed_until > now_ms {
         return ("happy".into(), Some(completed_until));
     }
-    (if facts.main_sleeping { "sleeping" } else { "idle" }.into(), None)
+    (
+        if facts.main_sleeping {
+            "sleeping"
+        } else {
+            "idle"
+        }
+        .into(),
+        None,
+    )
 }
 
 /// A pointer counts as on the body 10 points before it reaches it, and leaves 14 points after.
@@ -380,12 +451,17 @@ pub const LEAVE_MARGIN: f64 = 14.0;
 
 /// `[left, top, right, bottom]`; `None` is the whole window.
 pub fn pointer_on_body(rect: Option<[f64; 4]>, x: f64, y: f64, inside: bool) -> bool {
-    let Some([left, top, right, bottom]) = rect else { return true };
+    let Some([left, top, right, bottom]) = rect else {
+        return true;
+    };
     let m = if inside { LEAVE_MARGIN } else { ENTER_MARGIN };
     x >= left - m && x <= right + m && y >= top - m && y <= bottom + m
 }
 
 /// The catalog's map of agents, for the screens.
 pub fn assignments(catalog: &Value) -> Map<String, Value> {
-    catalog["assignments"].as_object().cloned().unwrap_or_default()
+    catalog["assignments"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default()
 }

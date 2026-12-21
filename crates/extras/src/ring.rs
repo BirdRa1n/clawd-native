@@ -64,11 +64,18 @@ pub const MAX_COINS: usize = 3;
 pub const SHELL: [f64; 4] = [6.0, 6.0, 8.0, 6.0];
 
 fn has_drawable(source: &Value, provider: &RingProvider) -> bool {
-    let Some(group) = source.get(provider.key).and_then(|e| e.get("group")).filter(|g| g.is_object() || g.is_array()) else {
+    let Some(group) = source
+        .get(provider.key)
+        .and_then(|e| e.get("group"))
+        .filter(|g| g.is_object() || g.is_array())
+    else {
         return false;
     };
     if provider.balance {
-        return provider.outer.iter().any(|f| group.get(*f).is_some_and(drawable_balance));
+        return provider
+            .outer
+            .iter()
+            .any(|f| group.get(*f).is_some_and(drawable_balance));
     }
     (provider.outer.iter().chain(provider.inner))
         .any(|f| group.get(*f).is_some_and(|b| b.is_object() || b.is_array()))
@@ -83,7 +90,11 @@ fn keys(list: Option<&Value>) -> Option<Vec<String>> {
 }
 
 /// The coins drawn, as (source, provider), in provider order then source order.
-pub fn coins<'a>(sources: &'a [Value], hidden: Option<&Value>, shown: Option<&Value>) -> Vec<(&'a Value, &'static RingProvider)> {
+pub fn coins<'a>(
+    sources: &'a [Value],
+    hidden: Option<&Value>,
+    shown: Option<&Value>,
+) -> Vec<(&'a Value, &'static RingProvider)> {
     let shown = keys(shown);
     let hidden = keys(hidden).unwrap_or_default();
     let mut out = Vec::new();
@@ -189,7 +200,10 @@ pub fn severity(used: &Value) -> Severity {
 /// What a ring shows for a window: its share, or `—` when nothing was measured.
 pub fn readout(bucket: Option<&Value>, remaining: bool) -> String {
     match bucket.and_then(|b| js::finite(b.get("usedPercent"))) {
-        Some(used) => format!("{}%", js::round(if remaining { 100.0 - used } else { used })),
+        Some(used) => format!(
+            "{}%",
+            js::round(if remaining { 100.0 - used } else { used })
+        ),
         None => "—".to_owned(),
     }
 }
@@ -209,11 +223,17 @@ fn screen_rect(value: &Value) -> Option<[f64; 4]> {
 
 fn avoid_rect(value: &Value) -> Option<Rect> {
     let get = |k| js::finite(value.get(k));
-    if let (Some(x), Some(y), Some(width), Some(height)) = (get("x"), get("y"), get("width"), get("height"))
+    if let (Some(x), Some(y), Some(width), Some(height)) =
+        (get("x"), get("y"), get("width"), get("height"))
         && width > 0.0
         && height > 0.0
     {
-        return Some(Rect { x, y, width, height });
+        return Some(Rect {
+            x,
+            y,
+            width,
+            height,
+        });
     }
     let [left, top, right, bottom] = screen_rect(value)?;
     (right > left && bottom > top).then_some(Rect {
@@ -225,7 +245,11 @@ fn avoid_rect(value: &Value) -> Option<Rect> {
 }
 
 fn clamp(value: f64, min: f64, max: f64) -> f64 {
-    if max < min { min } else { value.max(min).min(max) }
+    if max < min {
+        min
+    } else {
+        value.max(min).min(max)
+    }
 }
 
 fn overlap(a: Rect, b: Rect, gap: f64) -> f64 {
@@ -251,11 +275,17 @@ pub fn bounds(input: &Value) -> Value {
         height: js::number(area.get("height")),
     };
     let total = js::number(input.get("coinCount"));
-    let total = if total.is_finite() { total.floor().max(0.0) } else { 0.0 };
+    let total = if total.is_finite() {
+        total.floor().max(0.0)
+    } else {
+        0.0
+    };
     if total <= 0.0 {
         return Value::Null;
     }
-    let scale = js::finite(input.get("scale")).filter(|s| *s > 0.0).unwrap_or(1.0);
+    let scale = js::finite(input.get("scale"))
+        .filter(|s| *s > 0.0)
+        .unwrap_or(1.0);
     let visible = total.min(MAX_COINS as f64);
     let rows = visible.max(1.0);
     let width = CLUSTER_PAD * 2.0 + READOUT_W + COIN_READOUT_GAP + COIN_SIZE;
@@ -286,14 +316,19 @@ pub fn bounds(input: &Value) -> Value {
     let min_x = js::round(area.x + margin);
     let max_x = js::round(area.x + area.width - margin - content_w);
     let x = clamp(
-        if side == "left" { pet_left - gap - content_w } else { pet_right + gap },
+        if side == "left" {
+            pet_left - gap - content_w
+        } else {
+            pet_right + gap
+        },
         min_x,
         max_x,
     );
     let min_y = js::round(area.y + margin);
     let max_y = js::round(area.y + area.height - margin - content_h);
     let initial_y = clamp(pet_cy - js::round(content_h / 2.0), min_y, max_y);
-    let avoid_gap = js::finite(input.get("avoidGap")).map_or(js::round(6.0 * scale), |g| g.max(0.0));
+    let avoid_gap =
+        js::finite(input.get("avoidGap")).map_or(js::round(6.0 * scale), |g| g.max(0.0));
     let avoids: Vec<Rect> = (input["avoidRects"].as_array().into_iter().flatten())
         .filter_map(avoid_rect)
         .collect();
@@ -302,8 +337,16 @@ pub fn bounds(input: &Value) -> Value {
     } else {
         let mut candidates = vec![initial_y, min_y, max_y];
         for rect in &avoids {
-            candidates.push(clamp(js::round(rect.y - avoid_gap - content_h), min_y, max_y));
-            candidates.push(clamp(js::round(rect.y + rect.height + avoid_gap), min_y, max_y));
+            candidates.push(clamp(
+                js::round(rect.y - avoid_gap - content_h),
+                min_y,
+                max_y,
+            ));
+            candidates.push(clamp(
+                js::round(rect.y + rect.height + avoid_gap),
+                min_y,
+                max_y,
+            ));
         }
         candidates.dedup();
         let mut scored: Vec<(f64, f64, f64)> = Vec::new();
@@ -311,8 +354,16 @@ pub fn bounds(input: &Value) -> Value {
             if scored.iter().any(|(c, ..)| *c == y) {
                 continue;
             }
-            let candidate = Rect { x, y, width: content_w, height: content_h };
-            let overlap: f64 = avoids.iter().map(|r| overlap(candidate, *r, avoid_gap)).sum();
+            let candidate = Rect {
+                x,
+                y,
+                width: content_w,
+                height: content_h,
+            };
+            let overlap: f64 = avoids
+                .iter()
+                .map(|r| overlap(candidate, *r, avoid_gap))
+                .sum();
             scored.push((y, overlap, (y - initial_y).abs()));
         }
         scored.sort_by(|a, b| {

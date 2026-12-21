@@ -34,7 +34,13 @@ fn stories() {
             }
             let base = &story["config"];
             let over = &step["config"];
-            let pick = |key: &str| if over.get(key).is_some() { over[key].clone() } else { base[key].clone() };
+            let pick = |key: &str| {
+                if over.get(key).is_some() {
+                    over[key].clone()
+                } else {
+                    base[key].clone()
+                }
+            };
             let config = Config {
                 enabled: pick("enabled") == true,
                 thresholds: pick("thresholds"),

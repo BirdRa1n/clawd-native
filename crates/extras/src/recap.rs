@@ -36,8 +36,11 @@ struct Policy {
 static POLICIES: LazyLock<BTreeMap<String, Policy>> = LazyLock::new(|| {
     let file: Value = serde_json::from_str(include_str!("recap_policies.json")).expect("policies");
     let list = |v: &Value| {
-        v.as_array()
-            .map(|a| a.iter().filter_map(|e| e.as_str().map(str::to_owned)).collect())
+        v.as_array().map(|a| {
+            a.iter()
+                .filter_map(|e| e.as_str().map(str::to_owned))
+                .collect()
+        })
     };
     (file["policies"].as_object().expect("policies").iter())
         .map(|(agent, p)| {
@@ -122,7 +125,10 @@ pub fn map_metrics(input: &Input) -> Option<Vec<&'static str>> {
     if input.event.is_empty() {
         return None;
     }
-    let has = |list: &Option<Vec<String>>| list.as_ref().is_some_and(|l| l.iter().any(|e| e == input.event));
+    let has = |list: &Option<Vec<String>>| {
+        list.as_ref()
+            .is_some_and(|l| l.iter().any(|e| e == input.event))
+    };
     let mut metrics = vec!["activity"];
     if policy.fresh_session_source
         && input.event == "SessionStart"
@@ -136,7 +142,9 @@ pub fn map_metrics(input: &Input) -> Option<Vec<&'static str>> {
         metrics.push("turn-complete");
     }
     if input.boundary != Some("permission")
-        && ((input.boundary == Some("tool-call") && input.agent == "kimi-cli" && input.event == "PermissionRequest")
+        && ((input.boundary == Some("tool-call")
+            && input.agent == "kimi-cli"
+            && input.event == "PermissionRequest")
             || has(&policy.tool_call))
     {
         metrics.push("tool-call");
@@ -150,11 +158,18 @@ pub fn canonical(input: &Value) -> Option<Value> {
     if at < 0.0 || at.fract() != 0.0 || at > 9_007_199_254_740_991.0 {
         return None;
     }
-    let agent = input.get("agentId").and_then(Value::as_str).unwrap_or_default().trim();
+    let agent = input
+        .get("agentId")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim();
     if agent.is_empty() || agent.chars().count() > 80 || agent.contains(['\0', '\r', '\n']) {
         return None;
     }
-    let scope = input.get("scope").and_then(Value::as_str).filter(|s| SCOPES.contains(s))?;
+    let scope = input
+        .get("scope")
+        .and_then(Value::as_str)
+        .filter(|s| SCOPES.contains(s))?;
     let given = input.get("metrics")?.as_array()?;
     let mut seen = BTreeSet::new();
     for metric in given {
@@ -164,8 +179,12 @@ pub fn canonical(input: &Value) -> Option<Value> {
     if !seen.contains("activity") {
         return None;
     }
-    let metrics: Vec<&str> = METRIC_ORDER.into_iter().filter(|m| seen.contains(m)).collect();
-    let event = json!({ "occurredAt": at as i64, "agentId": agent, "scope": scope, "metrics": metrics });
+    let metrics: Vec<&str> = METRIC_ORDER
+        .into_iter()
+        .filter(|m| seen.contains(m))
+        .collect();
+    let event =
+        json!({ "occurredAt": at as i64, "agentId": agent, "scope": scope, "metrics": metrics });
     (event.to_string().len() <= MAX_EVENT_BYTES).then_some(event)
 }
 
@@ -182,7 +201,10 @@ fn base64url(bytes: &[u8]) -> String {
     const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut out = String::new();
     for chunk in bytes.chunks(3) {
-        let n = chunk.iter().enumerate().fold(0u32, |n, (i, b)| n | (u32::from(*b) << (16 - 8 * i)));
+        let n = chunk
+            .iter()
+            .enumerate()
+            .fold(0u32, |n, (i, b)| n | (u32::from(*b) << (16 - 8 * i)));
         for i in 0..=chunk.len() {
             out.push(ABC[((n >> (18 - 6 * i)) & 63) as usize] as char);
         }
@@ -217,7 +239,9 @@ fn valid_hash(value: &Value) -> bool {
     value.as_str().is_some_and(|h| {
         h.strip_prefix("hmac:").is_some_and(|rest| {
             (40..=64).contains(&rest.len())
-                && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+                && rest
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
         })
     })
 }
@@ -225,7 +249,9 @@ fn valid_hash(value: &Value) -> bool {
 fn valid_zone_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 128
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"_+-/".contains(&b))
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_+-/".contains(&b))
 }
 
 /// `normalizePersistedRecord`: a journal line exactly as it may be, or `None`.
@@ -233,9 +259,18 @@ pub fn normalize_record(value: &Value) -> Option<Value> {
     let event = canonical(value)?;
     let date = value.get("localDate")?.as_str()?;
     time::parse_date(date)?;
-    let zone = value.get("timeZoneId")?.as_str().filter(|z| valid_zone_id(z))?;
-    let offset = value.get("utcOffsetMinutes")?.as_i64().filter(|o| o.abs() <= 24 * 60)?;
-    let hour = value.get("localHour")?.as_i64().filter(|h| (0..=23).contains(h))?;
+    let zone = value
+        .get("timeZoneId")?
+        .as_str()
+        .filter(|z| valid_zone_id(z))?;
+    let offset = value
+        .get("utcOffsetMinutes")?
+        .as_i64()
+        .filter(|o| o.abs() <= 24 * 60)?;
+    let hour = value
+        .get("localHour")?
+        .as_i64()
+        .filter(|h| (0..=23).contains(h))?;
     if !valid_hash(&value["scopeKeyHash"]) {
         return None;
     }
@@ -244,11 +279,17 @@ pub fn normalize_record(value: &Value) -> Option<Value> {
             return None;
         }
     }
-    if value.get("sessionStartPartial").is_some_and(|p| !p.is_boolean()) {
+    if value
+        .get("sessionStartPartial")
+        .is_some_and(|p| !p.is_boolean())
+    {
         return None;
     }
     let at = event["occurredAt"].as_i64()?;
-    let fixed = time::Fixed { id: zone.into(), minutes: offset as i32 };
+    let fixed = time::Fixed {
+        id: zone.into(),
+        minutes: offset as i32,
+    };
     let local = time::local(at, &fixed);
     if local.date != date || i64::from(local.hour) != hour {
         return None;
@@ -340,7 +381,9 @@ impl Row {
     }
 
     fn read(value: &Value) -> Option<Self> {
-        let agent = value["agentId"].as_str().filter(|a| POLICIES.contains_key(*a))?;
+        let agent = value["agentId"]
+            .as_str()
+            .filter(|a| POLICIES.contains_key(*a))?;
         let scope = value["scope"].as_str().filter(|s| SCOPES.contains(s))?;
         let support = Support::read(&value["support"])?;
         let mut row = Self::new(agent, scope, support);
@@ -416,7 +459,11 @@ impl Day {
             row.hours[hour as usize % 24] += 1;
         }
         let metrics = record["metrics"].as_array().cloned().unwrap_or_default();
-        for (metric, name) in [("session-start", "sessionsStarted"), ("turn-complete", "turnsCompleted"), ("tool-call", "toolCalls")] {
+        for (metric, name) in [
+            ("session-start", "sessionsStarted"),
+            ("turn-complete", "turnsCompleted"),
+            ("tool-call", "toolCalls"),
+        ] {
             if metrics.iter().any(|m| m == metric)
                 && let Some(count) = row.metric(name)
             {
@@ -429,18 +476,30 @@ impl Day {
     }
 
     pub fn to_value(&self) -> Value {
-        let rows: Map<String, Value> = self.rows.iter().map(|(k, r)| (k.clone(), r.to_value())).collect();
+        let rows: Map<String, Value> = self
+            .rows
+            .iter()
+            .map(|(k, r)| (k.clone(), r.to_value()))
+            .collect();
         json!({ "rows": rows, "hourCapacities": self.capacities })
     }
 
     fn read(value: &Value) -> Option<Self> {
-        let caps = value["hourCapacities"].as_array().filter(|c| c.len() == 24)?;
+        let caps = value["hourCapacities"]
+            .as_array()
+            .filter(|c| c.len() == 24)?;
         let mut day = Day::default();
         for (slot, c) in day.capacities.iter_mut().zip(caps) {
             *slot = c.as_u64().filter(|m| *m <= 24 * 60)? as u32;
         }
-        for candidate in value["rows"].as_object().into_iter().flat_map(|r| r.values()) {
-            let Some(row) = Row::read(candidate) else { continue };
+        for candidate in value["rows"]
+            .as_object()
+            .into_iter()
+            .flat_map(|r| r.values())
+        {
+            let Some(row) = Row::read(candidate) else {
+                continue;
+            };
             let key = format!("{}\0{}", row.agent, row.scope);
             match day.rows.get_mut(&key) {
                 Some(existing) => existing.add(&row),
@@ -470,7 +529,10 @@ pub fn shown(count: Option<u64>) -> String {
 }
 
 fn private_dir(path: &Path) -> std::io::Result<()> {
-    fs::DirBuilder::new().recursive(true).mode(0o700).create(path)?;
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(path)?;
     let meta = fs::symlink_metadata(path)?;
     if !meta.is_dir() || meta.file_type().is_symlink() {
         return Err(std::io::Error::other("recap folder is not a plain folder"));
@@ -506,11 +568,16 @@ impl Recap {
         let (salt, created_at) = match salt {
             Some((Some(salt), created)) => (salt, created),
             _ => {
-                let old_events = fs::read_dir(root.join("events")).map(|d| d.count() > 0).unwrap_or(false);
+                let old_events = fs::read_dir(root.join("events"))
+                    .map(|d| d.count() > 0)
+                    .unwrap_or(false);
                 let old_daily = (fs::read_dir(root).into_iter().flatten().flatten())
                     .any(|e| e.file_name().to_string_lossy().starts_with("daily-"));
                 if meta_path.exists() || old_events || old_daily {
-                    return Err("recap identity metadata is unavailable; clear recap data to reset it".into());
+                    return Err(
+                        "recap identity metadata is unavailable; clear recap data to reset it"
+                            .into(),
+                    );
                 }
                 let salt = js::random_bytes(32);
                 let local = time::local(now_ms, zone);
@@ -520,7 +587,8 @@ impl Recap {
                     "hmacSalt": base64url(&salt),
                     "retention": { "eventDays": EVENT_RETENTION_DAYS, "dailyDays": DAILY_RETENTION_DAYS },
                 });
-                js::write_private(&meta_path, format!("{meta}\n").as_bytes()).map_err(|e| e.to_string())?;
+                js::write_private(&meta_path, format!("{meta}\n").as_bytes())
+                    .map_err(|e| e.to_string())?;
                 (salt, now_ms)
             }
         };
@@ -539,8 +607,15 @@ impl Recap {
     fn load(&mut self) {
         for entry in fs::read_dir(&self.root).into_iter().flatten().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let Some(month) = name.strip_prefix("daily-").and_then(|n| n.strip_suffix(".json")) else { continue };
-            let Some(parsed) = js::read_json(&entry.path()) else { continue };
+            let Some(month) = name
+                .strip_prefix("daily-")
+                .and_then(|n| n.strip_suffix(".json"))
+            else {
+                continue;
+            };
+            let Some(parsed) = js::read_json(&entry.path()) else {
+                continue;
+            };
             if parsed["schemaVersion"] != 2 || parsed["month"] != month {
                 continue;
             }
@@ -576,9 +651,16 @@ impl Recap {
         let scope = event["scope"].as_str()?;
         let local = time::local(at, zone);
         let profile = agent == "codex"
-            && (identity.scope_id.as_deref()).is_some_and(|s| s.strip_prefix("codex-profile:").is_some_and(|p| !p.is_empty()));
+            && (identity.scope_id.as_deref()).is_some_and(|s| {
+                s.strip_prefix("codex-profile:")
+                    .is_some_and(|p| !p.is_empty())
+            });
         let scope_id = if scope == "local" {
-            if profile { identity.scope_id.clone().unwrap_or_default() } else { "local".into() }
+            if profile {
+                identity.scope_id.clone().unwrap_or_default()
+            } else {
+                "local".into()
+            }
         } else {
             identity.scope_id.clone().unwrap_or_else(|| scope.into())
         };
@@ -590,11 +672,15 @@ impl Recap {
             "metrics": event["metrics"], "support": support(agent),
         });
         if let Some(session) = &identity.session_id {
-            record["sessionKeyHash"] = self.hmac("session", &[agent, scope, &scope_id, session]).into();
+            record["sessionKeyHash"] = self
+                .hmac("session", &[agent, scope, &scope_id, session])
+                .into();
         }
         if let Some(dedupe) = &identity.dedupe_id {
             let session = identity.session_id.as_deref().unwrap_or_default();
-            record["dedupeKeyHash"] = self.hmac("dedupe", &[agent, scope, &scope_id, session, dedupe]).into();
+            record["dedupeKeyHash"] = self
+                .hmac("dedupe", &[agent, scope, &scope_id, session, dedupe])
+                .into();
         }
         if identity.session_start_partial {
             record["sessionStartPartial"] = true.into();
@@ -607,8 +693,16 @@ impl Recap {
     }
 
     /// Adds an event; `false` when it is refused, a duplicate, or outside the last 14 days.
-    pub fn record(&mut self, event: &Value, identity: &Identity, now_ms: i64, zone: &dyn Zone) -> Result<bool, String> {
-        let Some(record) = self.build(event, identity, zone) else { return Ok(false) };
+    pub fn record(
+        &mut self,
+        event: &Value,
+        identity: &Identity,
+        now_ms: i64,
+        zone: &dyn Zone,
+    ) -> Result<bool, String> {
+        let Some(record) = self.build(event, identity, zone) else {
+            return Ok(false);
+        };
         if record["occurredAt"].as_i64().unwrap_or(0) > now_ms + MAX_FUTURE_SKEW_MS {
             return Ok(false);
         }
@@ -627,7 +721,13 @@ impl Recap {
         self.append(&record).map_err(|e| e.to_string())?;
         let capacities = time::day_capacities(&date, zone).unwrap_or([60; 24]);
         let month = date[..7].to_owned();
-        (self.months.entry(month.clone()).or_default().entry(date).or_default()).apply(&record, capacities);
+        (self
+            .months
+            .entry(month.clone())
+            .or_default()
+            .entry(date)
+            .or_default())
+        .apply(&record, capacities);
         self.dirty.insert(month);
         Ok(true)
     }
@@ -639,19 +739,34 @@ impl Recap {
         if meta.as_ref().is_ok_and(|m| !m.is_file()) {
             return Err(std::io::Error::other("recap journal is not a plain file"));
         }
-        let needs_newline = fs::read(&path).ok().is_some_and(|b| b.last().is_some_and(|l| *l != b'\n'));
-        let mut file = fs::OpenOptions::new().create(true).append(true).mode(0o600).open(&path)?;
+        let needs_newline = fs::read(&path)
+            .ok()
+            .is_some_and(|b| b.last().is_some_and(|l| *l != b'\n'));
+        let mut file = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .mode(0o600)
+            .open(&path)?;
         let prefix = if needs_newline { "\n" } else { "" };
         writeln!(file, "{prefix}{record}")
     }
 
     /// The journal's valid lines for a day, without duplicates.
     pub fn read_day(&self, date: &str) -> Vec<Value> {
-        let Ok(text) = fs::read_to_string(self.event_path(date)) else { return Vec::new() };
+        let Ok(text) = fs::read_to_string(self.event_path(date)) else {
+            return Vec::new();
+        };
         let mut seen = BTreeSet::new();
         let mut out = Vec::new();
-        for line in text.lines().filter(|l| !l.trim().is_empty() && l.len() <= MAX_RECORD_BYTES) {
-            let Some(record) = serde_json::from_str::<Value>(line).ok().as_ref().and_then(normalize_record) else {
+        for line in text
+            .lines()
+            .filter(|l| !l.trim().is_empty() && l.len() <= MAX_RECORD_BYTES)
+        {
+            let Some(record) = serde_json::from_str::<Value>(line)
+                .ok()
+                .as_ref()
+                .and_then(normalize_record)
+            else {
                 continue;
             };
             if record["localDate"] != date {
@@ -671,7 +786,11 @@ impl Recap {
     pub fn prune_and_flush(&mut self, now_ms: i64, zone: &dyn Zone) -> std::io::Result<()> {
         let today = time::local(now_ms, zone).date;
         let oldest_event = time::add_days(&today, -(EVENT_RETENTION_DAYS - 1)).unwrap_or_default();
-        for entry in fs::read_dir(self.root.join("events")).into_iter().flatten().flatten() {
+        for entry in fs::read_dir(self.root.join("events"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
             let name = entry.file_name().to_string_lossy().into_owned();
             if let Some(date) = name.strip_suffix(".jsonl")
                 && time::parse_date(date).is_some()
@@ -701,7 +820,10 @@ impl Recap {
                     let _ = fs::remove_file(&path);
                 }
                 Some(days) => {
-                    let days: Map<String, Value> = days.iter().map(|(d, day)| (d.clone(), day.to_value())).collect();
+                    let days: Map<String, Value> = days
+                        .iter()
+                        .map(|(d, day)| (d.clone(), day.to_value()))
+                        .collect();
                     let body = json!({ "schemaVersion": 2, "month": month, "days": days });
                     js::write_private(&path, format!("{body}\n").as_bytes())?;
                 }
@@ -746,7 +868,13 @@ impl Recap {
             a.agent = "all".into();
             a
         });
-        Some(Summary { start, end, days, agents, total })
+        Some(Summary {
+            start,
+            end,
+            days,
+            agents,
+            total,
+        })
     }
 
     /// Deletes every Recap file; the next start makes a new salt.

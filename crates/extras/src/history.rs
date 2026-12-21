@@ -23,8 +23,19 @@ const REFRESH_MS: f64 = 30_000.0;
 const BOOT_TOLERANCE_MS: f64 = 5.0 * 60_000.0;
 const SUSTAINED: [&str; 3] = ["thinking", "working", "juggling"];
 const KEYS: [&str; 13] = [
-    "version", "agentId", "sessionId", "cwd", "title", "lastState", "firstSeenAt", "lastEventAt",
-    "endedAt", "bootApproxAt", "profile", "historyKey", "interrupted",
+    "version",
+    "agentId",
+    "sessionId",
+    "cwd",
+    "title",
+    "lastState",
+    "firstSeenAt",
+    "lastEventAt",
+    "endedAt",
+    "bootApproxAt",
+    "profile",
+    "historyKey",
+    "interrupted",
 ];
 
 /// Which Claude Code folder the session belongs to.
@@ -68,7 +79,8 @@ impl Profile {
 }
 
 fn has_controls(text: &str) -> bool {
-    text.chars().any(|c| matches!(c as u32, 0..=0x1f | 0x7f..=0x9f))
+    text.chars()
+        .any(|c| matches!(c as u32, 0..=0x1f | 0x7f..=0x9f))
 }
 
 fn session_id(value: &str) -> Option<String> {
@@ -76,7 +88,9 @@ fn session_id(value: &str) -> Option<String> {
     let fine = !id.is_empty()
         && id != "default"
         && id.len() <= 256
-        && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
     fine.then(|| id.to_owned())
 }
 
@@ -179,7 +193,10 @@ fn classify(body: &Body) -> Option<Classified> {
     if let Some(state) = SUSTAINED.iter().find(|s| **s == body.state) {
         return Some(plain(true, Some(state), false));
     }
-    let tombstone = matches!(body.event, "SessionStart" | "SessionEnd" | "StopFailure" | "ApiError");
+    let tombstone = matches!(
+        body.event,
+        "SessionStart" | "SessionEnd" | "StopFailure" | "ApiError"
+    );
     (tombstone || body.state == "idle" || body.state == "sleeping")
         .then(|| plain(false, None, body.event != "SessionStart"))
 }
@@ -220,7 +237,10 @@ impl Row {
             return None;
         }
         let agent = value["agentId"].as_str().filter(|a| *a == "claude-code")?;
-        let session = value["sessionId"].as_str().and_then(session_id).filter(|s| value["sessionId"] == *s)?;
+        let session = value["sessionId"]
+            .as_str()
+            .and_then(session_id)
+            .filter(|s| value["sessionId"] == *s)?;
         let first = js::finite(value.get("firstSeenAt")).filter(|t| *t > 0.0)?;
         let last = js::finite(value.get("lastEventAt")).filter(|t| *t >= first)?;
         let ended = match &value["endedAt"] {
@@ -242,7 +262,9 @@ impl Row {
         }
         let title = match &value["title"] {
             Value::Null => None,
-            Value::String(t) if clean_title(Some(t)).as_deref() == Some(t.as_str()) => Some(t.clone()),
+            Value::String(t) if clean_title(Some(t)).as_deref() == Some(t.as_str()) => {
+                Some(t.clone())
+            }
             _ => return None,
         };
         let profile = Profile::read(&value["profile"])?;
@@ -279,7 +301,10 @@ fn read_file(path: &Path) -> Option<Row> {
 /// Makes the folder, refusing links.
 fn ensure_dir(dir: &Path) -> Option<()> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    let _ = fs::DirBuilder::new().recursive(true).mode(0o700).create(dir);
+    let _ = fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(dir);
     let meta = fs::symlink_metadata(dir).ok()?;
     if !meta.is_dir() || meta.file_type().is_symlink() {
         return None;
@@ -297,12 +322,22 @@ pub struct Written {
 }
 
 fn no(reason: &'static str) -> Written {
-    Written { written: false, reason: Some(reason), row: None }
+    Written {
+        written: false,
+        reason: Some(reason),
+        row: None,
+    }
 }
 
 /// Adds or refreshes the row of the session `body` speaks of. `boot_approx_at` is when this Mac
 /// booted, in epoch milliseconds.
-pub fn record(dir: &Path, body: &Body, profile: &Profile, now_ms: f64, boot_approx_at: Option<f64>) -> Written {
+pub fn record(
+    dir: &Path,
+    body: &Body,
+    profile: &Profile,
+    now_ms: f64,
+    boot_approx_at: Option<f64>,
+) -> Written {
     if body.remote {
         return no("remote-filesystem");
     }
@@ -312,7 +347,9 @@ pub fn record(dir: &Path, body: &Body, profile: &Profile, now_ms: f64, boot_appr
     let Some(session) = session_id(body.session).filter(|_| body.agent == "claude-code") else {
         return no("unsupported");
     };
-    let Some(classified) = classify(body) else { return no("unclassified") };
+    let Some(classified) = classify(body) else {
+        return no("unclassified");
+    };
     if ensure_dir(dir).is_none() {
         return no("path");
     }
@@ -326,16 +363,24 @@ pub fn record(dir: &Path, body: &Body, profile: &Profile, now_ms: f64, boot_appr
     if existing.is_none() && path.exists() {
         return no("invalid-record");
     }
-    if classified.require_active_existing && existing.as_ref().is_none_or(|e| e.ended_at.is_some()) {
+    if classified.require_active_existing && existing.as_ref().is_none_or(|e| e.ended_at.is_some())
+    {
         return no("no-active-evidence");
     }
     let terminal = classified.terminal;
     let active = classified.active;
     let event_at = now_ms + if terminal { 0.5 } else { 0.0 };
-    if existing.as_ref().is_some_and(|e| e.last_event_at > event_at) {
+    if existing
+        .as_ref()
+        .is_some_and(|e| e.last_event_at > event_at)
+    {
         return no("older-event");
     }
-    if classified.subagent_stop && existing.as_ref().is_some_and(|e| e.last_state.as_deref() != Some("juggling")) {
+    if classified.subagent_stop
+        && existing
+            .as_ref()
+            .is_some_and(|e| e.last_state.as_deref() != Some("juggling"))
+    {
         return no("nothing-to-settle");
     }
     let old = existing.as_ref();
@@ -364,9 +409,16 @@ pub fn record(dir: &Path, body: &Body, profile: &Profile, now_ms: f64, boot_appr
         _ => event_at,
     };
     if let Some(e) = old {
-        let same = e.cwd == cwd && e.title == title && e.last_state == last_state && e.ended_at == ended_at;
+        let same = e.cwd == cwd
+            && e.title == title
+            && e.last_state == last_state
+            && e.ended_at == ended_at;
         if same && event_at - e.last_event_at < REFRESH_MS {
-            return Written { written: false, reason: Some("debounced"), row: Some(e.clone()) };
+            return Written {
+                written: false,
+                reason: Some("debounced"),
+                row: Some(e.clone()),
+            };
         }
     }
     let row = Row {
@@ -387,7 +439,11 @@ pub fn record(dir: &Path, body: &Body, profile: &Profile, now_ms: f64, boot_appr
         return no("write-failed");
     }
     prune(dir, now_ms, Some(&path));
-    Written { written: true, reason: None, row: Some(row) }
+    Written {
+        written: true,
+        reason: None,
+        row: Some(row),
+    }
 }
 
 /// Drops rows older than 30 days, then the oldest past 200. Foreign files are left alone.
@@ -419,7 +475,9 @@ pub fn prune(dir: &Path, now_ms: f64, keep: Option<&Path>) -> Vec<(PathBuf, Row)
 
 /// The rows, interrupted first, then the newest.
 pub fn load(dir: &Path, now_ms: f64, current_boot: Option<f64>) -> Vec<Row> {
-    let Ok(meta) = fs::symlink_metadata(dir) else { return Vec::new() };
+    let Ok(meta) = fs::symlink_metadata(dir) else {
+        return Vec::new();
+    };
     if !meta.is_dir() || meta.file_type().is_symlink() {
         return Vec::new();
     }
@@ -442,7 +500,13 @@ pub fn load(dir: &Path, now_ms: f64, current_boot: Option<f64>) -> Vec<Row> {
 pub fn project_dir_name(cwd: &str) -> Option<String> {
     (!cwd.is_empty()).then(|| {
         cwd.chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '-' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' {
+                    c
+                } else {
+                    '-'
+                }
+            })
             .collect()
     })
 }
@@ -455,7 +519,9 @@ pub fn transcript_present(projects: &Path, row: &Row) -> Option<bool> {
     };
     let project = projects.join(project_dir_name(&row.cwd)?);
     let elsewhere = || {
-        (fs::read_dir(projects).ok()?.flatten()).find(|e| found(&e.path())).map(|_| true)
+        (fs::read_dir(projects).ok()?.flatten())
+            .find(|e| found(&e.path()))
+            .map(|_| true)
     };
     match fs::symlink_metadata(&project) {
         Ok(meta) if meta.is_dir() && !meta.file_type().is_symlink() => {

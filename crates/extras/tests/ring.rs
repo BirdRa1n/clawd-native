@@ -23,7 +23,11 @@ fn coins_and_provider_list() {
         let label = case.to_string();
         assert_same(&Value::Array(got.clone()), &case["coins"], &label);
         assert_same(&json!(got.len()), &case["count"], &label);
-        assert_same(&Value::Array(ring::providers(&sources, hidden, shown)), &case["list"], &label);
+        assert_same(
+            &Value::Array(ring::providers(&sources, hidden, shown)),
+            &case["list"],
+            &label,
+        );
     }
 }
 
@@ -35,20 +39,31 @@ fn labels_and_severity() {
         assert_eq!(got, case["output"].as_str().unwrap(), "{case}");
     }
     for case in cases["severities"].as_array().unwrap() {
-        assert_eq!(ring::severity(&case["input"]).name(), case["output"].as_str().unwrap(), "{case}");
+        assert_eq!(
+            ring::severity(&case["input"]).name(),
+            case["output"].as_str().unwrap(),
+            "{case}"
+        );
     }
 }
 
 #[test]
 fn placement() {
     for case in cases("quota")["bounds"].as_array().unwrap() {
-        assert_same(&ring::bounds(&case["input"]), &case["output"], &case["input"].to_string());
+        assert_same(
+            &ring::bounds(&case["input"]),
+            &case["output"],
+            &case["input"].to_string(),
+        );
     }
 }
 
 #[test]
 fn an_unmeasured_window_shows_a_dash() {
     assert_eq!(ring::readout(None, false), "—");
-    assert_eq!(ring::readout(Some(&json!({ "usedPercent": 30 })), true), "70%");
+    assert_eq!(
+        ring::readout(Some(&json!({ "usedPercent": 30 })), true),
+        "70%"
+    );
     assert_eq!(ring::readout(Some(&json!({})), false), "—");
 }

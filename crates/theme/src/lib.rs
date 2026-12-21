@@ -10,7 +10,7 @@ mod pictures;
 mod schema;
 mod variants;
 mod visual;
-pub use import::{Imported, import_zip};
+pub use import::{Imported, ZipFile, import_zip, zip_files, zip_read};
 pub use look::{Appearance, ColorMatrix, CssFilter, Tint, apply_steps, parse_filters};
 pub use variants::{Variant, apply_variant, list_variants};
 pub use visual::Facing;

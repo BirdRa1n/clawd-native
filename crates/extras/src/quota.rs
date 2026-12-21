@@ -169,7 +169,10 @@ pub fn claude_rate_limits(statusline: &Value) -> Option<Group> {
         return None;
     }
     let mut out = Map::new();
-    for (key, field) in [("five_hour", CLAUDE_FIELDS[0]), ("seven_day", CLAUDE_FIELDS[1])] {
+    for (key, field) in [
+        ("five_hour", CLAUDE_FIELDS[0]),
+        ("seven_day", CLAUDE_FIELDS[1]),
+    ] {
         let Some(bucket) = limits.get(key).filter(|b| b.is_object() || b.is_array()) else {
             continue;
         };
@@ -213,9 +216,8 @@ pub fn claude_model_id(statusline: &Value) -> Option<String> {
 
 pub fn normalize_model_id(value: &Value) -> Option<String> {
     let id = value.as_str()?.trim();
-    let fine = !id.is_empty()
-        && id.chars().count() <= MODEL_ID_MAX
-        && !id.contains(['\0', '\r', '\n']);
+    let fine =
+        !id.is_empty() && id.chars().count() <= MODEL_ID_MAX && !id.contains(['\0', '\r', '\n']);
     fine.then(|| id.to_owned())
 }
 
@@ -229,7 +231,11 @@ pub trait Provider {
 }
 
 /// Asks `provider` and keeps what it says for this Mac. A failure changes nothing.
-pub fn poll(store: &mut Store, provider: &mut dyn Provider, now_ms: f64) -> Result<Outcome, String> {
+pub fn poll(
+    store: &mut Store,
+    provider: &mut dyn Provider,
+    now_ms: f64,
+) -> Result<Outcome, String> {
     let group = provider.fetch(now_ms)?;
     let mut quotas = Map::new();
     quotas.insert(provider.key().to_owned(), group);
@@ -324,7 +330,8 @@ impl Store {
                 if *provider == "codexQuota" && old {
                     continue;
                 }
-                let Some(group) = normalize_group(stored.get("group").unwrap_or(&Value::Null), fields)
+                let Some(group) =
+                    normalize_group(stored.get("group").unwrap_or(&Value::Null), fields)
                 else {
                     continue;
                 };
@@ -339,7 +346,8 @@ impl Store {
                 };
                 let group: BTreeMap<String, Stored> = (group.into_iter())
                     .map(|(field, bucket)| {
-                        let seen = js::number(stored["group"].get(&field).and_then(|b| b.get("seenAt")));
+                        let seen =
+                            js::number(stored["group"].get(&field).and_then(|b| b.get("seenAt")));
                         let seen_at = if seen.is_finite() { seen } else { fallback };
                         (field, Stored { bucket, seen_at })
                     })
@@ -383,7 +391,11 @@ impl Store {
                     pruned = true;
                     continue;
                 }
-                kept.last_seen_at = kept.group.values().map(|s| s.seen_at).fold(f64::MIN, f64::max);
+                kept.last_seen_at = kept
+                    .group
+                    .values()
+                    .map(|s| s.seen_at)
+                    .fold(f64::MIN, f64::max);
                 any = true;
             }
             pruned |= !any;
@@ -412,14 +424,22 @@ impl Store {
         let mut seen_advanced = false;
         let mut accepted_any = false;
         for (index, (provider, fields)) in PROVIDERS.iter().enumerate() {
-            let Some(group) = quotas.get(*provider).and_then(|g| normalize_group(g, fields)) else {
+            let Some(group) = quotas
+                .get(*provider)
+                .and_then(|g| normalize_group(g, fields))
+            else {
                 continue;
             };
             let existing = record.as_ref().and_then(|r| r.providers[index].clone());
             let aware = window_aware(index)
-                && group.values().any(|b| b.window_minutes.is_some_and(|w| w > 0.0));
+                && group
+                    .values()
+                    .any(|b| b.window_minutes.is_some_and(|w| w > 0.0));
             if aware && let Some(existing) = &existing {
-                let incoming = group.values().filter_map(|b| b.captured_at).reduce(f64::max);
+                let incoming = group
+                    .values()
+                    .filter_map(|b| b.captured_at)
+                    .reduce(f64::max);
                 let before = (existing.group.values())
                     .filter_map(|s| s.bucket.captured_at)
                     .reduce(f64::max);
@@ -486,7 +506,8 @@ impl Store {
             if !value_changed && let Some(existing) = &existing {
                 seen_advanced |= observed.keys().any(|field| {
                     existing.group.get(field).is_none_or(|prior| {
-                        (now_ms / SEEN_QUANTUM_MS).floor() > (prior.seen_at / SEEN_QUANTUM_MS).floor()
+                        (now_ms / SEEN_QUANTUM_MS).floor()
+                            > (prior.seen_at / SEEN_QUANTUM_MS).floor()
                     })
                 });
             }
@@ -539,7 +560,10 @@ impl Store {
         for (key, record) in &self.sources {
             let mut entry = Map::new();
             entry.insert("sourceKey".into(), key.clone().into());
-            entry.insert("host".into(), record.host.clone().map_or(Value::Null, Value::from));
+            entry.insert(
+                "host".into(),
+                record.host.clone().map_or(Value::Null, Value::from),
+            );
             let mut raw_seen = Vec::new();
             for (index, kept) in record.providers.iter().enumerate() {
                 let Some(kept) = kept else {
@@ -575,11 +599,13 @@ impl Store {
             }
             out.push((Value::Object(entry), raw_seen));
         }
-        out.sort_by(|(a, _), (b, _)| match (a["host"].as_str(), b["host"].as_str()) {
-            (None, _) => std::cmp::Ordering::Less,
-            (_, None) => std::cmp::Ordering::Greater,
-            (Some(a), Some(b)) => a.to_lowercase().cmp(&b.to_lowercase()).then(a.cmp(b)),
-        });
+        out.sort_by(
+            |(a, _), (b, _)| match (a["host"].as_str(), b["host"].as_str()) {
+                (None, _) => std::cmp::Ordering::Less,
+                (_, None) => std::cmp::Ordering::Greater,
+                (Some(a), Some(b)) => a.to_lowercase().cmp(&b.to_lowercase()).then(a.cmp(b)),
+            },
+        );
         let profile = |entry: &Value| {
             (entry["sourceKey"].as_str()).is_some_and(|key| key.starts_with("codex-profile:"))
         };
@@ -668,7 +694,10 @@ impl Store {
             .map(|(key, record)| {
                 let mut entry = Map::new();
                 entry.insert("sourceKey".into(), key.clone().into());
-                entry.insert("host".into(), record.host.clone().map_or(Value::Null, Value::from));
+                entry.insert(
+                    "host".into(),
+                    record.host.clone().map_or(Value::Null, Value::from),
+                );
                 for (index, kept) in record.providers.iter().enumerate() {
                     let Some(kept) = kept else { continue };
                     let group: Map<String, Value> = (kept.group.iter())

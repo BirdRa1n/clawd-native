@@ -119,12 +119,16 @@ pub struct Alerts {
 }
 
 fn cached(value: &Value) -> bool {
-    value["cached"] == true || value["fromCache"] == true || value["stale"] == true || value["fresh"] == false
+    value["cached"] == true
+        || value["fromCache"] == true
+        || value["stale"] == true
+        || value["fresh"] == false
 }
 
 fn history_key(source: &str, provider: &str, window: &str, minutes: Option<f64>) -> String {
     let minutes = minutes.map_or(Value::Null, js::whole);
-    let text = serde_json::to_string(&json!([source, provider, window, minutes])).unwrap_or_default();
+    let text =
+        serde_json::to_string(&json!([source, provider, window, minutes])).unwrap_or_default();
     js::hex(&sha2::Sha256::digest(text.as_bytes()))
 }
 
@@ -152,14 +156,19 @@ impl Alerts {
         if std::fs::metadata(path).is_ok_and(|meta| meta.len() > MAX_HISTORY_BYTES) {
             return;
         }
-        let Some(raw) = js::read_json(path) else { return };
+        let Some(raw) = js::read_json(path) else {
+            return;
+        };
         if raw["version"] != 1 {
             return;
         }
-        let Some(records) = raw["records"].as_array() else { return };
+        let Some(records) = raw["records"].as_array() else {
+            return;
+        };
         for record in records.iter().take(MAX_RECORDS) {
             let key = record["key"].as_str().unwrap_or_default();
-            let hex = key.len() == 64 && key.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+            let hex =
+                key.len() == 64 && key.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
             if !record.is_object() || !hex {
                 continue;
             }
@@ -173,7 +182,10 @@ impl Alerts {
             if reset_at <= 0.0 || reset_at > now_ms + MAX_RESET_AHEAD_MS {
                 continue;
             }
-            if observed_at <= 0.0 || observed_at > now_ms || observed_at + HISTORY_RETENTION_MS <= now_ms {
+            if observed_at <= 0.0
+                || observed_at > now_ms
+                || observed_at + HISTORY_RETENTION_MS <= now_ms
+            {
                 continue;
             }
             if !(0.0..=100.0).contains(&remaining) {
@@ -272,12 +284,16 @@ impl Alerts {
         let thresholds = normalize_thresholds(&config.thresholds);
         let mut delivered = Vec::new();
         for source in snapshot.iter().take(MAX_SOURCES) {
-            let Some(key) = source["sourceKey"].as_str() else { continue };
+            let Some(key) = source["sourceKey"].as_str() else {
+                continue;
+            };
             if !source.is_object() || cached(source) || key.chars().count() > 64 || controls(key) {
                 continue;
             }
             for (provider, windows) in PROVIDER_WINDOWS {
-                let Some(entry) = source.get(provider) else { continue };
+                let Some(entry) = source.get(provider) else {
+                    continue;
+                };
                 if !entry.is_object() || cached(entry) || !entry["group"].is_object() {
                     continue;
                 }
@@ -320,7 +336,9 @@ impl Alerts {
         if !bucket.is_object() || cached(bucket) || bucket["expired"] == true {
             return;
         }
-        let Some(used) = js::finite(bucket.get("usedPercent")).filter(|u| (0.0..=100.0).contains(u)) else {
+        let Some(used) =
+            js::finite(bucket.get("usedPercent")).filter(|u| (0.0..=100.0).contains(u))
+        else {
             return;
         };
         let Some(reset_at) = js::finite(bucket.get("resetAt"))
@@ -385,29 +403,39 @@ impl Alerts {
                 }
             }
         };
-        let Some(&highest) = thresholds.first() else { return };
-        let host = source["host"]
-            .as_str()
-            .map(|host| js::without_controls(host).chars().take(64).collect::<String>());
+        let Some(&highest) = thresholds.first() else {
+            return;
+        };
+        let host = source["host"].as_str().map(|host| {
+            js::without_controls(host)
+                .chars()
+                .take(64)
+                .collect::<String>()
+        });
         let mut common = Map::new();
         common.insert("sourceKey".into(), source_key.into());
         common.insert("host".into(), host.map_or(Value::Null, Value::from));
         common.insert("providerKey".into(), provider.into());
         common.insert("windowKey".into(), window.into());
-        common.insert("windowMinutes".into(), minutes.map_or(Value::Null, js::whole));
+        common.insert(
+            "windowMinutes".into(),
+            minutes.map_or(Value::Null, js::whole),
+        );
         common.insert("resetAt".into(), js::whole(reset_at));
         common.insert("remainingPercent".into(), js::whole(remaining));
         common.insert("observedAt".into(), js::whole(observed_at));
         if remaining <= highest as f64 {
             let record = &mut self.records[at];
-            if !record.recovered && (!record.recovery_pending || record.low_observed_at < observed_at) {
+            if !record.recovered
+                && (!record.recovery_pending || record.low_observed_at < observed_at)
+            {
                 record.recovery_pending = true;
                 record.low_observed_at = observed_at;
                 self.dirty = true;
             }
             let Some(threshold) = (thresholds.iter())
-                .filter(|t| remaining <= **t as f64 && !record.notified.contains(t))
-                .last()
+                .rev()
+                .find(|t| remaining <= **t as f64 && !record.notified.contains(t))
                 .copied()
             else {
                 return;
@@ -431,7 +459,11 @@ impl Alerts {
             return;
         }
         let record = &self.records[at];
-        if config.recovery && record.recovery_pending && !record.recovered && observed_at > record.low_observed_at {
+        if config.recovery
+            && record.recovery_pending
+            && !record.recovered
+            && observed_at > record.low_observed_at
+        {
             let mut event = Map::new();
             event.insert("type".into(), "recovered".into());
             event.extend(common);
@@ -462,7 +494,10 @@ impl Alerts {
         let candidate = format!(
             "{}:{}",
             event["type"].as_str().unwrap_or_default(),
-            event.get("threshold").map(Value::to_string).unwrap_or_default()
+            event
+                .get("threshold")
+                .map(Value::to_string)
+                .unwrap_or_default()
         );
         let previous = self.failures.iter().position(|(key, _)| *key == record.key);
         if let Some(previous) = previous {

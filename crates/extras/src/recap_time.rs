@@ -56,7 +56,13 @@ pub fn format_date(year: i64, month: u32, day: u32) -> String {
 pub fn parse_date(text: &str) -> Option<(i64, u32, u32)> {
     let bytes = text.as_bytes();
     let digits = |range: std::ops::Range<usize>| bytes[range].iter().all(u8::is_ascii_digit);
-    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' || !digits(0..4) || !digits(5..7) || !digits(8..10) {
+    if bytes.len() != 10
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || !digits(0..4)
+        || !digits(5..7)
+        || !digits(8..10)
+    {
         return None;
     }
     let year: i64 = text[0..4].parse().ok()?;

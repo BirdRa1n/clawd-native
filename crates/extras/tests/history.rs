@@ -19,7 +19,9 @@ fn body(value: &Value) -> Body<'_> {
         headless: value["headless"] == true,
         remote: value.get("wsl_distro").is_some(),
         background_tasks: value["background_tasks_count"].as_u64().unwrap_or(0) as u32,
-        background_subagents: value["background_subagents_count"].as_u64().map(|n| n as u32),
+        background_subagents: value["background_subagents_count"]
+            .as_u64()
+            .map(|n| n as u32),
         crons: value["session_crons_count"].as_u64().unwrap_or(0) as u32,
         stop_hook_active: value["stop_hook_active"] == true,
         final_text: s("assistant_last_output").is_some_and(|t| !t.is_empty()),
@@ -39,7 +41,9 @@ fn stories() {
             let now = step["at"].as_f64().unwrap();
             let label = format!("{name}, step {at}");
             if step["load"] == true {
-                let up = step["uptime"].as_f64().unwrap_or(uptime + (now - t) / 1000.0);
+                let up = step["uptime"]
+                    .as_f64()
+                    .unwrap_or(uptime + (now - t) / 1000.0);
                 let rows: Vec<Value> = history::load(&dir, now, Some((now - up * 1000.0).round()))
                     .iter()
                     .map(|row| {
@@ -52,9 +56,19 @@ fn stories() {
                 assert_same(&Value::Array(rows), &step["rows"], &label);
                 continue;
             }
-            let written = history::record(&dir, &body(&step["body"]), &Profile::Default, now, Some(t - uptime * 1000.0));
+            let written = history::record(
+                &dir,
+                &body(&step["body"]),
+                &Profile::Default,
+                now,
+                Some(t - uptime * 1000.0),
+            );
             assert_eq!(written.written, step["written"] == true, "{label}");
-            assert_eq!(written.reason.map(Value::from).unwrap_or(Value::Null), step["reason"], "{label}");
+            assert_eq!(
+                written.reason.map(Value::from).unwrap_or(Value::Null),
+                step["reason"],
+                "{label}"
+            );
             let row = written.row.map_or(Value::Null, |r| r.to_value());
             assert_same(&row, &step["record"], &label);
         }
@@ -101,24 +115,44 @@ fn resume_needs_a_known_key_and_a_folder_that_exists() {
     let work = root.join("work");
     std::fs::create_dir_all(&work).unwrap();
     let now = 1_750_000_000_000.0;
-    let mut b = Body { agent: "claude-code", session: "abc", event: "UserPromptSubmit", state: "thinking", ..Default::default() };
+    let mut b = Body {
+        agent: "claude-code",
+        session: "abc",
+        event: "UserPromptSubmit",
+        state: "thinking",
+        ..Default::default()
+    };
     let cwd = work.to_str().unwrap().to_owned();
     b.cwd = Some(&cwd);
-    let row = history::record(&dir, &b, &Profile::Default, now, Some(now)).row.unwrap();
+    let row = history::record(&dir, &b, &Profile::Default, now, Some(now))
+        .row
+        .unwrap();
     assert!(history::resume_target(&dir, &row.key, now, Some(now)).is_some());
     assert!(history::resume_target(&dir, "../../etc", now, Some(now)).is_none());
     std::fs::remove_dir_all(&work).unwrap();
-    assert!(history::resume_target(&dir, &row.key, now, Some(now)).is_none(), "folder gone");
+    assert!(
+        history::resume_target(&dir, &row.key, now, Some(now)).is_none(),
+        "folder gone"
+    );
     // A transcript lookup that finds the session in another project folder.
     let projects = root.join("projects");
     std::fs::create_dir_all(projects.join("-moved")).unwrap();
     std::fs::write(projects.join("-moved/abc.jsonl"), "{}\n").unwrap();
     assert_eq!(history::transcript_present(&projects, &row), Some(true));
     // A link in place of a row is not followed nor overwritten.
-    let other = Body { session: "linked", ..b.clone() };
-    let link = dir.join(format!("session-history-v1-{}.json", history::history_key("claude-code", "linked", &Profile::Default)));
+    let other = Body {
+        session: "linked",
+        ..b.clone()
+    };
+    let link = dir.join(format!(
+        "session-history-v1-{}.json",
+        history::history_key("claude-code", "linked", &Profile::Default)
+    ));
     std::os::unix::fs::symlink(root.join("elsewhere"), &link).unwrap();
-    assert_eq!(history::record(&dir, &other, &Profile::Default, now, None).reason, Some("unsafe-file"));
+    assert_eq!(
+        history::record(&dir, &other, &Profile::Default, now, None).reason,
+        Some("unsafe-file")
+    );
     assert!(!root.join("elsewhere").exists());
     std::fs::remove_dir_all(root).unwrap();
 }

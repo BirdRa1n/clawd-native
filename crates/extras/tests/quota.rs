@@ -23,7 +23,8 @@ fn buckets_groups_and_anchors() {
             .iter()
             .map(|f| f.as_str().unwrap())
             .collect();
-        let got = opt(quota::normalize_group(&case["input"], &fields).map(|g| quota::group_value(&g)));
+        let got =
+            opt(quota::normalize_group(&case["input"], &fields).map(|g| quota::group_value(&g)));
         assert_same(&got, &case["output"], &case["input"].to_string());
     }
     for case in cases["anchors"].as_array().unwrap() {
@@ -48,8 +49,16 @@ fn claude_status_line() {
         let label = input.to_string();
         let got = opt(quota::claude_rate_limits(input).map(|g| quota::group_value(&g)));
         assert_same(&got, &case["quota"], &label);
-        assert_same(&opt(quota::claude_model_label(input).map(Value::from)), &case["label"], &label);
-        assert_same(&opt(quota::claude_model_id(input).map(Value::from)), &case["modelId"], &label);
+        assert_same(
+            &opt(quota::claude_model_label(input).map(Value::from)),
+            &case["label"],
+            &label,
+        );
+        assert_same(
+            &opt(quota::claude_model_id(input).map(Value::from)),
+            &case["modelId"],
+            &label,
+        );
     }
 }
 
@@ -98,7 +107,10 @@ fn the_file_is_private_and_read_back() {
     let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
     let mut again = Store::open(Some(&path), now + 1000.0);
-    assert_eq!(again.snapshot(now + 1000.0, false), store.snapshot(now + 1000.0, false));
+    assert_eq!(
+        again.snapshot(now + 1000.0, false),
+        store.snapshot(now + 1000.0, false)
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -123,12 +135,17 @@ fn providers_plug_in() {
     let mut store = Store::open(None, now);
     let mut provider = Recorded {
         answers: vec![
-            Ok(json!({ "kimiWeekly": { "usedPercent": 41, "windowMinutes": 10080, "resetAt": now + 3_600_000.0 } })),
+            Ok(
+                json!({ "kimiWeekly": { "usedPercent": 41, "windowMinutes": 10080, "resetAt": now + 3_600_000.0 } }),
+            ),
             Err("offline".into()),
         ],
     };
     assert!(quota::poll(&mut store, &mut provider, now).unwrap().changed);
     assert!(quota::poll(&mut store, &mut provider, now + 1.0).is_err());
     let snapshot = store.snapshot(now + 2.0, false);
-    assert_eq!(snapshot[0]["kimiQuota"]["group"]["kimiWeekly"]["usedPercent"], 41);
+    assert_eq!(
+        snapshot[0]["kimiQuota"]["group"]["kimiWeekly"]["usedPercent"],
+        41
+    );
 }

@@ -41,6 +41,39 @@ struct Entry {
     offset: u32,
 }
 
+/// A file of a zip: its checked name, and whether it is a folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ZipFile {
+    pub name: String,
+    pub directory: bool,
+    pub size: u32,
+}
+
+/// The files in a zip, with the same checks as for themes: no absolute or `..` names, no
+/// encryption, no zip64.
+pub fn zip_files(bytes: &[u8]) -> Result<Vec<ZipFile>, String> {
+    Ok(read_entries(bytes)?
+        .into_iter()
+        .map(|entry| ZipFile {
+            name: entry.name,
+            directory: entry.directory,
+            size: entry.size,
+        })
+        .collect())
+}
+
+/// One file of a zip, refused if it is larger than `max` bytes.
+pub fn zip_read(bytes: &[u8], name: &str, max: u32) -> Result<Vec<u8>, String> {
+    let entries = read_entries(bytes)?;
+    let entry = (entries.iter())
+        .find(|entry| !entry.directory && entry.name == name)
+        .ok_or_else(|| format!("zip package is missing {name}"))?;
+    if entry.size > max {
+        return Err(format!("{name} exceeds {max} bytes"));
+    }
+    extract(bytes, entry)
+}
+
 /// Unpacks the theme in `zip` into `themes/<id>/`, named after its one top-level folder or the
 /// zip itself. Everything is checked before it lands there, and a refusal leaves nothing behind.
 pub fn import_zip(zip: &Path, themes: &Path) -> Result<Imported, String> {

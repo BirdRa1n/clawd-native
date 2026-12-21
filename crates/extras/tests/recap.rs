@@ -25,14 +25,24 @@ impl Zone for Berlin {
         let (year, ..) = time::civil_from_days(epoch_ms.div_euclid(86_400_000));
         let start = last_sunday(year, 3) * 86_400_000 + 3_600_000;
         let end = last_sunday(year, 10) * 86_400_000 + 3_600_000;
-        if (start..end).contains(&epoch_ms) { 120 } else { 60 }
+        if (start..end).contains(&epoch_ms) {
+            120
+        } else {
+            60
+        }
     }
 }
 
 fn zone(id: &str) -> Box<dyn Zone> {
     match id {
-        "UTC" => Box::new(Fixed { id: "UTC".into(), minutes: 0 }),
-        "America/Sao_Paulo" => Box::new(Fixed { id: id.into(), minutes: -180 }),
+        "UTC" => Box::new(Fixed {
+            id: "UTC".into(),
+            minutes: 0,
+        }),
+        "America/Sao_Paulo" => Box::new(Fixed {
+            id: id.into(),
+            minutes: -180,
+        }),
         _ => Box::new(Berlin),
     }
 }
@@ -55,7 +65,11 @@ fn metrics_follow_each_agents_policy() {
         assert_eq!(got, case["output"], "{i}");
     }
     for case in cases["support"].as_array().unwrap() {
-        assert_eq!(recap::support(case["agentId"].as_str().unwrap()), case["output"], "{case}");
+        assert_eq!(
+            recap::support(case["agentId"].as_str().unwrap()),
+            case["output"],
+            "{case}"
+        );
     }
 }
 
@@ -78,25 +92,51 @@ fn local_time() {
         let local = time::local(case["at"].as_i64().unwrap(), zone.as_ref());
         let want = &case["output"];
         assert_eq!(local.date, want["localDate"], "{case}");
-        assert_eq!(local.hour, want["localHour"].as_u64().unwrap() as u32, "{case}");
-        assert_eq!(i64::from(local.offset), want["utcOffsetMinutes"].as_i64().unwrap(), "{case}");
+        assert_eq!(
+            local.hour,
+            want["localHour"].as_u64().unwrap() as u32,
+            "{case}"
+        );
+        assert_eq!(
+            i64::from(local.offset),
+            want["utcOffsetMinutes"].as_i64().unwrap(),
+            "{case}"
+        );
     }
     for case in cases["days"].as_array().unwrap() {
         let zone = zone(case["zone"].as_str().unwrap());
         let got = time::day_capacities(case["date"].as_str().unwrap(), zone.as_ref()).unwrap();
-        let want: Vec<u64> = (case["output"].as_array().unwrap()).iter().map(|c| c["minutes"].as_u64().unwrap()).collect();
+        let want: Vec<u64> = (case["output"].as_array().unwrap())
+            .iter()
+            .map(|c| c["minutes"].as_u64().unwrap())
+            .collect();
         assert_eq!(got.map(u64::from).to_vec(), want, "{case}");
     }
     for case in cases["addDays"].as_array().unwrap() {
-        let got = time::add_days(case["date"].as_str().unwrap(), case["amount"].as_i64().unwrap());
+        let got = time::add_days(
+            case["date"].as_str().unwrap(),
+            case["amount"].as_i64().unwrap(),
+        );
         assert_eq!(got.as_deref(), case["output"].as_str(), "{case}");
     }
     for case in cases["badDates"].as_array().unwrap() {
-        assert_eq!(time::parse_date(case["date"].as_str().unwrap()), None, "{case}");
+        assert_eq!(
+            time::parse_date(case["date"].as_str().unwrap()),
+            None,
+            "{case}"
+        );
     }
     for case in cases["ranges"].as_array().unwrap() {
-        let (start, end) = time::range(case["period"].as_str().unwrap(), case["anchor"].as_str().unwrap()).unwrap();
-        assert_eq!(json!({ "startDate": start, "endDate": end }), case["output"], "{case}");
+        let (start, end) = time::range(
+            case["period"].as_str().unwrap(),
+            case["anchor"].as_str().unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            json!({ "startDate": start, "endDate": end }),
+            case["output"],
+            "{case}"
+        );
     }
 }
 
@@ -110,10 +150,19 @@ fn records_hashes_and_daily_sums() {
     for case in cases["hmacs"].as_array().unwrap() {
         let values: Vec<String> = (case["values"].as_array().unwrap()[1..])
             .iter()
-            .map(|v| match v { Value::String(s) => s.clone(), Value::Null => String::new(), Value::Number(n) if n.as_f64() == Some(0.0) => String::new(), v => v.to_string() })
+            .map(|v| match v {
+                Value::String(s) => s.clone(),
+                Value::Null => String::new(),
+                Value::Number(n) if n.as_f64() == Some(0.0) => String::new(),
+                v => v.to_string(),
+            })
             .collect();
         let refs: Vec<&str> = values.iter().map(String::as_str).collect();
-        assert_eq!(recap.hmac(case["values"][0].as_str().unwrap(), &refs), case["output"], "{case}");
+        assert_eq!(
+            recap.hmac(case["values"][0].as_str().unwrap(), &refs),
+            case["output"],
+            "{case}"
+        );
     }
     let mut days: std::collections::BTreeMap<String, Day> = Default::default();
     for case in cases["built"].as_array().unwrap() {
@@ -125,7 +174,9 @@ fn records_hashes_and_daily_sums() {
             session_start_partial: id["sessionStartPartial"] == true,
         };
         let zone = zone(case["zone"].as_str().unwrap_or("America/Sao_Paulo"));
-        let record = recap.build(&case["event"], &identity, zone.as_ref()).unwrap();
+        let record = recap
+            .build(&case["event"], &identity, zone.as_ref())
+            .unwrap();
         assert_same(&record, &case["record"], &case["event"].to_string());
         let date = record["localDate"].as_str().unwrap().to_owned();
         let shape = time::day_capacities(&date, zone.as_ref()).unwrap();
@@ -133,21 +184,45 @@ fn records_hashes_and_daily_sums() {
     }
     for case in cases["summaries"].as_array().unwrap() {
         let day = &days[case["date"].as_str().unwrap()];
-        assert_same(&day.to_value(), &case["day"], case["date"].as_str().unwrap());
+        assert_same(
+            &day.to_value(),
+            &case["day"],
+            case["date"].as_str().unwrap(),
+        );
     }
     // Recording and reading back, with the files kept private.
     let now = 1_750_000_200_000;
     let event = json!({ "occurredAt": now - 1000, "agentId": "claude-code", "scope": "local", "metrics": ["activity", "tool-call"], "prompt": "never kept" });
-    let identity = Identity { session_id: Some("s".into()), dedupe_id: Some("d".into()), ..Default::default() };
-    assert!(recap.record(&event, &identity, now, saopaulo.as_ref()).unwrap());
-    assert!(!recap.record(&event, &identity, now, saopaulo.as_ref()).unwrap(), "duplicate");
+    let identity = Identity {
+        session_id: Some("s".into()),
+        dedupe_id: Some("d".into()),
+        ..Default::default()
+    };
+    assert!(
+        recap
+            .record(&event, &identity, now, saopaulo.as_ref())
+            .unwrap()
+    );
+    assert!(
+        !recap
+            .record(&event, &identity, now, saopaulo.as_ref())
+            .unwrap(),
+        "duplicate"
+    );
     let late = json!({ "occurredAt": now + 10 * 60_000, "agentId": "claude-code", "scope": "local", "metrics": ["activity"] });
-    assert!(!recap.record(&late, &Identity::default(), now, saopaulo.as_ref()).unwrap());
+    assert!(
+        !recap
+            .record(&late, &Identity::default(), now, saopaulo.as_ref())
+            .unwrap()
+    );
     recap.prune_and_flush(now, saopaulo.as_ref()).unwrap();
     let lines = recap.read_day("2025-06-15");
     assert_eq!(lines.len(), 1);
     let text = std::fs::read_to_string(root.join("events/2025-06-15.jsonl")).unwrap();
-    assert!(!text.contains("never kept") && !text.contains("\"s\""), "{text}");
+    assert!(
+        !text.contains("never kept") && !text.contains("\"s\""),
+        "{text}"
+    );
     use std::os::unix::fs::PermissionsExt;
     let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(&root.join("events/2025-06-15.jsonl")), 0o600);
@@ -172,7 +247,12 @@ fn a_line_with_extra_or_clear_ids_is_cleaned_or_refused() {
     assert!(recap::normalize_record(&good).is_some());
     let mut extra = good.clone();
     extra["prompt"] = "secret".into();
-    assert!(!recap::normalize_record(&extra).unwrap().to_string().contains("secret"));
+    assert!(
+        !recap::normalize_record(&extra)
+            .unwrap()
+            .to_string()
+            .contains("secret")
+    );
     let mut clear = good.clone();
     clear["sessionKeyHash"] = "session-123".into();
     assert!(recap::normalize_record(&clear).is_none());

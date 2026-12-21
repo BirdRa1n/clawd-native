@@ -195,59 +195,10 @@ fn sync_makes_themes_the_engine_reads_and_removes_orphans() {
     fs::remove_dir_all(root).unwrap();
 }
 
-/// A zip made by hand: stored entries only.
 fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
-    let crc = |data: &[u8]| {
-        let mut crc = 0xffff_ffffu32;
-        for byte in data {
-            crc ^= u32::from(*byte);
-            for _ in 0..8 {
-                crc = if crc & 1 != 0 {
-                    0xedb8_8320 ^ (crc >> 1)
-                } else {
-                    crc >> 1
-                };
-            }
-        }
-        !crc
-    };
-    let (mut out, mut central) = (Vec::new(), Vec::new());
-    for (name, data) in files {
-        let offset = out.len() as u32;
-        let head = |signature: u32, central: bool| {
-            let mut h = signature.to_le_bytes().to_vec();
-            if central {
-                h.extend(20u16.to_le_bytes());
-            }
-            h.extend([20, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-            h.extend(crc(data).to_le_bytes());
-            h.extend((data.len() as u32).to_le_bytes());
-            h.extend((data.len() as u32).to_le_bytes());
-            h.extend((name.len() as u16).to_le_bytes());
-            h.extend(0u16.to_le_bytes());
-            if central {
-                h.extend([0; 6]);
-                h.extend(0u32.to_le_bytes());
-                h.extend(offset.to_le_bytes());
-            }
-            h.extend(name.as_bytes());
-            h
-        };
-        out.extend(head(0x0403_4b50, false));
-        out.extend(*data);
-        central.extend(head(0x0201_4b50, true));
-    }
-    let start = out.len() as u32;
-    let count = files.len() as u16;
-    out.extend(&central);
-    out.extend(0x0605_4b50u32.to_le_bytes());
-    out.extend([0; 4]);
-    out.extend(count.to_le_bytes());
-    out.extend(count.to_le_bytes());
-    out.extend((central.len() as u32).to_le_bytes());
-    out.extend(start.to_le_bytes());
-    out.extend([0; 2]);
-    out
+    let files: Vec<(&str, &[u8], u16)> =
+        files.iter().map(|(name, data)| (*name, *data, 0)).collect();
+    common::zip(&files)
 }
 
 #[test]

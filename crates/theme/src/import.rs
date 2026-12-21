@@ -35,6 +35,10 @@ pub struct Imported {
 struct Entry {
     name: String,
     directory: bool,
+    /// Unix file type and permissions, from the external attributes.
+    mode: u16,
+    /// As written in the zip.
+    raw: String,
     method: u16,
     compressed: u32,
     size: u32,
@@ -47,6 +51,10 @@ pub struct ZipFile {
     pub name: String,
     pub directory: bool,
     pub size: u32,
+    /// Unix file type and permissions, 0 when the zip does not say.
+    pub mode: u16,
+    /// The name as written in the zip, before `name` was made portable.
+    pub raw: String,
 }
 
 /// The files in a zip, with the same checks as for themes: no absolute or `..` names, no
@@ -58,6 +66,8 @@ pub fn zip_files(bytes: &[u8]) -> Result<Vec<ZipFile>, String> {
             name: entry.name,
             directory: entry.directory,
             size: entry.size,
+            mode: entry.mode,
+            raw: entry.raw,
         })
         .collect())
 }
@@ -205,11 +215,13 @@ fn read_entries(bytes: &[u8]) -> Result<Vec<Entry>, String> {
         let name_length = usize::from(u16_at(bytes, at + 28)?);
         let extra = usize::from(u16_at(bytes, at + 30)?);
         let comment = usize::from(u16_at(bytes, at + 32)?);
+        let external = u32_at(bytes, at + 38)?;
         let offset = u32_at(bytes, at + 42)?;
         let raw = bytes
             .get(at + 46..at + 46 + name_length)
             .ok_or("zip data is out of bounds")?;
-        let name = normalize_name(&String::from_utf8_lossy(raw))?;
+        let raw = String::from_utf8_lossy(raw).into_owned();
+        let name = normalize_name(&raw)?;
         if flags & 1 != 0 {
             return Err(format!("encrypted zip entries are not supported: {name}"));
         }
@@ -218,6 +230,8 @@ fn read_entries(bytes: &[u8]) -> Result<Vec<Entry>, String> {
         }
         entries.push(Entry {
             directory: name.ends_with('/'),
+            mode: (external >> 16) as u16,
+            raw,
             name,
             method,
             compressed,

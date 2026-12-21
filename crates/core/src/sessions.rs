@@ -26,6 +26,9 @@ pub(crate) struct Session {
     pub prompt: Option<String>,
     pub source_pid: Option<u32>,
     pub source_gone: bool,
+    pub pid_chain: Vec<u32>,
+    pub tmux_socket: Option<String>,
+    pub tmux_client: Option<String>,
     /// Named subagents that are running.
     pub subagents: BTreeSet<String>,
     /// At least one subagent without a name is running.
@@ -63,6 +66,9 @@ impl Session {
             prompt: None,
             source_pid: None,
             source_gone: false,
+            pid_chain: Vec::new(),
+            tmux_socket: None,
+            tmux_client: None,
             subagents: BTreeSet::new(),
             unnamed_subagent: false,
             background_subagents: false,

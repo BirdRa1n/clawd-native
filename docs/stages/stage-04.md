@@ -106,6 +106,17 @@ Notes:
 
 *Go to Terminal* in bubbles and a click on the pet bring the session's terminal or editor to the front, as `focus*.js` does on macOS.
 
+- [x] **Step 1:** `tools/record-focus.cjs` runs the original's `focus.js` with a fake `child_process` and records 14 bundle paths, 6 `ps` tty outputs, the tmux socket and client rules, `$TMUX` parsing, 19 whole scenes (what it asks `ps`, what it opens, its System Events and iTerm2 scripts, its tmux commands) and 5 throttle stories; wrote `crates/core/tests/focus.rs`, the tmux bridge tests in `crates/platform/tests/process.rs`, the server's `tmux_for_terminal_focus`, the hook's `tmux is named for terminal focus`, `a_session_knows_where_to_focus` and the runner tests in `crates/platform/tests/focus.rs`. They failed to build.
+- [x] **Step 2:** implemented; every test passes. `cargo run -p platform --example focus -- <pid>` finds a process's terminal and brings it forward: run from a shell inside the Claude desktop app, it opened `/Applications/Claude.app`.
+
+Notes:
+- `clawd_core::focus` decides every command (the raise with `open <bundle>`, System Events when there is no bundle or `open` fails, the iTerm2 tab by tty, the tmux pane by the shell before its server) and a runner in `platform::macos::focus` runs them off the main thread, with the original's timeouts and its 400 ms wait before tabs and panes. One focus at a time, the newest waiting, the same session not twice within 1.5 s (`Gate`), as the original.
+- The hook sends `$TMUX` and `$TMUX_PANE`. Inside tmux the walk ends at the tmux server, so the app asks `tmux list-clients` for the client and walks on from it to the terminal (`Owner::through_tmux`), as the original's hook does. It is asked on each event while inside tmux; no cache yet.
+- Different on purpose: a tty that is not a plain device name never goes into the iTerm2 script (the original puts in whatever `ps` printed).
+- As in the original, a click on the pet opens the HUD and does not focus; a row of the HUD and *Go to Terminal* do.
+- Not ported: the VS Code/Cursor extension's tab switch (needs the extension), Ghostty, cmux, Superset, Orca and herdr. Their sessions still get the app raised.
+- Not checked: a real click on a HUD row or on *Go to Terminal* (the test build cannot be clicked from here), iTerm2 and tmux on screen (neither is installed on this Mac), and the Automation consent dialog of the System Events fallback. No cost while idle: nothing runs until a click.
+
 ### Task 7: menus, tray, meeting mode and power
 
 The rest of the original's pet and tray menus, meeting mode (no bubbles while the camera or microphone is in use) and the power rules.

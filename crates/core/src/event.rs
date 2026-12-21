@@ -33,6 +33,12 @@ pub struct Event {
     pub desktop: bool,
     pub agent_pid: Option<u32>,
     pub source_pid: Option<u32>,
+    /// The processes from the hook up to the source, to find tabs and panes. Given with
+    /// `source_pid`, as are the next two.
+    pub pid_chain: Vec<u32>,
+    pub tmux_socket: Option<String>,
+    /// The tmux client in the terminal, such as its tty.
+    pub tmux_client: Option<String>,
     /// Why a session started: `startup`, `clear`, `resume` or `compact`.
     pub start_source: Option<String>,
     /// The subagent it comes from, if not the main one.
@@ -71,6 +77,9 @@ impl Event {
             desktop: false,
             agent_pid: None,
             source_pid: None,
+            pid_chain: Vec::new(),
+            tmux_socket: None,
+            tmux_client: None,
             start_source: None,
             subagent: None,
             synthetic_subagent: false,

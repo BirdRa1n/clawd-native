@@ -198,15 +198,16 @@ impl Permissions {
         route
     }
 
-    /// Sends the owner's choice and closes the bubble. Returns whether it was waiting.
-    pub fn choose(&mut self, id: u64, picked: Picked) -> bool {
-        let Some(at) = self.waiting.iter().position(|waiting| waiting.id == id) else {
-            return false;
-        };
+    /// Sends the owner's choice and closes the bubble. Returns the session whose terminal the
+    /// owner asked to go to.
+    pub fn choose(&mut self, id: u64, picked: Picked) -> Option<String> {
+        let at = self.waiting.iter().position(|waiting| waiting.id == id)?;
         let mut waiting = self.waiting.remove(at);
         waiting.bubble.close();
+        let to_terminal = matches!(&picked, Picked::Form(result) if result.code == code::TERMINAL);
+        let session = to_terminal.then(|| waiting.request.session.clone());
         let Some(reply) = waiting.reply.take() else {
-            return true;
+            return session;
         };
         // Anything else, including what cannot happen, leaves it to the terminal.
         let choice = match picked {
@@ -226,7 +227,7 @@ impl Permissions {
             Some(choice) => answer(reply, &waiting.request, &choice),
             None => reply.leave(),
         }
-        true
+        session
     }
 
     /// The agent stopped waiting: the bubble goes away. Returns whether it was there.

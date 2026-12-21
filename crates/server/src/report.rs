@@ -1,4 +1,4 @@
-use clawd_core::{ContextUsage, Event, Hint, State};
+use clawd_core::{ContextUsage, Event, Hint, State, focus};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
@@ -13,6 +13,36 @@ pub struct Report {
     pub event: Event,
     /// The process that ran the hook.
     pub hook_pid: Option<u32>,
+    /// The agent runs inside tmux.
+    pub tmux: Option<Tmux>,
+}
+
+/// What the hook knew of tmux, to find the terminal behind its server.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tmux {
+    pub socket: Option<String>,
+    pub server: Option<u32>,
+    /// Such as `%7`.
+    pub pane: Option<String>,
+}
+
+impl Tmux {
+    fn read(tmux: &Value, pane: &Value) -> Option<Self> {
+        let tmux = tmux.as_str()?;
+        let server = tmux
+            .split(',')
+            .nth(1)
+            .and_then(|pid| pid.trim().parse().ok());
+        let pane = pane.as_str().filter(|pane| {
+            let digits = pane.strip_prefix('%').unwrap_or_default();
+            (1..=9).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
+        });
+        Some(Self {
+            socket: focus::tmux_socket_from_env(tmux),
+            server: server.filter(|pid| *pid > 1),
+            pane: pane.map(str::to_owned),
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -49,6 +79,10 @@ struct Body {
     folder: Value,
     #[serde(default)]
     context_usage: Value,
+    #[serde(default)]
+    tmux: Value,
+    #[serde(default)]
+    tmux_pane: Value,
 }
 
 fn name(value: &Value) -> Option<String> {
@@ -127,6 +161,7 @@ impl Report {
         Ok(Some(Self {
             event,
             hook_pid: body.hook_pid,
+            tmux: Tmux::read(&body.tmux, &body.tmux_pane),
         }))
     }
 }

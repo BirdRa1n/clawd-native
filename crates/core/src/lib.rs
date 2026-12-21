@@ -8,6 +8,7 @@ pub mod bubble_stack;
 mod display;
 mod event;
 mod fence;
+pub mod focus;
 mod fullscreen;
 mod gravity;
 pub mod hud;

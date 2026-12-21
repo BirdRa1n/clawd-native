@@ -78,6 +78,11 @@ function buildBody(event, payload, env) {
   body.folder = toTitle(typeof payload.cwd === "string" ? path.basename(payload.cwd) : undefined);
   body.context_usage = contextIn(entries);
   if (env.CLAUDE_CODE_ENTRYPOINT === "claude-desktop") body.claude_entrypoint = "claude-desktop";
+  // Inside tmux the processes end at its server, so the app asks tmux for the terminal.
+  if (typeof env.TMUX === "string" && env.TMUX.length <= 4096 && !/[\0\r\n]/.test(env.TMUX)) {
+    body.tmux = env.TMUX;
+    if (/^%\d{1,9}$/.test(env.TMUX_PANE || "")) body.tmux_pane = env.TMUX_PANE;
+  }
 
   switch (event) {
     case "SessionStart":

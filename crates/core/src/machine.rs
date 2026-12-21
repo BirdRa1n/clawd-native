@@ -1,3 +1,4 @@
+use crate::focus::Target;
 use crate::hud::Badge;
 use crate::sessions::{Session, Stale};
 use crate::turns::{Phase, Turns};
@@ -32,6 +33,8 @@ pub struct SessionView {
     pub event_at: u64,
     /// It ended and its terminal is gone: only a moment is left until it is forgotten.
     pub detached: bool,
+    /// Where its terminal is, while it is open.
+    pub focus: Option<Target>,
 }
 
 /// Follows the sessions of all agents and decides what the pet shows. Every method that takes the
@@ -163,6 +166,17 @@ impl Machine {
             event: session.event.clone(),
             event_at: session.event_at,
             detached: session.state == State::Idle && session.is_detached(),
+            focus: session
+                .source_pid
+                .filter(|_| !session.source_gone)
+                .map(|source| {
+                    Target::new(
+                        source,
+                        session.pid_chain.clone(),
+                        session.tmux_socket.clone(),
+                        session.tmux_client.clone(),
+                    )
+                }),
         };
         Snapshot {
             version: self.version,
@@ -499,6 +513,9 @@ fn update(
     if event.source_pid.is_some() {
         session.source_pid = event.source_pid;
         session.source_gone = false;
+        session.pid_chain.clone_from(&event.pid_chain);
+        session.tmux_socket.clone_from(&event.tmux_socket);
+        session.tmux_client.clone_from(&event.tmux_client);
     }
     session.updated_at = now_ms;
     for (known, new) in [

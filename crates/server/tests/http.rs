@@ -1,5 +1,5 @@
 use clawd_core::{ContextUsage, Hint, State};
-use server::{Report, Server};
+use server::{Report, Server, Tmux};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -130,7 +130,12 @@ fn posts_an_event() {
         "claude_entrypoint":"claude-desktop","from_the_future":{"a":[1]}}"#;
     let answer = post(server.port(), &plain(server.port()), body);
     assert_eq!(status(&answer), "200");
-    let Report { event, hook_pid } = reports.try_recv().expect("reported before the answer");
+    let Report {
+        event,
+        hook_pid,
+        tmux,
+    } = reports.try_recv().expect("reported before the answer");
+    assert_eq!(tmux, None);
     assert_eq!(hook_pid, Some(42));
     assert_eq!(
         (event.state, event.name.as_str()),
@@ -185,6 +190,42 @@ fn names_and_context_for_the_hud() {
         r#""session_title":null,"folder":null,"context_usage":null"#,
     ] {
         assert_eq!(read(fields), (None, None, None), "{fields}");
+    }
+}
+
+#[test]
+fn tmux_for_terminal_focus() {
+    let _alone = alone();
+    let home = Home::new();
+    let (server, reports) = start(&home.0);
+    let read = |fields: &str| {
+        let body = format!(
+            r#"{{"state":"working","event":"PreToolUse","session_id":"a","agent_id":"claude-code",{fields}}}"#
+        );
+        let answer = post(server.port(), &plain(server.port()), &body);
+        assert_eq!(status(&answer), "200", "{fields}");
+        reports.try_recv().unwrap().tmux
+    };
+    assert_eq!(
+        read(r#""tmux":"/private/tmp/tmux-501/default,1234,0","tmux_pane":"%7""#),
+        Some(Tmux {
+            socket: Some("/private/tmp/tmux-501/default".into()),
+            server: Some(1234),
+            pane: Some("%7".into()),
+        })
+    );
+    assert_eq!(
+        read(r#""tmux":"default,x""#),
+        Some(Tmux {
+            socket: None,
+            server: None,
+            pane: None,
+        })
+    );
+    // Never a reason to drop the event.
+    for fields in [r#""tmux":5"#, r#""tmux":"/a,1,0","tmux_pane":"7; rm""#] {
+        let tmux = read(fields);
+        assert!(tmux.is_none_or(|tmux| tmux.pane.is_none()), "{fields}");
     }
 }
 

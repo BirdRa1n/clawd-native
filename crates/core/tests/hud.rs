@@ -53,6 +53,7 @@ fn session(id: &str) -> SessionView {
         event: String::new(),
         event_at: 0,
         detached: false,
+        focus: None,
     }
 }
 

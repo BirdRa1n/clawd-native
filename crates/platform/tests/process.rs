@@ -33,7 +33,9 @@ fn finds_the_agent_and_the_terminal() {
         Owner {
             agent: Some(40),
             source: Some(10),
-            headless: false
+            headless: false,
+            chain: vec![50, 40, 30, 20, 10],
+            terminal: true,
         }
     );
 }
@@ -50,7 +52,9 @@ fn finds_claude_installed_with_npm() {
         Owner {
             agent: Some(40),
             source: Some(10),
-            headless: true
+            headless: true,
+            chain: vec![40, 10],
+            terminal: true,
         }
     );
     let other = owner(&[(40, 1, &["node", "server.js", "--print"])]);
@@ -59,7 +63,9 @@ fn finds_claude_installed_with_npm() {
         Owner {
             agent: None,
             source: Some(40),
-            headless: false
+            headless: false,
+            chain: vec![40],
+            terminal: false,
         }
     );
 }
@@ -94,19 +100,100 @@ fn survives_gaps_and_loops() {
         Owner {
             agent: Some(40),
             source: Some(40),
-            headless: false
+            headless: false,
+            chain: vec![40],
+            terminal: false,
         }
     );
     let looped = owner(&[(40, 30, &["a"]), (30, 40, &["b"])]);
     assert_eq!(looped.agent, None);
     let gone = find_owner(40, |_| None);
+    assert_eq!(gone, Owner::default());
+}
+
+fn table(rows: &[(u32, u32, &[&str])]) -> HashMap<u32, Process> {
+    rows.iter()
+        .map(|(pid, parent, args)| {
+            let args = args.iter().map(ToString::to_string).collect();
+            (
+                *pid,
+                Process {
+                    parent: *parent,
+                    args,
+                },
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn reaches_the_terminal_through_tmux() {
+    // The pane's shell hangs from the tmux server; the client runs in the terminal.
+    let processes = table(&[
+        (50, 40, &["/bin/sh", "-c", "node hook"]),
+        (40, 30, &["claude"]),
+        (30, 20, &["-zsh"]),
+        (20, 1, &["tmux"]),
+        (70, 60, &["tmux", "attach"]),
+        (60, 55, &["-zsh"]),
+        (55, 10, &["login", "-pf", "me"]),
+        (
+            10,
+            1,
+            &["/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"],
+        ),
+        (90, 1, &["tmux", "attach"]),
+    ]);
+    let read = |pid| processes.get(&pid).cloned();
+    let mut owner = find_owner(50, read);
+    assert_eq!((owner.source, owner.terminal), (Some(20), false));
+    // A client that leads to no terminal is passed over.
+    let clients = [
+        (90, Some("/dev/ttys009".into())),
+        (70, Some("/dev/ttys004".into())),
+    ];
+    let client = owner.through_tmux(20, &clients, read);
+    assert_eq!(client.as_deref(), Some("/dev/ttys004"));
+    assert_eq!(owner.source, Some(10));
+    assert!(owner.terminal);
+    assert_eq!(owner.chain, [50, 40, 30, 20, 70, 60, 55, 10]);
+}
+
+#[test]
+fn tmux_is_only_asked_when_the_walk_ends_there() {
+    let processes = table(&[
+        (40, 30, &["claude"]),
+        (30, 20, &["-zsh"]),
+        (20, 1, &["tmux"]),
+        (70, 10, &["tmux", "attach"]),
+        (10, 1, &["/x/iTerm2"]),
+    ]);
+    let read = |pid| processes.get(&pid).cloned();
+    let mut owner = find_owner(40, read);
+    let clients = [(70, None)];
+    // Another server, not the one the walk reached.
+    assert_eq!(owner.through_tmux(99, &clients, read), None);
+    assert_eq!(owner.source, Some(20));
+    // Four steps at most from the client.
+    let far = table(&[
+        (40, 20, &["claude"]),
+        (20, 1, &["tmux"]),
+        (75, 74, &["tmux"]),
+        (74, 73, &["a"]),
+        (73, 72, &["b"]),
+        (72, 71, &["c"]),
+        (71, 1, &["/x/iTerm2"]),
+    ]);
+    let read = |pid| far.get(&pid).cloned();
+    let mut owner = find_owner(40, read);
+    assert_eq!(owner.through_tmux(20, &[(75, None)], read), None);
+    assert_eq!(owner.chain, [40, 20]);
+    // Already in a terminal: nothing to do.
+    let mut inside = find_owner(70, |pid| processes.get(&pid).cloned());
+    assert!(inside.terminal);
     assert_eq!(
-        gone,
-        Owner {
-            agent: None,
-            source: None,
-            headless: false
-        }
+        inside.through_tmux(70, &clients, |pid| processes.get(&pid).cloned()),
+        None
     );
 }
 

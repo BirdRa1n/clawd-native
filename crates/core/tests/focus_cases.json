@@ -1,0 +1,1520 @@
+{
+ "bundles": [
+  {
+   "comm": "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper",
+   "bundle": "/Applications/Visual Studio Code.app"
+  },
+  {
+   "comm": "/Applications/iTerm.app/Contents/MacOS/iTerm2",
+   "bundle": "/Applications/iTerm.app"
+  },
+  {
+   "comm": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal",
+   "bundle": "/System/Applications/Utilities/Terminal.app"
+  },
+  {
+   "comm": "/Applications/Claude.app/Contents/MacOS/Claude",
+   "bundle": "/Applications/Claude.app"
+  },
+  {
+   "comm": "/bin/zsh",
+   "bundle": null
+  },
+  {
+   "comm": "claude",
+   "bundle": null
+  },
+  {
+   "comm": "/Users/x/my.app/bin/tool",
+   "bundle": null
+  },
+  {
+   "comm": "",
+   "bundle": null
+  },
+  {
+   "comm": "  /Applications/A.app/Contents/MacOS/a  ",
+   "bundle": "/Applications/A.app"
+  },
+  {
+   "comm": "/A.app/Contents/",
+   "bundle": "/A.app"
+  },
+  {
+   "comm": ".app/Contents/x",
+   "bundle": null
+  },
+  {
+   "comm": "/x/.app/Contents/y",
+   "bundle": "/x/.app"
+  },
+  {
+   "comm": "/Applications/Ok.app/Contents",
+   "bundle": null
+  },
+  {
+   "comm": "/Apps/B.app/Contents/Frameworks/C.app/Contents/MacOS/c",
+   "bundle": "/Apps/B.app"
+  }
+ ],
+ "ttys": [
+  {
+   "ps": "30713 ttys003\n",
+   "tty": "ttys003"
+  },
+  {
+   "ps": "1 ??\n2 ttys001\n",
+   "tty": "ttys001"
+  },
+  {
+   "ps": "1 ?\n",
+   "tty": null
+  },
+  {
+   "ps": "",
+   "tty": null
+  },
+  {
+   "ps": "  1   ttys009  \n2 ttys010\n",
+   "tty": "ttys009"
+  },
+  {
+   "ps": "garbage\n1 ttys002",
+   "tty": "ttys002"
+  }
+ ],
+ "requests": [
+  {
+   "tmuxSocket": "/private/tmp/tmux-501/default",
+   "got": "/private/tmp/tmux-501/default"
+  },
+  {
+   "tmuxSocket": "default",
+   "got": null
+  },
+  {
+   "tmuxSocket": "work",
+   "got": "work"
+  },
+  {
+   "tmuxSocket": "my-socket.1",
+   "got": "my-socket.1"
+  },
+  {
+   "tmuxSocket": "a b",
+   "got": null
+  },
+  {
+   "tmuxSocket": "",
+   "got": null
+  },
+  {
+   "tmuxSocket": "  /x  ",
+   "got": "/x"
+  },
+  {
+   "tmuxSocket": "/x\ny",
+   "got": null
+  },
+  {
+   "tmuxSocket": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "got": null
+  },
+  {
+   "tmuxSocket": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "got": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "tmuxSocket": "../x",
+   "got": null
+  },
+  {
+   "tmuxSocket": 5,
+   "got": null
+  },
+  {
+   "tmuxSocket": null,
+   "got": null
+  },
+  {
+   "tmuxClient": "/dev/ttys004",
+   "got": "/dev/ttys004"
+  },
+  {
+   "tmuxClient": "-x",
+   "got": null
+  },
+  {
+   "tmuxClient": "client 1",
+   "got": null
+  },
+  {
+   "tmuxClient": "a:b/c.d-e_f",
+   "got": "a:b/c.d-e_f"
+  },
+  {
+   "tmuxClient": "",
+   "got": null
+  },
+  {
+   "tmuxClient": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "got": null
+  },
+  {
+   "tmuxClient": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "got": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "tmuxClient": "%3",
+   "got": null
+  },
+  {
+   "tmuxClient": 7,
+   "got": null
+  },
+  {
+   "pidChain": [
+    1,
+    2,
+    2,
+    3
+   ],
+   "got": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "pidChain": [
+    0,
+    -1,
+    2.7,
+    "4",
+    "x",
+    null
+   ],
+   "got": [
+    2,
+    4
+   ]
+  },
+  {
+   "pidChain": [],
+   "got": null
+  },
+  {
+   "pidChain": "1,2",
+   "got": null
+  },
+  {
+   "pidChain": null,
+   "got": null
+  }
+ ],
+ "env": [
+  {
+   "tmux": "/private/tmp/tmux-501/default,1234,0",
+   "socket": "/private/tmp/tmux-501/default"
+  },
+  {
+   "tmux": "default,1,0",
+   "socket": null
+  },
+  {
+   "tmux": "/x",
+   "socket": "/x"
+  },
+  {
+   "tmux": "",
+   "socket": null
+  },
+  {
+   "tmux": " /a/b ,1,2",
+   "socket": "/a/b"
+  },
+  {
+   "tmux": "/a\nb,1",
+   "socket": null
+  }
+ ],
+ "scenes": [
+  {
+   "name": "vscode",
+   "scene": {
+    "name": "vscode",
+    "source": 28428,
+    "chain": [
+     31413,
+     30713,
+     29515,
+     28428
+    ],
+    "comm": {
+     "28428": "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper",
+     "30713": "/bin/zsh",
+     "31413": "claude"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "28428,31413,30713"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/Visual Studio Code.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "31413,30713,29515,28428"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "terminal app",
+   "scene": {
+    "name": "terminal app",
+    "source": 500,
+    "chain": [
+     100,
+     200,
+     500
+    ],
+    "comm": {
+     "100": "claude",
+     "200": "-zsh",
+     "500": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "500,100,200"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,200,500"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "bundle found on a later candidate",
+   "scene": {
+    "name": "bundle found on a later candidate",
+    "source": 900,
+    "chain": [
+     100,
+     900,
+     950
+    ],
+    "comm": {
+     "100": "claude",
+     "900": "/opt/homebrew/bin/wezterm-gui",
+     "950": "/Applications/WezTerm.app/Contents/MacOS/wezterm-gui"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "900,100,950"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/WezTerm.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,900,950"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "no bundle",
+   "scene": {
+    "name": "no bundle",
+    "source": 4242,
+    "chain": [
+     4242
+    ],
+    "comm": {
+     "4242": "/opt/homebrew/bin/wezterm-gui"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "4242"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n    tell application \"System Events\"\n      repeat with targetPid in {4242}\n        set pidValue to contents of targetPid\n        set pList to every process whose unix id is pidValue\n        if (count of pList) > 0 then\n          set frontmost of item 1 of pList to true\n          return \"ok\"\n        end if\n      end repeat\n    end tell\n    return \"no-gui-process\""
+     ],
+     "timeout": 15000
+    }
+   ]
+  },
+  {
+   "name": "no bundle, no gui",
+   "scene": {
+    "name": "no bundle, no gui",
+    "source": 4242,
+    "chain": [
+     4242
+    ],
+    "osascript": "no-gui-process\n",
+    "comm": {
+     "4242": "/opt/homebrew/bin/tmux"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "4242"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n    tell application \"System Events\"\n      repeat with targetPid in {4242}\n        set pidValue to contents of targetPid\n        set pList to every process whose unix id is pidValue\n        if (count of pList) > 0 then\n          set frontmost of item 1 of pList to true\n          return \"ok\"\n        end if\n      end repeat\n    end tell\n    return \"no-gui-process\""
+     ],
+     "timeout": 15000
+    }
+   ]
+  },
+  {
+   "name": "open fails",
+   "scene": {
+    "name": "open fails",
+    "source": 28428,
+    "chain": [
+     28428
+    ],
+    "openFails": true,
+    "comm": {
+     "28428": "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "28428"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/Visual Studio Code.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n    tell application \"System Events\"\n      repeat with targetPid in {28428}\n        set pidValue to contents of targetPid\n        set pList to every process whose unix id is pidValue\n        if (count of pList) > 0 then\n          set frontmost of item 1 of pList to true\n          return \"ok\"\n        end if\n      end repeat\n    end tell\n    return \"no-gui-process\""
+     ],
+     "timeout": 15000
+    }
+   ]
+  },
+  {
+   "name": "source gone",
+   "scene": {
+    "name": "source gone",
+    "source": 777,
+    "chain": [
+     100,
+     777
+    ],
+    "comm": {
+     "100": "claude"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "777,100"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n    tell application \"System Events\"\n      repeat with targetPid in {777, 100}\n        set pidValue to contents of targetPid\n        set pList to every process whose unix id is pidValue\n        if (count of pList) > 0 then\n          set frontmost of item 1 of pList to true\n          return \"ok\"\n        end if\n      end repeat\n    end tell\n    return \"no-gui-process\""
+     ],
+     "timeout": 15000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,777"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "chain with repeats and junk",
+   "scene": {
+    "name": "chain with repeats and junk",
+    "source": 500,
+    "chain": [
+     500,
+     0,
+     -3,
+     200,
+     200,
+     300,
+     400
+    ],
+    "comm": {
+     "500": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "500,200,300"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "500,200,300,400"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "iterm",
+   "scene": {
+    "name": "iterm",
+    "source": 4242,
+    "chain": [
+     30713,
+     4242
+    ],
+    "comm": {
+     "4242": "/Applications/iTerm.app/Contents/MacOS/iTerm2",
+     "30713": "-zsh"
+    },
+    "tty": {
+     "30713": "ttys003"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "4242,30713"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/iTerm.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,tty=",
+      "-p",
+      "30713"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "30713,4242"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n        tell application \"iTerm2\"\n          repeat with w in windows\n            repeat with t in tabs of w\n              repeat with s in sessions of t\n                if tty of s ends with \"ttys003\" then\n                  select t\n                  select w\n                  return \"ok\"\n                end if\n              end repeat\n            end repeat\n          end repeat\n        end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "iterm, tty past the first",
+   "scene": {
+    "name": "iterm, tty past the first",
+    "source": 11940,
+    "chain": [
+     16199,
+     16197,
+     16196,
+     12235,
+     12225,
+     12174,
+     11940
+    ],
+    "comm": {
+     "11940": "/Applications/iTerm.app/Contents/MacOS/iTerm2"
+    },
+    "tty": {
+     "12235": "ttys012",
+     "16196": "ttys011"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "11940,16199,16197"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/iTerm.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,tty=",
+      "-p",
+      "16199,16197,16196,12235,12225,12174"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "16199,16197,16196,12235,12225,12174,11940"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n        tell application \"iTerm2\"\n          repeat with w in windows\n            repeat with t in tabs of w\n              repeat with s in sessions of t\n                if tty of s ends with \"ttys011\" then\n                  select t\n                  select w\n                  return \"ok\"\n                end if\n              end repeat\n            end repeat\n          end repeat\n        end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "iterm, no tty",
+   "scene": {
+    "name": "iterm, no tty",
+    "source": 4242,
+    "chain": [
+     30713,
+     4242
+    ],
+    "comm": {
+     "4242": "/Applications/iTerm.app/Contents/MacOS/iTerm2"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "4242,30713"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/iTerm.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,tty=",
+      "-p",
+      "30713"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "30713,4242"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "iterm with quotes in tty",
+   "scene": {
+    "name": "iterm with quotes in tty",
+    "source": 4242,
+    "chain": [
+     30713,
+     4242
+    ],
+    "comm": {
+     "4242": "/Applications/iTerm.app/Contents/MacOS/iTerm2"
+    },
+    "tty": {
+     "30713": "tty\"x\\y"
+    }
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "4242,30713"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/iTerm.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,tty=",
+      "-p",
+      "30713"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "30713,4242"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n        tell application \"iTerm2\"\n          repeat with w in windows\n            repeat with t in tabs of w\n              repeat with s in sessions of t\n                if tty of s ends with \"tty\"x\\y\" then\n                  select t\n                  select w\n                  return \"ok\"\n                end if\n              end repeat\n            end repeat\n          end repeat\n        end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "tmux",
+   "scene": {
+    "name": "tmux",
+    "source": 300,
+    "chain": [
+     100,
+     200,
+     300
+    ],
+    "comm": {
+     "100": "zsh",
+     "200": "tmux",
+     "300": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "panes": "100 @3 %7 work\n",
+    "tmuxSocket": "/private/tmp/tmux-501/default",
+    "tmuxClient": "/dev/ttys004"
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "300,100,200"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,200,300"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-S",
+      "/private/tmp/tmux-501/default",
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid} #{window_id} #{pane_id} #{session_name}"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-S",
+      "/private/tmp/tmux-501/default",
+      "switch-client",
+      "-c",
+      "/dev/ttys004",
+      "-t",
+      "work"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-S",
+      "/private/tmp/tmux-501/default",
+      "select-window",
+      "-t",
+      "@3"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-S",
+      "/private/tmp/tmux-501/default",
+      "select-pane",
+      "-t",
+      "%7"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "tmux, named socket",
+   "scene": {
+    "name": "tmux, named socket",
+    "source": 300,
+    "chain": [
+     100,
+     200,
+     300
+    ],
+    "comm": {
+     "100": "zsh",
+     "200": "/opt/homebrew/bin/tmux",
+     "300": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "panes": "100 @3 %7 my session\n",
+    "tmuxSocket": "work"
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "300,100,200"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,200,300"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-L",
+      "work",
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid} #{window_id} #{pane_id} #{session_name}"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-L",
+      "work",
+      "switch-client",
+      "-t",
+      "my session"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-L",
+      "work",
+      "select-window",
+      "-t",
+      "@3"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "-L",
+      "work",
+      "select-pane",
+      "-t",
+      "%7"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "tmux, default socket name",
+   "scene": {
+    "name": "tmux, default socket name",
+    "source": 300,
+    "chain": [
+     100,
+     200,
+     300
+    ],
+    "comm": {
+     "100": "zsh",
+     "200": "tmux",
+     "300": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "panes": "100 @3 %7 s\n",
+    "tmuxSocket": "default"
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "300,100,200"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,200,300"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid} #{window_id} #{pane_id} #{session_name}"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "switch-client",
+      "-t",
+      "s"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "select-window",
+      "-t",
+      "@3"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "select-pane",
+      "-t",
+      "%7"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "tmux, pane not listed",
+   "scene": {
+    "name": "tmux, pane not listed",
+    "source": 300,
+    "chain": [
+     100,
+     200,
+     300
+    ],
+    "comm": {
+     "100": "zsh",
+     "200": "tmux",
+     "300": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "panes": "999 @3 %7 s\n"
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "300,100,200"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,200,300"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid} #{window_id} #{pane_id} #{session_name}"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "tmux, nested",
+   "scene": {
+    "name": "tmux, nested",
+    "source": 300,
+    "chain": [
+     100,
+     150,
+     200,
+     250,
+     300
+    ],
+    "comm": {
+     "100": "zsh",
+     "150": "tmux",
+     "200": "zsh",
+     "250": "tmux",
+     "300": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "panes": "200 @1 %1 outer\n100 @2 %2 inner\n"
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "300,100,150"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,150,200,250,300"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid} #{window_id} #{pane_id} #{session_name}"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "switch-client",
+      "-t",
+      "inner"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "select-window",
+      "-t",
+      "@2"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "select-pane",
+      "-t",
+      "%2"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "tmux, bad client",
+   "scene": {
+    "name": "tmux, bad client",
+    "source": 300,
+    "chain": [
+     100,
+     200,
+     300
+    ],
+    "comm": {
+     "100": "zsh",
+     "200": "tmux",
+     "300": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "panes": "100 @3 %7 s\n",
+    "tmuxClient": "-x"
+   },
+   "reason": "submitted",
+   "calls": [
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "300,100,200"
+     ],
+     "timeout": 1000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/System/Applications/Utilities/Terminal.app"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "ps",
+     "args": [
+      "-o",
+      "pid=,comm=",
+      "-p",
+      "100,200,300"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "list-panes",
+      "-a",
+      "-F",
+      "#{pane_pid} #{window_id} #{pane_id} #{session_name}"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "switch-client",
+      "-t",
+      "s"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "select-window",
+      "-t",
+      "@3"
+     ],
+     "timeout": 500
+    },
+    {
+     "cmd": "/usr/bin/tmux",
+     "args": [
+      "select-pane",
+      "-t",
+      "%7"
+     ],
+     "timeout": 500
+    }
+   ]
+  },
+  {
+   "name": "no source",
+   "scene": {
+    "name": "no source",
+    "source": null,
+    "chain": [
+     100
+    ],
+    "comm": {
+     "100": "claude"
+    }
+   },
+   "reason": "no-source-pid",
+   "calls": []
+  }
+ ],
+ "throttles": [
+  {
+   "name": "same session twice",
+   "steps": [
+    {
+     "at": 0,
+     "session": "a",
+     "reason": "submitted"
+    },
+    {
+     "at": 0,
+     "finish": true
+    },
+    {
+     "at": 500,
+     "session": "a",
+     "reason": "dropped-duplicate"
+    }
+   ],
+   "opened": [
+    {
+     "at": 0,
+     "bundle": "/Applications/T10.app"
+    }
+   ]
+  },
+  {
+   "name": "same session after the cooldown",
+   "steps": [
+    {
+     "at": 0,
+     "session": "a",
+     "reason": "submitted"
+    },
+    {
+     "at": 0,
+     "finish": true
+    },
+    {
+     "at": 1500,
+     "session": "a",
+     "reason": "submitted"
+    }
+   ],
+   "opened": [
+    {
+     "at": 0,
+     "bundle": "/Applications/T10.app"
+    },
+    {
+     "at": 1500,
+     "bundle": "/Applications/T10.app"
+    }
+   ]
+  },
+  {
+   "name": "another session in the cooldown",
+   "steps": [
+    {
+     "at": 0,
+     "session": "a",
+     "reason": "submitted"
+    },
+    {
+     "at": 0,
+     "finish": true
+    },
+    {
+     "at": 500,
+     "session": "b",
+     "reason": "queued"
+    },
+    {
+     "at": 600,
+     "session": "c",
+     "reason": "queued"
+    }
+   ],
+   "opened": [
+    {
+     "at": 0,
+     "bundle": "/Applications/T10.app"
+    }
+   ]
+  },
+  {
+   "name": "while the first is opening",
+   "steps": [
+    {
+     "at": 0,
+     "session": "a",
+     "reason": "submitted"
+    },
+    {
+     "at": 1600,
+     "session": "b",
+     "reason": "queued"
+    },
+    {
+     "at": 1700,
+     "session": "c",
+     "reason": "queued"
+    },
+    {
+     "at": 1800,
+     "finish": true
+    }
+   ],
+   "opened": [
+    {
+     "at": 0,
+     "bundle": "/Applications/T10.app"
+    },
+    {
+     "at": 1800,
+     "bundle": "/Applications/T30.app"
+    }
+   ]
+  },
+  {
+   "name": "same while opening, after the cooldown",
+   "steps": [
+    {
+     "at": 0,
+     "session": "a",
+     "reason": "submitted"
+    },
+    {
+     "at": 1600,
+     "session": "a",
+     "reason": "queued"
+    },
+    {
+     "at": 1800,
+     "finish": true
+    }
+   ],
+   "opened": [
+    {
+     "at": 0,
+     "bundle": "/Applications/T10.app"
+    },
+    {
+     "at": 1800,
+     "bundle": "/Applications/T10.app"
+    }
+   ]
+  }
+ ]
+}

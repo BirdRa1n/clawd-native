@@ -9,6 +9,7 @@ use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Look, Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
+use clawd_core::focus::{Gate, Submit, Target};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
@@ -21,12 +22,14 @@ use platform::macos::{
     AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
     StatusItem, Timer, choose_file, cursor_position, fullscreen_in_front, low_power_mode, on_main,
     prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
+    tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
-use server::{Permission, Report, Server};
+use server::{Permission, Report, Server, Tmux};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::io;
+use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -86,6 +89,10 @@ pub struct App {
     hud_timer: Timer,
     /// The machine's version and whether the pet was there when the HUD was last updated.
     hud_of: Cell<(u64, bool)>,
+    /// One terminal focus at a time, as the original.
+    focus_gate: RefCell<Gate<Target>>,
+    focus_timer: Timer,
+    tmux: Option<PathBuf>,
     /// Permission automation for this run: *everything* is never saved.
     automation: Cell<clawd_core::automation::Mode>,
     /// Shows a theme's dark drawings when the system turns dark.
@@ -161,6 +168,12 @@ impl App {
                     app.update_hud();
                 }
             };
+            let weak = this.clone();
+            let on_focus = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.focus_due();
+                }
+            };
             Self {
                 mtm,
                 this: this.clone(),
@@ -200,6 +213,9 @@ impl App {
                 huds: RefCell::default(),
                 hud_timer: Timer::new(mtm, on_look),
                 hud_of: Cell::default(),
+                focus_gate: RefCell::default(),
+                focus_timer: Timer::new(mtm, on_focus),
+                tmux: tmux_program(Some(&home)),
                 automation: Cell::new(automation),
                 appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
@@ -923,9 +939,57 @@ impl App {
     }
 
     fn permission_chosen(&self, id: u64, choice: Picked) {
-        self.permissions.borrow_mut().choose(id, choice);
+        let terminal = self.permissions.borrow_mut().choose(id, choice);
         self.update_hud();
         self.place_bubbles();
+        if let Some(session) = terminal {
+            self.focus_session(&session);
+        }
+    }
+
+    /// Brings the session's terminal forward, as *Go to Terminal* and the HUD's rows do.
+    fn focus_session(&self, id: &str) {
+        let snapshot = self.machine.borrow().snapshot();
+        let Some(session) = snapshot.sessions.iter().find(|session| session.id == id) else {
+            return;
+        };
+        let Some(target) = session.focus.clone() else {
+            return;
+        };
+        let key = format!("{}|{id}", session.agent);
+        let submit = self
+            .focus_gate
+            .borrow_mut()
+            .request(&key, target, self.now());
+        match submit {
+            Submit::Run(target) => self.start_focus(target),
+            Submit::Queued => self.arm_focus_timer(),
+            Submit::Dropped => {}
+        }
+    }
+
+    fn start_focus(&self, target: Target) {
+        let remote = self.remote();
+        let done = move || with_app(remote, App::focus_done);
+        platform::macos::focus(target, self.tmux.clone(), done);
+    }
+
+    fn focus_done(&self) {
+        let next = self.focus_gate.borrow_mut().finished(self.now());
+        next.into_iter().for_each(|target| self.start_focus(target));
+        self.arm_focus_timer();
+    }
+
+    fn focus_due(&self) {
+        let next = self.focus_gate.borrow_mut().due(self.now());
+        next.into_iter().for_each(|target| self.start_focus(target));
+        self.arm_focus_timer();
+    }
+
+    fn arm_focus_timer(&self) {
+        let wake = self.focus_gate.borrow().wake_at();
+        let after = wake.map(|at| Duration::from_millis(at.saturating_sub(self.now())));
+        self.focus_timer.set(after);
     }
 
     /// On screen and not in mini mode.
@@ -987,7 +1051,10 @@ impl App {
 
     fn hud_clicked(&self, clicked: Clicked) {
         match clicked {
-            Clicked::Session(id) => self.huds.borrow_mut().read(&id),
+            Clicked::Session(id) => {
+                self.huds.borrow_mut().read(&id);
+                self.focus_session(&id);
+            }
             Clicked::Badge => self.huds.borrow_mut().open(self.now()),
             Clicked::Pin => {
                 let (_, pinned) = self.settings.borrow().hud();
@@ -1482,14 +1549,29 @@ fn receive(
     Report {
         mut event,
         hook_pid,
+        tmux,
     }: Report,
     remote: Remote,
 ) {
     if let Some(pid) = hook_pid {
-        let owner = find_owner(pid, read_process);
+        let mut owner = find_owner(pid, read_process);
+        if let Some(Tmux {
+            socket,
+            server: Some(server),
+            pane: Some(pane),
+        }) = &tmux
+            && !owner.terminal
+            && owner.chain.contains(server)
+            && let Some(program) = tmux_program(std::env::home_dir().as_deref())
+        {
+            let clients = tmux_clients(&program, socket.as_deref(), pane);
+            event.tmux_client = owner.through_tmux(*server, &clients, read_process);
+        }
         event.agent_pid = owner.agent;
         event.source_pid = owner.source;
         event.headless |= owner.headless;
+        event.pid_chain = owner.chain;
+        event.tmux_socket = tmux.and_then(|tmux| tmux.socket);
     }
     with_app(remote, move |app| {
         app.update(|machine, now| machine.on_event(event, now));

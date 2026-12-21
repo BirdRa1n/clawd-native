@@ -1,6 +1,6 @@
 # Continue here
 
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-21
 
 ## Status
 
@@ -12,7 +12,7 @@
 - [ ] **Stage 4: permissions, bubbles and notifications**
 - [ ] Stages 5 to 12
 
-**Next action:** stage 3 is merged into `main`. [Stage 4](docs/stages/stage-04.md) is on branch `stage-04` (pushed, not merged): tasks 1 to 5 are done (permission bubble, questions and plans, stack, automation, HUD and badge) and tested with `curl`. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD. Next is task 6, terminal focus. The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** stage 3 is merged into `main`. [Stage 4](docs/stages/stage-04.md) is on branch `stage-04` (pushed, not merged): tasks 1 to 6 are done (permission bubble, questions and plans, stack, automation, HUD and badge, terminal focus) and tested with `curl` and unit tests. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD, and a click on one of its rows or on *Go to Terminal* brings that session's terminal forward. Next is task 7, menus, tray, meeting mode and power. The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -114,6 +114,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-20 | The owner tried stage 3 part 3 and reported that it worked |
 | 2026-12-20 | Stage 3 part 3 merged into `main` |
 | 2026-12-20 | Stage 4, task 5: session HUD and attention badge, checked against recordings of the original. Pinned, the HUD costs 0.2% of our process |
+| 2026-12-21 | Stage 4, task 6: terminal focus (app bundle, System Events fallback, iTerm2 tab, tmux pane), checked against 19 recorded scenes of the original. Not clicked by hand; iTerm2 and tmux not installed here |
 
 ## Known small problems
 

@@ -7,7 +7,7 @@ mod report;
 mod runtime;
 
 pub use permission::{Asked, Permission, Reply};
-pub use report::Report;
+pub use report::{Report, Tmux};
 
 use http::{Request, Route, Status};
 use permission::Waited;

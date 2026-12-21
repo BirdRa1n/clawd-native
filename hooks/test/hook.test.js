@@ -278,6 +278,21 @@ test("the desktop app is recognised", async () => {
   assert.equal(body.claude_entrypoint, "claude-desktop");
 });
 
+test("tmux is named for terminal focus", async () => {
+  const env = { TMUX: "/private/tmp/tmux-501/default,1234,0", TMUX_PANE: "%7" };
+  const body = await report("SessionStart", {}, env);
+  assert.equal(body.tmux, env.TMUX);
+  assert.equal(body.tmux_pane, "%7");
+  received = [];
+  const outside = await report("SessionStart", {});
+  assert.equal(outside.tmux, undefined);
+  assert.equal(outside.tmux_pane, undefined);
+  received = [];
+  const odd = await report("SessionStart", {}, { TMUX: "x".repeat(5000), TMUX_PANE: "7; rm" });
+  assert.equal(odd.tmux, undefined);
+  assert.equal(odd.tmux_pane, undefined);
+});
+
 test("other agents that read Claude's settings are left out", async () => {
   assert.equal(await report("Stop", {}, { GROK_HOOK_EVENT: "Stop" }), undefined);
   assert.equal(await report("Stop", { cursor_version: "3.0" }), undefined);

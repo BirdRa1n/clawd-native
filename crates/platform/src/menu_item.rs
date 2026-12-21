@@ -2,8 +2,20 @@
 /// bottom, with those of a submenu in its place.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MenuItem {
-    Action { title: String, checked: bool },
-    Submenu { title: String, items: Vec<MenuItem> },
+    Action {
+        title: String,
+        checked: bool,
+    },
+    Submenu {
+        title: String,
+        items: Vec<MenuItem>,
+    },
+    /// A line between groups.
+    Separator,
+    /// Text that cannot be chosen.
+    Label {
+        title: String,
+    },
 }
 
 impl From<&str> for MenuItem {

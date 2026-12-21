@@ -1,6 +1,6 @@
 use crate::hooks::Places;
 use crate::hud::{Clicked, Huds, Scene};
-use crate::menu::{Action, Menu, Moving};
+use crate::menu::{Action, Menu, Moving, Status};
 use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
@@ -9,7 +9,9 @@ use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Look, Skin, Themes};
 use agents::claude::{self, Hook, HookStatus};
+use clawd_core::automation::Mode;
 use clawd_core::focus::{Gate, Submit, Target};
+use clawd_core::meeting::{Effects, Meeting, World};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
@@ -19,10 +21,10 @@ use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
-    StatusItem, Timer, choose_file, cursor_position, fullscreen_in_front, low_power_mode, on_main,
-    prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
-    tmux_clients, tmux_program,
+    AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, KeepAwake, PickerText,
+    SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm, cursor_position,
+    fullscreen_in_front, low_power_mode, on_main, prefers_portuguese, read_process, reduce_motion,
+    screens, show_alert, system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
 use server::{Permission, Report, Server, Tmux};
@@ -32,7 +34,7 @@ use std::io;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Connects the agents' events to the pet. Everything here runs on the main thread.
 pub struct App {
@@ -89,6 +91,16 @@ pub struct App {
     hud_timer: Timer,
     /// The machine's version and whether the pet was there when the HUD was last updated.
     hud_of: Cell<(u64, bool)>,
+    /// Hidden from the menu, by the owner or by meeting mode; not saved, as in the original.
+    owner_hid_pet: Cell<bool>,
+    /// Meeting mode, timed by the wall clock, which goes on while the Mac sleeps.
+    meeting: Cell<Meeting>,
+    meeting_timer: Timer,
+    woke: OnceCell<WakeMonitor>,
+    /// Held while an agent works, when the owner asked for it.
+    keep_awake: RefCell<Option<KeepAwake>>,
+    /// The machine's version when that was last decided.
+    awake_of: Cell<u64>,
     /// One terminal focus at a time, as the original.
     focus_gate: RefCell<Gate<Target>>,
     focus_timer: Timer,
@@ -169,6 +181,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_meeting = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.check_meeting();
+                }
+            };
+            let weak = this.clone();
             let on_focus = move || {
                 if let Some(app) = weak.upgrade() {
                     app.focus_due();
@@ -213,6 +231,12 @@ impl App {
                 huds: RefCell::default(),
                 hud_timer: Timer::new(mtm, on_look),
                 hud_of: Cell::default(),
+                owner_hid_pet: Cell::new(false),
+                meeting: Cell::default(),
+                meeting_timer: Timer::new(mtm, on_meeting),
+                woke: OnceCell::new(),
+                keep_awake: RefCell::default(),
+                awake_of: Cell::new(u64::MAX),
                 focus_gate: RefCell::default(),
                 focus_timer: Timer::new(mtm, on_focus),
                 tmux: tmux_program(Some(&home)),
@@ -282,6 +306,13 @@ impl App {
         let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.items(), app.choose())
             .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
         app.status_item.get_or_init(|| status_item);
+        let weak = app.this.clone();
+        let woke = WakeMonitor::new(mtm, move || {
+            if let Some(app) = weak.upgrade() {
+                app.check_meeting();
+            }
+        });
+        app.woke.get_or_init(|| woke);
 
         let (remote, asks) = (app.remote(), app.remote());
         let server = Server::start_with_permissions(
@@ -321,6 +352,141 @@ impl App {
         self.update(|machine, now| machine.set_do_not_disturb(asleep, now));
     }
 
+    /// *Wake* from the menu ends a meeting, which wakes the pet if it put it to sleep.
+    fn wake_by_owner(&self) {
+        let ended = self.end_meeting_by_owner();
+        if !ended || self.asleep.get() {
+            self.set_asleep(false);
+        }
+    }
+
+    /// *Show Pet* ends a meeting; *Hide Pet* hides it until shown again.
+    fn show_pet_by_owner(&self, visible: bool) {
+        if visible {
+            self.end_meeting_by_owner();
+        }
+        self.owner_hid_pet.set(!visible);
+        self.apply_visibility();
+    }
+
+    fn meeting_world(&self) -> World {
+        World {
+            pet_hidden: self.owner_hid_pet.get(),
+            asleep: self.asleep.get(),
+            busy: self.mini.borrow().is_leaving(),
+        }
+    }
+
+    fn start_meeting(&self, minutes: u32) {
+        let mut meeting = self.meeting.get();
+        let effects = meeting.start(minutes, wall_ms(), self.meeting_world());
+        self.meeting.set(meeting);
+        self.meeting_changed(effects);
+    }
+
+    fn end_meeting(&self) {
+        let mut meeting = self.meeting.get();
+        let effects = meeting.end(self.meeting_world());
+        self.meeting.set(meeting);
+        self.meeting_changed(effects);
+    }
+
+    /// The owner showed the pet or woke it: that ends a meeting. Returns whether one was on.
+    fn end_meeting_by_owner(&self) -> bool {
+        let on = self.meeting.get().is_on();
+        self.end_meeting();
+        on
+    }
+
+    /// When its time is up, and on waking, since timers wait while the Mac sleeps.
+    fn check_meeting(&self) {
+        let mut meeting = self.meeting.get();
+        let effects = meeting.check(wall_ms(), self.meeting_world());
+        self.meeting.set(meeting);
+        self.meeting_changed(effects);
+    }
+
+    fn meeting_changed(&self, effects: Option<Effects>) {
+        if let Some(effects) = effects {
+            if effects.sleep {
+                self.set_asleep(true);
+            }
+            if effects.hide_pet {
+                self.owner_hid_pet.set(true);
+            }
+            if effects.wake {
+                self.set_asleep(false);
+            }
+            if effects.show_pet {
+                self.owner_hid_pet.set(false);
+            }
+            self.apply_visibility();
+        }
+        let meeting = self.meeting.get();
+        let after =
+            (meeting.wake_at()).map(|at| Duration::from_millis(at.saturating_sub(wall_ms())));
+        self.meeting_timer.set(after);
+        let tip = match (meeting.ends_at(), prefers_portuguese()) {
+            (Some(at), false) => format!("Clawd: meeting mode until {}", clock_time(at)),
+            (Some(at), true) => format!("Clawd: modo reunião até {}", clock_time(at)),
+            (None, _) => "Clawd Native".into(),
+        };
+        if let Some(item) = self.status_item.get() {
+            item.set_tool_tip(self.mtm, &tip);
+        }
+    }
+
+    /// Turned on, the bubbles that wait go away without an answer, as in the original.
+    fn hide_bubbles(&self, hidden: bool) {
+        report(self.settings.borrow_mut().set_bubbles_hidden(hidden));
+        if hidden {
+            self.permissions.borrow_mut().leave_all();
+            self.update_hud();
+            self.place_bubbles();
+        }
+    }
+
+    /// *Ask every time* at once; the others after the original's warning, unless the owner
+    /// said not to warn again.
+    fn choose_automation(&self, mode: Mode) {
+        if mode == self.automation.get() {
+            return;
+        }
+        if mode == Mode::Off || self.settings.borrow().automation_warning_dismissed(mode) {
+            self.set_automation(mode);
+            return;
+        }
+        let weak = self.this.clone();
+        let question = automation_warning(mode, prefers_portuguese());
+        confirm(self.mtm, question, move |confirmed, ticked| {
+            let Some(app) = weak.upgrade() else { return };
+            if !confirmed {
+                return;
+            }
+            if ticked {
+                report(app.settings.borrow_mut().dismiss_automation_warning(mode));
+            }
+            app.set_automation(mode);
+        });
+    }
+
+    fn set_automation(&self, mode: Mode) {
+        self.automation.set(mode);
+        report(self.settings.borrow_mut().set_automation(mode));
+    }
+
+    /// Keeps the Mac awake while an agent works, when the owner asked for it.
+    fn keep_awake_if_working(&self) {
+        let wanted =
+            self.settings.borrow().keeps_awake() && self.machine.borrow().snapshot().in_progress();
+        let mut held = self.keep_awake.borrow_mut();
+        if wanted && held.is_none() {
+            *held = KeepAwake::new("Clawd Native: an agent is working");
+        } else if !wanted {
+            held.take();
+        }
+    }
+
     /// Watches the cursor only while something uses it.
     fn follow_cursor(&self) {
         let wanted = !self.asleep.get() || self.mini.borrow().is_on();
@@ -349,6 +515,10 @@ impl App {
     fn update(&self, change: impl FnOnce(&mut Machine, u64) -> Option<Shown>) {
         let now = self.now();
         let shown = change(&mut self.machine.borrow_mut(), now);
+        let version = self.machine.borrow().version();
+        if self.awake_of.replace(version) != version {
+            self.keep_awake_if_working();
+        }
         match shown {
             Some(shown) => (self.reactions.borrow_mut()).state_changed(shown.state, now),
             None => self.reactions.borrow_mut().tick(now),
@@ -564,7 +734,16 @@ impl App {
                 can_choose_area: app.pet_screen().is_some_and(|screen| fits(screen.work)),
                 has_area: matches!(app.fence.borrow().status(), FenceStatus::On(_)),
             };
-            let menu = Menu::new(asleep, muted, themes, &theme, hooks.as_ref(), moving);
+            let status = Status {
+                asleep,
+                muted,
+                portuguese: prefers_portuguese(),
+                meeting_until: app.meeting.get().ends_at().map(clock_time),
+                bubbles_hidden: app.settings.borrow().bubbles_hidden(),
+                automation: app.automation.get(),
+                pet_hidden: app.owner_hid_pet.get(),
+            };
+            let menu = Menu::build(&status, themes, &theme, hooks.as_ref(), moving);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -577,7 +756,12 @@ impl App {
             let action = app.actions.borrow().get(index).cloned();
             match action {
                 Some(Action::Sleep) => app.set_asleep(true),
-                Some(Action::Wake) => app.set_asleep(false),
+                Some(Action::Wake) => app.wake_by_owner(),
+                Some(Action::Meeting(minutes)) => app.start_meeting(minutes),
+                Some(Action::EndMeeting) => app.end_meeting(),
+                Some(Action::HideBubbles(hidden)) => app.hide_bubbles(hidden),
+                Some(Action::Automation(mode)) => app.choose_automation(mode),
+                Some(Action::ShowPet(visible)) => app.show_pet_by_owner(visible),
                 Some(Action::Mute(muted)) => {
                     report(app.settings.borrow_mut().set_muted(muted));
                 }
@@ -591,7 +775,13 @@ impl App {
                     app.change_size(|sizing, work| sizing.set_keep(on, work));
                 }
                 Some(Action::SendToDisplay(at)) => app.send_to_display(at),
-                Some(Action::BringToPrimary) => app.send_to_display(0),
+                Some(Action::BringToPrimary) => {
+                    // Wanting the pet back on screen ends a meeting, as in the original.
+                    if app.owner_hid_pet.get() && !app.mini.borrow().is_on() {
+                        app.show_pet_by_owner(true);
+                    }
+                    app.send_to_display(0);
+                }
                 Some(Action::OnTop(on)) => {
                     let hides = app.settings.borrow().hides_in_fullscreen();
                     report(app.settings.borrow_mut().set_on_top(on, hides));
@@ -922,6 +1112,7 @@ impl App {
                 };
                 let rules = Rules {
                     asleep: self.asleep.get(),
+                    bubbles: self.settings.borrow().permission_bubbles(),
                     portuguese: prefers_portuguese(),
                     automation: self.automation.get(),
                     reminder: self.settings.borrow().destructive_reminder(),
@@ -1141,7 +1332,17 @@ impl App {
 
     /// Hides the pet while a fullscreen app is in front, and shows it after.
     fn fullscreen_changed(&self, hidden: Option<bool>) {
-        let Some(hidden) = hidden else { return };
+        if hidden.is_some() {
+            self.apply_visibility();
+        }
+    }
+
+    /// Hidden by the owner, by meeting mode or by a fullscreen app.
+    fn apply_visibility(&self) {
+        let hidden = self.owner_hid_pet.get() || self.fullscreen.get().is_hidden();
+        if hidden == self.pet.is_hidden() {
+            return;
+        }
         let now = self.now();
         if hidden {
             // A walk ends where it is; it starts again once the pet is back.
@@ -1521,6 +1722,78 @@ fn picker_text() -> PickerText {
         too_small: too_small.into(),
         cancel: cancel.into(),
         apply: apply.into(),
+    }
+}
+
+/// Milliseconds since 1970, which go on while the Mac sleeps.
+fn wall_ms() -> u64 {
+    let since = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+}
+
+/// Hours and minutes of a wall time, as the clock here shows them.
+fn clock_time(at_ms: u64) -> String {
+    let seconds = libc::time_t::try_from(at_ms / 1000).unwrap_or_default();
+    let mut local = std::mem::MaybeUninit::<libc::tm>::uninit();
+    // SAFETY: both pointers are valid; `localtime_r` fills `local` or returns null.
+    let local = unsafe {
+        if libc::localtime_r(&seconds, local.as_mut_ptr()).is_null() {
+            return String::new();
+        }
+        local.assume_init()
+    };
+    format!("{:02}:{:02}", local.tm_hour, local.tm_min)
+}
+
+/// The original's warning before permission automation is turned on.
+fn automation_warning(mode: Mode, portuguese: bool) -> Confirm {
+    let unattended = mode == Mode::Unattended;
+    let t = |en: &str, pt: &str| if portuguese { pt } else { en }.to_owned();
+    let title = match unattended {
+        false => t(
+            "Auto-approve tool requests?",
+            "Aprovar pedidos de ferramenta automaticamente?",
+        ),
+        true => t(
+            "Automate tools and decisions?",
+            "Automatizar ferramentas e decisões?",
+        ),
+    };
+    let text = match unattended {
+        false => t(
+            "When enabled, supported tool requests such as terminal commands, file writes, and \
+             deletions are approved without asking each time. Questions and plan reviews still \
+             wait for you.",
+            "Quando ativado, pedidos de ferramenta suportados — como comandos de terminal, \
+             escrita e exclusão de arquivos — são aprovados sem perguntar toda vez. Perguntas e \
+             revisões de plano continuam esperando por você.",
+        ),
+        true => t(
+            "When enabled, supported requests are handled automatically: tools are approved, \
+             questions are answered, and plans are approved. Use this only if you are \
+             comfortable letting the agent decide for you. After Clawd restarts, this resets to \
+             Question prompts only.",
+            "Quando ativado, os pedidos suportados são tratados automaticamente: ferramentas \
+             são aprovadas, perguntas são respondidas e planos são aprovados. Use isso só se \
+             você estiver à vontade para deixar o agente decidir por você. Depois que o Clawd \
+             reiniciar, esta opção volta para Somente perguntas.",
+        ),
+    };
+    let confirm = match unattended {
+        false => t("Auto-approve tools", "Aprovar ferramentas automaticamente"),
+        true => t("Handle all automatically", "Tratar tudo automaticamente"),
+    };
+    Confirm {
+        title,
+        text,
+        checkbox: t(
+            "I understand the risks. Don’t remind me when enabling this again.",
+            "Entendo os riscos. Não avisar novamente ao ativar esta opção.",
+        ),
+        confirm,
+        cancel: t("Cancel", "Cancelar"),
     }
 }
 

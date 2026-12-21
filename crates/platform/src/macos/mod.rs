@@ -18,11 +18,12 @@ mod main_loop;
 mod menu;
 mod panel;
 mod player;
+mod power;
 mod process;
 mod rich_text;
 mod status_item;
 
-pub use alert::show_alert;
+pub use alert::{Confirm, confirm, show_alert};
 pub use appearance::{AppearanceMonitor, system_is_dark};
 pub use area_picker::{AreaPicker, PickerText, prefers_portuguese};
 pub use bubble::{Bubble, BubbleChoice, BubbleText};
@@ -39,6 +40,7 @@ pub use keyframes::{KeyframeSpec, to_specs};
 pub use main_loop::{Timer, on_main};
 pub use panel::{PetPanel, low_power_mode, reduce_motion};
 pub use player::Fade;
+pub use power::{KeepAwake, WakeMonitor};
 pub use process::{ExitMonitor, read_process};
 pub use status_item::StatusItem;
 

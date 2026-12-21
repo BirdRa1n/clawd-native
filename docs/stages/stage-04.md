@@ -121,6 +121,18 @@ Notes:
 
 The rest of the original's pet and tray menus, meeting mode (no bubbles while the camera or microphone is in use) and the power rules.
 
+- [x] **Step 1:** `tools/record-meeting.cjs` runs the original's meeting mode controller with a fake clock, timers and world and records 16 stories (start, end, expiry, waking after sleep, the owner showing the pet or waking it, a busy mini mode, starting again while on); wrote `crates/core/tests/meeting.rs`, `work_in_progress_keeps_the_mac_awake`, `holds_until_dropped` (`pmset -g assertions`), `automation_bubbles_and_power` and the menu tests. They failed to build.
+- [x] **Step 2:** implemented; every test passes. On a test copy with `keepAwakeWhileWorking` on, a `working` event from `curl` put *"Clawd Native: an agent is working"* in `pmset -g assertions` and an `idle` one took it away. 12 MB (`footprint`) and 0% CPU.
+
+Notes:
+- **Different from this plan, as the original:** the original's meeting mode does not watch the camera or the microphone. It is chosen from the menu for 30 minutes, 1 hour or 2 hours; it hides the pet and turns on Do Not Disturb, and at the end it undoes only what it did itself. Showing the pet or waking it ends it early. It is timed by the wall clock and checked when the Mac wakes, since timers wait while it sleeps; the status item's tooltip says until when. `clawd_core::meeting` follows the original's controller.
+- The menus are grouped as the original's, with a line between groups: Sleep/Wake, Meeting Mode, Mini Mode; Hide Bubbles, Sound Effects; Permission handling (*Ask every time*, *Question prompts only*, *Auto-approve*, with the original's warning and its *don't remind me* box, saved for each mode); the pet's own items; Theme; the hooks; Show/Hide Pet; Quit. Every item is in English and Portuguese, as the system's language.
+- *Hide Bubbles* (`hideBubbles`) and `permissionBubblesEnabled` decide whether permission bubbles show, as the original; turning it on lets go of the waiting ones without an answer. Questions and plans still show.
+- *Hide Pet* is not saved, as the original. The pet is hidden while the owner, meeting mode or a fullscreen app hides it.
+- Power: `keepAwakeWhileWorking` (off until chosen) holds a `PreventUserIdleSystemSleep` assertion while a session with a window is not idle or sleeping, as the original's `prevent-app-suspension`. It has no menu item in the original either; it waits for the settings window (stage 5).
+- Not ported yet: *Start on Login* and *Show in Menu Bar/Dock* (they need the app bundle, stage 12), *Dashboard* and *Settings…* (stage 5).
+- Not checked: the menus and the warning dialog on screen, by hand (the test build cannot be clicked from here), and a meeting that ends while the Mac sleeps.
+
 ### Task 8: shortcuts
 
 Global shortcuts for Allow and Deny of the newest bubble, and the original's other shortcuts, registered only while they are useful.

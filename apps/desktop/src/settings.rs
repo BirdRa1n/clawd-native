@@ -11,6 +11,15 @@ pub struct Settings {
     values: Map<String, Value>,
 }
 
+fn automation_warning_key(mode: clawd_core::automation::Mode) -> Option<&'static str> {
+    use clawd_core::automation::Mode;
+    match mode {
+        Mode::Off => None,
+        Mode::AutoTools => Some("permissionAutomationAutoToolsWarningDismissed"),
+        Mode::Unattended => Some("permissionAutomationUnattendedWarningDismissed"),
+    }
+}
+
 impl Settings {
     /// A file that cannot be read is renamed, so that its content is not lost.
     pub fn load(path: PathBuf) -> Self {
@@ -69,6 +78,56 @@ impl Settings {
             .get("permissionAutomationMode")
             .and_then(Value::as_str);
         clawd_core::automation::Mode::from_saved(saved.unwrap_or("off"))
+    }
+
+    /// Saves the automation mode. *Everything* is saved as itself and read back as tools only.
+    pub fn set_automation(&mut self, mode: clawd_core::automation::Mode) -> io::Result<()> {
+        use clawd_core::automation::Mode;
+        let name = match mode {
+            Mode::Off => "off",
+            Mode::AutoTools => "auto-tools",
+            Mode::Unattended => "unattended",
+        };
+        self.values
+            .insert("permissionAutomationMode".into(), name.into());
+        self.store()
+    }
+
+    /// The owner said not to warn again before turning on this mode. Each mode on its own, so
+    /// accepting tools only never silences the stronger warning.
+    pub fn automation_warning_dismissed(&self, mode: clawd_core::automation::Mode) -> bool {
+        automation_warning_key(mode).is_some_and(|key| self.flag(key, false))
+    }
+
+    pub fn dismiss_automation_warning(
+        &mut self,
+        mode: clawd_core::automation::Mode,
+    ) -> io::Result<()> {
+        let Some(key) = automation_warning_key(mode) else {
+            return Ok(());
+        };
+        self.values.insert(key.into(), true.into());
+        self.store()
+    }
+
+    /// *Hide Bubbles*: no permission bubbles; questions and plans still show.
+    pub fn bubbles_hidden(&self) -> bool {
+        self.flag("hideBubbles", false)
+    }
+
+    pub fn set_bubbles_hidden(&mut self, hidden: bool) -> io::Result<()> {
+        self.values.insert("hideBubbles".into(), hidden.into());
+        self.store()
+    }
+
+    /// Permission bubbles show, as the original's bubble policy decides.
+    pub fn permission_bubbles(&self) -> bool {
+        !self.bubbles_hidden() && self.flag("permissionBubblesEnabled", true)
+    }
+
+    /// Keep the Mac awake while an agent works, off until chosen.
+    pub fn keeps_awake(&self) -> bool {
+        self.flag("keepAwakeWhileWorking", false)
     }
 
     /// The original's opt-in reminder about destructive commands.
@@ -289,6 +348,56 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         fs::remove_dir_all(&folder).unwrap();
         assert!(text.contains("future") && text.contains("pebble"), "{text}");
+    }
+
+    #[test]
+    fn automation_bubbles_and_power() {
+        use clawd_core::automation::Mode;
+        let folder = folder("settings-automation");
+        let path = folder.join("settings.json");
+        let fresh = Settings::load(path.clone());
+        let defaults = (
+            fresh.automation(),
+            fresh.bubbles_hidden(),
+            fresh.permission_bubbles(),
+            fresh.keeps_awake(),
+            fresh.automation_warning_dismissed(Mode::AutoTools),
+        );
+        let mut settings = Settings::load(path.clone());
+        settings.set_automation(Mode::Unattended).unwrap();
+        settings.set_bubbles_hidden(true).unwrap();
+        settings
+            .dismiss_automation_warning(Mode::AutoTools)
+            .unwrap();
+        settings.dismiss_automation_warning(Mode::Off).unwrap();
+        let again = Settings::load(path.clone());
+        let saved = (
+            again.automation(),
+            again.permission_bubbles(),
+            again.automation_warning_dismissed(Mode::AutoTools),
+            again.automation_warning_dismissed(Mode::Unattended),
+        );
+        let text = fs::read_to_string(&path).unwrap();
+        fs::write(
+            &path,
+            r#"{"permissionBubblesEnabled": false, "keepAwakeWhileWorking": true}"#,
+        )
+        .unwrap();
+        let off = Settings::load(path);
+        let off = (
+            off.permission_bubbles(),
+            off.bubbles_hidden(),
+            off.keeps_awake(),
+        );
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(defaults, (Mode::Off, false, true, false, false));
+        // *Everything* lasts one run; each warning is its own.
+        assert_eq!(saved, (Mode::AutoTools, false, true, false));
+        assert!(
+            text.contains(r#""permissionAutomationMode": "unattended""#),
+            "{text}"
+        );
+        assert_eq!(off, (false, false, true));
     }
 
     #[test]

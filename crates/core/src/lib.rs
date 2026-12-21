@@ -14,6 +14,7 @@ mod gravity;
 pub mod hud;
 mod machine;
 pub mod markdown;
+pub mod meeting;
 mod mini;
 mod movement;
 pub mod permission;

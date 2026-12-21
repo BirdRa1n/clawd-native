@@ -295,3 +295,28 @@ fn a_session_knows_where_to_focus() {
     machine.on_process_gone(20, 30);
     assert_eq!(machine.snapshot().sessions[0].focus, None);
 }
+
+#[test]
+fn work_in_progress_keeps_the_mac_awake() {
+    // As the original's `isSessionInProgress`: any state but idle and sleeping, never headless.
+    let mut machine = machine();
+    assert!(!machine.snapshot().in_progress());
+    machine.on_event(event("a", "SessionStart", State::Idle), 0);
+    assert!(!machine.snapshot().in_progress());
+    machine.on_event(event("a", "UserPromptSubmit", State::Thinking), 10);
+    assert!(machine.snapshot().in_progress());
+    let headless = Event {
+        headless: true,
+        ..event("b", "PreToolUse", State::Working)
+    };
+    machine.on_event(event("a", "Stop", State::Attention), 20);
+    machine.on_event(headless, 30);
+    let busy: Vec<_> = (machine.snapshot().sessions.iter())
+        .filter(|s| s.state != State::Idle && s.state != State::Sleeping)
+        .map(|s| (s.id.clone(), s.headless))
+        .collect();
+    assert_eq!(
+        machine.snapshot().in_progress(),
+        busy.iter().any(|(_, headless)| !headless)
+    );
+}

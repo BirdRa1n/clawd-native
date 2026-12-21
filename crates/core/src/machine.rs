@@ -17,6 +17,15 @@ pub struct Snapshot {
     pub sessions: Vec<SessionView>,
 }
 
+impl Snapshot {
+    /// An agent is at work in a session with a window, as the original's
+    /// `isSessionInProgress`: what keeps the Mac awake when the owner asks for it.
+    pub fn in_progress(&self) -> bool {
+        (self.sessions.iter())
+            .any(|s| !s.headless && !matches!(s.state, State::Idle | State::Sleeping))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionView {
     pub id: String,

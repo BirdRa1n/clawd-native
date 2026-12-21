@@ -96,6 +96,8 @@ pub struct Permissions {
 pub struct Rules {
     /// Do Not Disturb.
     pub asleep: bool,
+    /// Permission bubbles are on: not hidden, and not turned off.
+    pub bubbles: bool,
     pub portuguese: bool,
     pub automation: Mode,
     /// The original's opt-in `destructiveActionReminder`.
@@ -157,7 +159,7 @@ impl Permissions {
         on_choice: impl Fn(u64, Picked) + 'static,
     ) -> Route {
         let portuguese = rules.portuguese;
-        let route = clawd_core::permission::route(&request, rules.asleep, true);
+        let route = clawd_core::permission::route(&request, rules.asleep, rules.bubbles);
         let automatic = match route {
             Route::Ask => automatic(&request, rules),
             _ => None,

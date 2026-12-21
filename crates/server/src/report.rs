@@ -188,17 +188,5 @@ fn is_followed(agent: &str, is_custom: &dyn Fn(&str) -> bool) -> bool {
 
 /// `custom-<name>-<12 hex digits>`, as `src/custom-applications.js` makes them.
 pub fn is_custom_id(id: &str) -> bool {
-    let Some(rest) = id.strip_prefix("custom-") else {
-        return false;
-    };
-    let Some((name, hash)) = rest.rsplit_once('-') else {
-        return false;
-    };
-    let is_name = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
-    !name.is_empty()
-        && name.chars().all(is_name)
-        && hash.len() == 12
-        && hash
-            .chars()
-            .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
+    agents::custom::is_id(id)
 }

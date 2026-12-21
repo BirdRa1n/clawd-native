@@ -26,6 +26,7 @@ type OnArrive = Box<dyn FnOnce()>;
 /// Gets the strength of the landing, or `None` when the fall was stopped.
 type OnLand = Box<dyn FnOnce(Option<f64>)>;
 type OnDisplays = Box<dyn Fn()>;
+type OnMoved = Box<dyn Fn()>;
 
 /// What the window shows.
 #[derive(Clone, PartialEq)]
@@ -110,6 +111,7 @@ pub struct Pet {
     on_arrive: RefCell<Option<OnArrive>>,
     started: Instant,
     on_displays: OnceCell<OnDisplays>,
+    on_moved: OnceCell<OnMoved>,
     /// In mini mode, the edge. The pet cannot be dragged there.
     mini_edge: Cell<Option<Edge>>,
     /// The x where the window is cut, and the side of the display it is on.
@@ -156,6 +158,7 @@ impl Pet {
             mtm,
             panel: PetPanel::new(mtm, frame),
             hit: OnceCell::new(),
+            on_moved: OnceCell::new(),
             displays: OnceCell::new(),
             menu: OnceCell::new(),
             on_touch: OnceCell::new(),
@@ -228,6 +231,16 @@ impl Pet {
     /// counts.
     pub fn on_displays(&self, react: impl Fn() + 'static) {
         self.on_displays.get_or_init(|| Box::new(react));
+    }
+
+    /// Hears each time the window moves or changes size. Only the first call counts.
+    pub fn on_moved(&self, react: impl Fn() + 'static) {
+        self.on_moved.get_or_init(|| Box::new(react));
+    }
+
+    /// Where the body is on screen: the part that answers the mouse.
+    pub fn body_on_screen(&self) -> Rect {
+        self.click_area()
     }
 
     /// Hears about the mouse. Only the first call counts.
@@ -886,6 +899,9 @@ impl Pet {
         self.panel.set_visible_part(self.visible_part());
         if let Some(hit) = self.hit.get() {
             hit.set_frame(self.click_area());
+        }
+        if let Some(moved) = self.on_moved.get() {
+            moved();
         }
     }
 

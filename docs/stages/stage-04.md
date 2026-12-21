@@ -62,10 +62,15 @@ Notes:
 
 ### Task 3: stack and queue
 
-Bubbles stack above the pet, newest at the bottom, and move with it; past the room on screen, the rest wait in a count (*+3 more*). A bubble whose request was answered elsewhere disappears.
+Bubbles stack where the original puts them (a corner by default, or beside the pet), oldest highest, and move with the pet when they follow it; past the room on screen, the rest wait in a count (*+3 more*). A bubble whose request was answered elsewhere disappears.
 
-- [ ] **Step 1:** record the original's stack layout (`bubble-work-area.js`, `permission-overflow-model.js`); write `stack_matches_the_original`, `overflow_counts`. Run. Expected: failure.
-- [ ] **Step 2:** implement; commit `feat: bubble stack`.
+- [x] **Step 1:** `tools/record-stack.cjs` records the original's `computeBubbleStackLayout` and `areBubbleBoundsSafe` for 26 placements (every corner, following the pet with each preference, too tall, places to avoid, mixed widths, no room) and `selectOverflowRepresentatives` for 6 queues; wrote `stack_matches_the_original` and `overflow_matches_the_original`. They failed to build.
+- [x] **Step 2:** implemented in `clawd_core::bubble_stack`; both pass. On screen, with a test copy: seven requests stacked in the bottom-right corner of the main display, four shown and *3 more waiting* below them; hanging one up brought one forward and the count went to 2. With `bubbleFollowPet` on, the bubbles went beside the pet's body and followed it while it walked: 16 MB and 4.3% CPU walking with a bubble, against 3.1% walking without.
+
+Notes:
+- The task's first words were wrong about the original: by default it does not stack bubbles over the pet but in the bottom-right corner of the main display (`bubbleFollowPet` is off); following the pet puts them below it, or beside it when there is no room. This follows the original; the three placement settings are read from `settings.json` now and get their controls in stage 5.
+- The original's queue opens a drawer to pick a waiting request; here the queue only counts them, and they come forward as the ones shown are answered. The drawer is left for later.
+- The HUD's room (`hudReservedOffset`, avoid rects) is zero until task 5.
 
 ### Task 4: automation, review and session trust
 

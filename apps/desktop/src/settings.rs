@@ -48,6 +48,20 @@ impl Settings {
         self.store()
     }
 
+    /// Where permission bubbles go, as the original's `bubbleFollowPet`,
+    /// `bubbleFollowPreference` and `bubbleFixedCorner`: by default in the bottom-right corner
+    /// of the main display.
+    pub fn bubble_placement(&self) -> (bool, String, clawd_core::bubble_stack::Corner) {
+        let text = |name: &str| self.values.get(name).and_then(Value::as_str);
+        let follow = self.values.get("bubbleFollowPet").and_then(Value::as_bool) == Some(true);
+        let preference = text("bubbleFollowPreference")
+            .filter(|p| ["auto", "left", "right"].contains(p))
+            .unwrap_or("auto");
+        let corner =
+            clawd_core::bubble_stack::Corner::from_setting(text("bubbleFixedCorner").unwrap_or(""));
+        (follow, preference.into(), corner)
+    }
+
     /// Free roam, off until chosen.
     pub fn roams(&self) -> bool {
         self.values.get("roam").and_then(Value::as_bool) == Some(true)

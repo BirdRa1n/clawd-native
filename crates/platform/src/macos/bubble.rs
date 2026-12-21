@@ -237,7 +237,12 @@ impl Bubble {
     /// At this place, in top-left coordinates, without taking the keyboard.
     pub fn show(&self, frame: Rect) {
         let mtm = self.view.mtm();
-        self.panel.setFrame_display(to_appkit(frame, mtm), true);
+        let frame = to_appkit(frame, mtm);
+        // It follows the pet frame by frame: nothing to do when it is already there.
+        if self.panel.isVisible() && self.panel.frame() == frame {
+            return;
+        }
+        self.panel.setFrame_display(frame, true);
         self.panel.orderFrontRegardless();
     }
 

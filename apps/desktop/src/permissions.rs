@@ -1,5 +1,6 @@
 //! The permission requests waiting for the owner, one bubble each.
 
+use clawd_core::bubble_stack::{self, Bounds, Corner, Follow, Layout};
 use clawd_core::permission::{
     Choice, Kind, Question, Request, Route, claude_answer, detail, mcp_label, questions,
     suggestion_label, summary,
@@ -12,7 +13,10 @@ use platform::macos::{
 };
 use server::{Asked, Reply};
 
-const GAP: f64 = 8.0;
+const MARGIN: f64 = 8.0;
+const GAP: f64 = 6.0;
+/// Room the stack needs beyond its height before it leaves the queue, as upstream.
+const EXIT_SLACK: f64 = 30.0;
 const PLAN_HEIGHT: f64 = 220.0;
 const FEEDBACK_HEIGHT: f64 = 90.0;
 
@@ -78,6 +82,27 @@ struct Waiting {
 #[derive(Default)]
 pub struct Permissions {
     waiting: Vec<Waiting>,
+    /// Shown while some bubbles wait off screen: how many, and its bubble.
+    queue: Option<(usize, Form)>,
+    /// Whether some bubbles wait off screen; leaving that takes a little more room.
+    overflowing: bool,
+    /// The queue bubble's size, measured once.
+    queue_size: Option<[f64; 2]>,
+}
+
+/// Where bubbles go: the settings, and the pet and displays now.
+pub struct Placement {
+    pub follow: bool,
+    pub preference: String,
+    pub corner: Corner,
+    /// The pet's body on screen.
+    pub body: Rect,
+    /// The work area nearest the pet, used when following it.
+    pub pet_work: Rect,
+    /// The main display's, used for the corner.
+    pub main_work: Rect,
+    pub on_top: bool,
+    pub portuguese: bool,
 }
 
 impl Permissions {
@@ -175,11 +200,71 @@ impl Permissions {
         }
     }
 
-    /// Puts the bubbles beside the pet.
-    pub fn place(&self, pet: Rect, work: Rect, on_top: bool) {
+    /// Puts the bubbles where the settings say, as the original does. When they do not all
+    /// fit, the oldest of each session stays and the rest wait behind a count.
+    pub fn place(&mut self, mtm: MainThreadMarker, at: &Placement) {
+        let work = if at.follow { at.pet_work } else { at.main_work };
+        let body = at.body;
+        let input = |sizes: Vec<[f64; 2]>| Layout {
+            follow: at.follow.then(|| Follow {
+                preference: at.preference.clone(),
+                hit: Some(bubble_stack::Edges {
+                    left: body.x,
+                    top: body.y,
+                    right: body.x + body.w,
+                    bottom: body.y + body.h,
+                }),
+            }),
+            corner: at.corner,
+            sizes,
+            margin: MARGIN,
+            gap: GAP,
+            work: bounds(work),
+            reserve: 0.0,
+            avoid: Vec::new(),
+        };
+        let fits = |sizes: Vec<[f64; 2]>, slack: f64| {
+            let input = input(sizes);
+            let frames = bubble_stack::layout(&input);
+            let height = frames.iter().map(|f| f.height + GAP).sum::<f64>() - GAP;
+            bubble_stack::safe(&frames, &input.work, &[]) && height + slack <= work.h - MARGIN * 2.0
+        };
         let sizes: Vec<[f64; 2]> = self.waiting.iter().map(|w| w.bubble.size()).collect();
-        for (waiting, frame) in self.waiting.iter().zip(stack(pet, work, &sizes)) {
-            waiting.bubble.show(frame, on_top);
+        let slack = if self.overflowing { EXIT_SLACK } else { 0.0 };
+        let (shown, hidden) = if sizes.is_empty() || fits(sizes.clone(), slack) {
+            ((0..sizes.len()).collect(), Vec::new())
+        } else {
+            let queue =
+                *(self.queue_size).get_or_insert_with(|| queue_form(mtm, 1, at.portuguese).size());
+            let sessions: Vec<&str> = (self.waiting.iter())
+                .map(|w| w.request.session.as_str())
+                .collect();
+            bubble_stack::overflow(&sessions, |chosen| {
+                let mut sizes: Vec<[f64; 2]> = chosen.iter().map(|&i| sizes[i]).collect();
+                sizes.push(queue);
+                fits(sizes, 0.0)
+            })
+        };
+        self.overflowing = !hidden.is_empty();
+        if hidden.is_empty() {
+            self.queue = None;
+        } else if self.queue.as_ref().map(|(count, _)| *count) != Some(hidden.len()) {
+            self.queue = Some((hidden.len(), queue_form(mtm, hidden.len(), at.portuguese)));
+        }
+        let mut sizes: Vec<[f64; 2]> = shown.iter().map(|&i| sizes[i]).collect();
+        if let Some((_, form)) = &self.queue {
+            sizes.push(form.size());
+        }
+        let frames = bubble_stack::layout(&input(sizes));
+        for (&index, frame) in shown.iter().zip(&frames) {
+            self.waiting[index].bubble.show(rect(*frame), at.on_top);
+        }
+        for &index in &hidden {
+            self.waiting[index].bubble.close();
+        }
+        if let (Some((_, form)), Some(frame)) = (&self.queue, frames.get(shown.len())) {
+            form.set_on_top(at.on_top);
+            form.show(rect(*frame));
         }
     }
 
@@ -188,6 +273,9 @@ impl Permissions {
             self.waiting
                 .iter()
                 .for_each(|waiting| waiting.bubble.close());
+            if let Some((_, form)) = &self.queue {
+                form.close();
+            }
         }
     }
 }
@@ -357,76 +445,47 @@ fn plan_pages(request: &Request, portuguese: bool) -> Vec<FormPage> {
     vec![review, feedback]
 }
 
-/// Where each bubble goes, oldest first: centred over the pet, the newest nearest to it, inside
-/// the work area. Without room above, they go below.
-pub fn stack(pet: Rect, work: Rect, sizes: &[[f64; 2]]) -> Vec<Rect> {
-    let total: f64 = sizes.iter().map(|[_, h]| h + GAP).sum();
-    let room_above = pet.y - work.y;
-    let above = room_above >= total || room_above >= work.y + work.h - (pet.y + pet.h);
-    let centre = pet.x + pet.w / 2.0;
-    let mut edge = if above { pet.y } else { pet.y + pet.h };
-    let mut frames = Vec::with_capacity(sizes.len());
-    // The newest is the last; it is placed first, nearest to the pet.
-    for &[w, h] in sizes.iter().rev() {
-        let x = (centre - w / 2.0).clamp(work.x, (work.x + work.w - w).max(work.x));
-        let y = if above { edge - GAP - h } else { edge + GAP };
-        edge = if above { y } else { y + h };
-        frames.push(Rect {
-            x,
-            y: y.max(work.y),
-            w,
-            h,
-        });
+fn bounds(rect: Rect) -> Bounds {
+    Bounds {
+        x: rect.x,
+        y: rect.y,
+        width: rect.w,
+        height: rect.h,
     }
-    frames.reverse();
-    frames
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+fn rect(bounds: Bounds) -> Rect {
+    Rect {
+        x: bounds.x,
+        y: bounds.y,
+        w: bounds.width,
+        h: bounds.height,
+    }
+}
 
-    const WORK: Rect = Rect {
-        x: 0.0,
-        y: 25.0,
-        w: 1440.0,
-        h: 800.0,
+fn queue_pages(count: usize, portuguese: bool) -> Vec<FormPage> {
+    let (caption, title, text) = if portuguese {
+        (
+            "Fila".to_string(),
+            format!("Mais {count} esperando"),
+            "Aparecem aqui quando houver espaço.".to_string(),
+        )
+    } else {
+        (
+            "Queue".to_string(),
+            format!("{count} more waiting"),
+            "They show here once there is room.".to_string(),
+        )
     };
+    vec![FormPage {
+        items: vec![
+            FormItem::Caption(caption),
+            FormItem::Title(title),
+            FormItem::Caption(text),
+        ],
+    }]
+}
 
-    #[test]
-    fn stacks_above_the_pet_newest_nearest() {
-        let pet = Rect {
-            x: 600.0,
-            y: 500.0,
-            w: 200.0,
-            h: 200.0,
-        };
-        let frames = stack(pet, WORK, &[[340.0, 100.0], [340.0, 120.0]]);
-        // Centred over the pet.
-        assert_eq!(frames[1].x, 530.0);
-        // The newest right above the pet, the older above it.
-        assert_eq!(frames[1].y, 500.0 - 8.0 - 120.0);
-        assert_eq!(frames[0].y, frames[1].y - 8.0 - 100.0);
-    }
-
-    #[test]
-    fn stays_inside_the_work_area() {
-        let at_the_edge = Rect {
-            x: 1380.0,
-            y: 500.0,
-            w: 100.0,
-            h: 100.0,
-        };
-        let frames = stack(at_the_edge, WORK, &[[340.0, 100.0]]);
-        assert_eq!(frames[0].x, 1440.0 - 340.0);
-        // Near the top, they go below.
-        let high = Rect {
-            x: 600.0,
-            y: 40.0,
-            w: 200.0,
-            h: 200.0,
-        };
-        let frames = stack(high, WORK, &[[340.0, 100.0]]);
-        assert_eq!(frames[0].y, 240.0 + 8.0);
-    }
+fn queue_form(mtm: MainThreadMarker, count: usize, portuguese: bool) -> Form {
+    Form::new(mtm, &queue_pages(count, portuguese), |_| {})
 }

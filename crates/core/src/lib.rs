@@ -3,6 +3,7 @@
 //!
 //! Follows `src/state.js` of clawd-on-desk.
 
+pub mod bubble_stack;
 mod display;
 mod event;
 mod fence;

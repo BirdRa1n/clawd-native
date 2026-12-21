@@ -1,6 +1,6 @@
 use crate::hooks::Places;
 use crate::menu::{Action, Menu, Moving};
-use crate::permissions::{Permissions, Picked};
+use crate::permissions::{Permissions, Picked, Placement};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::roam_area::AreaFile;
@@ -226,6 +226,12 @@ impl App {
         app.pet.on_displays(move || {
             if let Some(app) = weak.upgrade() {
                 app.displays_changed();
+            }
+        });
+        let weak = app.this.clone();
+        app.pet.on_moved(move || {
+            if let Some(app) = weak.upgrade() {
+                app.place_bubbles();
             }
         });
         let weak = app.this.clone();
@@ -886,16 +892,30 @@ impl App {
         self.place_bubbles();
     }
 
-    /// Beside the pet, unless it is hidden.
+    /// Where the settings say, unless the pet is hidden.
     fn place_bubbles(&self) {
-        let permissions = self.permissions.borrow();
-        if permissions.is_empty() || self.pet.is_hidden() {
+        if self.permissions.borrow().is_empty() || self.pet.is_hidden() {
             return;
         }
-        let Some(work) = self.pet.work_area() else {
+        let Some(pet_work) = self.pet.work_area() else {
             return;
         };
-        permissions.place(rect(self.pet.window()), work, self.on_top.get());
+        let main_work = platform::macos::work_areas(self.mtm)
+            .first()
+            .copied()
+            .unwrap_or(pet_work);
+        let (follow, preference, corner) = self.settings.borrow().bubble_placement();
+        let placement = Placement {
+            follow,
+            preference,
+            corner,
+            body: self.pet.body_on_screen(),
+            pet_work,
+            main_work,
+            on_top: self.on_top.get(),
+            portuguese: prefers_portuguese(),
+        };
+        self.permissions.borrow_mut().place(self.mtm, &placement);
     }
 
     /// Gives the window the size chosen for the display it is on. Returns whether it changed.

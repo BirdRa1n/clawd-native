@@ -1,0 +1,947 @@
+{
+ "layouts": [
+  {
+   "name": "corner default",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 732,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner three",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 340,
+     "height": 276
+    },
+    {
+     "width": 340,
+     "height": 348
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 96,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 1092,
+     "y": 262,
+     "width": 340,
+     "height": 276
+    },
+    {
+     "x": 1092,
+     "y": 544,
+     "width": 340,
+     "height": 348
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner top-left",
+   "fixedCorner": "top-left",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 340,
+     "height": 120
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 8,
+     "y": 33,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 8,
+     "y": 199,
+     "width": 340,
+     "height": 120
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner top-right",
+   "fixedCorner": "top-right",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 33,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner bottom-left",
+   "fixedCorner": "bottom-left",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 340,
+     "height": 200
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 8,
+     "y": 526,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 8,
+     "y": 692,
+     "width": 340,
+     "height": 200
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner bad name",
+   "fixedCorner": "middle",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 732,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner too tall",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 400
+    },
+    {
+     "width": 340,
+     "height": 400
+    },
+    {
+     "width": 340,
+     "height": 400
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 33,
+     "width": 340,
+     "height": 400
+    },
+    {
+     "x": 1092,
+     "y": 439,
+     "width": 340,
+     "height": 400
+    },
+    {
+     "x": 1092,
+     "y": 845,
+     "width": 340,
+     "height": 400
+    }
+   ],
+   "safe": false
+  },
+  {
+   "name": "corner small area",
+   "workArea": {
+    "x": 1440,
+    "y": 0,
+    "width": 800,
+    "height": 400
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 340,
+     "height": 300
+    }
+   ],
+   "bounds": [
+    {
+     "x": 1892,
+     "y": 8,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 1892,
+     "y": 174,
+     "width": 340,
+     "height": 300
+    }
+   ],
+   "safe": false
+  },
+  {
+   "name": "corner avoids a rect",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "avoidRects": [
+    {
+     "x": 1000,
+     "y": 700,
+     "width": 440,
+     "height": 200
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 534,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "corner widths differ",
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 500,
+     "height": 300
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 426,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 932,
+     "y": 592,
+     "width": 500,
+     "height": 300
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow below",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 480,
+     "y": 500,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow below two",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 340,
+     "height": 120
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 480,
+     "y": 500,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 480,
+     "y": 666,
+     "width": 340,
+     "height": 120
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow side when low",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 700,
+    "right": 700,
+    "bottom": 800
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 340,
+     "height": 120
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 700,
+     "y": 606,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 700,
+     "y": 772,
+     "width": 340,
+     "height": 120
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow left at the right edge",
+   "followPet": true,
+   "hitRect": {
+    "left": 1300,
+    "top": 700,
+    "right": 1400,
+    "bottom": 800
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 960,
+     "y": 670,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow prefers left",
+   "followPet": true,
+   "followPreference": "left",
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 260,
+     "y": 370,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow prefers right",
+   "followPet": true,
+   "followPreference": "right",
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 700,
+     "y": 370,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow left preference without room",
+   "followPet": true,
+   "followPreference": "left",
+   "hitRect": {
+    "left": 100,
+    "top": 400,
+    "right": 200,
+    "bottom": 500
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 0,
+     "y": 500,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow reserve",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "hudReservedOffset": 30,
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 480,
+     "y": 530,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow no room anywhere",
+   "followPet": true,
+   "hitRect": {
+    "left": 0,
+    "top": 25,
+    "right": 1440,
+    "bottom": 900
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 732,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow near the left edge",
+   "followPet": true,
+   "hitRect": {
+    "left": 10,
+    "top": 400,
+    "right": 60,
+    "bottom": 450
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 0,
+     "y": 450,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow widths differ",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 700,
+    "right": 700,
+    "bottom": 800
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 500,
+     "height": 300
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 700,
+     "y": 426,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 700,
+     "y": 592,
+     "width": 500,
+     "height": 300
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow widths differ below",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    },
+    {
+     "width": 500,
+     "height": 300
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 700,
+     "y": 217,
+     "width": 340,
+     "height": 160
+    },
+    {
+     "x": 700,
+     "y": 383,
+     "width": 500,
+     "height": 300
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow avoids a rect",
+   "followPet": true,
+   "hitRect": {
+    "left": 600,
+    "top": 400,
+    "right": 700,
+    "bottom": 500
+   },
+   "avoidRects": [
+    {
+     "x": 500,
+     "y": 500,
+     "width": 400,
+     "height": 60
+    }
+   ],
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 480,
+     "y": 566,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow without hit rect",
+   "followPet": true,
+   "hitRect": null,
+   "sizes": [
+    {
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 1092,
+     "y": 732,
+     "width": 340,
+     "height": 160
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "follow fractional",
+   "followPet": true,
+   "hitRect": {
+    "left": 600.4,
+    "top": 400.6,
+    "right": 700.5,
+    "bottom": 500.5
+   },
+   "sizes": [
+    {
+     "width": 340,
+     "height": 161
+    }
+   ],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [
+    {
+     "x": 480,
+     "y": 501,
+     "width": 340,
+     "height": 161
+    }
+   ],
+   "safe": true
+  },
+  {
+   "name": "none",
+   "sizes": [],
+   "workArea": {
+    "x": 0,
+    "y": 25,
+    "width": 1440,
+    "height": 875
+   },
+   "bounds": [],
+   "safe": true
+  }
+ ],
+ "overflow": [
+  {
+   "sessions": [
+    "a",
+    "a",
+    "b"
+   ],
+   "fit": 10,
+   "visible": [
+    0,
+    2
+   ],
+   "hidden": [
+    1
+   ]
+  },
+  {
+   "sessions": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "fit": 2,
+   "visible": [
+    0,
+    1
+   ],
+   "hidden": [
+    2,
+    3
+   ]
+  },
+  {
+   "sessions": [
+    "a",
+    "b"
+   ],
+   "fit": 10,
+   "visible": [
+    0
+   ],
+   "hidden": [
+    1
+   ]
+  },
+  {
+   "sessions": [
+    "a",
+    "a",
+    "a"
+   ],
+   "fit": 10,
+   "visible": [
+    0
+   ],
+   "hidden": [
+    1,
+    2
+   ]
+  },
+  {
+   "sessions": [
+    "a",
+    "",
+    ""
+   ],
+   "fit": 10,
+   "visible": [
+    0,
+    1
+   ],
+   "hidden": [
+    2
+   ]
+  },
+  {
+   "sessions": [
+    "a"
+   ],
+   "fit": 0,
+   "visible": [],
+   "hidden": [
+    0
+   ]
+  }
+ ]
+}

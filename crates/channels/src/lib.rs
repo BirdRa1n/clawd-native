@@ -5,6 +5,9 @@
 pub mod http;
 pub mod remote;
 pub mod secrets;
+mod settings_util;
+pub mod slack;
+pub mod telegram;
 pub mod text;
 
 use serde_json::Value;

@@ -101,6 +101,67 @@ console.log("redact", write("redact.json", redact));
   console.log("words", Object.keys(words.en).length, Object.keys(words["pt-BR"]).length);
 }
 
+// --- channel settings ----------------------------------------------------------------------
+const PROBES = [undefined, null, true, false, 0, 1, "", " ", "x", "off", "full", "tail", " FULL ", "12345", "1234",
+  "123456789", " 123456789 ", "0123456", "123456789012345678901", "telegram:123456789", "123456789:42",
+  "-1001234567890", "telegram:-100123:1:2", "C0123ABC", "C01\n23", "a".repeat(130), "feishu", "lark", "Lark",
+  "open_id", "user_id", "union_id", "email", "none", "lookup", "manual", "unknown", 5, 10, 15, 30, 60, 7, "15",
+  "cli_a1b2c3d4e5f6a7b8", "12345678901234567", "123456789012345678", "1234567890123456789012", [], {}];
+function probeObjects(defaults) {
+  const objects = [undefined, null, [], "x", {}, { ...defaults }, { ...defaults, extra: 1 }];
+  for (const key of Object.keys(defaults)) {
+    for (const value of PROBES) {
+      const object = { ...defaults };
+      if (value === undefined) delete object[key]; else object[key] = value;
+      objects.push(object);
+    }
+  }
+  return objects;
+}
+const clean = (value) => JSON.parse(JSON.stringify(value === undefined ? null : value));
+function recordSettings(name, defaults, normalize, validate, extra = {}) {
+  const cases = probeObjects(defaults).map((input) => ({
+    input: clean(input),
+    absent: input === undefined,
+    normalized: clean(normalize(input)),
+    valid: validate(input).status === "ok",
+  }));
+  return { defaults: clean(defaults), cases, ...extra };
+}
+{
+  const tg = require(src("telegram-approval-settings.js"));
+  const tokens = ["", " ", "123:abc", "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcd", "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef",
+    " 123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef ", "abc:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef", "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabc!ef",
+    "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ_-cdef"].map((token) => [token, tg.validateTelegramBotToken(token).status === "ok", tg.maskTelegramBotToken(token)]);
+  const keys = PROBES.filter((v) => typeof v === "string").map((v) => [v, tg.normalizeTelegramSessionKey(v), tg.isValidTelegramUserId(v)]);
+  console.log("telegram settings", write("telegram-settings.json", recordSettings("tgApproval", tg.cloneDefaultTelegramApproval(),
+    tg.normalizeTelegramApproval, tg.validateTelegramApproval, { tokens, keys })));
+}
+{
+  const slack = require(src("slack-notify-settings.js"));
+  const webhooks = ["", "https://hooks.slack.com/services/T/B/x", "http://hooks.slack.com/services/T/B/x",
+    "https://hooks.slack.com.evil.example/x", "https://evil-slack.com/x", "https://hooks.slack.com@evil.example/x",
+    "https://HOOKS.SLACK.COM/services/x", " https://hooks.slack.com/services/T/B/x ", "https://hooks.slack.com/a\nb",
+    "https://hooks.slack.com:8443/services/x", "https://user:pw@hooks.slack.com/x", "hooks.slack.com/services/x", "nope"]
+    .map((url) => [url, slack.isValidWebhookUrl(url)]);
+  const botTokens = ["", "xoxb-12345678", "xoxb-1234567", "xoxp-123456789", "xoxe-123456789", " xoxb-123456789 ",
+    "xoxb-1234_5678", "xoxb-123\n456789"].map((token) => [token, slack.isValidBotToken(token)]);
+  const transports = [];
+  for (const webhookUrl of [undefined, "", "https://hooks.slack.com/services/T/B/x", "https://evil.example/x"]) {
+    for (const botToken of [undefined, "xoxb-123456789", "xoxp-123456789"]) {
+      for (const channelId of ["", "C0123", "C01\n23"]) {
+        const config = { enabled: true, channelId };
+        const secrets = { webhookUrl, botToken };
+        const d = slack.describeTransport(config, secrets);
+        const r = slack.readiness(config, secrets);
+        transports.push({ config, secrets: clean(secrets), transport: d.transport, reason: d.reason, ready: r.ready, readyReason: r.reason || null });
+      }
+    }
+  }
+  console.log("slack settings", write("slack-settings.json", recordSettings("slackNotify", slack.cloneDefaultSlackNotify(),
+    slack.normalizeSlackNotify, slack.validateSlackNotify, { webhooks, botTokens, transports })));
+}
+
 // --- remote approval payloads (permission.js) ----------------------------------------------
 const initPermission = require(src("permission.js"));
 const { classifyPermissionInteraction } = require(src("permission-automation-policy.js"));

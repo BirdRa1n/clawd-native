@@ -306,6 +306,7 @@ fn plan_pages(request: &Request, portuguese: bool) -> Vec<FormPage> {
             FormItem::Scroll {
                 text: detail(&request.tool, &request.input),
                 max_height: PLAN_HEIGHT,
+                markdown: true,
             },
             FormItem::Buttons(vec![
                 button(

@@ -42,8 +42,12 @@ pub enum FormItem {
     Title(String),
     /// Wraps, up to six lines.
     Text(String),
-    /// Long text that scrolls past `max_height`.
-    Scroll { text: String, max_height: f64 },
+    /// Long text that scrolls past `max_height`; Markdown is styled when `markdown`.
+    Scroll {
+        text: String,
+        max_height: f64,
+        markdown: bool,
+    },
     /// Radio buttons, or checkboxes when `multi`: each a label and a description, which may be
     /// empty. `other` adds a last choice with a field to type in: its label and placeholder.
     Options {
@@ -386,8 +390,12 @@ impl FormView {
                     body.setToolTip(Some(&NSString::from_str(text)));
                     place(&body, 0.0, body.fittingSize().height, &mut y);
                 }
-                FormItem::Scroll { text, max_height } => {
-                    let scroll = scroll_text(mtm, text, inner, *max_height);
+                FormItem::Scroll {
+                    text,
+                    max_height,
+                    markdown,
+                } => {
+                    let scroll = scroll_text(mtm, text, *markdown, inner, *max_height);
                     let height = scroll.frame().size.height;
                     place(&scroll, 0.0, height, &mut y);
                 }
@@ -504,6 +512,7 @@ impl FormView {
 fn scroll_text(
     mtm: MainThreadMarker,
     text: &str,
+    markdown: bool,
     width: f64,
     max_height: f64,
 ) -> Retained<NSScrollView> {
@@ -526,6 +535,12 @@ fn scroll_text(
         container.setLineFragmentPadding(0.0);
     }
     text_view.setString(&NSString::from_str(text));
+    if markdown {
+        // SAFETY: a text view made with a frame has its storage.
+        if let Some(storage) = unsafe { text_view.textStorage() } {
+            storage.setAttributedString(&super::rich_text::markdown(mtm, text));
+        }
+    }
     text_view.sizeToFit();
     let height = text_view
         .frame()

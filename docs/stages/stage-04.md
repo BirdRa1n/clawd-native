@@ -57,6 +57,7 @@ Notes:
 Notes:
 - The bubble only takes the keyboard when the owner clicks into one of its fields, and even then the app is not brought forward.
 - Turning permission bubbles off does not silence questions and plans, as upstream: Claude Code would wait on them.
+- Beyond the original, which shows the plan as plain text: the plan's Markdown is styled (headings, lists, code, quotes, rules, bold and italic; tables stay as written in a fixed-width font), read by `clawd_core::markdown` (tests in `crates/core/tests/markdown.rs`). Asked by the owner after trying a real plan.
 - The plan's feedback strings are written in the recorder from upstream's `permission.js` (the check is inline there, not a function).
 
 ### Task 3: stack and queue

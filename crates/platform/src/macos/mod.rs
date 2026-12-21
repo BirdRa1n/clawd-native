@@ -17,6 +17,7 @@ mod menu;
 mod panel;
 mod player;
 mod process;
+mod rich_text;
 mod status_item;
 
 pub use alert::show_alert;

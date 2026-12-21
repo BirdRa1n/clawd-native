@@ -9,6 +9,7 @@ mod fence;
 mod fullscreen;
 mod gravity;
 mod machine;
+pub mod markdown;
 mod mini;
 mod movement;
 pub mod permission;

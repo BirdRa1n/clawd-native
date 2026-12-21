@@ -59,8 +59,9 @@ fn main() {
         FormPage {
             items: vec![
                 FormItem::Scroll {
-                    text: "1. Do it\n".repeat(80),
+                    text: "# Plan\n\n1. Do **it** with `code`\n".repeat(40),
                     max_height: 200.0,
+                    markdown: true,
                 },
                 FormItem::Field {
                     placeholder: "What should change?".into(),

@@ -272,3 +272,64 @@ fn old_data_without_its_salt_is_never_mixed() {
     assert!(Recap::open(&root, 1_750_000_000_000, utc.as_ref()).is_ok());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+/// Not a check: what one hook event costs Footprints and the session history. Run with
+/// `cargo test --release -p extras --test recap -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn cost_per_event() {
+    use extras::history;
+    let root = common::temp("recap-cost");
+    let zone = zone("UTC");
+    let now = 1_766_300_000_000i64;
+    let mut recap = Recap::open(&root.join("recap"), now, zone.as_ref()).unwrap();
+    let rounds = 2_000;
+    let started = std::time::Instant::now();
+    let mut parts = [std::time::Duration::ZERO; 3];
+    for i in 0..rounds {
+        let event = serde_json::json!({
+            "occurredAt": now + i, "agentId": "claude-code", "scope": "local",
+            "metrics": ["activity", "tool-call"],
+        });
+        let identity = extras::recap::Identity {
+            session_id: Some(format!("s{}", i % 5)),
+            dedupe_id: Some(format!("tool-call:t{i}")),
+            ..Default::default()
+        };
+        let t = std::time::Instant::now();
+        recap
+            .record(&event, &identity, now + i, zone.as_ref())
+            .unwrap();
+        parts[0] += t.elapsed();
+        let t = std::time::Instant::now();
+        recap.flush().unwrap();
+        parts[1] += t.elapsed();
+        let t = std::time::Instant::now();
+        let body = history::Body {
+            agent: "claude-code",
+            session: "s1",
+            event: "PreToolUse",
+            state: "working",
+            cwd: Some("/work/project"),
+            ..history::Body::default()
+        };
+        history::record(
+            &root.join("history"),
+            &body,
+            &history::Profile::Default,
+            (now + i) as f64,
+            None,
+        );
+        parts[2] += t.elapsed();
+    }
+    let each = started.elapsed() / rounds as u32;
+    let journal: u64 = (std::fs::read_dir(root.join("recap/events"))
+        .unwrap()
+        .flatten())
+    .map(|f| f.metadata().unwrap().len())
+    .sum();
+    let parts = parts.map(|part| part / rounds as u32);
+    println!("record, flush, history: {parts:?}");
+    println!("per event: {each:?}; journal after {rounds} events: {journal} bytes");
+    std::fs::remove_dir_all(root).unwrap();
+}

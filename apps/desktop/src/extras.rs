@@ -49,6 +49,9 @@ pub struct Choices {
 struct Extras {
     choices: Choices,
     recap: Option<Recap>,
+    /// When the daily sums were last saved: saving waits for the end of a turn or 30 seconds,
+    /// as each save waits for the disk.
+    recap_saved_at: f64,
     /// Claude sessions that said `startup` or `clear`, counted once something else happens in
     /// them, as upstream `pendingClaudeRecapStarts`.
     pending_starts: HashMap<String, (i64, String)>,
@@ -60,6 +63,7 @@ struct Extras {
 
 static EXTRAS: Mutex<Option<Extras>> = Mutex::new(None);
 const MAX_PENDING_STARTS: usize = 256;
+const RECAP_SAVE_MS: f64 = 30_000.0;
 
 fn now_ms() -> f64 {
     let since = SystemTime::now()
@@ -107,6 +111,7 @@ pub fn start(own: &Path, choices: Choices) {
     };
     let extras = Extras {
         recap,
+        recap_saved_at: now,
         pending_starts: HashMap::new(),
         history: own.join(history::DIR_NAME),
         boot: boot_ms(),
@@ -124,6 +129,13 @@ pub fn record(event: &Event) {
     let now = now_ms();
     if let Some(recap) = extras.recap.as_mut() {
         record_recap(recap, &mut extras.pending_starts, event, now as i64);
+        let turn_ended = matches!(event.name.as_str(), "Stop" | "StopFailure" | "SessionEnd");
+        if turn_ended || now - extras.recap_saved_at >= RECAP_SAVE_MS {
+            extras.recap_saved_at = now;
+            if let Err(error) = recap.flush() {
+                eprintln!("clawd-native: footprints not saved: {error}");
+            }
+        }
     }
     let body = history::Body {
         agent: &event.agent,
@@ -208,9 +220,6 @@ fn record_recap(
         None
     };
     write(recap, metrics, dedupe, &event.session);
-    if let Err(error) = recap.flush() {
-        eprintln!("clawd-native: footprints not saved: {error}");
-    }
 }
 
 /// Claude's limits from its status line: kept, and the reminders that are due shown.

@@ -45,9 +45,9 @@ pub trait Provider { fn key(&self) -> &str; fn fetch(&mut self, now_ms: i64) -> 
 pub struct AccountStore; // per source, newest-wins, prune of expired windows, persisted with 0600
 ```
 
-- [ ] **Step 1:** record the original (`hooks/quota-bucket.js`, `hooks/claude-rate-limits.js`, `src/quota-balance.js`, `src/state-account-quota.js`) on hand-written payloads: buckets, groups, statusline payloads, model labels, store updates out of order.
-- [ ] **Step 2:** tests replay every case; a provider fixture feeds the store.
-- [ ] **Step 3:** implement. Run `cargo test -p extras --test quota`.
+- [x] **Step 1:** record the original (`hooks/quota-bucket.js`, `hooks/claude-rate-limits.js`, `src/quota-balance.js`, `src/state-account-quota.js`) on hand-written payloads: buckets, groups, statusline payloads, model labels, store updates out of order.
+- [x] **Step 2:** tests replay every case; a provider fixture feeds the store.
+- [x] **Step 3:** implement. Run `cargo test -p extras --test quota`.
 
 ### Task 2: quota alerts
 
@@ -55,9 +55,9 @@ pub struct AccountStore; // per source, newest-wins, prune of expired windows, p
 
 Port `src/quota-alerts.js`: thresholds (default 20 and 10), one notice per threshold per window, a jump straight to the lowest takes the higher ones too, recovery after a low window ends, no notice for cached or stale buckets or before the app started, a history file of hashed keys (0600, 256 records, 60 days), and failed notices retried at 30 s doubling to 15 min.
 
-- [ ] **Step 1:** record scripted stories of observations against the original with a fake clock and a fake notifier.
-- [ ] **Step 2:** replay them; tests for the history file (bad lines, too big, foreign keys).
-- [ ] **Step 3:** implement.
+- [x] **Step 1:** record scripted stories of observations against the original with a fake clock and a fake notifier.
+- [x] **Step 2:** replay them; tests for the history file (bad lines, too big, foreign keys).
+- [x] **Step 3:** implement.
 
 ### Task 3: the quota ring's geometry and labels
 
@@ -65,8 +65,8 @@ Port `src/quota-alerts.js`: thresholds (default 20 and 10), one notice per thres
 
 Port `src/quota-ring-geometry.js`: which windows a ring shows, used or remaining, the arc lengths and colours by level, and the reset label; `—` for a window with no number.
 
-- [ ] **Step 1:** record the geometry for a grid of percentages, modes and providers.
-- [ ] **Step 2:** replay; implement.
+- [x] **Step 1:** record the geometry for a grid of percentages, modes and providers.
+- [x] **Step 2:** replay; implement.
 
 ### Task 4: Recap events, metrics, time and journal
 
@@ -74,17 +74,17 @@ Port `src/quota-ring-geometry.js`: which windows a ring shows, used or remaining
 
 Port `src/recap-event.js`, `recap-metrics.js`, `recap-time.js`, `recap-store.js`, `recap-journal.js` and `recap-aggregate.js`: the allowlisted event, which hooks count as a started session, a completed turn and a tool call (Claude Code here; the other agents' policies are kept as data), local date and hour by time zone, the keyed hashes (HMAC-SHA-256 with a salt made on first use), the journal of 14 days and the daily summaries of 400 days.
 
-- [ ] **Step 1:** record the metric mapping, local times (UTC, São Paulo, a DST zone), and an aggregate over recorded journal lines.
-- [ ] **Step 2:** replay; tests that a record with extra fields or a clear id is refused, and that files are 0600 in 0700 folders.
-- [ ] **Step 3:** implement. Time zones come from the caller (`localtime_r` in the app).
+- [x] **Step 1:** record the metric mapping, local times (UTC, São Paulo, a DST zone), and an aggregate over recorded journal lines.
+- [x] **Step 2:** replay; tests that a record with extra fields or a clear id is refused, and that files are 0600 in 0700 folders.
+- [x] **Step 3:** implement. Time zones come from the caller (`localtime_r` in the app).
 
 ### Task 5: Recap tab and recording
 
 **Files:** `crates/ui/src/recap.rs`, `crates/ui/src/lib.rs` (one line in `TABS`, keys out of `not_shown()`), `apps/desktop/src/extras.rs`, `apps/desktop/src/app.rs` (one call where events arrive).
 
-- [ ] **Step 1:** test in `crates/ui/tests/screens.rs` that the Recap tab exists, has `recapEnabled` and its clear button, and that its words exist in both languages.
-- [ ] **Step 2:** the app records each event when `recapEnabled` is on, in `~/.clawd-native/recap/`.
-- [ ] **Step 3:** the summary (today, 7 days, 30 days) is described by `extras::recap::summary` and shown with `—` for what the agent cannot measure.
+- [x] **Step 1:** test in `crates/ui/tests/screens.rs` that the Recap tab exists, has `recapEnabled` and its clear button, and that its words exist in both languages.
+- [x] **Step 2:** the app records each event when `recapEnabled` is on, in `~/.clawd-native/recap/`.
+- [ ] **Step 3:** the summary (today, this week, this month, this year, as the original) is described by `extras::recap::summary` and shown with `—` for what the agent cannot measure. The rules and the `—` are done and tested; drawing them waits for the Settings window. See *Gaps*.
 
 ### Task 6: session history and resume
 
@@ -92,9 +92,9 @@ Port `src/recap-event.js`, `recap-metrics.js`, `recap-time.js`, `recap-store.js`
 
 Port `hooks/session-history.js`, `src/session-history-loader.js` and the resume command of `src/launch-claude.js`: one file per session under `session-history-v1/`, 200 files and 30 days at most, debounced for 30 s, interrupted sessions (a reboot since) first, and resume only into a folder that still exists, with `claude --resume <id>` in Terminal.
 
-- [ ] **Step 1:** record write and load stories against the original in a temporary home.
-- [ ] **Step 2:** replay; tests that titles taken from prompts are never stored and that a link or foreign file is not overwritten.
-- [ ] **Step 3:** implement; the app writes from arriving events.
+- [x] **Step 1:** record write and load stories against the original in a temporary home.
+- [x] **Step 2:** replay; tests that titles taken from prompts are never stored and that a link or foreign file is not overwritten.
+- [x] **Step 3:** implement; the app writes from arriving events.
 
 ### Task 7: multiple pets
 
@@ -102,8 +102,8 @@ Port `hooks/session-history.js`, `src/session-history-loader.js` and the resume 
 
 Port `src/companion-pets-store.js`, `src/companion-pet-state.js` and `src/companion-pet-hit.js`: the catalog file with its backup, the operations, assignments of agents to pets, the state each pet shows, and the hit margins.
 
-- [ ] **Step 1:** record store operations and state projections.
-- [ ] **Step 2:** replay; implement.
+- [x] **Step 1:** record store operations and state projections.
+- [x] **Step 2:** replay; implement.
 - [ ] **Step 3:** the extra pet windows in the app. See *Gaps*.
 
 ### Task 8: Codex Pets
@@ -112,9 +112,9 @@ Port `src/companion-pets-store.js`, `src/companion-pet-state.js` and `src/compan
 
 Port `src/codex-pet-importer.js` and `src/codex-pet-adapter.js`: the `clawd://import-pet` link and its https and host rules, the zip checks, the package (`pet.json` and its sprite sheet, version 1 or 2 atlas), and a theme made of it. The original wraps the sheet in SVG with CSS steps; here each row becomes an animated PNG, which the theme engine already plays.
 
-- [ ] **Step 1:** record URL verdicts and package verdicts on hand-made packages.
-- [ ] **Step 2:** replay; a made-up sheet becomes a theme that `theme::cache::read` accepts.
-- [ ] **Step 3:** implement; `sync` turns every package of `~/.codex/pets` into a theme at start, removing the ones whose package is gone.
+- [x] **Step 1:** record URL verdicts and package verdicts on hand-made packages.
+- [x] **Step 2:** replay; a made-up sheet becomes a theme that `theme::cache::read` accepts.
+- [x] **Step 3:** implement; `sync` turns every package of `~/.codex/pets` into a theme at start, removing the ones whose package is gone.
 
 ### Task 9: official theme catalog
 
@@ -122,22 +122,22 @@ Port `src/codex-pet-importer.js` and `src/codex-pet-adapter.js`: the `clawd://im
 
 Port `src/official-theme-catalog.js`, `official-theme-download.js` and `official-theme-installer.js`: the catalog's rules (hosts, sizes, hashes, versions), the cached copy and the built-in snapshot, the state of each theme (not installed, installed, update, needs a newer app), the download with size and SHA-256 checks into a part file, and the install through the zip importer with the official marker.
 
-- [ ] **Step 1:** record catalog verdicts on the snapshot and on broken copies.
-- [ ] **Step 2:** replay; a local archive with a wrong hash, a wrong size, a link or a `..` path is refused and leaves nothing.
-- [ ] **Step 3:** implement; the fetcher is a trait, `curl` in the app.
+- [x] **Step 1:** record catalog verdicts on the snapshot and on broken copies.
+- [x] **Step 2:** replay; a local archive with a wrong hash, a wrong size, a link or a `..` path is refused and leaves nothing.
+- [x] **Step 3:** implement; the fetcher is a trait. The `curl` fetcher and the theme list that calls it wait for the Theme tab: see *Gaps*. The catalog's themes are named `hash-sage` and `whale-chan`, which the zip importer reserves, so the install ports the original installer's own extraction (one `<id>/` folder, plain files and folders by their Unix mode, no links, size limits) instead of going through `theme::import_zip`.
 
 ### Task 10: Sessions quota rows and the app
 
 **Files:** `crates/ui/src/quota.rs`, `crates/ui/src/tabs.rs` (call it from Sessions, keys out of `not_shown()`), `apps/desktop/src/extras.rs`, `hooks/clawd-native-statusline.js`, `crates/server/src/*` (the `claude_quota` field).
 
-- [ ] **Step 1:** test that the Sessions tab shows the quota rows and that no quota key is left without a control or a reason.
-- [ ] **Step 2:** the server accepts `claude_quota` from local statusline posts when `claudeQuotaCollectionEnabled` is on; the store and the alerts run in the app; alerts use the notification the app already has.
+- [x] **Step 1:** test that the Sessions tab shows the quota rows and that no quota key is left without a control or a reason.
+- [x] **Step 2:** the server accepts `claude_quota` from local statusline posts when `claudeQuotaCollectionEnabled` is on; the store and the alerts run in the app; alerts use the notification the app already has.
 - [ ] **Step 3:** installing the statusline command in `settings.json`. See *Gaps*.
 
 ### Task 11: acceptance
 
-- [ ] Workspace tests, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`.
-- [ ] Measurements below.
+- [x] Workspace tests, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`.
+- [x] Measurements below.
 
 ## Upstream tests
 
@@ -147,4 +147,59 @@ Not applicable: Electron IPC and preload tests (`quota-notification-ipc`, `recap
 
 ## Results
 
-Filled in at the end of the stage.
+Branch `stage-10`, not merged into `main`.
+
+### What was built
+
+- `crates/extras`: `quota` (buckets, Claude's limits, the account store and the `Provider` trait), `alerts`, `ring`, `recap` and `recap_time`, `history`, `companions`, `codex_pet` and `catalog`, each replayed against recordings of the original made by `tools/record-{quota,recap,history,companions,codex-pet,catalog}.cjs`. 34 tests, and one ignored that measures.
+- `crates/ui`: the quota ring and reminders section of Sessions (`quota.rs`) and the Footprints tab (`recap.rs`), after Shortcuts as in the original. `recapEnabled`, `sessionHudShowQuota`, `quotaRingDisplayMode`, `quotaMergeSources`, `quotaAlertsEnabled`, `quotaAlertThresholds`, `quotaRecoveryAlertsEnabled` and `claudeQuotaCollectionEnabled` left `not_shown()`. The words come from the original through `tools/record-ui-strings.cjs`, which now takes keys with underscores.
+- `crates/theme`: `zip_files` and `zip_read` expose its checked zip reader, with each entry's Unix mode and name as written, for pet zips and official archives.
+- The hook sends the session's folder (`cwd`) for the history's resume command; the server and `core::Event` carry it. The hook test that said no path is sent now checks that only the folder is.
+- `hooks/clawd-native-statusline.js`: a Claude Code status line that sends only the session id and the 5-hour and 7-day limits, as `metadata_only` (no session starts or changes), and prints model, context and weekly use.
+- `apps/desktop/src/extras.rs` and twelve lines in `app.rs`: Footprints and the session history are recorded on the server threads, Claude's quota goes to the store and the reminders when `claudeQuotaCollectionEnabled` is on, and `~/.codex/pets` is made into themes at start on a thread of its own. Reminders are shown through `osascript display notification` until the app is a bundle that can ask for its own notifications.
+
+### Deviations from the original
+
+- Codex Pets: each atlas row is an animated PNG (`codex-pet-*.png`) instead of an SVG wrapper with CSS steps; the directional drag picture is two pictures, `codex-pet-drag-left-loop.png` and `codex-pet-drag-right-loop.png`. The marker is `managedBy: "clawd-native"`, so the original's themes and ours never claim each other's folders. A bracketed private IPv6 host in an import link (`https://[::1]/…`) is refused when the link is read; the original refuses it only when it looks the name up. Non-ASCII hosts are refused (no IDNA). The original's legacy `profiles.json` import for companions and Codex's process dedupe are not ported.
+- Catalog: the original throws away its saved copy every time when a theme has no `showcase` or `preview`, because it checks the normalized `null`s as new entries; here the `null`s count as missing and the copy is kept.
+- Footprints in the app: the original asks the session list whether a `Stop` finished a turn; here a `Stop` that no stop hook held back and that is not a subagent's counts as one. The daily sums are saved at the end of each turn or after 30 seconds, not on every event (see the measurements); the journal line of every event is written at once.
+
+### Measurements
+
+Release build, this Mac, `HOME` in a temporary folder, `tools/measure.sh <pid> 15`.
+
+| What | Result |
+|---|---|
+| App idle with the stage 10 module (Footprints on) | 12 MB, 0.67% of one core |
+| 300 hook events posted in 3 s, then idle | 0.17 s of CPU in all (about 0.6 ms an event, state machine and HUD included); 14 MB, 0.60% idle after |
+| Footprints journal line and history file, per event (`cargo test --release -p extras --test recap -- --ignored --nocapture`) | 0.18 ms and 0.10 ms |
+| Saving the daily sums (`fsync`) | 3.8 ms each: hence saved once a turn or every 30 s |
+| Footprints journal | about 476 bytes an event (300 events: 145 KB); kept 14 days |
+| Two Codex Pets made into themes and read back twice (`codex_pet` sync test, release) | 0.34 s |
+
+Nothing was measured with several pets at once: the extra pet windows are not built (see *Gaps*).
+
+### Gaps
+
+- **Multiple pet windows (task 7, step 3).** The catalog, its operations, the state each pet shows and the hit margins are done; opening a window per pet, giving it its theme and size and routing each agent's events to it is not. It touches the pet window and needs its own measurements with two and three pets.
+- **The Footprints summary on screen (task 5, step 3).** `Recap::summary` gives today, this week, this month and this year per agent with `—` for what an agent cannot measure; the Settings window that would draw it does not exist yet, and neither does the clear button's confirmation (`Command::ClearRecap`, `Recap::clear`).
+- **Installing the status line (task 10, step 3).** Claude Code has one `statusLine`; writing ours into `~/.claude/settings.json` would replace the owner's. The original chains to the owner's command; that, and asking first, are not built. Until then the owner adds it by hand.
+- **The official catalog in the app.** No `curl` fetcher, no download of the catalog at start, no theme list to install from: these come with the Theme tab.
+- **`clawd://import-pet` links.** The checks are done; the app does not register the URL scheme, which needs the app bundle (stage 12). Zips can be installed with `codex_pet::install_zip`, but nothing in the app calls it yet.
+- **Quota ring on screen.** `ring::coins`, `ring::bounds` and the labels are done; the coins beside the pet are not drawn, and the providers list of the Sessions tab (`quotaRingShownProviders`, `quotaRingHiddenProviders`) needs live data from the app.
+- **Settings changes while running.** `recapEnabled`, `claudeQuotaCollectionEnabled` and the reminder settings are read at start.
+- Kimi, DeepSeek and the other providers come from the stage 7 session through `quota::Provider`.
+
+### For the owner to check
+
+- With the status line added by hand (`"statusLine": {"type": "command", "command": "node <repo>/hooks/clawd-native-statusline.js"}`) and *Read local Claude quota* on, that `~/.clawd-native/quota-accounts.json` fills, and that a reminder appears when the 5-hour or weekly limit drops below the chosen level (macOS may ask to allow notifications from Script Editor).
+- That `~/.clawd-native/recap/` and `~/.clawd-native/session-history-v1/` hold no prompt, answer or title typed by you after a day of use.
+- With a real Codex Pet in `~/.codex/pets`, that its theme looks right in each state and that the drag picture turns to the side it is dragged to.
+
+### Not tested
+
+- Anything on the real `~/.claude`, `~/.codex` or `~/.clawd-native`: every test and the measurements used temporary folders.
+- Real downloads: the catalog and archives were tested with files in place of the network; no request was made to GitHub.
+- Notifications on screen: `osascript` was not run in tests, and no alert was shown during the measurements (quota collection is off by default).
+- Real Codex Pet packages: only made-up sheets.
+- A real Claude Code status line payload: the script was tested on a hand-written one.

@@ -2,6 +2,8 @@
 //! each control changes, when it shows, and its words in English and Portuguese. A renderer
 //! (`platform` on macOS) draws it; `apps/desktop` connects the two.
 
+mod quota;
+mod recap;
 mod tabs;
 
 pub use tabs::{not_shown, tabs};
@@ -191,6 +193,9 @@ pub enum Command {
     ResetSessionCleanup,
     ChooseRoamArea,
     ResetRoamArea,
+    /// Deletes what Footprints recorded, after asking.
+    ClearRecap,
+    TestNotification,
 }
 
 #[derive(Debug)]

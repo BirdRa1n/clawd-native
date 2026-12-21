@@ -18,7 +18,7 @@ const folder = path.join(root, "crates/ui/src");
 const named = new Set(["settingsWindowTitle"]);
 for (const file of fs.readdirSync(folder).filter((f) => f.endsWith(".rs"))) {
   const source = fs.readFileSync(path.join(folder, file), "utf8");
-  for (const match of source.matchAll(/"([a-zA-Z][a-zA-Z0-9]*)"/g)) named.add(match[1]);
+  for (const match of source.matchAll(/"([a-zA-Z][a-zA-Z0-9_]*)"/g)) named.add(match[1]);
 }
 const keys = [...named]
   .flatMap((key) => [key, `${key}Desc`])

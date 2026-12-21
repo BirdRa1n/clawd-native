@@ -6,6 +6,7 @@ pub mod completion;
 pub mod feishu;
 pub mod http;
 pub mod ntfy;
+pub mod phone;
 pub mod remote;
 pub mod secrets;
 pub(crate) mod settings_util;

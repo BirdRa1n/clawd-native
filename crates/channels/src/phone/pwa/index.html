@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Clawd</title>
+<link rel="manifest" href="/mobile/manifest.json">
+<link rel="icon" href="/mobile/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/mobile/style.css?v=__VERSION__">
+<script id="strings" type="application/json">__STRINGS__</script>
+</head>
+<body>
+<header><h1>Clawd</h1><span id="status" class="status"></span></header>
+<main>
+  <section id="pair" hidden>
+    <form id="pair-form" autocomplete="off">
+      <label for="code" id="pair-label"></label>
+      <input id="code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="K7Q2-9MXA">
+      <button type="submit" id="pair-submit"></button>
+    </form>
+    <p id="pair-error" class="error" hidden></p>
+  </section>
+  <section id="permissions" hidden>
+    <h2 id="permissions-title"></h2>
+    <ul id="permission-list"></ul>
+  </section>
+  <section id="sessions-box" hidden>
+    <h2 id="sessions-title"></h2>
+    <p id="empty" class="muted"></p>
+    <ul id="session-list"></ul>
+  </section>
+  <p id="note" class="muted small"></p>
+</main>
+<script src="/mobile/app.js?v=__VERSION__"></script>
+</body>
+</html>

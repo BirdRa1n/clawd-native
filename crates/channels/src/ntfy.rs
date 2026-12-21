@@ -264,15 +264,13 @@ pub struct Bridge<'a> {
 }
 
 trait Stream: Read + Write {}
+
+/// The response's reader, its status, and whether it is chunked.
+type Opened = (BufReader<Box<dyn Stream>>, u16, bool);
 impl<T: Read + Write> Stream for T {}
 
 /// Opens the subscription; the response's reader, its status, and whether it is chunked.
-fn open(
-    server: &Server,
-    path: &str,
-    token: &str,
-    idle: Duration,
-) -> std::io::Result<(BufReader<Box<dyn Stream>>, u16, bool)> {
+fn open(server: &Server, path: &str, token: &str, idle: Duration) -> std::io::Result<Opened> {
     use std::net::ToSocketAddrs;
     let address = (server.host.trim_matches(['[', ']']), server.port)
         .to_socket_addrs()?

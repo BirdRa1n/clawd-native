@@ -69,8 +69,10 @@ Notes: `channels::completion` holds the snapshot rules shared with Telegram (onc
 
 `feishu::cards` (approval, question, status and test cards, with `safeLarkMd` and `safePlainText`), `feishu::settings` (`feishuApproval`: platform, id type, approver binding to the app id, timeouts), `feishu::api` (tenant token, send and patch an interactive card, look up an open id by email), `feishu::ws` (the long connection: endpoint, protobuf frames, ping, `card.action.trigger` events, the answer frame), and the approval flow (only the bound approver, first action wins, card patched to the outcome).
 
-- [ ] **Step 1:** record the card builders and settings; port `feishu-approval-client` and `feishu-approval-recipient` cases against a fake Feishu (HTTP and WebSocket). Fails to build.
-- [ ] **Step 2:** implement; tests pass.
+- [x] **Step 1:** record the card builders and settings; port `feishu-approval-client` and `feishu-approval-recipient` cases against a fake Feishu (HTTP and WebSocket). Fails to build.
+- [x] **Step 2:** implemented; 13 tests pass (settings: 1 000+ recorded cases with readiness and the approver field; 760 recorded cards and 19 recorded taps; the runner against a fake open platform and a fake long connection: approver-only taps, every data frame acknowledged, questions step by step, a dropped connection reconnects and decides nothing, a stale token is renewed once, test card, email lookup).
+
+Notes: the long connection (`feishu::ws`: protobuf frames, pings, acknowledgements, split events) is written from the platform's description of the official SDKs and is **not checked against the real service**; that is an owner's check. Not built: session trust from Feishu, replaying a closed card when an old one is tapped, encrypted event payloads (only needed for webhook mode, which is not used), the migration nudge. The App ID, the App Secret and the platform they belong to live in the Keychain (`feishu-credential-platform`).
 
 ### Task 6: ntfy bridge
 

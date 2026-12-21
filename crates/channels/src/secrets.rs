@@ -14,6 +14,8 @@ pub mod account {
     pub const SLACK_TOKEN: &str = "slack-bot-token";
     pub const FEISHU_APP_ID: &str = "feishu-app-id";
     pub const FEISHU_APP_SECRET: &str = "feishu-app-secret";
+    /// `feishu` or `lark`: which platform the App ID and secret were saved for.
+    pub const FEISHU_PLATFORM: &str = "feishu-credential-platform";
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

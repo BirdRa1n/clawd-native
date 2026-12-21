@@ -88,6 +88,12 @@ fn basename(path: &str) -> &str {
     (trimmed.split(['\\', '/']).rfind(|part| !part.is_empty())).unwrap_or(trimmed)
 }
 
+/// The last part of a path, as the original's Slack `folderName`: trailing separators dropped.
+pub fn folder_name(path: &str) -> &str {
+    let path = path.trim_end_matches(['\\', '/']);
+    path.rsplit(['\\', '/']).next().unwrap_or_default()
+}
+
 fn first_text<'a>(input: &'a Value, names: &[&str]) -> Option<&'a str> {
     (names.iter())
         .filter_map(|name| input.get(*name).and_then(Value::as_str))
@@ -107,13 +113,18 @@ fn text_of(value: Option<&Value>) -> String {
 fn origin_and_path(url: &str) -> Option<String> {
     let (scheme, rest) = url.split_once("://")?;
     let scheme = scheme.to_ascii_lowercase();
-    if scheme.is_empty() || !scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+    if scheme.is_empty()
+        || !scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
     {
         return None;
     }
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..end];
-    let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+    let host = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
     if host.is_empty() || host.contains(char::is_whitespace) {
         return None;
     }
@@ -153,7 +164,11 @@ fn summary(entry: &Entry, lang: Lang) -> String {
         }
     }
     match fallback_detail(entry.input, entry.tool) {
-        Some(detail) => fill(word(lang, "approvalSummaryFallbackDetail"), "{detail}", &detail),
+        Some(detail) => fill(
+            word(lang, "approvalSummaryFallbackDetail"),
+            "{detail}",
+            &detail,
+        ),
         None => word(lang, "approvalSummaryUnavailable").to_owned(),
     }
 }
@@ -200,10 +215,16 @@ fn suggestion_label(suggestion: &Value, lang: Lang) -> String {
                 .unwrap_or_default();
             let tool = compact(&tool, 16);
             match (tool.is_empty(), deny) {
-                (false, true) => fill(word(lang, "approvalSuggestionAlwaysDenyTool"), "{tool}", &tool),
-                (false, false) => {
-                    fill(word(lang, "approvalSuggestionAlwaysAllowTool"), "{tool}", &tool)
-                }
+                (false, true) => fill(
+                    word(lang, "approvalSuggestionAlwaysDenyTool"),
+                    "{tool}",
+                    &tool,
+                ),
+                (false, false) => fill(
+                    word(lang, "approvalSuggestionAlwaysAllowTool"),
+                    "{tool}",
+                    &tool,
+                ),
                 (true, true) => word(lang, "approvalSuggestionAlwaysDeny").into(),
                 (true, false) => word(lang, "approvalSuggestionAlwaysAllow").into(),
             }
@@ -332,7 +353,8 @@ impl Decision {
                     .map(Self::Suggestion),
             },
             Value::Object(object) if object.get("action") == Some(&"suggestion".into()) => {
-                (object.get("index").and_then(Value::as_u64)).map(|index| Self::Suggestion(index as usize))
+                (object.get("index").and_then(Value::as_u64))
+                    .map(|index| Self::Suggestion(index as usize))
             }
             _ => None,
         }

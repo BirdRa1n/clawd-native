@@ -72,12 +72,20 @@ impl Config {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     /// A request settled: with the person's decision, or with none.
-    Decided { id: u64, decision: Option<Decision> },
+    Decided {
+        id: u64,
+        decision: Option<Decision>,
+    },
     /// Its card reached Telegram.
-    Delivered { id: u64 },
+    Delivered {
+        id: u64,
+    },
     Verified(Result<(), ErrorClass>),
     /// A reply to a completion notification of this session.
-    Reply { session: String, text: String },
+    Reply {
+        session: String,
+        text: String,
+    },
     /// Polling stopped for a reason only the owner can fix.
     Stopped(ErrorClass),
 }
@@ -258,7 +266,10 @@ impl Worker {
         }
         let nonces: Vec<String> = self.cards.keys().cloned().collect();
         for nonce in nonces {
-            self.close(&nonce, word(self.config.lang, "telegramApprovalStatusSessionEnded"));
+            self.close(
+                &nonce,
+                word(self.config.lang, "telegramApprovalStatusSessionEnded"),
+            );
         }
     }
 
@@ -379,7 +390,12 @@ impl Worker {
                 let message = self.question_text(&question, false);
                 let keyboard = self.question_keyboard(&nonce, &question);
                 let timeout = self.config.question_timeout;
-                (message, keyboard, Kind::Question(Box::new(question)), timeout)
+                (
+                    message,
+                    keyboard,
+                    Kind::Question(Box::new(question)),
+                    timeout,
+                )
             }
         };
         match self.send(&message, Some(Value::Array(keyboard))) {
@@ -444,16 +460,20 @@ impl Worker {
         rows.push(json!([{"text": self.word("telegramElicitationOtherButton"),
             "callback_data": format!("{base}:x{at}")}]));
         if shown.multi {
-            rows.push(json!([{"text": self.word("telegramElicitationConfirmButton"),
-                "callback_data": format!("{base}:c{at}")}]));
+            rows.push(
+                json!([{"text": self.word("telegramElicitationConfirmButton"),
+                "callback_data": format!("{base}:c{at}")}]),
+            );
         }
         let mut nav = Vec::new();
         if at > 0 {
             nav.push(json!({"text": self.word("telegramElicitationBackButton"),
                 "callback_data": format!("{base}:b{at}")}));
         }
-        nav.push(json!({"text": self.word("telegramElicitationTerminalButton"),
-            "callback_data": format!("{base}:t")}));
+        nav.push(
+            json!({"text": self.word("telegramElicitationTerminalButton"),
+            "callback_data": format!("{base}:t")}),
+        );
         rows.push(Value::Array(nav));
         rows
     }
@@ -583,21 +603,30 @@ impl Worker {
             return;
         };
         let Kind::Question(question) = &mut card.kind else {
-            return self.toast(callback, Some(word(lang, "telegramElicitationToastUnavailable")));
+            return self.toast(
+                callback,
+                Some(word(lang, "telegramElicitationToastUnavailable")),
+            );
         };
         let current = question.current;
         let stale = |q: usize| q != current;
         let mut toast = None;
         match step {
             Step::Terminal => {
-                self.toast(callback, Some(word(lang, "telegramElicitationToastTerminal")));
+                self.toast(
+                    callback,
+                    Some(word(lang, "telegramElicitationToastTerminal")),
+                );
                 let status = word(lang, "telegramElicitationTerminalStatus");
                 return self.decide(nonce, Decision::Terminal, status);
             }
             Step::Option(q, _) | Step::Other(q) | Step::CancelOther(q) | Step::Confirm(q)
                 if stale(q) =>
             {
-                return self.toast(callback, Some(word(lang, "telegramElicitationToastExpired")));
+                return self.toast(
+                    callback,
+                    Some(word(lang, "telegramElicitationToastExpired")),
+                );
             }
             Step::Option(q, o) => {
                 let shown = &question.asked.questions[q];
@@ -616,8 +645,10 @@ impl Worker {
             }
             Step::Confirm(q) => {
                 if question.selected.is_empty() {
-                    return self
-                        .toast(callback, Some(word(lang, "telegramElicitationToastPickAtLeastOne")));
+                    return self.toast(
+                        callback,
+                        Some(word(lang, "telegramElicitationToastPickAtLeastOne")),
+                    );
                 }
                 let shown = &question.asked.questions[q];
                 let labels: Vec<&str> = (question.selected.iter())
@@ -632,7 +663,10 @@ impl Worker {
             Step::CancelOther(_) => question.other = None,
             Step::Back(q) => {
                 if q == 0 || q != current {
-                    return self.toast(callback, Some(word(lang, "telegramElicitationToastExpired")));
+                    return self.toast(
+                        callback,
+                        Some(word(lang, "telegramElicitationToastExpired")),
+                    );
                 }
                 question.current = q - 1;
                 question.answers[q - 1] = None;

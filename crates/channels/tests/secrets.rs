@@ -22,7 +22,10 @@ fn masks_as_the_original() {
     assert_eq!(mask("short"), "****");
     assert_eq!(mask("  "), "");
     // telegram-approval-settings.js `maskTelegramBotToken`: the part after the bot id.
-    assert_eq!(mask_telegram("123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"), "ABCD……cdef");
+    assert_eq!(
+        mask_telegram("123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"),
+        "ABCD……cdef"
+    );
     assert_eq!(mask_telegram("123:short"), "••••");
     assert_eq!(mask_telegram(""), "");
 }

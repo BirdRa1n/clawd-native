@@ -25,7 +25,10 @@ fn rule(pattern: &str, with: &'static str) -> Rule {
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let value = r#"(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^\s"',;}{]+)"#;
     vec![
-        rule(r"\b[0-9]+:[A-Za-z0-9_-]{20,}\b", "<redacted:telegram-token>"),
+        rule(
+            r"\b[0-9]+:[A-Za-z0-9_-]{20,}\b",
+            "<redacted:telegram-token>",
+        ),
         rule(
             r"(?i)\b(?:proxy-)?authorization\b\s*[:=]\s*[^\r\n]*",
             "authorization=<redacted>",
@@ -34,7 +37,10 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             r#"(?i)\bhttps?://hooks\.slack\.com(?::[0-9]{1,5})?/[^\s<>"']+"#,
             "<redacted:slack-webhook>",
         ),
-        rule(r"\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}\b", "<redacted:token>"),
+        rule(
+            r"\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}\b",
+            "<redacted:token>",
+        ),
         rule(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b", "<redacted:token>"),
         rule(
             r"\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,})\b",
@@ -55,7 +61,10 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             ),
             "${1}=<redacted>",
         ),
-        rule(r"\b(?:telegram:)?-?[0-9]{7,}(?::[0-9]+){0,2}\b", "<redacted:id>"),
+        rule(
+            r"\b(?:telegram:)?-?[0-9]{7,}(?::[0-9]+){0,2}\b",
+            "<redacted:id>",
+        ),
     ]
 });
 

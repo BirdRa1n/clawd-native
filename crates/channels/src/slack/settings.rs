@@ -7,7 +7,8 @@ use regex::Regex;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-static BOT_TOKEN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^xoxb-[A-Za-z0-9-]{8,}$").unwrap());
+static BOT_TOKEN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^xoxb-[A-Za-z0-9-]{8,}$").unwrap());
 const MODES: [&str; 2] = ["off", "full"];
 const KEYS: [&str; 6] = [
     "enabled",
@@ -28,7 +29,12 @@ pub fn normalize(value: Option<&Value>) -> Value {
     let Some(value) = object(value) else {
         return out;
     };
-    for key in ["enabled", "notifyOnDone", "notifyOnError", "notifyOnPermission"] {
+    for key in [
+        "enabled",
+        "notifyOnDone",
+        "notifyOnError",
+        "notifyOnPermission",
+    ] {
         if let Some(Value::Bool(on)) = value.get(key) {
             out[key] = (*on).into();
         }
@@ -95,7 +101,9 @@ pub fn valid_webhook(url: &str) -> bool {
     };
     let end = rest.find(['/', '?', '#', '\\']).unwrap_or(rest.len());
     let authority = &rest[..end];
-    let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+    let host = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
     let host = match host.rsplit_once(':') {
         Some((host, port)) if port.bytes().all(|b| b.is_ascii_digit()) => host,
         _ => host,
@@ -133,7 +141,11 @@ impl Transport {
 
 /// The webhook wins when both are there.
 pub fn transport(config: &Value, credentials: &Credentials) -> Option<Transport> {
-    if let Some(webhook) = credentials.webhook.as_deref().filter(|url| valid_webhook(url)) {
+    if let Some(webhook) = credentials
+        .webhook
+        .as_deref()
+        .filter(|url| valid_webhook(url))
+    {
         return Some(Transport::Webhook(js_trim(webhook).into()));
     }
     if config["channelId"].as_str().is_some_and(has_controls) {
@@ -141,7 +153,10 @@ pub fn transport(config: &Value, credentials: &Credentials) -> Option<Transport>
     }
     let normalized = normalize(Some(config));
     let channel = normalized["channelId"].as_str().unwrap_or_default();
-    let token = credentials.bot_token.as_deref().filter(|t| valid_bot_token(t))?;
+    let token = credentials
+        .bot_token
+        .as_deref()
+        .filter(|t| valid_bot_token(t))?;
     (!channel.is_empty()).then(|| Transport::Bot(js_trim(token).into(), channel.into()))
 }
 
@@ -158,14 +173,22 @@ pub fn readiness(config: &Value, credentials: &Credentials) -> Result<Transport,
         return Err("invalid-config");
     }
     let present = |value: &Option<String>| value.as_deref().is_some_and(|v| !v.trim().is_empty());
-    let (webhook, token) = (present(&credentials.webhook), present(&credentials.bot_token));
+    let (webhook, token) = (
+        present(&credentials.webhook),
+        present(&credentials.bot_token),
+    );
     if !webhook && !token {
         return Err("missing-secret");
     }
     if let Some(transport) = transport(&normalized, credentials) {
         return Ok(transport);
     }
-    if webhook || !credentials.bot_token.as_deref().is_some_and(valid_bot_token) {
+    if webhook
+        || !credentials
+            .bot_token
+            .as_deref()
+            .is_some_and(valid_bot_token)
+    {
         return Err("invalid-secret");
     }
     Err("invalid-config")

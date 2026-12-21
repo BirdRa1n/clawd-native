@@ -60,8 +60,10 @@ Notes:
 
 `slack::format` (the original's `slack-message-format.js`: Block Kit for done, error, permission and question; fallback text without output, detail or ids), `slack::settings` (`slackNotify`, webhook pinned to `hooks.slack.com` by exact host, only `xoxb-` tokens, webhook wins), `slack::client` (two serial lanes, `Retry-After` capped at 30 s, backoff for transient errors, no retry for 401/403/404, bounded queues dropping the oldest, cancel on a destination change).
 
-- [ ] **Step 1:** record the format and settings; port `slack-notify-client` and `permission-slack-announce` cases against a fake Slack. Fails to build.
-- [ ] **Step 2:** implement; tests pass.
+- [x] **Step 1:** record the format and settings; port `slack-notify-client` and `permission-slack-announce` cases against a fake Slack. Fails to build.
+- [x] **Step 2:** implemented; 17 tests pass (36 recorded messages in English and Portuguese, the sender against a fake Slack), plus 5 recorded settings sets.
+
+Notes: `channels::completion` holds the snapshot rules shared with Telegram (once per completion event, never headless, first look only primes). The assistant's output is never sent, so `outputMode: "full"` changes nothing here and the original's "narrowing outputMode cancels" rule has nothing to cancel. Codex profile labels in titles are not built. The original's "throwing relevance predicate" case does not apply (a Rust closure cannot throw).
 
 ### Task 5: Feishu / Lark
 

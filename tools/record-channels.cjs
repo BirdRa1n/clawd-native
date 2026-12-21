@@ -227,4 +227,48 @@ for (const lang of ["en", "pt-BR"]) {
 }
 console.log("payloads", write("payloads.json", payloads));
 
+// --- Slack messages (slack-message-format.js) ------------------------------------------------
+const slackFormat = require(src("slack-message-format.js"));
+const SLACK_COMPLETIONS = [
+  { id: "s1", badge: "done", displayTitle: "Fix the build", agentId: "claude-code", displayFolder: "/Users/me/proj" },
+  { id: "s2", badge: "interrupted", displayTitle: "", agentId: "codex", cwd: "C:\\work\\alpha\\" },
+  { id: "s3", badge: "done", displayTitle: "ping <!channel> & <@U123> > all", agentId: "a<b", displayFolder: "x&y", host: "mac<1>" },
+  { id: "s4", badge: "done", displayTitle: "token sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789 here" },
+  { id: "s5", badge: "done", displayTitle: "t".repeat(200), displayFolder: "" },
+  { id: "s6", badge: "done", displayTitle: "  ", agentId: "", host: "" },
+  { id: "s7", badge: "done", displayTitle: "ctl\u0001\u0007x\r\ny", agentId: "gemini-cli" },
+  { id: "s8", badge: "done", displayTitle: "😀".repeat(80) },
+  { id: "s9", badge: "interrupted", displayTitle: "&".repeat(800), displayFolder: "/a/b/" },
+];
+const slackQuestions = [
+  { header: "Pick", question: "Which <one>?", options: [{ label: "A" }, { label: "B & C" }, "plain"] },
+  { header: "", question: "No header", options: [] },
+  { header: "h".repeat(120), question: "q".repeat(300), options: Array.from({ length: 8 }, (_, i) => ({ label: `opt ${i}` })) },
+  { question: "x" },
+  { header: "five", question: "f", options: [{ label: "" }, { label: "   " }, { label: "ok" }] },
+  { header: "six", question: "s" },
+  { header: "seven", question: "s" },
+];
+const SLACK_PERMISSIONS = [
+  { kind: "approval", actionTarget: "desktop", title: "Claude Code wants to run Bash", toolName: "Bash", agentId: "claude-code", folder: "proj", summary: "Description: run tests" },
+  { kind: "approval", actionTarget: "remote", title: "x <!here> & y", toolName: "a&b", agentId: "c<d", folder: "", summary: "" },
+  { kind: "approval", actionTarget: "desktop", title: "", toolName: "", agentId: "", folder: "/a/b/c", summary: "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789" },
+  { kind: "approval", actionTarget: "desktop", title: "t", toolName: "Bash", agentId: "codex", folder: "f", summary: "s".repeat(4000) },
+  { kind: "question", actionTarget: "desktop", title: "Claude Code needs input", detail: "", agentId: "claude-code", folder: "proj", questions: slackQuestions.slice(0, 2) },
+  { kind: "question", actionTarget: "remote", title: "x", detail: "", agentId: "", folder: "", questions: slackQuestions },
+  { kind: "question", actionTarget: "desktop", title: "x", detail: "", agentId: "codex<", folder: "a&b", questions: [] },
+  { kind: "question", actionTarget: "desktop", title: "x", detail: "", agentId: "a", folder: "b", questions: [{ header: "many", question: "m", options: Array.from({ length: 5 }, (_, i) => ({ label: `${"w".repeat(79)}${i}` })) }] },
+];
+const slack = [];
+for (const lang of ["en", "pt-BR"]) {
+  for (const entry of SLACK_COMPLETIONS) {
+    slack.push({ lang, kind: "completion", entry, message: slackFormat.buildCompletionMessage(entry, { lang }) });
+  }
+  for (const payload of SLACK_PERMISSIONS) {
+    slack.push({ lang, kind: "permission", payload, message: slackFormat.buildPermissionMessage(payload, { lang }) });
+  }
+  slack.push({ lang, kind: "test", message: slackFormat.buildTestMessage({ lang }) });
+}
+console.log("slack", write("slack-format.json", slack));
+
 process.exit(0);

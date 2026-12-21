@@ -2,6 +2,7 @@
 //! preview and Discord presence. Nothing here decides a permission on its own: only an explicit
 //! answer of the configured person becomes a [`remote::Decision`].
 
+pub mod completion;
 pub mod http;
 pub mod remote;
 pub mod secrets;
@@ -60,7 +61,10 @@ pub fn random_id() -> String {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
-        bytes = (nanos as u128).to_le_bytes()[..10].try_into().unwrap_or_default();
+        bytes = nanos.to_le_bytes()[..10].try_into().unwrap_or_default();
     }
-    bytes.iter().map(|b| DIGITS[*b as usize % 36] as char).collect()
+    bytes
+        .iter()
+        .map(|b| DIGITS[*b as usize % 36] as char)
+        .collect()
 }

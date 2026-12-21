@@ -6,7 +6,8 @@ use regex::Regex;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-static TOKEN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]+:[A-Za-z0-9_-]{30,}$").unwrap());
+static TOKEN: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[0-9]+:[A-Za-z0-9_-]{30,}$").unwrap());
 static USER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[1-9][0-9]{4,19}$").unwrap());
 static KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^telegram:-?[1-9][0-9]{4,19}(?::[0-9]{1,20}){0,2}$").unwrap());
@@ -48,13 +49,22 @@ pub fn session_key(value: &str) -> String {
     } else {
         raw
     };
-    if KEY.is_match(&key) { key } else { String::new() }
+    if KEY.is_match(&key) {
+        key
+    } else {
+        String::new()
+    }
 }
 
 /// The chat cards go to: the session key's first number.
 pub fn chat_id(config: &Value) -> Option<String> {
-    let key = config["targetSessionKey"].as_str()?.strip_prefix("telegram:")?;
-    key.split(':').next().filter(|id| !id.is_empty()).map(str::to_owned)
+    let key = config["targetSessionKey"]
+        .as_str()?
+        .strip_prefix("telegram:")?;
+    key.split(':')
+        .next()
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
 }
 
 fn mode(value: &str, fallback: &str) -> String {
@@ -86,7 +96,12 @@ pub fn normalize(value: Option<&Value>) -> Value {
     }
     if let Some(user @ Value::String(_)) = value.get("allowedTgUserId") {
         let candidate = trim_string(Some(user), 64);
-        out["allowedTgUserId"] = if valid_user_id(&candidate) { candidate } else { String::new() }.into();
+        out["allowedTgUserId"] = if valid_user_id(&candidate) {
+            candidate
+        } else {
+            String::new()
+        }
+        .into();
     }
     if let Some(Value::String(key)) = value.get("targetSessionKey") {
         out["targetSessionKey"] = session_key(key).into();

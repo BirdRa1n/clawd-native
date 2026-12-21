@@ -60,7 +60,10 @@ impl ApiError {
     /// The original's `isTelegramHtmlParseError`.
     pub fn html_parse(&self) -> bool {
         self.class == ErrorClass::BadRequest
-            && self.description.to_lowercase().contains("can't parse entities")
+            && self
+                .description
+                .to_lowercase()
+                .contains("can't parse entities")
     }
 }
 
@@ -70,9 +73,7 @@ fn classify(status: Option<i64>, description: &str) -> ErrorClass {
         Some(403) => ErrorClass::Forbidden,
         Some(400) => ErrorClass::BadRequest,
         Some(429) => ErrorClass::RateLimited,
-        Some(409) if description.to_lowercase().contains("webhook") => {
-            ErrorClass::WebhookConflict
-        }
+        Some(409) if description.to_lowercase().contains("webhook") => ErrorClass::WebhookConflict,
         Some(409) => ErrorClass::Conflict,
         _ => ErrorClass::Unknown,
     }

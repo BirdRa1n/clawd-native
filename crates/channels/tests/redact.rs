@@ -49,5 +49,8 @@ fn compact_text_as_the_original() {
 
 #[test]
 fn invisible_characters_go() {
-    assert_eq!(strip_invisible("a\nb\u{2028}c\u{200b}d\u{202e}e\u{feff}"), "a b cde");
+    assert_eq!(
+        strip_invisible("a\nb\u{2028}c\u{200b}d\u{202e}e\u{feff}"),
+        "a b cde"
+    );
 }

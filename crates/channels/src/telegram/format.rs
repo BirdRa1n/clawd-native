@@ -271,7 +271,11 @@ pub fn session_tag(id: &str) -> String {
         return String::new();
     }
     let digest = Sha256::digest(trimmed.as_bytes());
-    digest.iter().map(|b| format!("{b:02x}")).collect::<String>()[..10].to_owned()
+    digest
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>()[..10]
+        .to_owned()
 }
 
 struct Locale {

@@ -4,8 +4,8 @@
 use channels::Lang;
 use channels::remote::Approval;
 use channels::telegram::format::{
-    Completion, Message, append_status, approval_message, completion_message, neutralize,
-    plain, render_markdown,
+    Completion, Message, append_status, approval_message, completion_message, neutralize, plain,
+    render_markdown,
 };
 
 fn allowlisted(html: &str) -> bool {
@@ -20,12 +20,26 @@ fn renders_a_conservative_subset() {
         "# Heading\n\n**bold** *italic* and `x < y`\n\n```js\nconst tag = '<b>not html</b>';\n```",
         3800,
     );
-    assert!(message.html.starts_with("<b>Heading</b>"), "{}", message.html);
+    assert!(
+        message.html.starts_with("<b>Heading</b>"),
+        "{}",
+        message.html
+    );
     assert!(message.html.contains("<b>bold</b>"));
     assert!(message.html.contains("<i>italic</i>"));
     assert!(message.html.contains("<code>x &lt; y</code>"));
-    assert!(message.html.contains("<pre><code>const tag = '&lt;b&gt;not html&lt;/b&gt;';</code></pre>"));
-    assert!(message.plain.starts_with("Heading\n\nbold italic and x < y"), "{}", message.plain);
+    assert!(
+        message
+            .html
+            .contains("<pre><code>const tag = '&lt;b&gt;not html&lt;/b&gt;';</code></pre>")
+    );
+    assert!(
+        message
+            .plain
+            .starts_with("Heading\n\nbold italic and x < y"),
+        "{}",
+        message.plain
+    );
     assert!(allowlisted(&message.html));
 }
 
@@ -58,9 +72,18 @@ fn budgets_never_split_tags_or_surrogates() {
     assert!(message.truncated);
     assert!(channels::text::utf16_len(&message.plain) <= 120);
     assert!(allowlisted(&message.html));
-    assert_eq!(message.html.matches("<b>").count(), message.html.matches("</b>").count());
+    assert_eq!(
+        message.html.matches("<b>").count(),
+        message.html.matches("</b>").count()
+    );
     let unclosed = render_markdown("```\nnever closed\n", 3800);
-    assert!(unclosed.html.contains("<pre><code>never closed</code></pre>"), "{}", unclosed.html);
+    assert!(
+        unclosed
+            .html
+            .contains("<pre><code>never closed</code></pre>"),
+        "{}",
+        unclosed.html
+    );
 }
 
 #[test]
@@ -79,7 +102,13 @@ fn approval_cards_escape_their_fields() {
         summary: String::new(),
     };
     let message = approval_message(&approval);
-    assert!(message.html.starts_with("<b>Agent &lt;b&gt;asks&lt;/b&gt; ＠username</b>"), "{}", message.html);
+    assert!(
+        message
+            .html
+            .starts_with("<b>Agent &lt;b&gt;asks&lt;/b&gt; ＠username</b>"),
+        "{}",
+        message.html
+    );
     assert!(message.html.contains("<b>Tool:</b> Bash &lt;script&gt;"));
     let resolved = append_status(&message, "✅ Allowed", 3800);
     assert!(resolved.html.ends_with("<b>✅ Allowed</b>"));
@@ -104,8 +133,26 @@ fn completion_notifications_as_the_companion() {
     };
     let message: Message = completion_message(&done, Lang::English);
     // sha256("abc") starts with ba7816bf8f.
-    assert_eq!(message.plain, "✅ Fix <the> bug (done)\nclaude-code · project · #ba7816bf8f");
-    assert!(message.html.starts_with("✅ <b>Fix &lt;the&gt; bug</b> (done)"));
-    let pt = completion_message(&Completion { interrupted: true, title: None, ..done }, Lang::Portuguese);
-    assert!(pt.plain.starts_with("⚠️ sessão (interrompida)"), "{}", pt.plain);
+    assert_eq!(
+        message.plain,
+        "✅ Fix <the> bug (done)\nclaude-code · project · #ba7816bf8f"
+    );
+    assert!(
+        message
+            .html
+            .starts_with("✅ <b>Fix &lt;the&gt; bug</b> (done)")
+    );
+    let pt = completion_message(
+        &Completion {
+            interrupted: true,
+            title: None,
+            ..done
+        },
+        Lang::Portuguese,
+    );
+    assert!(
+        pt.plain.starts_with("⚠️ sessão (interrompida)"),
+        "{}",
+        pt.plain
+    );
 }

@@ -8,8 +8,7 @@ use serde_json::{Value, json};
 
 #[test]
 fn payloads_match_the_recording() {
-    let cases: Vec<Value> =
-        serde_json::from_str(include_str!("recorded/payloads.json")).unwrap();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("recorded/payloads.json")).unwrap();
     assert_eq!(cases.len(), 120);
     for case in cases {
         let entry = &case["entry"];
@@ -59,7 +58,8 @@ fn payloads_match_the_recording() {
                     assert_eq!(shown.question, recorded["question"]);
                     assert_eq!(shown.header, recorded["header"]);
                     assert_eq!(Value::Bool(shown.multi), recorded["multiSelect"]);
-                    let labels: Vec<&str> = shown.options.iter().map(|o| o.label.as_str()).collect();
+                    let labels: Vec<&str> =
+                        shown.options.iter().map(|o| o.label.as_str()).collect();
                     let want: Vec<&str> = (recorded["options"].as_array().unwrap().iter())
                         .map(|o| o["label"].as_str().unwrap())
                         .collect();
@@ -84,8 +84,14 @@ fn decisions_become_choices_as_the_original() {
     let suggestion = json!({"type": "addRules", "destination": "localSettings", "behavior": "allow",
         "rules": [{"toolName": "Bash", "ruleContent": "npm test"}]});
     let bash = request("Bash", json!({"description": "x"}), json!([suggestion]));
-    assert_eq!(outcome(&bash, "claude-code", &Decision::Allow), Some(Outcome::Choose(Choice::Allow)));
-    assert_eq!(outcome(&bash, "claude-code", &Decision::Deny), Some(Outcome::Choose(Choice::Deny)));
+    assert_eq!(
+        outcome(&bash, "claude-code", &Decision::Allow),
+        Some(Outcome::Choose(Choice::Allow))
+    );
+    assert_eq!(
+        outcome(&bash, "claude-code", &Decision::Deny),
+        Some(Outcome::Choose(Choice::Deny))
+    );
     let Some(Outcome::Choose(Choice::Suggestion(kept))) =
         outcome(&bash, "claude-code", &Decision::Suggestion(0))
     else {
@@ -93,11 +99,20 @@ fn decisions_become_choices_as_the_original() {
     };
     assert_eq!(kept["type"], "addRules");
     // An index that does not exist, or an agent without rich approval: no decision.
-    assert_eq!(outcome(&bash, "claude-code", &Decision::Suggestion(9)), None);
+    assert_eq!(
+        outcome(&bash, "claude-code", &Decision::Suggestion(9)),
+        None
+    );
     assert_eq!(outcome(&bash, "codex", &Decision::Suggestion(0)), None);
-    assert_eq!(outcome(&bash, "claude-code", &Decision::Answers(vec!["A".into()])), None);
+    assert_eq!(
+        outcome(&bash, "claude-code", &Decision::Answers(vec!["A".into()])),
+        None
+    );
     // Go to terminal on a tool: nobody said yes or no.
-    assert_eq!(outcome(&bash, "claude-code", &Decision::Terminal), Some(Outcome::Terminal));
+    assert_eq!(
+        outcome(&bash, "claude-code", &Decision::Terminal),
+        Some(Outcome::Terminal)
+    );
 
     let ask = request(
         "AskUserQuestion",
@@ -108,20 +123,41 @@ fn decisions_become_choices_as_the_original() {
         outcome(&ask, "claude-code", &Decision::Answers(vec!["B".into()])),
         Some(Outcome::Choose(Choice::Answers(vec!["B".into()])))
     );
-    assert_eq!(outcome(&ask, "claude-code", &Decision::Answers(vec![])), None);
+    assert_eq!(
+        outcome(&ask, "claude-code", &Decision::Answers(vec![])),
+        None
+    );
     assert_eq!(outcome(&ask, "claude-code", &Decision::Allow), None);
     // Claude Code's question sent to the terminal keeps the original's deny.
-    assert_eq!(outcome(&ask, "claude-code", &Decision::Terminal), Some(Outcome::Choose(Choice::Deny)));
+    assert_eq!(
+        outcome(&ask, "claude-code", &Decision::Terminal),
+        Some(Outcome::Choose(Choice::Deny))
+    );
 }
 
 #[test]
 fn decision_shapes_from_a_channel() {
     assert_eq!(Decision::parse(&json!("allow")), Some(Decision::Allow));
     assert_eq!(Decision::parse(&json!("deny")), Some(Decision::Deny));
-    assert_eq!(Decision::parse(&json!("terminal")), Some(Decision::Terminal));
-    assert_eq!(Decision::parse(&json!("suggestion:2")), Some(Decision::Suggestion(2)));
-    assert_eq!(Decision::parse(&json!({"action": "suggestion", "index": 1})), Some(Decision::Suggestion(1)));
-    for nothing in [json!(null), json!("yes"), json!("suggestion:x"), json!({"action": "suggestion", "index": -1}), json!(1)] {
+    assert_eq!(
+        Decision::parse(&json!("terminal")),
+        Some(Decision::Terminal)
+    );
+    assert_eq!(
+        Decision::parse(&json!("suggestion:2")),
+        Some(Decision::Suggestion(2))
+    );
+    assert_eq!(
+        Decision::parse(&json!({"action": "suggestion", "index": 1})),
+        Some(Decision::Suggestion(1))
+    );
+    for nothing in [
+        json!(null),
+        json!("yes"),
+        json!("suggestion:x"),
+        json!({"action": "suggestion", "index": -1}),
+        json!(1),
+    ] {
         assert_eq!(Decision::parse(&nothing), None, "{nothing}");
     }
 }
@@ -132,10 +168,19 @@ fn the_first_explicit_decision_wins() {
     race.start(7, 2, false);
     // A channel that fails, times out or answers nonsense decides nothing.
     assert_eq!(race.settle(7, None), Verdict::Wait);
-    assert_eq!(race.settle(7, Some(Outcome::Choose(Choice::Allow))), Verdict::Apply(Outcome::Choose(Choice::Allow)));
+    assert_eq!(
+        race.settle(7, Some(Outcome::Choose(Choice::Allow))),
+        Verdict::Apply(Outcome::Choose(Choice::Allow))
+    );
     // Later taps, and taps on finished requests, do nothing.
-    assert_eq!(race.settle(7, Some(Outcome::Choose(Choice::Deny))), Verdict::Wait);
-    assert_eq!(race.settle(8, Some(Outcome::Choose(Choice::Deny))), Verdict::Wait);
+    assert_eq!(
+        race.settle(7, Some(Outcome::Choose(Choice::Deny))),
+        Verdict::Wait
+    );
+    assert_eq!(
+        race.settle(8, Some(Outcome::Choose(Choice::Deny))),
+        Verdict::Wait
+    );
 }
 
 #[test]
@@ -144,7 +189,10 @@ fn a_desktop_answer_ends_the_race() {
     race.start(1, 1, false);
     assert!(race.finish(1));
     assert!(!race.finish(1));
-    assert_eq!(race.settle(1, Some(Outcome::Choose(Choice::Allow))), Verdict::Wait);
+    assert_eq!(
+        race.settle(1, Some(Outcome::Choose(Choice::Allow))),
+        Verdict::Wait
+    );
 }
 
 #[test]

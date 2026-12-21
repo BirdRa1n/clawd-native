@@ -80,7 +80,9 @@ impl Agent {
 
     pub fn can(&self, capability: Capability) -> bool {
         let key = capability.key();
-        self.capabilities.iter().any(|(name, on)| name == key && *on)
+        self.capabilities
+            .iter()
+            .any(|(name, on)| name == key && *on)
     }
 }
 
@@ -93,7 +95,8 @@ static AGENTS: LazyLock<Vec<Agent>> = LazyLock::new(|| {
     };
     let pairs = |value: &Value| -> Vec<(String, Value)> {
         let map = value.as_object().into_iter().flatten();
-        map.map(|(key, value)| (key.clone(), value.clone())).collect()
+        map.map(|(key, value)| (key.clone(), value.clone()))
+            .collect()
     };
     let agents = table["agents"].as_array().expect("agents");
     agents

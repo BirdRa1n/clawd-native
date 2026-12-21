@@ -32,9 +32,8 @@ impl CodexTurns {
         let show = |state| Turn::Show { state, headless };
         let name = event.name.as_str();
         let found = event.turn.as_ref().and_then(|turn| {
-            let same = |(session, id, _): &(String, String, bool)| {
-                *session == event.session && id == turn
-            };
+            let same =
+                |(session, id, _): &(String, String, bool)| *session == event.session && id == turn;
             self.turns.iter().position(same)
         });
         if name == "Stop" && event.stop_hook_active {
@@ -42,7 +41,11 @@ impl CodexTurns {
             return Turn::Drop;
         }
         let Some(turn) = &event.turn else {
-            return show(if name == "Stop" { self.stop_state(false, event) } else { event.state });
+            return show(if name == "Stop" {
+                self.stop_state(false, event)
+            } else {
+                event.state
+            });
         };
         match name {
             "UserPromptSubmit" => {
@@ -73,7 +76,8 @@ impl CodexTurns {
     }
 
     fn remember(&mut self, session: &str, turn: &str, had_tool: bool) {
-        self.turns.push_back((session.into(), turn.into(), had_tool));
+        self.turns
+            .push_back((session.into(), turn.into(), had_tool));
         if self.turns.len() > MAX_TURNS {
             self.turns.pop_front();
         }

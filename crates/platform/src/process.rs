@@ -80,7 +80,8 @@ pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
 /// Walks up from `pid` for an agent whose program has one of these names (as the original's
 /// `processNames`, case aside).
 pub fn find_owner_of(pid: u32, names: &[String], read: impl Fn(u32) -> Option<Process>) -> Owner {
-    let is_agent = |name: &str, _: &[String]| names.iter().any(|known| known.to_lowercase() == name);
+    let is_agent =
+        |name: &str, _: &[String]| names.iter().any(|known| known.to_lowercase() == name);
     walk(pid, &is_agent, read)
 }
 

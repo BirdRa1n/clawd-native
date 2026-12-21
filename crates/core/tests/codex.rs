@@ -58,8 +58,14 @@ fn remembers_at_most_200_turns() {
     for turn in 0..201 {
         turns.resolve(&tool(turn));
     }
-    let attention = Turn::Show { state: State::Attention, headless: false };
-    let idle = Turn::Show { state: State::Idle, headless: false };
+    let attention = Turn::Show {
+        state: State::Attention,
+        headless: false,
+    };
+    let idle = Turn::Show {
+        state: State::Idle,
+        headless: false,
+    };
     assert_eq!(turns.resolve(&stop(0)), idle, "the oldest is forgotten");
     assert_eq!(turns.resolve(&stop(200)), attention);
 }
@@ -97,7 +103,10 @@ fn a_codex_helper_thread_never_shows() {
         ..codex("UserPromptSubmit", State::Thinking)
     };
     assert_eq!(machine.on_event(internal, 0), None);
-    assert_eq!(machine.on_event(codex("PreToolUse", State::Working), 500), None);
+    assert_eq!(
+        machine.on_event(codex("PreToolUse", State::Working), 500),
+        None
+    );
     assert_eq!(machine.on_event(codex("Stop", State::Idle), 1_000), None);
     assert!(machine.snapshot().sessions.is_empty());
 }
@@ -109,7 +118,16 @@ fn a_codex_subagent_works_out_of_sight() {
         subagent_session: true,
         ..codex(name, state)
     };
-    assert_eq!(machine.on_event(sub("UserPromptSubmit", State::Thinking), 0), None);
-    let stop = machine.on_event(Event { final_text: true, ..sub("Stop", State::Idle) }, 1_000);
+    assert_eq!(
+        machine.on_event(sub("UserPromptSubmit", State::Thinking), 0),
+        None
+    );
+    let stop = machine.on_event(
+        Event {
+            final_text: true,
+            ..sub("Stop", State::Idle)
+        },
+        1_000,
+    );
     assert_ne!(stop.map(|shown| shown.state), Some(State::Attention));
 }

@@ -32,7 +32,9 @@ fn post(port: u16, agent: &str) -> String {
         r#"{{"state":"working","event":"PreToolUse","session_id":"s","agent_id":"{agent}","folder":"demo"}}"#
     );
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
     let length = body.len();
     let request = format!(
         "POST /state HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {length}\r\n\r\n{body}"

@@ -214,10 +214,21 @@ fn reads_real_processes() {
 fn finds_another_agent_by_its_names() {
     let processes: HashMap<u32, Process> = [
         (50, 40, vec!["/bin/sh", "-c", "node hook"]),
-        (40, 35, vec!["node", "/usr/local/lib/node_modules/@google/gemini-cli/gemini"]),
+        (
+            40,
+            35,
+            vec![
+                "node",
+                "/usr/local/lib/node_modules/@google/gemini-cli/gemini",
+            ],
+        ),
         (35, 30, vec!["/opt/homebrew/bin/Gemini"]),
         (30, 10, vec!["-zsh"]),
-        (10, 1, vec!["/Applications/Ghostty.app/Contents/MacOS/ghostty"]),
+        (
+            10,
+            1,
+            vec!["/Applications/Ghostty.app/Contents/MacOS/ghostty"],
+        ),
     ]
     .into_iter()
     .map(|(pid, parent, args)| {

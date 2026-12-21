@@ -198,5 +198,7 @@ pub fn is_custom_id(id: &str) -> bool {
     !name.is_empty()
         && name.chars().all(is_name)
         && hash.len() == 12
-        && hash.chars().all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
+        && hash
+            .chars()
+            .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
 }

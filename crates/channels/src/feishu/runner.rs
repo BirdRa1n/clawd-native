@@ -24,7 +24,7 @@ const RETRY_START: Duration = Duration::from_secs(2);
 const RETRY_MAX: Duration = Duration::from_secs(60);
 const STACK: usize = 512 * 1024;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     /// `https://open.feishu.cn`, `https://open.larksuite.com`, or a fake in tests.
     pub base: String,

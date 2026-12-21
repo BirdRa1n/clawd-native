@@ -6,6 +6,7 @@ pub mod completion;
 pub mod discord;
 pub mod feishu;
 pub mod http;
+pub mod hub;
 pub mod ntfy;
 pub mod phone;
 pub mod remote;

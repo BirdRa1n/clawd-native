@@ -45,7 +45,7 @@ Notes:
 - The hook is installed as part of the Claude Code hooks: for an owner who already has them, the menu shows *Repair Claude Code Hooks* until they choose it.
 - Do Not Disturb sends every waiting request back to the terminal.
 - Bubbles follow the pet when it is dropped or changes display; following it while it walks is task 3.
-- Not ported yet: the original's headless-session deny, the per-agent and subagent switches (stage 5 settings), and the reminder on destructive commands (task 4).
+- Not ported yet: the original's headless-session deny, the per-agent and subagent switches (stage 5 settings); the reminder on destructive commands came in task 4.
 
 ### Task 2: questions and plans
 
@@ -76,8 +76,15 @@ Notes:
 
 The original's automation policy (`permission-automation-policy.js`) and per-session trust (*allow for this session*), with its confirmation; destructive commands are always asked about.
 
-- [ ] **Step 1:** port the original's policy tests. Run. Expected: failure.
-- [ ] **Step 2:** implement; commit `feat: permission automation`.
+- [x] **Step 1:** port the original's policy tests. Run. Expected: failure.
+- [x] **Step 2:** implement; commit `feat: permission automation`.
+
+Notes:
+- `tools/record-automation.cjs` records the original's classification and decision for 48 tool names in every mode, with and without a hold; `crates/core/src/automation.rs` matches all of them. *Everything* (`unattended`) lasts one run: saved, it comes back as *tools only*, as in the original. The mode is read from `permissionAutomationMode`; the menu items that change it come in task 7.
+- The reminder (`crates/core/src/reminder.rs`) is the original's destructive-command reader: quote-aware splitting, `$( … )` and backticks, `sh -c`, wrappers, the same tags. `tools/record-reminder.cjs` records 186 verdicts, mostly from the original's own tests; the port holds every one the original holds. It leaves out the original's exceptions (`--dry-run`, `--force-with-lease`, disposable paths) and its reading of heredoc commit messages, so it can hold where the original would not, never the reverse.
+- As in the original, the reminder pauses automation only when `destructiveActionReminder` is on (off by default). The plan's "always asked about" was not the original's behaviour; parity wins, and stage 5 exposes the switch.
+- The bubble shows the original's badge: "Destructive action — may not be recoverable", or why automation paused. Checked live with a test copy: `ls` allowed with no bubble, `rm -rf` held with the badge.
+- Session trust is not ported: the original never offers it for Claude Code (its identity table marks Claude Code sessions `identity-verification-required`; only local Codex qualifies). It returns with Codex permissions. The external review command (`permissionReviewCommand`) is not ported either.
 
 ### Task 5: HUD and badge
 

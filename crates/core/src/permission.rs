@@ -44,10 +44,11 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Under any of the names the original recognises.
     pub fn of(tool: &str) -> Self {
-        match tool {
-            "AskUserQuestion" => Self::Question,
-            "ExitPlanMode" => Self::Plan,
+        match crate::automation::decision_kind(tool) {
+            Some("askuserquestion") => Self::Question,
+            Some("exitplanmode") => Self::Plan,
             _ => Self::Tool,
         }
     }

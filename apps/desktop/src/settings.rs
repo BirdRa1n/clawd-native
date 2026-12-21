@@ -62,6 +62,23 @@ impl Settings {
         (follow, preference.into(), corner)
     }
 
+    /// Permission automation as saved; *everything* comes back as tools only.
+    pub fn automation(&self) -> clawd_core::automation::Mode {
+        let saved = self
+            .values
+            .get("permissionAutomationMode")
+            .and_then(Value::as_str);
+        clawd_core::automation::Mode::from_saved(saved.unwrap_or("off"))
+    }
+
+    /// The original's opt-in reminder about destructive commands.
+    pub fn destructive_reminder(&self) -> bool {
+        self.values
+            .get("destructiveActionReminder")
+            .and_then(Value::as_bool)
+            == Some(true)
+    }
+
     /// Free roam, off until chosen.
     pub fn roams(&self) -> bool {
         self.values.get("roam").and_then(Value::as_bool) == Some(true)

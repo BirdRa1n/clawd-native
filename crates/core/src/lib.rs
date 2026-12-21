@@ -3,6 +3,7 @@
 //!
 //! Follows `src/state.js` of clawd-on-desk.
 
+pub mod automation;
 pub mod bubble_stack;
 mod display;
 mod event;
@@ -15,6 +16,7 @@ mod mini;
 mod movement;
 pub mod permission;
 mod reactions;
+pub mod reminder;
 mod roam;
 mod sessions;
 mod state;

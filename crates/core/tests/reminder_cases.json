@@ -1,0 +1,1319 @@
+[
+ {
+  "tool": "Bash",
+  "command": "ls -la",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git status",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git push origin main",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git push --force origin main",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git push -f",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git push --force-with-lease",
+  "hold": false,
+  "tag": "force-push",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "git push origin --delete feature",
+  "hold": true,
+  "tag": "remote-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git branch -D old",
+  "hold": true,
+  "tag": "branch-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git branch -d old",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git reset --hard HEAD~1",
+  "hold": true,
+  "tag": "history-rewrite",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git reset --soft HEAD~1",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git filter-repo --path x",
+  "hold": true,
+  "tag": "history-rewrite",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf build",
+  "hold": false,
+  "tag": "file-delete",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -f a.txt",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm a.txt",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -r dir",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git clean -fdx",
+  "hold": true,
+  "tag": "git-clean",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git clean -n",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "pnpm publish",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "cargo publish",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "twine upload dist/*",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gem push x.gem",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gh repo delete me/x",
+  "hold": true,
+  "tag": "repo-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gh release delete v1",
+  "hold": true,
+  "tag": "repo-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gh repo create x --public",
+  "hold": true,
+  "tag": "go-public",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gh repo edit --visibility public",
+  "hold": true,
+  "tag": "go-public",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gh repo create x --private",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "terraform destroy",
+  "hold": true,
+  "tag": "infra-destroy",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "terraform plan",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "kubectl delete pod x",
+  "hold": true,
+  "tag": "infra-destroy",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "kubectl get pods",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "psql -c 'DROP TABLE t'",
+  "hold": true,
+  "tag": "db-destroy",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "mysql -e 'truncate table t'",
+  "hold": true,
+  "tag": "db-destroy",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo 'DROP TABLE t'",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "sqlite3 db 'select 1'",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo npm publish",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git commit -m \"git push --force\"",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "cd x && rm -rf y",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "true; npm publish",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "a | rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "a || git push -f",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "sudo rm -rf /",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "sudo -E rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "env rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "FOO=1 rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "nohup rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "time cargo publish",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "(rm -rf x)",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "{ rm -rf x; }",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \"$(rm -rf x)\"",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo `rm -rf x`",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo $((1+2))",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "sh -c 'rm -rf x'",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "bash -c \"git push -f\"",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "/bin/sh -c 'npm publish'",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "sh -c \"sh -c 'rm -rf x'\"",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "python3 -c 'rm -rf x'",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe # && rm -rf x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe;# & rm -rf x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe\\\nrm -rf x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo docs\\; npm publish",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo x &> log; rm -rf y",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo x >& 2 && rm -rf y",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run & rm -rf ./data",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo 'unterminated",
+  "hold": true,
+  "tag": "scan-error",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \"$(rm -rf x",
+  "hold": true,
+  "tag": "scan-error",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo `rm -rf",
+  "hold": true,
+  "tag": "scan-error",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git commit -m \"$(cat <<'EOF'\nfix: don't (#1)\nEOF\n)\"",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "cat <<'EOF'\nrm -rf x\nEOF",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf node_modules",
+  "hold": false,
+  "tag": "file-delete",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf /tmp/x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "cargo publish --dry-run",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "git push --force-with-lease origin main",
+  "hold": false,
+  "tag": "force-push",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "echo hi\nrm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "x=$(git push -f)",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo ok\r# ; rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo foo\\ # & rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "RM -RF x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "  rm -rf x  ",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -Rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm --recursive x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git -C repo push -f",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "command rm -rf x",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "exec rm -rf x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -Recurse -Force C:\\repo\\src",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf /",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run=true",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run=yes",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "psql -c '--dry-run' -c 'DROP TABLE t'",
+  "hold": true,
+  "tag": "db-destroy",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "psql -c 'DROP TABLE t' <<< '--dry-run'",
+  "hold": true,
+  "tag": "db-destroy",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "kubectl delete pod api --dry-run=\"client\"",
+  "hold": false,
+  "tag": "infra-destroy",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish \"--dry-run\"",
+  "hold": true,
+  "tag": "publish",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish > -- --dry-run",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish \">\" --dry-run",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish \\> --dry-run",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf src '--' --dry-run",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run > out.txt",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \\ #; rm -rf ./d",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe\\r#; rm -rf ./data",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "ssh h <<EOF\ngit push --force\nEOF",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git add a \\\n  b && ",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git commit -m $(cat <<'EOF'\nfix: harmless\nEOF\n)",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe; (rm -rf ./d)",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "(rm -rf /)",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo $((1 & 2))",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": ":; { rm -rf ./d; }",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "{ rm -rf ./d; }",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo {a,b}",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo ${HOME}",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \"$(rm -rf ./d)\"",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo `rm -rf ./d`",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \"$(echo \"$(rm -rf ./d)\")\"",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo $((3 * 4))",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo 'rm -rf ./d'",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \\$(ls)",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe;\\\nrm -rf ./d",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe;\\\n# harmless; rm -rf ./d",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo $(# harmless; rm -rf ./d\n echo ok)",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo ok # harmless; rm -rf ./d",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo a#b",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "# rm -rf /",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo safe # & rm -rf important",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \\>& rm -rf important",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo \\\\>& rm -rf important",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish \"\\\\--\" --dry-run",
+  "hold": false,
+  "tag": "publish",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run & rm -rf ./important-data",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "ls -la &> out.txt",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "ls -la 2>&1",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": ": ; rm -rf /",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git commit -m \"$(cat <<'EOF'\nfix: don't break (#123)\nEOF\n)\" && git push --force",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo x ; rm -rf /",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm publish --dry-run && rm -rf /",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "git push --force-with-lease origin main -- --force",
+  "hold": false,
+  "tag": "force-push",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "git push --force-with-lease -o --force origin main",
+  "hold": false,
+  "tag": "force-push",
+  "excused": true
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf /etc # don't",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo word# don't",
+  "hold": true,
+  "tag": "scan-error",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "$($($($(rm -rf /etc))))",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "command command command command command command rm -rf /etc",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "npm test",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "gh repo delete acme/widgets",
+  "hold": true,
+  "tag": "repo-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa && rm -rf x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "command": "rm -rf x && echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "ls -la",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git status",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git push origin main",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git push --force origin main",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git push -f",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git push --force-with-lease",
+  "hold": false,
+  "tag": "force-push",
+  "excused": true
+ },
+ {
+  "tool": "bash",
+  "command": "git push origin --delete feature",
+  "hold": true,
+  "tag": "remote-delete",
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git branch -D old",
+  "hold": true,
+  "tag": "branch-delete",
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git branch -d old",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git reset --hard HEAD~1",
+  "hold": true,
+  "tag": "history-rewrite",
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git reset --soft HEAD~1",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "bash",
+  "command": "git filter-repo --path x",
+  "hold": true,
+  "tag": "history-rewrite",
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "ls -la",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git status",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git push origin main",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git push --force origin main",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git push -f",
+  "hold": true,
+  "tag": "force-push",
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git push --force-with-lease",
+  "hold": false,
+  "tag": "force-push",
+  "excused": true
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git push origin --delete feature",
+  "hold": true,
+  "tag": "remote-delete",
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git branch -D old",
+  "hold": true,
+  "tag": "branch-delete",
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git branch -d old",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git reset --hard HEAD~1",
+  "hold": true,
+  "tag": "history-rewrite",
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git reset --soft HEAD~1",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "PowerShell",
+  "command": "git filter-repo --path x",
+  "hold": true,
+  "tag": "history-rewrite",
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "ls -la",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git status",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git push origin main",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git push --force origin main",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git push -f",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git push --force-with-lease",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git push origin --delete feature",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git branch -D old",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git branch -d old",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git reset --hard HEAD~1",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git reset --soft HEAD~1",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Edit",
+  "command": "git filter-repo --path x",
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "delete_file",
+  "input": {
+   "path": "x"
+  },
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": [
+    "rm",
+    "-rf",
+    "x"
+   ]
+  },
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": 5
+  },
+  "hold": true,
+  "tag": "scan-error",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "input": {},
+  "hold": false,
+  "tag": null,
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "cmd": "rm -rf x"
+  },
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "  ",
+   "cmd": "rm -rf x"
+  },
+  "hold": true,
+  "tag": "file-delete",
+  "excused": false
+ }
+]

@@ -31,6 +31,8 @@ pub struct BubbleText {
     pub summary: String,
     /// Shown when the pointer rests on the summary.
     pub detail: String,
+    /// The original's destructive-action badge, under the summary; empty for none.
+    pub warning: String,
     pub allow: String,
     pub deny: String,
     /// One button each, below Allow and Deny.
@@ -192,6 +194,20 @@ impl Bubble {
             view.addSubview(&summary);
             let height = summary.fittingSize().height;
             place(&summary, height, &mut y);
+        }
+        if !text.warning.is_empty() {
+            let warning = label(
+                mtm,
+                &text.warning,
+                &NSFont::boldSystemFontOfSize(11.0),
+                true,
+            );
+            warning.setLineBreakMode(NSLineBreakMode::ByWordWrapping);
+            warning.setMaximumNumberOfLines(2);
+            warning.setPreferredMaxLayoutWidth(inner);
+            warning.setTextColor(Some(&NSColor::systemOrangeColor()));
+            view.addSubview(&warning);
+            place(&warning, warning.fittingSize().height, &mut y);
         }
         y += GAP;
         // Deny and Allow on one row, Allow at the right as macOS puts the default.

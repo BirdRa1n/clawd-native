@@ -21,6 +21,7 @@ fn main() {
         title: "Bash".into(),
         summary: "rm -rf build && make, which is a long line that has to wrap at least once".into(),
         detail: "rm -rf build && make".into(),
+        warning: "⚠ Destructive action — may not be recoverable".into(),
         allow: "Allow".into(),
         deny: "Deny".into(),
         suggestions,

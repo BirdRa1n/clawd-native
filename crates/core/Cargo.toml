@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+regex = "1.13.2"
 # Only to read the text of the roam area; nothing is read from disk here.
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 

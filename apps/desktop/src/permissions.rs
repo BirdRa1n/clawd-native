@@ -1,10 +1,12 @@
 //! The permission requests waiting for the owner, one bubble each.
 
+use clawd_core::automation::{self, Action, Mode};
 use clawd_core::bubble_stack::{self, Bounds, Corner, Follow, Layout};
 use clawd_core::permission::{
     Choice, Kind, Question, Request, Route, claude_answer, detail, mcp_label, questions,
     suggestion_label, summary,
 };
+use clawd_core::reminder;
 use objc2::MainThreadMarker;
 use platform::Rect;
 use platform::macos::{
@@ -90,6 +92,33 @@ pub struct Permissions {
     queue_size: Option<[f64; 2]>,
 }
 
+/// What decides a request before any bubble.
+pub struct Rules {
+    /// Do Not Disturb.
+    pub asleep: bool,
+    pub portuguese: bool,
+    pub automation: Mode,
+    /// The original's opt-in `destructiveActionReminder`.
+    pub reminder: bool,
+}
+
+/// The answer automation gives, when it gives one.
+fn automatic(request: &Request, rules: &Rules) -> Option<Choice> {
+    let interaction = automation::classify(&request.tool);
+    let hold = rules.reminder && reminder::evaluate(&request.tool, &request.input).is_some();
+    match automation::evaluate(rules.automation, &interaction, hold) {
+        Action::Defer => None,
+        Action::Allow => Some(Choice::Allow),
+        Action::Answer => {
+            let count = questions(&request.input).ok()?.len();
+            Some(Choice::Answers(vec![
+                automation::AUTO_ANSWER.to_string();
+                count
+            ]))
+        }
+    }
+}
+
 /// Where bubbles go: the settings, and the pet and displays now.
 pub struct Placement {
     pub follow: bool,
@@ -116,15 +145,23 @@ impl Permissions {
         &mut self,
         mtm: MainThreadMarker,
         Asked { id, request, reply }: Asked,
-        asleep: bool,
-        portuguese: bool,
+        rules: &Rules,
         on_choice: impl Fn(u64, Picked) + 'static,
     ) -> Route {
-        let route = clawd_core::permission::route(&request, asleep, true);
-        match route {
-            Route::Leave => reply.leave(),
-            Route::Allow => answer(reply, &request, &Choice::Allow),
-            Route::Ask => {
+        let portuguese = rules.portuguese;
+        let route = clawd_core::permission::route(&request, rules.asleep, true);
+        let automatic = match route {
+            Route::Ask => automatic(&request, rules),
+            _ => None,
+        };
+        match (route, automatic) {
+            (Route::Leave, _) => reply.leave(),
+            (Route::Allow, _) => answer(reply, &request, &Choice::Allow),
+            (Route::Ask, Some(choice)) => {
+                answer(reply, &request, &choice);
+                return Route::Allow;
+            }
+            (Route::Ask, None) => {
                 let pages = match Kind::of(&request.tool) {
                     Kind::Tool => None,
                     Kind::Question => questions(&request.input)
@@ -136,11 +173,11 @@ impl Permissions {
                     Some(pages) => Shown::Form(Form::new(mtm, &pages, move |result| {
                         on_choice(id, Picked::Form(result))
                     })),
-                    None => Shown::Bubble(Bubble::new(
-                        mtm,
-                        &text(&request, portuguese),
-                        move |choice| on_choice(id, Picked::Button(choice)),
-                    )),
+                    None => {
+                        Shown::Bubble(Bubble::new(mtm, &text(&request, rules), move |choice| {
+                            on_choice(id, Picked::Button(choice))
+                        }))
+                    }
                 };
                 self.waiting.push(Waiting {
                     id,
@@ -288,13 +325,68 @@ fn answer(reply: Reply, request: &Request, choice: &Choice) {
     }
 }
 
-fn text(request: &Request, portuguese: bool) -> BubbleText {
+/// The original's badge: why automation stopped, or that the command may not be undone.
+fn warning(request: &Request, rules: &Rules) -> String {
+    let Some(hold) = reminder::evaluate(&request.tool, &request.input) else {
+        return String::new();
+    };
+    let paused = rules.reminder && rules.automation != Mode::Off;
+    let reason = reminder_reason(hold.tag, rules.portuguese);
+    let text = match (paused, rules.portuguese) {
+        (true, true) => format!("A aprovação automática foi pausada: {reason}"),
+        (true, false) => format!("Automatic approval paused: {reason}"),
+        // A command this cannot read is no badge: the hint is only for what it recognised.
+        (false, _) if hold.tag == reminder::SCAN_ERROR => return String::new(),
+        (false, true) => "Ação destrutiva — pode não ter volta".to_string(),
+        (false, false) => "Destructive action — may not be recoverable".to_string(),
+    };
+    format!("⚠ {text}")
+}
+
+/// As upstream `REMINDER_REASON_LABELS`.
+fn reminder_reason(tag: &str, portuguese: bool) -> &'static str {
+    let (english, other) = match tag {
+        "force-push" => ("force push", "push forçado"),
+        "remote-delete" => ("remote branch deletion", "exclusão de branch remota"),
+        "branch-delete" => ("local branch deletion", "exclusão de branch local"),
+        "history-rewrite" => ("history rewrite", "reescrita do histórico"),
+        "file-delete" => ("file deletion", "exclusão de arquivos"),
+        "git-clean" => (
+            "Git worktree cleanup",
+            "limpeza da árvore de trabalho do Git",
+        ),
+        "publish" => ("package publication", "publicação de pacote"),
+        "repo-delete" => (
+            "repository or release deletion",
+            "exclusão de repositório ou versão",
+        ),
+        "go-public" => (
+            "public visibility change",
+            "mudança para visibilidade pública",
+        ),
+        "infra-destroy" => ("infrastructure deletion", "exclusão de infraestrutura"),
+        "db-destroy" => (
+            "database or schema deletion",
+            "exclusão de banco de dados ou esquema",
+        ),
+        "scan-error" => (
+            "command could not be safely analyzed",
+            "não foi possível analisar o comando com segurança",
+        ),
+        _ => ("destructive action", "ação destrutiva"),
+    };
+    if portuguese { other } else { english }
+}
+
+fn text(request: &Request, rules: &Rules) -> BubbleText {
+    let portuguese = rules.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
     BubbleText {
         caption: pick("Permission Request", "Pedido de permissão"),
         title: mcp_label(&request.tool).unwrap_or_else(|| request.tool.clone()),
         summary: summary(&request.tool, &request.input),
         detail: detail(&request.tool, &request.input),
+        warning: warning(request, rules),
         allow: pick("Allow", "Permitir"),
         deny: pick("Deny", "Negar"),
         suggestions: (request.suggestions.iter())

@@ -1,6 +1,6 @@
 use crate::hooks::Places;
 use crate::menu::{Action, Menu, Moving};
-use crate::permissions::{Permissions, Picked, Placement};
+use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
 use crate::report;
 use crate::roam_area::AreaFile;
@@ -80,6 +80,8 @@ pub struct App {
     spaces: OnceCell<SpaceMonitor>,
     /// Requests waiting for the owner, one bubble each.
     permissions: RefCell<Permissions>,
+    /// Permission automation for this run: *everything* is never saved.
+    automation: Cell<clawd_core::automation::Mode>,
     /// Shows a theme's dark drawings when the system turns dark.
     appearance: OnceCell<AppearanceMonitor>,
     /// The drag pose lasts until the fall that followed the drag ends.
@@ -138,6 +140,7 @@ impl App {
             // The kept size was dropped, or taken from this display.
             report(settings.set_sizing(&sizing));
         }
+        let automation = settings.automation();
         let app = Rc::new_cyclic(|this: &Weak<Self>| {
             let weak = this.clone();
             let on_fire = move || {
@@ -182,6 +185,7 @@ impl App {
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
                 permissions: RefCell::default(),
+                automation: Cell::new(automation),
                 appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
             }
@@ -872,13 +876,15 @@ impl App {
                         app.permission_chosen(id, choice);
                     }
                 };
-                self.permissions.borrow_mut().ask(
-                    self.mtm,
-                    asked,
-                    self.asleep.get(),
-                    prefers_portuguese(),
-                    on_choice,
-                );
+                let rules = Rules {
+                    asleep: self.asleep.get(),
+                    portuguese: prefers_portuguese(),
+                    automation: self.automation.get(),
+                    reminder: self.settings.borrow().destructive_reminder(),
+                };
+                self.permissions
+                    .borrow_mut()
+                    .ask(self.mtm, asked, &rules, on_choice);
             }
             Permission::Withdrawn(id) => {
                 self.permissions.borrow_mut().withdraw(id);

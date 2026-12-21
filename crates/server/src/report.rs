@@ -1,8 +1,10 @@
-use clawd_core::{Event, Hint, State};
+use clawd_core::{ContextUsage, Event, Hint, State};
 use serde::{Deserialize, Deserializer};
+use serde_json::Value;
 
 const MAX_ID: usize = 512;
 const MAX_BATCH: usize = 256;
+const MAX_NAME: usize = 200;
 
 /// What a hook sent.
 #[derive(Clone, Debug)]
@@ -40,6 +42,31 @@ struct Body {
     stop_hook_active: bool,
     #[serde(default, deserialize_with = "hint")]
     display_hint: Hint,
+    // Only shown: a strange value here does not spoil the event.
+    #[serde(default)]
+    session_title: Value,
+    #[serde(default)]
+    folder: Value,
+    #[serde(default)]
+    context_usage: Value,
+}
+
+fn name(value: &Value) -> Option<String> {
+    let text = value.as_str()?.trim();
+    (!text.is_empty()).then(|| text.chars().take(MAX_NAME).collect())
+}
+
+fn context(value: &Value) -> Option<ContextUsage> {
+    let count = |name: &str| {
+        let count = value.get(name)?.as_f64()?;
+        (count >= 0.0).then(|| count.round() as u64)
+    };
+    let usage = ContextUsage {
+        used: count("used"),
+        limit: count("limit").filter(|limit| *limit > 0),
+        percent: count("percent").map(|percent| percent.min(100) as u8),
+    };
+    (usage.used.is_some() || usage.percent.is_some()).then_some(usage)
 }
 
 /// `null` takes back what was said before, and a missing field says nothing.
@@ -92,6 +119,9 @@ impl Report {
             session_crons: body.session_crons_count,
             stop_hook_active: body.stop_hook_active,
             hint: body.display_hint,
+            title: name(&body.session_title),
+            folder: name(&body.folder),
+            context: context(&body.context_usage),
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
         Ok(Some(Self {

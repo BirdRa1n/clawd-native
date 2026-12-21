@@ -90,6 +90,18 @@ Notes:
 
 The session HUD under the pet and the attention badge, as `session-hud-*.js`.
 
+- [x] **Step 1:** record the original's rows, words, places, reveal and badge; port the rules to `core`.
+- [x] **Step 2:** the hook sends the session's title, folder name and context use.
+- [x] **Step 3:** the two panels and the app; try them live; commit `feat: session HUD and attention badge`.
+
+Notes:
+- `tools/record-hud.cjs` records places, widths, titles, words, the reveal and badge stories (`crates/core/tests/hud_cases.json`); `tools/record-states.cjs` now also records each session's badge and last event in every trace. `crates/core/src/hud.rs` matches them.
+- Settings keep the original's names and defaults: HUD on, unpinned, no time shown; badge off (`sessionStatusBadgeEnabled`). Until stage 5 only the pin can be changed on screen, the rest in `settings.json`.
+- A click on the pet opens the HUD until the cursor leaves. Bubbles keep clear of the HUD and the badge.
+- Different on purpose: the hook never sends the first line of a prompt as a title, as the original does; it sends the folder's name, not its path. No agent icons (the art rule), and the dot does not pulse, to save power.
+- For later: the quota ring (stage 10); a click on a row only marks it as read until task 6; the line that counts the other sessions does nothing, and the badge opens the HUD, until the dashboard exists (stage 5).
+- Checked live with a temporary home and `curl`: three sessions, the badge in both forms, a bubble beside each. Clicks on the pet, the pin and a row were checked in a copy of the app that sends mouse events to its own windows. Not checked: a real mouse, light appearance on screen, the installed hook with a real session (it needs *Repair Claude Code Hooks*).
+
 ### Task 6: terminal focus
 
 *Go to Terminal* in bubbles and a click on the pet bring the session's terminal or editor to the front, as `focus*.js` does on macOS.

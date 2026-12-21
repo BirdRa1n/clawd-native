@@ -17,5 +17,13 @@
     {"at":12000,"state":"attention","tier":1},
     {"at":15990,"state":"notification","tier":1},
     {"at":20990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:PreToolUse"},
+    {"at":4000,"sessions":"a:idle:Notification"},
+    {"at":6000,"sessions":"a:running:PreToolUse"},
+    {"at":12000,"sessions":"a:done:Stop"},
+    {"at":13000,"sessions":"a:idle:Notification"}
   ]
 }

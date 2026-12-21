@@ -19,5 +19,15 @@
     {"at":15990,"state":"idle","tier":1},
     {"at":30000,"state":"attention","tier":1},
     {"at":33990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:PreToolUse"},
+    {"at":5000,"sessions":"a:running:null"},
+    {"at":8000,"sessions":"a:running:PreToolUse"},
+    {"at":10000,"sessions":"a:running:null"},
+    {"at":11990,"sessions":"a:done:Stop"},
+    {"at":28000,"sessions":"a:idle:SubagentStop"},
+    {"at":30000,"sessions":"a:done:Stop"}
   ]
 }

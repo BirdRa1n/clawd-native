@@ -207,3 +207,15 @@ Release build of `4c3c8e1`, Pebble standing, `tools/measure.sh <pid> 8`, one rou
 | A theme with dark drawings, dark | 13 MB | 0.00% | 9.0% |
 
 A colour costs about 2 MB, the coloured copy of the pictures; it costs nothing while the pet moves.
+
+### HUD and badge (2026-12-20)
+
+Release build, Pebble, three sessions at work, `tools/measure.sh <pid> 12`, one round each. WindowServer varied with other apps on screen.
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Badge, no HUD | 17 MB | 0.00% | 35.0% |
+| HUD pinned | 16 MB | 0.17% | 22.5% |
+| HUD pinned, with the time counting seconds | 20 MB | 1.83% | 20.8% |
+
+The HUD is only drawn again when its words change. The time is off by default, and counts whole minutes after the fifth.

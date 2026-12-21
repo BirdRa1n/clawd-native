@@ -10,6 +10,14 @@ pub enum Hint {
     Set(String),
 }
 
+/// How full the agent's context is. At least one of `used` and `percent` is known.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ContextUsage {
+    pub used: Option<u64>,
+    pub limit: Option<u64>,
+    pub percent: Option<u8>,
+}
+
 /// One thing an agent reported. `agent_pid` and `source_pid` (the terminal or app it runs in) must
 /// only be given for processes that are alive.
 #[derive(Clone, Debug)]
@@ -45,6 +53,11 @@ pub struct Event {
     /// A stop hook refused the stop, so the agent goes on.
     pub stop_hook_active: bool,
     pub hint: Hint,
+    /// The session's own title. `None` leaves the one it had, as with the next two.
+    pub title: Option<String>,
+    /// Name of the folder it works in.
+    pub folder: Option<String>,
+    pub context: Option<ContextUsage>,
 }
 
 impl Event {
@@ -71,6 +84,9 @@ impl Event {
             session_crons: 0,
             stop_hook_active: false,
             hint: Hint::Keep,
+            title: None,
+            folder: None,
+            context: None,
         }
     }
 

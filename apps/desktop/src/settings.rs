@@ -79,6 +79,43 @@ impl Settings {
             == Some(true)
     }
 
+    fn flag(&self, name: &str, default: bool) -> bool {
+        (self.values.get(name).and_then(Value::as_bool)).unwrap_or(default)
+    }
+
+    /// The session HUD, on until turned off, and whether it stays open.
+    pub fn hud(&self) -> (bool, bool) {
+        (
+            self.flag("sessionHudEnabled", true),
+            self.flag("sessionHudPinned", false),
+        )
+    }
+
+    pub fn set_hud_pinned(&mut self, pinned: bool) -> io::Result<()> {
+        self.values.insert("sessionHudPinned".into(), pinned.into());
+        self.store()
+    }
+
+    /// The badge for what the owner has not seen, off until chosen, as in the original.
+    pub fn attention_badge(&self) -> bool {
+        self.flag("sessionStatusBadgeEnabled", false)
+    }
+
+    /// What the HUD says, by the original's names and defaults.
+    pub fn hud_options(&self, portuguese: bool) -> clawd_core::hud::Options {
+        let style = self
+            .values
+            .get("sessionHudStateLabelStyle")
+            .and_then(Value::as_str);
+        clawd_core::hud::Options {
+            labels: self.flag("sessionHudShowStateLabels", true),
+            style: clawd_core::hud::LabelStyle::from_setting(style.unwrap_or_default()),
+            elapsed: self.flag("sessionHudShowElapsed", false),
+            context: self.flag("sessionHudShowContextUsage", true),
+            portuguese,
+        }
+    }
+
     /// Free roam, off until chosen.
     pub fn roams(&self) -> bool {
         self.values.get("roam").and_then(Value::as_bool) == Some(true)
@@ -263,6 +300,36 @@ mod tests {
         let muted = Settings::load(path).is_muted();
         fs::remove_dir_all(&folder).unwrap();
         assert!(muted);
+    }
+
+    #[test]
+    fn hud_defaults_and_pin() {
+        use clawd_core::hud::{LabelStyle, Options};
+        let folder = folder("settings-hud");
+        let path = folder.join("settings.json");
+        let fresh = Settings::load(path.clone());
+        let defaults = (
+            fresh.hud(),
+            fresh.attention_badge(),
+            fresh.hud_options(false),
+        );
+        Settings::load(path.clone()).set_hud_pinned(true).unwrap();
+        let pinned = Settings::load(path.clone()).hud();
+        let odd = r#"{"sessionHudEnabled": "no", "sessionHudStateLabelStyle": "dot-text"}"#;
+        fs::write(&path, odd).unwrap();
+        let odd = Settings::load(path);
+        let odd = (odd.hud(), odd.hud_options(true).style);
+        fs::remove_dir_all(&folder).unwrap();
+        let options = Options {
+            labels: true,
+            style: LabelStyle::Classic,
+            elapsed: false,
+            context: true,
+            portuguese: false,
+        };
+        assert_eq!(defaults, ((true, false), false, options));
+        assert_eq!(pinned, (true, true));
+        assert_eq!(odd, ((true, false), LabelStyle::DotText));
     }
 
     #[test]

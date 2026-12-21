@@ -31,5 +31,11 @@
     {"at":1208990,"state":"idle","tier":1},
     {"at":1269240,"state":"yawning","tier":1},
     {"at":1272240,"state":"dozing","tier":1}
+  ],
+  "listed": [
+    {"at":1100000,"sessions":"a:running:UserPromptSubmit"},
+    {"at":1105000,"sessions":"a:done:Stop"},
+    {"at":1200000,"sessions":"a:running:UserPromptSubmit"},
+    {"at":1205000,"sessions":"a:done:Stop"}
   ]
 }

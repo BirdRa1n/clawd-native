@@ -1,4 +1,5 @@
-use crate::State;
+use crate::hud::Badge;
+use crate::{ContextUsage, State};
 use std::collections::BTreeSet;
 
 const IDLE_LIMIT: u64 = 600_000;
@@ -41,6 +42,12 @@ pub(crate) struct Session {
     pub ended: bool,
     /// The kind of work, if a theme has a drawing for it.
     pub hint: Option<String>,
+    pub title: Option<String>,
+    pub folder: Option<String>,
+    pub context: Option<ContextUsage>,
+    /// The last event, for the HUD: empty for a stop that is not the end yet.
+    pub event: String,
+    pub event_at: u64,
 }
 
 impl Session {
@@ -64,6 +71,21 @@ impl Session {
             celebrated: false,
             ended: false,
             hint: None,
+            title: None,
+            folder: None,
+            context: None,
+            event: String::new(),
+            event_at: now_ms,
+        }
+    }
+
+    /// As upstream `deriveSessionBadge`.
+    pub fn badge(&self) -> Badge {
+        match self.event.as_str() {
+            _ if self.state != State::Idle => Badge::Running,
+            "StopFailure" | "PostToolUseFailure" | "ApiError" => Badge::Interrupted,
+            "Stop" => Badge::Done,
+            _ => Badge::Idle,
         }
     }
 
@@ -100,7 +122,7 @@ impl Session {
         self.source_pid.is_some() && !self.source_gone
     }
 
-    fn is_detached(&self) -> bool {
+    pub fn is_detached(&self) -> bool {
         !self.headless && self.agent_pid.is_none() && self.source_gone && self.ended
     }
 }

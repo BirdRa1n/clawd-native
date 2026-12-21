@@ -13,5 +13,12 @@
     {"at":2000,"state":"juggling","tier":1},
     {"at":10000,"state":"attention","tier":1},
     {"at":13990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:SubagentStart"},
+    {"at":5000,"sessions":"a:running:PostToolUse"},
+    {"at":6000,"sessions":"a:running:PreToolUse"},
+    {"at":10000,"sessions":"a:done:Stop"}
   ]
 }

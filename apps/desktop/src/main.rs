@@ -9,6 +9,8 @@ mod app;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod hooks;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod hud;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod menu;
 #[cfg(target_os = "macos")]
 mod permissions;

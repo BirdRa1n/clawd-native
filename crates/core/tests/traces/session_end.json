@@ -17,5 +17,14 @@
     {"at":8000,"state":"thinking","tier":1},
     {"at":14000,"state":"sweeping","tier":1},
     {"at":19490,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:idle:SessionStart"},
+    {"at":1000,"sessions":"a:running:UserPromptSubmit"},
+    {"at":4000,"sessions":""},
+    {"at":8000,"sessions":"a:running:UserPromptSubmit b:running:UserPromptSubmit"},
+    {"at":12000,"sessions":"b:running:UserPromptSubmit"},
+    {"at":14000,"sessions":""},
+    {"at":14200,"sessions":"c:idle:SessionStart"}
   ]
 }

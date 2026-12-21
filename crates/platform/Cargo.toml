@@ -70,3 +70,7 @@ harness = false
 [[test]]
 name = "form"
 harness = false
+
+[[test]]
+name = "hud"
+harness = false

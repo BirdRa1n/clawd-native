@@ -1,4 +1,4 @@
-use clawd_core::{Hint, State};
+use clawd_core::{ContextUsage, Hint, State};
 use server::{Report, Server};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -151,6 +151,41 @@ fn posts_an_event() {
     );
     assert_eq!((event.background_tasks, event.session_crons), (2, 1));
     assert_eq!(event.background_subagents, Some(0));
+}
+
+#[test]
+fn names_and_context_for_the_hud() {
+    let _alone = alone();
+    let home = Home::new();
+    let (server, reports) = start(&home.0);
+    let read = |fields: &str| {
+        let body = format!(
+            r#"{{"state":"working","event":"PreToolUse","session_id":"a","agent_id":"claude-code",{fields}}}"#
+        );
+        let answer = post(server.port(), &plain(server.port()), &body);
+        assert_eq!(status(&answer), "200", "{fields}");
+        let event = reports.try_recv().unwrap().event;
+        (event.title, event.folder, event.context)
+    };
+    let usage = ContextUsage {
+        used: Some(50_000),
+        limit: Some(200_000),
+        percent: Some(25),
+    };
+    assert_eq!(
+        read(
+            r#""session_title":" Fix it ","folder":"project","context_usage":{"used":50000,"limit":200000,"percent":25}"#
+        ),
+        (Some("Fix it".into()), Some("project".into()), Some(usage))
+    );
+    // A strange value is as good as none: the event still counts.
+    for fields in [
+        r#""session_title":7,"folder":["x"],"context_usage":"full""#,
+        r#""session_title":" ","folder":"","context_usage":{"used":-1,"limit":5}"#,
+        r#""session_title":null,"folder":null,"context_usage":null"#,
+    ] {
+        assert_eq!(read(fields), (None, None, None), "{fields}");
+    }
 }
 
 #[test]

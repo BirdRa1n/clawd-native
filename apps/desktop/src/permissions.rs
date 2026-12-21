@@ -132,11 +132,19 @@ pub struct Placement {
     pub main_work: Rect,
     pub on_top: bool,
     pub portuguese: bool,
+    /// The HUD and the badge, which bubbles do not cover.
+    pub avoid: Vec<Bounds>,
 }
 
 impl Permissions {
     pub fn is_empty(&self) -> bool {
         self.waiting.is_empty()
+    }
+
+    /// The newest request of this session that waits for the owner.
+    pub fn waiting_in(&self, session: &str) -> Option<u64> {
+        let own = (self.waiting.iter()).filter(|waiting| waiting.request.session == session);
+        own.map(|waiting| waiting.id).max()
     }
 
     /// Shows a bubble for the request, or answers it at once when the rules say so.
@@ -258,13 +266,14 @@ impl Permissions {
             gap: GAP,
             work: bounds(work),
             reserve: 0.0,
-            avoid: Vec::new(),
+            avoid: at.avoid.clone(),
         };
         let fits = |sizes: Vec<[f64; 2]>, slack: f64| {
             let input = input(sizes);
             let frames = bubble_stack::layout(&input);
             let height = frames.iter().map(|f| f.height + GAP).sum::<f64>() - GAP;
-            bubble_stack::safe(&frames, &input.work, &[]) && height + slack <= work.h - MARGIN * 2.0
+            bubble_stack::safe(&frames, &input.work, &input.avoid)
+                && height + slack <= work.h - MARGIN * 2.0
         };
         let sizes: Vec<[f64; 2]> = self.waiting.iter().map(|w| w.bubble.size()).collect();
         let slack = if self.overflowing { EXIT_SLACK } else { 0.0 };

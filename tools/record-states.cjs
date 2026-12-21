@@ -160,6 +160,14 @@ function tierOf(theme, state, file) {
 function record(source, theme, { until, steps, pids = [] }) {
   const alive = new Set(pids);
   const shown = [];
+  // What the HUD says about each session, latest first, when it changes.
+  const listed = [];
+  const list = () => {
+    const { sessions, orderedIds } = api.buildSessionSnapshot();
+    const visible = orderedIds.map((id) => sessions.find((s) => s.id === id)).filter((s) => !s.headless && !s.hiddenFromHud);
+    const text = visible.map((s) => `${s.id}:${s.badge}:${s.lastEvent.rawEvent}`).join(" ");
+    if (text !== (listed.at(-1)?.sessions ?? "")) listed.push({ at: now, sessions: text });
+  };
   let cursor = { x: 0, y: 0 };
   let now = 0;
   let idle = true;
@@ -240,11 +248,12 @@ function record(source, theme, { until, steps, pids = [] }) {
     }
     tick(cursorMoved);
     mock.timers.tick(STEP_MS);
+    if (until <= 60_000 || now % 1_000 === 0) list();
   }
   if (queue.length) throw new Error("a step is not on the time grid or is after the end");
   api.cleanup();
   mock.timers.reset();
-  return shown;
+  return { shown, listed };
 }
 
 function main() {
@@ -257,11 +266,11 @@ function main() {
   fs.mkdirSync(out, { recursive: true });
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const { until, steps, tolerance_ms = 50 } = scenario;
-    const shown = record(source, theme, scenario);
+    const { shown, listed } = record(source, theme, scenario);
     const line = (entry) => `    ${JSON.stringify(entry)}`;
     const list = (entries) => `[\n${entries.map(line).join(",\n")}\n  ]`;
     fs.writeFileSync(path.join(out, `${name}.json`),
-      `{\n  "until": ${until},\n  "tolerance_ms": ${tolerance_ms},\n  "steps": ${list(steps)},\n  "shown": ${list(shown)}\n}\n`);
+      `{\n  "until": ${until},\n  "tolerance_ms": ${tolerance_ms},\n  "steps": ${list(steps)},\n  "shown": ${list(shown)},\n  "listed": ${list(listed)}\n}\n`);
     console.log(name.padEnd(24), shown.map((s) => `${s.at}:${s.state}${s.tier > 1 ? `x${s.tier}` : ""}${s.hint ? "*" : ""}`).join(" "));
   }
 }

@@ -10,6 +10,7 @@ mod event;
 mod fence;
 mod fullscreen;
 mod gravity;
+pub mod hud;
 mod machine;
 pub mod markdown;
 mod mini;
@@ -23,7 +24,7 @@ mod state;
 mod turns;
 
 pub use display::{Display, Rules};
-pub use event::{Event, Hint};
+pub use event::{ContextUsage, Event, Hint};
 pub use fence::{
     Area, EDGE, Fence, FenceRead, FenceStatus, Grip, MAX_AREA_FILE, drag_selection, fits_area,
     hit_test, parse_area, selection_to_area,

@@ -10,5 +10,10 @@
     {"at":0,"state":"thinking","tier":1},
     {"at":2000,"state":"carrying","tier":1},
     {"at":4990,"state":"working","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:idle:WorktreeCreate"},
+    {"at":3000,"sessions":"a:running:PreToolUse"}
   ]
 }

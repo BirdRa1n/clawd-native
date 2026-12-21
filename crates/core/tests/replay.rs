@@ -1,7 +1,7 @@
 //! The same events must give the same pictures as the original, at the same times. The files come
 //! from `tools/record-states.cjs`.
 
-use clawd_core::{Event, Hint, Machine, Rules, Shown, State};
+use clawd_core::{Event, Hint, Machine, Rules, SessionView, Shown, State, hud};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -10,6 +10,14 @@ struct Trace {
     tolerance_ms: u64,
     steps: Vec<Step>,
     shown: Vec<Entry>,
+    listed: Vec<Listed>,
+}
+
+/// What the HUD says about each session, latest first: `id:badge:event`.
+#[derive(Deserialize)]
+struct Listed {
+    at: u64,
+    sessions: String,
 }
 
 #[derive(Deserialize)]
@@ -96,9 +104,31 @@ impl From<Input> for Event {
 }
 
 /// Every timer runs on time, as in the app.
-fn wait(machine: &mut Machine, until: u64, seen: &mut Vec<(u64, Shown)>) {
+fn wait(
+    machine: &mut Machine,
+    until: u64,
+    seen: &mut Vec<(u64, Shown)>,
+    listed: &mut Vec<(u64, String)>,
+) {
     while let Some(at) = machine.next_wake().filter(|at| *at <= until) {
         seen.extend(machine.tick(at).map(|shown| (at, shown)));
+        list(machine, at, listed);
+    }
+}
+
+fn list(machine: &Machine, at: u64, listed: &mut Vec<(u64, String)>) {
+    let sessions = machine.snapshot().sessions;
+    let text = |s: &&SessionView| {
+        let badge = format!("{:?}", s.badge).to_lowercase();
+        let event = if s.event.is_empty() { "null" } else { &s.event };
+        format!("{}:{badge}:{event}", s.id)
+    };
+    let text: Vec<String> = hud::visible(&sessions).iter().map(text).collect();
+    let text = text.join(" ");
+    // Two steps at the same moment are one.
+    listed.retain(|(before, _)| *before != at);
+    if listed.last().map_or("", |(_, last)| last) != text {
+        listed.push((at, text));
     }
 }
 
@@ -118,8 +148,9 @@ fn matches_the_original() {
         };
         let mut machine = Machine::new(rules, 0);
         let mut seen = Vec::new();
+        let mut listed = Vec::new();
         for Step { at, op } in trace.steps {
-            wait(&mut machine, at, &mut seen);
+            wait(&mut machine, at, &mut seen, &mut listed);
             let shown = match op {
                 Op::Event { event } => machine.on_event((*event).into(), at),
                 Op::Cursor => machine.on_cursor(at),
@@ -127,8 +158,29 @@ fn matches_the_original() {
                 Op::Gone { pid } => machine.on_process_gone(pid, at),
             };
             seen.extend(shown.map(|shown| (at, shown)));
+            list(&machine, at, &mut listed);
         }
-        wait(&mut machine, trace.until, &mut seen);
+        wait(&mut machine, trace.until, &mut seen, &mut listed);
+
+        // The recorder looks once a second at the long ones, where the original's sweep can be
+        // late twice: when a session settles and when it is forgotten.
+        let slack = if trace.until > 60_000 {
+            2 * trace.tolerance_ms + 1_000
+        } else {
+            trace.tolerance_ms
+        };
+        let same_list = listed.len() == trace.listed.len()
+            && (listed.iter().zip(&trace.listed)).all(|((at, sessions), expected)| {
+                *sessions == expected.sessions && at.abs_diff(expected.at) <= slack
+            });
+        if !same_list {
+            let theirs = trace.listed.iter().map(|l| (l.at, l.sessions.clone()));
+            failures.push(format!(
+                "{} lists\n  original {:?}\n  ours     {listed:?}",
+                path.file_stem().unwrap().display(),
+                theirs.collect::<Vec<_>>(),
+            ));
+        }
 
         let same = seen.len() == trace.shown.len()
             && seen

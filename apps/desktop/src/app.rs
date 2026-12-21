@@ -1,4 +1,5 @@
 use crate::hooks::Places;
+use crate::hud::{Clicked, Huds, Scene};
 use crate::menu::{Action, Menu, Moving};
 use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
@@ -18,7 +19,7 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, CursorMonitor, ExitMonitor, PickerText, SpaceMonitor,
-    StatusItem, Timer, choose_file, fullscreen_in_front, low_power_mode, on_main,
+    StatusItem, Timer, choose_file, cursor_position, fullscreen_in_front, low_power_mode, on_main,
     prefers_portuguese, read_process, reduce_motion, screens, show_alert, system_is_dark,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner};
@@ -80,6 +81,11 @@ pub struct App {
     spaces: OnceCell<SpaceMonitor>,
     /// Requests waiting for the owner, one bubble each.
     permissions: RefCell<Permissions>,
+    huds: RefCell<Huds>,
+    /// Looks at the cursor while a click keeps the HUD open, and counts the time in it.
+    hud_timer: Timer,
+    /// The machine's version and whether the pet was there when the HUD was last updated.
+    hud_of: Cell<(u64, bool)>,
     /// Permission automation for this run: *everything* is never saved.
     automation: Cell<clawd_core::automation::Mode>,
     /// Shows a theme's dark drawings when the system turns dark.
@@ -149,6 +155,12 @@ impl App {
                     app.update(Machine::tick);
                 }
             };
+            let weak = this.clone();
+            let on_look = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.update_hud();
+                }
+            };
             Self {
                 mtm,
                 this: this.clone(),
@@ -185,6 +197,9 @@ impl App {
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
                 permissions: RefCell::default(),
+                huds: RefCell::default(),
+                hud_timer: Timer::new(mtm, on_look),
+                hud_of: Cell::default(),
                 automation: Cell::new(automation),
                 appearance: OnceCell::new(),
                 drag_pose_held: Cell::new(false),
@@ -235,6 +250,9 @@ impl App {
         let weak = app.this.clone();
         app.pet.on_moved(move || {
             if let Some(app) = weak.upgrade() {
+                if app.huds.borrow().is_visible() {
+                    app.update_hud();
+                }
                 app.place_bubbles();
             }
         });
@@ -279,6 +297,7 @@ impl App {
         if asleep {
             // Do Not Disturb: the terminal asks instead.
             self.permissions.borrow_mut().leave_all();
+            self.update_hud();
         }
         self.follow_cursor();
         let now = self.now();
@@ -339,6 +358,10 @@ impl App {
                 self.leave_mini();
             }
             return;
+        }
+        if matches!(touch, Touch::Click(_)) {
+            self.huds.borrow_mut().open(now);
+            self.update_hud();
         }
         {
             let mut reactions = self.reactions.borrow_mut();
@@ -449,6 +472,9 @@ impl App {
         }
         if self.watched_version.replace(version) != version {
             self.watch_processes();
+        }
+        if self.hud_of.get() != (version, self.pet_is_there()) {
+            self.update_hud();
         }
     }
 
@@ -627,6 +653,7 @@ impl App {
             Ok((rules, reactions)) => {
                 self.theme_changed_mini();
                 self.apply_tint();
+                self.update_hud();
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
                 self.update(|machine, now| {
@@ -661,6 +688,7 @@ impl App {
     /// The system turned light or dark: a theme that follows it changes drawings.
     fn appearance_changed(&self) {
         let skin = self.pet.skin();
+        self.update_hud();
         let follows =
             self.settings.borrow().appearance(&skin.theme.id) == theme::Appearance::System;
         if follows && self.themes.has_dark(&skin) {
@@ -890,12 +918,85 @@ impl App {
                 self.permissions.borrow_mut().withdraw(id);
             }
         }
+        self.update_hud();
         self.place_bubbles();
     }
 
     fn permission_chosen(&self, id: u64, choice: Picked) {
         self.permissions.borrow_mut().choose(id, choice);
+        self.update_hud();
         self.place_bubbles();
+    }
+
+    /// On screen and not in mini mode.
+    fn pet_is_there(&self) -> bool {
+        !self.pet.is_hidden() && !self.mini.borrow().is_on()
+    }
+
+    /// The HUD and the badge, after anything they show or stand on changed.
+    fn update_hud(&self) {
+        let Some(work) = self.pet.work_area() else {
+            return;
+        };
+        let snapshot = self.machine.borrow().snapshot();
+        let pet_there = self.pet_is_there();
+        self.hud_of.set((snapshot.version, pet_there));
+        let (pet, body) = self.pet.standing_on_screen();
+        let scene = {
+            let settings = self.settings.borrow();
+            let (enabled, pinned) = settings.hud();
+            Scene {
+                sessions: &snapshot.sessions,
+                now: self.now(),
+                pet_there,
+                pet,
+                body,
+                clicks: self.pet.body_on_screen(),
+                work,
+                cursor: cursor_position(self.mtm),
+                on_top: self.on_top.get(),
+                enabled,
+                pinned,
+                badge: settings.attention_badge(),
+                options: settings.hud_options(prefers_portuguese()),
+            }
+        };
+        let (weak, badge) = (self.this.clone(), self.this.clone());
+        let next = self.huds.borrow_mut().update(
+            self.mtm,
+            &scene,
+            |session| self.permissions.borrow().waiting_in(session),
+            move |click| {
+                if let Some(app) = weak.upgrade() {
+                    let clicked = app.huds.borrow().clicked(click);
+                    clicked.into_iter().for_each(|it| app.hud_clicked(it));
+                }
+            },
+            move || {
+                if let Some(app) = badge.upgrade() {
+                    app.hud_clicked(Clicked::Badge);
+                }
+            },
+        );
+        self.hud_timer
+            .set(next.look_after.map(Duration::from_millis));
+        if next.moved {
+            self.place_bubbles();
+        }
+    }
+
+    fn hud_clicked(&self, clicked: Clicked) {
+        match clicked {
+            Clicked::Session(id) => self.huds.borrow_mut().read(&id),
+            Clicked::Badge => self.huds.borrow_mut().open(self.now()),
+            Clicked::Pin => {
+                let (_, pinned) = self.settings.borrow().hud();
+                report(self.settings.borrow_mut().set_hud_pinned(!pinned));
+                // Unpinned, it stays until the cursor leaves.
+                self.huds.borrow_mut().open(self.now());
+            }
+        }
+        self.update_hud();
     }
 
     /// Where the settings say, unless the pet is hidden.
@@ -920,6 +1021,7 @@ impl App {
             main_work,
             on_top: self.on_top.get(),
             portuguese: prefers_portuguese(),
+            avoid: self.huds.borrow().covers().to_vec(),
         };
         self.permissions.borrow_mut().place(self.mtm, &placement);
     }
@@ -935,7 +1037,8 @@ impl App {
             self.pet.set_side(side);
             self.pet.save_place();
         }
-        // The pet was dropped or its display changed: the bubbles follow.
+        // The pet was dropped or its display changed: the HUD and the bubbles follow.
+        self.update_hud();
         self.place_bubbles();
         changed
     }
@@ -953,6 +1056,7 @@ impl App {
     fn apply_on_top(&self, on_top: bool, hides: bool) {
         self.on_top.set(on_top);
         self.pet.set_on_top(on_top);
+        self.huds.borrow().set_on_top(on_top);
         let change =
             self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
         self.fullscreen_changed(change);

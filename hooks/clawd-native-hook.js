@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Tells the pet what Claude Code is doing. Usage: node clawd-native-hook.js <event>
 //
-// Sends ids, counts and states, never text. Prints nothing and always succeeds, so it cannot
+// Sends ids, counts and states and, to name the session on screen, its title and the name of its
+// folder. Never what was written in it, not even as a title. Prints nothing and always succeeds, so it cannot
 // change what the agent does.
 //
 // Adapted from hooks/clawd-hook.js of https://github.com/rullerzhou-afk/clawd-on-desk
@@ -22,6 +23,15 @@ const STOP_TIMEOUT_MS = 1500;
 const TRANSCRIPT_TAIL_BYTES = 256 * 1024;
 const MAX_ID = 256;
 const MAX_BATCH = 64;
+const MAX_TITLE = 80;
+
+const DEFAULT_CONTEXT = 200_000;
+const LARGE_CONTEXT = 1_000_000;
+const MODEL_SUFFIX = "(?:-\\d{8}(?:-v\\d+(?::\\d+)?)?|(?:-v\\d+)?@\\d{8}|-v\\d+(?::\\d+)?)?$";
+const LARGE_MODEL = new RegExp(
+  `(?:^|[^a-z0-9])claude-(?:opus-4-[678]|opus-5|sonnet-4-6|sonnet-5|fable-5|mythos-5|mythos-preview)${MODEL_SUFFIX}`, "i");
+const DEFAULT_MODEL = new RegExp(
+  `(?:^|[^a-z0-9])claude-(?:3-5-sonnet|3-5-haiku|3-7-sonnet|3-opus|3-sonnet|3-haiku|opus-4(?:-[015])?|sonnet-4(?:-[05])?|haiku-4-5)${MODEL_SUFFIX}`, "i");
 
 // WorktreeCreate is missing on purpose: that hook has to create the worktree.
 const STATES = {
@@ -63,6 +73,10 @@ function buildBody(event, payload, env) {
     tool_use_id: toId(payload.tool_use_id),
     subagent_id: payload.agent_id === "claude-code" ? undefined : toId(payload.agent_id),
   };
+  const entries = readTranscriptTail(payload.transcript_path, session);
+  body.session_title = toTitle(payload.session_title) || titleIn(entries);
+  body.folder = toTitle(typeof payload.cwd === "string" ? path.basename(payload.cwd) : undefined);
+  body.context_usage = contextIn(entries);
   if (env.CLAUDE_CODE_ENTRYPOINT === "claude-desktop") body.claude_entrypoint = "claude-desktop";
 
   switch (event) {
@@ -99,13 +113,51 @@ function buildBody(event, payload, env) {
       if (!body.prompt_id || !body.tool_use_ids || body.subagent_id) return null;
       break;
     case "Stop":
-      addStop(body, payload);
+      addStop(body, payload, entries);
       break;
     case "SubagentStop":
       addBackground(body, payload);
       break;
   }
   return body;
+}
+
+function toTitle(value) {
+  if (typeof value !== "string") return undefined;
+  const letters = Array.from(value.replace(/\p{Cc}+/gu, " ").replace(/\s+/g, " ").trim());
+  if (letters.length > MAX_TITLE) return `${letters.slice(0, MAX_TITLE - 1).join("")}\u2026`;
+  return letters.join("") || undefined;
+}
+
+/** The name the user gave wins over the one Claude Code made up, whatever came last. */
+function titleIn(entries) {
+  let given;
+  let made;
+  for (const entry of entries) {
+    if (entry.type === "custom-title" || entry.type === "agent-name") {
+      const names = [entry.customTitle, entry.title, entry.custom_title, entry.agentName, entry.agent_name];
+      given = names.map(toTitle).find(Boolean) || given;
+    } else if (entry.type === "ai-title") {
+      made = toTitle(entry.aiTitle) || made;
+    }
+  }
+  return given || made;
+}
+
+/** How full the context was at the main agent's last answer. */
+function contextIn(entries) {
+  for (const entry of [...entries].reverse()) {
+    if (entry.type !== "assistant" || entry.isApiErrorMessage === true || entry.isSidechain === true) continue;
+    const usage = entry.message?.usage;
+    const count = (name) => (Number.isFinite(usage?.[name]) && usage[name] >= 0 ? usage[name] : 0);
+    const used = count("input_tokens") + count("cache_read_input_tokens") + count("cache_creation_input_tokens");
+    if (!used) continue;
+    const model = String(entry.message.model ?? "").trim();
+    const limit = /\[1m\]/i.test(model) || LARGE_MODEL.test(model) ? LARGE_CONTEXT
+      : DEFAULT_MODEL.test(model) ? DEFAULT_CONTEXT : undefined;
+    return { used, limit, percent: limit && Math.min(100, Math.round((used / limit) * 100)) };
+  }
+  return undefined;
 }
 
 function batchIds(calls) {
@@ -120,8 +172,7 @@ function addBackground(body, payload) {
   body.background_subagents_count = payload.background_tasks.filter(isSubagent).length;
 }
 
-function addStop(body, payload) {
-  const entries = readTranscriptTail(payload.transcript_path, body.session_id);
+function addStop(body, payload, entries) {
   if (endsInApiError(entries)) {
     // Claude Code reports these as a normal stop.
     body.event = "ApiError";

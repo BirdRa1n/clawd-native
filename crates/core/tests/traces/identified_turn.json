@@ -24,5 +24,16 @@
     {"at":9490,"state":"thinking","tier":1},
     {"at":12000,"state":"attention","tier":1},
     {"at":15990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:idle:SessionStart"},
+    {"at":1000,"sessions":"a:running:UserPromptSubmit"},
+    {"at":3000,"sessions":"a:running:PreToolUse"},
+    {"at":4500,"sessions":"a:running:PostToolUse"},
+    {"at":4600,"sessions":"a:running:PostToolBatch"},
+    {"at":7000,"sessions":"a:running:PreToolUse"},
+    {"at":8500,"sessions":"a:running:PostToolUse"},
+    {"at":9000,"sessions":"a:running:PostToolBatch"},
+    {"at":12000,"sessions":"a:done:Stop"}
   ]
 }

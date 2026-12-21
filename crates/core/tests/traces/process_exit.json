@@ -21,5 +21,14 @@
     {"at":470240,"state":"yawning","tier":1},
     {"at":473240,"state":"dozing","tier":1},
     {"at":1010140,"state":"collapsing","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":30000,"sessions":""},
+    {"at":40000,"sessions":"b:running:UserPromptSubmit"},
+    {"at":45000,"sessions":"b:done:Stop"},
+    {"at":50000,"sessions":""},
+    {"at":100000,"sessions":"c:running:UserPromptSubmit"},
+    {"at":410000,"sessions":"c:idle:UserPromptSubmit"}
   ]
 }

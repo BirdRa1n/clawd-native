@@ -243,6 +243,22 @@ impl Pet {
         self.click_area()
     }
 
+    /// What the HUD goes under and what the badge goes beside; the same for every drawing.
+    pub fn standing_on_screen(&self) -> (Rect, Rect) {
+        let frame = self.frame.get();
+        let (shared, body) = self.skin.borrow().theme.standing(frame.w);
+        let there = |area| {
+            let area = rect(area);
+            Rect {
+                x: frame.x + area.x,
+                y: frame.y + area.y,
+                ..area
+            }
+        };
+        let hud = shared.map_or_else(|| self.click_area(), there);
+        (hud, there(body))
+    }
+
     /// Hears about the mouse. Only the first call counts.
     pub fn on_touch(&self, react: impl Fn(Touch) + 'static) {
         self.on_touch.get_or_init(|| Box::new(react));

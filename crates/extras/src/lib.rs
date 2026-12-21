@@ -9,3 +9,4 @@ pub mod ring;
 pub mod recap;
 pub mod recap_time;
 pub mod history;
+pub mod companions;

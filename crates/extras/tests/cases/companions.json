@@ -1,0 +1,2085 @@
+{
+ "stores": [
+  {
+   "name": "create, assign, rename, size and delete",
+   "files": {},
+   "steps": [
+    {
+     "op": {
+      "op": "open"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": false,
+       "pets": [],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "create",
+      "name": "Nope"
+     },
+     "result": {
+      "error": "Multiple Pets is turned off"
+     }
+    },
+    {
+     "op": {
+      "op": "enable",
+      "enabled": true
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "create",
+      "name": "  Bolt  "
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "create",
+      "name": "Pixel"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "assign",
+      "agentId": "claude-code",
+      "id": 0
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "assign",
+      "agentId": "codex",
+      "id": 1
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c",
+        "codex": "1653afeb"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "assign",
+      "agentId": "Bad Agent",
+      "id": 0
+     },
+     "result": {
+      "error": "Invalid assignment"
+     }
+    },
+    {
+     "op": {
+      "op": "assign",
+      "agentId": "codex",
+      "id": "primary"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "rename",
+      "id": 0,
+      "name": "Bolt II"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt II",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "rename",
+      "id": 0,
+      "name": "a\u0001b"
+     },
+     "result": {
+      "error": "Invalid pet name"
+     }
+    },
+    {
+     "op": {
+      "op": "rename",
+      "id": 0,
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     "result": {
+      "error": "Invalid pet name"
+     }
+    },
+    {
+     "op": {
+      "op": "size",
+      "id": 1,
+      "size": "L"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt II",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "L",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "size",
+      "id": 1,
+      "size": "P:31"
+     },
+     "result": {
+      "error": "Invalid pet"
+     }
+    },
+    {
+     "op": {
+      "op": "size",
+      "id": 1,
+      "size": "P:12.5"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt II",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:12.5",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "theme",
+      "id": 1,
+      "theme": "pebble"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt II",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": true,
+         "theme": "pebble",
+         "variant": "default",
+         "size": "P:12.5",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "theme",
+      "id": 1,
+      "theme": "../x"
+     },
+     "result": {
+      "error": "Invalid pet"
+     }
+    },
+    {
+     "op": {
+      "op": "visibility",
+      "id": 1,
+      "visible": false
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt II",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": false,
+         "theme": "pebble",
+         "variant": "default",
+         "size": "P:12.5",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "position",
+      "id": 0,
+      "position": {
+       "x": 10,
+       "y": 20,
+       "positionDisplay": {
+        "bounds": {
+         "x": 0,
+         "y": 0,
+         "width": 1440,
+         "height": 900
+        }
+       }
+      }
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0432bb2c",
+         "name": "Bolt II",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "P:9",
+         "x": 10,
+         "y": 20,
+         "positionSaved": true,
+         "positionDisplay": {
+          "bounds": {
+           "x": 0,
+           "y": 0,
+           "width": 1440,
+           "height": 900
+          }
+         }
+        },
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": false,
+         "theme": "pebble",
+         "variant": "default",
+         "size": "P:12.5",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0432bb2c"
+       }
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "delete",
+      "id": 0
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": false,
+         "theme": "pebble",
+         "variant": "default",
+         "size": "P:12.5",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "delete",
+      "id": 5
+     },
+     "result": {
+      "error": "Unknown pet"
+     }
+    },
+    {
+     "op": {
+      "op": "dance",
+      "id": 0
+     },
+     "result": {
+      "error": "Unknown pet action"
+     }
+    },
+    {
+     "op": {
+      "op": "enable",
+      "enabled": false
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": false,
+       "pets": [
+        {
+         "id": "1653afeb",
+         "name": "Pixel",
+         "visible": false,
+         "theme": "pebble",
+         "variant": "default",
+         "size": "P:12.5",
+         "x": 0,
+         "y": 0,
+         "positionSaved": false,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "create",
+      "name": "Off"
+     },
+     "result": {
+      "error": "Multiple Pets is turned off"
+     }
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "enabled": false,
+    "pets": [
+     {
+      "id": "1653afeb",
+      "name": "Pixel",
+      "visible": false,
+      "theme": "pebble",
+      "variant": "default",
+      "size": "P:12.5",
+      "x": 0,
+      "y": 0,
+      "positionSaved": false,
+      "positionDisplay": null
+     }
+    ],
+    "assignments": {}
+   }
+  },
+  {
+   "name": "a broken file locks the catalog",
+   "files": {
+    "companion-pets.json": "{broken"
+   },
+   "steps": [
+    {
+     "op": {
+      "op": "open"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": false,
+       "pets": [],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "enable",
+      "enabled": true
+     },
+     "result": {
+      "error": "Pet catalog is read-only"
+     }
+    }
+   ],
+   "saved": null
+  },
+  {
+   "name": "a newer version locks the catalog",
+   "files": {
+    "companion-pets.json": {
+     "version": 2,
+     "enabled": true,
+     "pets": [],
+     "assignments": {}
+    }
+   },
+   "steps": [
+    {
+     "op": {
+      "op": "open"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": false,
+       "pets": [],
+       "assignments": {}
+      }
+     }
+    },
+    {
+     "op": {
+      "op": "enable",
+      "enabled": true
+     },
+     "result": {
+      "error": "Pet catalog is read-only"
+     }
+    }
+   ],
+   "saved": {
+    "version": 2,
+    "enabled": true,
+    "pets": [],
+    "assignments": {}
+   }
+  },
+  {
+   "name": "the backup is used",
+   "files": {
+    "companion-pets.json.bak": {
+     "version": 1,
+     "enabled": true,
+     "pets": [
+      {
+       "id": "0123abcd",
+       "name": "Kept",
+       "visible": true,
+       "theme": "clawd",
+       "variant": "default",
+       "size": "M",
+       "x": 1,
+       "y": 2,
+       "positionSaved": true,
+       "positionDisplay": null
+      }
+     ],
+     "assignments": {
+      "claude-code": "0123abcd",
+      "ghost": "99999999"
+     }
+    }
+   },
+   "steps": [
+    {
+     "op": {
+      "op": "open"
+     },
+     "result": {
+      "ok": {
+       "version": 1,
+       "enabled": true,
+       "pets": [
+        {
+         "id": "0123abcd",
+         "name": "Kept",
+         "visible": true,
+         "theme": "clawd",
+         "variant": "default",
+         "size": "M",
+         "x": 1,
+         "y": 2,
+         "positionSaved": true,
+         "positionDisplay": null
+        }
+       ],
+       "assignments": {
+        "claude-code": "0123abcd"
+       }
+      }
+     }
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "enabled": true,
+    "pets": [
+     {
+      "id": "0123abcd",
+      "name": "Kept",
+      "visible": true,
+      "theme": "clawd",
+      "variant": "default",
+      "size": "M",
+      "x": 1,
+      "y": 2,
+      "positionSaved": true,
+      "positionDisplay": null
+     }
+    ],
+    "assignments": {
+     "claude-code": "0123abcd"
+    }
+   }
+  }
+ ],
+ "catalog": {
+  "version": 1,
+  "enabled": true,
+  "pets": [
+   {
+    "id": "aaaaaaaa",
+    "visible": true
+   },
+   {
+    "id": "bbbbbbbb",
+    "visible": false
+   }
+  ],
+  "assignments": {
+   "claude-code": "aaaaaaaa",
+   "codex": "bbbbbbbb",
+   "gemini-cli": "aaaaaaaa"
+  }
+ },
+ "states": [
+  {
+   "name": "nothing",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "nothing",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "nothing",
+   "petId": "cccccccc",
+   "scene": {
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "quiet",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "quiet": true,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "sleeping",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "quiet",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "quiet": true,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "quiet",
+   "petId": "cccccccc",
+   "scene": {
+    "quiet": true,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "working",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "thinking",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "working",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "working",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "thinking",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "working",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "thinking",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "juggling wins",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "juggling",
+       "recentEvents": []
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "juggling",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "juggling wins",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "juggling",
+       "recentEvents": []
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "juggling wins",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "juggling",
+       "recentEvents": []
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "other pet's agent",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "codex",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "other pet's agent",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "codex",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "other pet's agent",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "codex",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "headless ignored",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": [],
+       "headless": true
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "headless ignored",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": [],
+       "headless": true
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "headless ignored",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": [],
+       "headless": true
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "waiting permission",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "pendingPermissions": [
+     {
+      "agentId": "claude-code"
+     }
+    ],
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "notification",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "waiting permission",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "pendingPermissions": [
+     {
+      "agentId": "claude-code"
+     }
+    ],
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "waiting permission",
+   "petId": "cccccccc",
+   "scene": {
+    "pendingPermissions": [
+     {
+      "agentId": "claude-code"
+     }
+    ],
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "codex permission not blocking",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "pendingPermissions": [
+     {
+      "agentId": "codex"
+     }
+    ],
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "codex permission not blocking",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "pendingPermissions": [
+     {
+      "agentId": "codex"
+     }
+    ],
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "codex permission not blocking",
+   "petId": "cccccccc",
+   "scene": {
+    "pendingPermissions": [
+     {
+      "agentId": "codex"
+     }
+    ],
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification state",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "gemini-cli",
+       "state": "notification",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "notification",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification state",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "gemini-cli",
+       "state": "notification",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification state",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "gemini-cli",
+       "state": "notification",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "just finished",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "now": 1750000001000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "state": "attention",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "happy",
+    "expiresAt": 1750000005000
+   }
+  },
+  {
+   "name": "just finished",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "now": 1750000001000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "state": "attention",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "just finished",
+   "petId": "cccccccc",
+   "scene": {
+    "now": 1750000001000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "state": "attention",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "finished long ago",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "now": 1750000006000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "state": "attention",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "finished long ago",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "now": 1750000006000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "state": "attention",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "finished long ago",
+   "petId": "cccccccc",
+   "scene": {
+    "now": 1750000006000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "state": "attention",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "awaiting input",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "now": 1750000000100,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [],
+       "awaitingInputSinceStop": true,
+       "lastStopAt": 1750000000000
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "happy",
+    "expiresAt": 1750000005000
+   }
+  },
+  {
+   "name": "awaiting input",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "now": 1750000000100,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [],
+       "awaitingInputSinceStop": true,
+       "lastStopAt": 1750000000000
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "awaiting input",
+   "petId": "cccccccc",
+   "scene": {
+    "now": 1750000000100,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [],
+       "awaitingInputSinceStop": true,
+       "lastStopAt": 1750000000000
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification event",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Notification",
+         "state": "notification",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "notification",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification event",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Notification",
+         "state": "notification",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification event",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Notification",
+         "state": "notification",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification muted",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Notification",
+         "state": "notification",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": true
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification muted",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Notification",
+         "state": "notification",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": true
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "notification muted",
+   "petId": "cccccccc",
+   "scene": {
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Notification",
+         "state": "notification",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ]
+    ],
+    "notificationsMuted": true
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "main sleeping",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "mainSleeping": true,
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "sleeping",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "main sleeping",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "mainSleeping": true,
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "main sleeping",
+   "petId": "cccccccc",
+   "scene": {
+    "mainSleeping": true,
+    "sessions": [],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "working beats finished",
+   "petId": "aaaaaaaa",
+   "scene": {
+    "now": 1750000001000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "working",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "working beats finished",
+   "petId": "bbbbbbbb",
+   "scene": {
+    "now": 1750000001000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  },
+  {
+   "name": "working beats finished",
+   "petId": "cccccccc",
+   "scene": {
+    "now": 1750000001000,
+    "sessions": [
+     [
+      "a",
+      {
+       "agentId": "claude-code",
+       "state": "idle",
+       "recentEvents": [
+        {
+         "event": "Stop",
+         "at": 1750000000000
+        }
+       ]
+      }
+     ],
+     [
+      "b",
+      {
+       "agentId": "claude-code",
+       "state": "working",
+       "recentEvents": []
+      }
+     ]
+    ],
+    "notificationsMuted": false
+   },
+   "output": {
+    "state": "idle",
+    "expiresAt": null
+   }
+  }
+ ],
+ "displayed": [
+  {
+   "agentId": "claude-code",
+   "output": "aaaaaaaa"
+  },
+  {
+   "agentId": "codex",
+   "output": null
+  },
+  {
+   "agentId": "kimi-cli",
+   "output": null
+  }
+ ],
+ "rect": {
+  "left": 50,
+  "top": 10,
+  "right": 150,
+  "bottom": 90
+ },
+ "hits": [
+  {
+   "x": 40,
+   "y": 50,
+   "inside": false,
+   "output": true
+  },
+  {
+   "x": 40,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 41,
+   "y": 50,
+   "inside": false,
+   "output": true
+  },
+  {
+   "x": 41,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 37,
+   "y": 50,
+   "inside": false,
+   "output": false
+  },
+  {
+   "x": 37,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 36,
+   "y": 50,
+   "inside": false,
+   "output": false
+  },
+  {
+   "x": 36,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 150,
+   "y": 50,
+   "inside": false,
+   "output": true
+  },
+  {
+   "x": 150,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 160,
+   "y": 50,
+   "inside": false,
+   "output": true
+  },
+  {
+   "x": 160,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 164,
+   "y": 50,
+   "inside": false,
+   "output": false
+  },
+  {
+   "x": 164,
+   "y": 50,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 165,
+   "y": 50,
+   "inside": false,
+   "output": false
+  },
+  {
+   "x": 165,
+   "y": 50,
+   "inside": true,
+   "output": false
+  },
+  {
+   "x": 100,
+   "y": 0,
+   "inside": false,
+   "output": true
+  },
+  {
+   "x": 100,
+   "y": 0,
+   "inside": true,
+   "output": true
+  },
+  {
+   "x": 100,
+   "y": 99,
+   "inside": false,
+   "output": true
+  },
+  {
+   "x": 100,
+   "y": 99,
+   "inside": true,
+   "output": true
+  }
+ ]
+}

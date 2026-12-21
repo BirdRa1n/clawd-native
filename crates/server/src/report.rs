@@ -70,6 +70,11 @@ struct Body {
     session_crons_count: u32,
     #[serde(default)]
     stop_hook_active: bool,
+    turn_id: Option<String>,
+    #[serde(default)]
+    subagent_session: bool,
+    #[serde(default)]
+    internal_thread: bool,
     #[serde(default, deserialize_with = "hint")]
     display_hint: Hint,
     // Only shown: a strange value here does not spoil the event.
@@ -122,6 +127,7 @@ impl Report {
             &body.tool_use_id,
             &body.subagent_id,
             &body.session_start_source,
+            &body.turn_id,
         ];
         let hint = match &body.display_hint {
             Hint::Set(hint) => Some(hint),
@@ -157,6 +163,9 @@ impl Report {
             title: name(&body.session_title),
             folder: name(&body.folder),
             context: context(&body.context_usage),
+            turn: body.turn_id,
+            subagent_session: body.subagent_session,
+            internal: body.internal_thread,
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
         Ok(Some(Self {

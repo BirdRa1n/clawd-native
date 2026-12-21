@@ -425,7 +425,10 @@ function main() {
       const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
       if (parsed && typeof parsed === "object") payload = parsed;
     } catch {}
-    const body = buildBody(agentId, raw, payload, process.env);
+    let body = buildBody(agentId, raw, payload, process.env);
+    if (agentId === "codex" && body && body !== PERMISSION) {
+      body = require("./clawd-native-codex.js").shape(body, raw, payload, process.env);
+    }
     if (body === PERMISSION) {
       clearTimeout(reading);
       require("./clawd-native-permission.js").ask(agentId, raw, payload, process.env, readPort(), exit);

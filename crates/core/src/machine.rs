@@ -1,3 +1,4 @@
+use crate::codex::{CodexTurns, Turn};
 use crate::focus::Target;
 use crate::hud::Badge;
 use crate::sessions::{Session, Stale};
@@ -53,6 +54,9 @@ pub struct Machine {
     /// Oldest first.
     sessions: Vec<Session>,
     turns: Turns,
+    codex: CodexTurns,
+    /// Codex helper threads, never shown.
+    hidden: VecDeque<String>,
     /// Sessions that ended, oldest first, with their last prompt.
     ended: VecDeque<(String, Option<String>)>,
     do_not_disturb: bool,
@@ -67,6 +71,8 @@ impl Machine {
             display: Display::new(rules, now_ms),
             sessions: Vec::new(),
             turns: Turns::default(),
+            codex: CodexTurns::default(),
+            hidden: VecDeque::new(),
             ended: VecDeque::new(),
             do_not_disturb: false,
             version: 0,
@@ -307,7 +313,10 @@ impl Machine {
         }
     }
 
-    fn event(&mut self, event: Event, now_ms: u64) {
+    fn event(&mut self, mut event: Event, now_ms: u64) {
+        if event.agent == "codex" && !self.codex_turn(&mut event) {
+            return;
+        }
         let name = event.name.as_str();
         let found = self.sessions.iter().position(|s| s.id == event.session);
         if found.is_none() && event.is_claude() && self.is_late(&event) {
@@ -415,6 +424,37 @@ impl Machine {
             _ => base,
         };
         self.display.request(cue, now_ms);
+    }
+
+    /// Applies Codex's turn rules. Returns whether the event goes on.
+    fn codex_turn(&mut self, event: &mut Event) -> bool {
+        if event.internal {
+            if let Some(index) = self.sessions.iter().position(|s| s.id == event.session) {
+                self.sessions.remove(index);
+                self.version += 1;
+            }
+            if !self.hidden.contains(&event.session) {
+                if self.hidden.len() >= MAX_ENDED {
+                    self.hidden.pop_front();
+                }
+                self.hidden.push_back(event.session.clone());
+            }
+            return false;
+        }
+        if let Some(index) = self.hidden.iter().position(|id| *id == event.session) {
+            if event.name == "SessionEnd" {
+                self.hidden.remove(index);
+            }
+            return false;
+        }
+        match self.codex.resolve(event) {
+            Turn::Drop => false,
+            Turn::Show { state, headless } => {
+                event.state = state;
+                event.headless |= headless;
+                true
+            }
+        }
     }
 
     /// Whether the event belongs to a session that ended. Only a start or a new prompt resumes it.

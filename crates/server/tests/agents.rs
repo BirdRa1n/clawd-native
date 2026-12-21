@@ -75,3 +75,18 @@ fn registered_custom_applications_are_followed() {
     server.set_custom_agents(vec![]);
     assert_eq!(post(server.port(), id), "204");
 }
+
+#[test]
+fn codex_turn_fields_reach_the_event() {
+    let (_guard, _home, server, reports) = start();
+    let body = r#"{"state":"idle","event":"Stop","session_id":"codex:s","agent_id":"codex","turn_id":"t1","final_text":true,"stop_hook_active":true,"subagent_session":true,"internal_thread":true}"#;
+    let mut stream = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+    let request = format!(
+        "POST /state HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    stream.write_all(request.as_bytes()).unwrap();
+    let event = reports.recv_timeout(Duration::from_secs(2)).unwrap().event;
+    assert_eq!(event.turn.as_deref(), Some("t1"));
+    assert!(event.final_text && event.stop_hook_active && event.subagent_session && event.internal);
+}

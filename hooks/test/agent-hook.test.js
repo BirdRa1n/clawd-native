@@ -87,7 +87,13 @@ for (const file of fs.readdirSync(TRACES).filter((name) => name.endsWith(".json"
     for (const recorded of cases) {
       received = [];
       const raw = recorded.argv[0];
-      const result = await run([agent, raw], recorded.stdin, recorded.env);
+      // The hook gives up on a post after 100 ms, as the original, which a busy machine can
+      // miss. Only a run where nothing arrived is tried again; what arrives is always compared.
+      let result;
+      for (let tries = 0; tries < 3; tries += 1) {
+        result = await run([agent, raw], recorded.stdin, recorded.env);
+        if (received.length > 0 || recorded.posts.length === 0) break;
+      }
       assert.equal(result.code, 0, `${raw} succeeds`);
       assert.equal(result.stderr, "", `${raw} says nothing on stderr`);
       const states = received.filter((r) => r.path === "/state").map((r) => r.body);

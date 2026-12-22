@@ -23,7 +23,7 @@ fn main() {
     let mtm = MainThreadMarker::new().expect("main thread");
     prepare(mtm);
     type Part = (&'static str, fn(MainThreadMarker));
-    let parts: [Part; 14] = [
+    let parts: [Part; 15] = [
         ("loop", system::the_loop),
         ("keys", system::hot_keys),
         ("menu", system::menu),
@@ -31,6 +31,7 @@ fn main() {
         ("awake", system::awake),
         ("pet", pet::pet),
         ("hit", pet::hit),
+        ("behind", pet::behind),
         ("bubble", beside::bubble),
         ("form", beside::form),
         ("hud", beside::hud),

@@ -1,6 +1,6 @@
 use anim::{Clip, ImageRef, Layer, Pose};
 use platform::windows::*;
-use platform::{PetInput, Rect};
+use platform::{MenuItem, PetInput, Rect};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -205,4 +205,65 @@ pub fn hit(mtm: MainThreadMarker) {
     send(WM_RBUTTONDOWN, 5, 5);
     send(WM_RBUTTONUP, 5, 5);
     assert_eq!(taken(), [PetInput::RightClick]);
+}
+
+/// What floats stays behind a menu that is open, however often it goes to the front.
+pub fn behind(mtm: MainThreadMarker) {
+    fn order(find: impl Fn(HWND) -> bool) -> Option<usize> {
+        // SAFETY: questions about the windows of the screen, from the front one down.
+        unsafe {
+            let mut window = GetTopWindow(std::ptr::null_mut());
+            let mut at = 0;
+            while !window.is_null() {
+                if find(window) {
+                    return Some(at);
+                }
+                window = GetWindow(window, GW_HWNDNEXT);
+                at += 1;
+            }
+        }
+        None
+    }
+    fn is_open_menu(window: HWND) -> bool {
+        let mut name = [0_u16; 16];
+        let mut process = 0;
+        // SAFETY: a buffer of the size given and a place for the result.
+        unsafe {
+            let length = GetClassNameW(window, name.as_mut_ptr(), 16);
+            GetWindowThreadProcessId(window, &mut process);
+            process == std::process::id()
+                && IsWindowVisible(window) != 0
+                && String::from_utf16_lossy(&name[..length as usize]) == "#32768"
+        }
+    }
+
+    let pet = Rc::new(PetPanel::new(mtm, AREA));
+    pet.show();
+    let hit = HitPanel::new(mtm, AREA, |_| {});
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let (own, out) = (pet.clone(), seen.clone());
+    let timer = Timer::new(mtm, move || {
+        for raise in [&(|| {}) as &dyn Fn(), &|| own.set_on_top(true), &|| {
+            own.show()
+        }] {
+            raise();
+            let menu = order(is_open_menu);
+            let pet = order(|it| it as isize == own.window());
+            out.borrow_mut().push((menu, pet));
+        }
+        // SAFETY: closes the menu of this thread.
+        unsafe { EndMenu() };
+    });
+    timer.set(Some(Duration::from_millis(300)));
+    let chosen = hit.popup_menu(vec![MenuItem::Action {
+        title: "One".into(),
+        checked: false,
+    }]);
+    assert_eq!(chosen, None);
+    let seen = seen.borrow();
+    assert_eq!(seen.len(), 3, "the menu was open");
+    for (menu, pet) in seen.iter() {
+        assert!(menu.is_some() && menu < pet, "{seen:?}");
+    }
+    assert!(is_topmost(pet.window()), "above the other apps as before");
 }

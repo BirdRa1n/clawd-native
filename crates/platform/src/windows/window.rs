@@ -297,8 +297,36 @@ impl Panel {
 /// What every floating window has: no button in the taskbar, and it never takes the keyboard.
 pub(super) const FLOATING: u32 = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
 
+/// Where a window above every other goes: to the front, or right behind a menu of ours that is
+/// open. Opening a menu changes the window in front, and what floats would cover it.
+fn front() -> HWND {
+    let class = wide("#32768");
+    let mut behind = null_mut();
+    let mut menu = null_mut();
+    loop {
+        // SAFETY: plain questions, with a name that lives through the call and a place for the
+        // result. The windows come from the front one down, so the last is a menu's first list.
+        unsafe {
+            menu = FindWindowExW(null_mut(), menu, class.as_ptr(), null());
+            if menu.is_null() {
+                break;
+            }
+            let mut process = 0;
+            GetWindowThreadProcessId(menu, &mut process);
+            if process == std::process::id() && IsWindowVisible(menu) != 0 {
+                behind = menu;
+            }
+        }
+    }
+    if behind.is_null() {
+        HWND_TOPMOST
+    } else {
+        behind
+    }
+}
+
 pub(super) fn show_without_focus(hwnd: HWND, on_top: bool) {
-    let level = if on_top { HWND_TOPMOST } else { HWND_TOP };
+    let level = if on_top { front() } else { HWND_TOP };
     // SAFETY: our own window.
     unsafe {
         let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER;
@@ -308,7 +336,7 @@ pub(super) fn show_without_focus(hwnd: HWND, on_top: bool) {
 
 /// Above every window, or among the other apps' windows.
 pub(super) fn set_level(hwnd: HWND, on_top: bool) {
-    let level = if on_top { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    let level = if on_top { front() } else { HWND_NOTOPMOST };
     // SAFETY: our own window.
     unsafe {
         let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;

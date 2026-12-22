@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes "Clawd Native.app" and its DMG in dist/. Nothing is published or installed.
+# Makes "Clawd Native.app", its DMG and the zip that updates it in dist/. Nothing is published or installed.
 #
 #   packaging/macos.sh               signed for this Mac only (ad hoc)
 #   ARCHS="arm64 x86_64" packaging/macos.sh
@@ -109,5 +109,11 @@ hdiutil create -quiet -ov -volname "$name" -srcfolder "$work/dmg" -format UDZO "
 if [ -n "${NOTARY_PROFILE:-}" ]; then
   xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$dmg"
+  xcrun stapler staple "$app"
 fi
+# After the ticket is in the app. The name is the one the installed apps look for.
+zip="dist/Clawd-Native-$version-macos-$arch.zip"
+rm -f "$zip"
+ditto -c -k --keepParent "$app" "$zip"
 echo "$dmg"
+echo "$zip"

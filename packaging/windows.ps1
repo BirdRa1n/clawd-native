@@ -4,12 +4,14 @@
 #
 # The zip has Install.cmd and Uninstall.cmd, which work for one account and need no
 # administrator. The program is not signed.
+# -Features is for trying updates (docs/releasing.md).
+param([string]$Features = '')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 
 $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.*)"').Groups[1].Value
 if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = 'target\dev' }
-cargo build --release -p desktop
+cargo build --release -p desktop --features "$Features"
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 $program = Join-Path $env:CARGO_TARGET_DIR 'release\clawd-native.exe'
 
@@ -23,7 +25,9 @@ Copy-Item $drawings.Trim() "$app\resources\themes" -Recurse
 Copy-Item LICENSE, NOTICE.md "$app\resources"
 Copy-Item packaging\windows\* $app
 
-$zip = "dist\Clawd-Native-$version-$($env:PROCESSOR_ARCHITECTURE.ToLower()).zip"
+# The name that tools/sign-release.cjs and the installed apps look for.
+$kind = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+$zip = "dist\Clawd-Native-$version-windows-$kind.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive $app $zip
 $zip

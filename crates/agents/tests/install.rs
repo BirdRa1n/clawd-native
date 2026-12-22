@@ -64,6 +64,7 @@ fn recorded(agent: &str) -> (String, String) {
         "workbuddy" => ("workbuddy", ".workbuddy-ai/settings.json"),
         "zcode" => ("zcode", ".zcode/cli/config.json"),
         "codewhale" => ("codewhale", ".codewhale/config.toml"),
+        "minimax" => ("minimax", ".minimax/plugins/clawd-state/hooks/hooks.json"),
         other => panic!("no recording for {other}"),
     };
     let path = format!("{}/tests/installs/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -130,7 +131,8 @@ fn normalize_toml(text: &str) -> Vec<String> {
 
 #[test]
 fn writes_the_originals_entries() {
-    for integration in INTEGRATIONS {
+    // KiroCrew's installer needs a native module to run: its entries have their own test.
+    for integration in INTEGRATIONS.iter().filter(|i| i.agent != "kirocrew") {
         let home = Home::with_agent(integration);
         let cmd = cmd(&home.0, integration.agent);
         assert_eq!(
@@ -435,4 +437,75 @@ fn every_installed_event_is_one_the_hook_knows() {
             );
         }
     }
+}
+
+#[test]
+fn a_minimax_plugin_folder_that_is_not_ours_stays() {
+    let minimax = install::find("minimax").unwrap();
+    let home = Home::with_agent(minimax);
+    let cmd = cmd(&home.0, "minimax");
+    let plugin = home.0.join(".minimax/plugins/clawd-native");
+    fs::create_dir_all(&plugin).unwrap();
+    fs::write(plugin.join("mine.txt"), "mine").unwrap();
+    assert!(minimax.install(&home.0, &cmd).is_err());
+    minimax.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_dir(&plugin).unwrap().count(), 1);
+    fs::remove_file(plugin.join("mine.txt")).unwrap();
+
+    // An empty one is nobody's.
+    minimax.install(&home.0, &cmd).unwrap();
+    fs::write(plugin.join("hooks/hooks.json"), "{}").unwrap();
+    assert_eq!(minimax.status(&home.0, &cmd), Status::Partial);
+    minimax.install(&home.0, &cmd).unwrap();
+    assert_eq!(minimax.status(&home.0, &cmd), Status::Installed);
+    minimax.uninstall(&home.0).unwrap();
+    assert!(!plugin.exists());
+}
+
+#[test]
+fn kirocrew_keeps_the_owners_list_and_waits_for_its_gateway() {
+    let crew = install::find("kirocrew").unwrap();
+    let home = Home::with_agent(crew);
+    let cmd = cmd(&home.0, "kirocrew");
+    let (file, lock) = (
+        crew.file_in(&home.0),
+        home.0.join(".kiro/crew/gateway.lock"),
+    );
+    let text = "{\"hooks\": [{\"id\": \"1\", \"event\": \"Stop\", \"command\": \"say done\"}], \"other\": 1}";
+    fs::write(&file, text).unwrap();
+
+    fs::write(&lock, std::process::id().to_string()).unwrap();
+    assert!(
+        crew.install(&home.0, &cmd).is_err(),
+        "it would be written over"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), text);
+
+    // A gateway that ended leaves its number there.
+    fs::write(&lock, "2147483646").unwrap();
+    crew.install(&home.0, &cmd).unwrap();
+    assert_eq!(fs::read_to_string(&lock).unwrap(), "2147483646");
+    let mut root: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(root["hooks"].as_array().unwrap().len(), 5);
+    // As `makeHookEntry` of the original.
+    let mut entry = root["hooks"][1].clone();
+    let own = ["id", "name", "command"].map(|key| entry.as_object_mut().unwrap().remove(key));
+    assert!(own.iter().all(Option::is_some));
+    assert_eq!(
+        entry,
+        json!({ "event": "AgentSpawn", "matcher": "", "matcher_mode": "glob", "skills": [], "timeout": 5, "enabled": true })
+    );
+
+    // One turned off stays off when it is repaired.
+    root["hooks"][2]["enabled"] = json!(false);
+    root["hooks"][2]["command"] = json!(format!("'/old/node' '{}'", install::SCRIPT_NAME));
+    fs::write(&file, root.to_string()).unwrap();
+    assert_eq!(crew.status(&home.0, &cmd), Status::Partial);
+    crew.install(&home.0, &cmd).unwrap();
+    assert_eq!(crew.status(&home.0, &cmd), Status::Installed);
+    let root: Value = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!(root["hooks"][2]["enabled"], false);
+
+    crew.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), text);
 }

@@ -7,6 +7,7 @@ pub mod codex_log;
 pub mod custom;
 mod file;
 pub mod install;
+mod kirocrew;
 pub mod node;
 pub mod plugins;
 mod program;

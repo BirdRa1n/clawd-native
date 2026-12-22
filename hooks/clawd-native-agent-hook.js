@@ -197,6 +197,18 @@ const AGENTS = {
       Stop: "attention",
     },
   },
+  kirocrew: {
+    prefix: "",
+    session: ["session_key", "sessionKey", "parent_session_key", "parentSessionKey", "session_id", "sessionId"],
+    // A subagent's events carry its parent's session.
+    skip: ["subagent_id", "subagentId"],
+    events: {
+      AgentSpawn: "idle",
+      UserPromptSubmit: "thinking",
+      PostToolUse: "working",
+      Stop: "attention",
+    },
+  },
   minimax: {
     prefix: "minimax:", out: EMPTY,
     events: {
@@ -345,6 +357,7 @@ function buildBody(agentId, raw, payload, env) {
   if (!agent || !Object.hasOwn(agent.events, raw)) return null;
   const mapped = agent.events[raw];
   if (mapped === null) return null;
+  if (agent.skip && first(payload, agent.skip)) return null;
   if (mapped === PERMISSION) return PERMISSION;
   const [event, state] = Array.isArray(mapped) ? mapped : [raw, mapped];
   const session = (agent.env && toId(env[agent.env])) || first(payload, agent.session || SESSION) || "default";

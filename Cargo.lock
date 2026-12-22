@@ -13,6 +13,7 @@ name = "agents"
 version = "0.0.1"
 dependencies = [
  "clawd-core",
+ "libc",
  "serde_json",
 ]
 

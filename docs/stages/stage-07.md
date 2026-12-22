@@ -130,14 +130,16 @@ Groups, from the plan: OpenCode family; Kiro; Qwen and Qoder; Pi and OMP; Copilo
 | CodeBuddy, Copilot CLI, Cursor Agent, Gemini CLI, Grok Build, Kimi Code, Kiro CLI, Kiro IDE, Qoder, QoderWork, Qwen Code, QwenWork, Reasonix, TraeCode, WorkBuddy, ZCode, CodeWhale | the shared hook | yes |
 | Pi, Oh My Pi | an extension folder of ours | yes |
 | OpenCode, MiMo Code | a plugin folder listed in their configuration | yes |
-| Antigravity, KiroCrew, MiniMax Code, OpenClaw, Hermes Agent, DeepSeek Harness | the hook understands their events if they run it | **no installer yet** |
+| MiniMax Code | a plugin folder of ours that runs the shared hook | yes |
+| KiroCrew | the shared hook in its `hooks.json`, only while its gateway is stopped | yes |
+| Antigravity, OpenClaw, Hermes Agent, DeepSeek Harness | the hook understands their events if they run it | **no installer yet** |
 | Registered custom applications | they post to `/state` themselves | registered in `customApplications` |
 
 Permission bubbles: Codex, Qwen Code and ZCode ask the app; CodeBuddy's permission entry is the original's HTTP one. Anything but a clear allow or deny is the agent's *no decision*.
 
 ### Gaps
 
-- **No installer** for Antigravity (the original's only writes a status line), KiroCrew, MiniMax Code, OpenClaw, Hermes Agent and DeepSeek Harness.
+- **No installer** for Antigravity (the original's only writes a status line), OpenClaw, Hermes Agent and DeepSeek Harness.
 - **OpenCode 2.x** reads a `plugins` key with another plugin form; only 1.x's `plugin` key is written. A configuration with comments (JSONC) is left alone and reported, never rewritten.
 - **Copilot CLI**'s permission hook is not registered: it asks in its terminal.
 - **Kiro CLI**: our agent file is `clawd-native.json`; the user may have to pick that agent in Kiro.

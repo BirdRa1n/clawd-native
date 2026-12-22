@@ -34,6 +34,7 @@ const INSTALLERS = {
   "traecode-install.js": { dirs: [".trae-cn"] },
   "workbuddy-install.js": { dirs: [".workbuddy-ai"] },
   "zcode-install.js": { dirs: [".zcode"] },
+  "minimax-install.js": { dirs: [".minimax"] },
   "opencode-install.js": { dirs: [".config/opencode"] },
   "pi-install.js": { dirs: [".pi/agent"] },
   "omp-install.js": { dirs: [".omp/agent"] },

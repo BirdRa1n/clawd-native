@@ -4,7 +4,7 @@
 //! our script or calls our permission address.
 
 use crate::file::{Config, invalid, quote};
-use crate::{codex, toml_hooks};
+use crate::{codex, kirocrew, toml_hooks};
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -28,6 +28,9 @@ const SCRIPTS: [(&str, &str); 3] = [
 ];
 /// The app's first port, as for Claude Code's permission hook.
 pub const PERMISSION_URL: &str = "http://127.0.0.1:23433/permission";
+
+/// Says a plugin folder is ours.
+const PLUGIN_MARKER: &str = ".clawd-native-managed.json";
 
 /// How the agent's hook is run.
 #[derive(Clone, Debug)]
@@ -78,6 +81,14 @@ pub enum Shape {
     },
     /// A file that is ours alone.
     Own(fn(&Command) -> Value),
+    /// A plugin folder that is ours alone, two folders above the hooks file. These files go
+    /// beside it, and the last one is what makes the agent load the folder.
+    Folder {
+        hooks: fn(&Command) -> Value,
+        beside: fn() -> Vec<(&'static str, Value)>,
+    },
+    /// KiroCrew's list.
+    KiroCrew,
     /// TOML arrays of tables, one per event.
     Toml(toml_hooks::Layout),
 }
@@ -120,8 +131,70 @@ fn named(cmd: &Command, event: &str) -> Value {
     json!({ "name": "clawd-native", "type": "command", "command": cmd.shell(event) })
 }
 
+/// No `PermissionRequest`: MiniMax gives a hook ten seconds at most.
+const MINIMAX_EVENTS: [&str; 10] = [
+    "SessionStart",
+    "SessionEnd",
+    "UserPromptSubmit",
+    "PreToolUse",
+    "PostToolUse",
+    "Stop",
+    "SubagentStart",
+    "SubagentStop",
+    "PreCompact",
+    "PostCompact",
+];
+
+fn minimax_hooks(cmd: &Command) -> Value {
+    let entry = |event: &&str| {
+        // No shell. It refuses a time that is not a whole number from 1 to 10.
+        let hook = json!({
+            "type": "command",
+            "command": cmd.node.to_string_lossy(),
+            "args": cmd.args(event),
+            "timeout": 2,
+        });
+        ((*event).to_owned(), json!([{ "hooks": [hook] }]))
+    };
+    json!({ "hooks": MINIMAX_EVENTS.iter().map(entry).collect::<Map<_, _>>() })
+}
+
+fn minimax_files() -> Vec<(&'static str, Value)> {
+    vec![
+        (
+            PLUGIN_MARKER,
+            json!({ "app": "clawd-native", "integration": "minimax", "managed": true, "version": 1 }),
+        ),
+        (
+            ".claude-plugin/plugin.json",
+            json!({
+                "name": "clawd-native",
+                "displayName": "Clawd Native",
+                "version": "1.0.0",
+                "description": "Tells the desktop pet what MiniMax Code is doing.",
+                "hooks": ["hooks/hooks.json"],
+            }),
+        ),
+    ]
+}
+
 /// Every agent this version installs, with the original's events and entries.
 pub static INTEGRATIONS: &[Integration] = &[
+    Integration {
+        agent: "minimax",
+        file: ".minimax/plugins/clawd-native/hooks/hooks.json",
+        folder: ".minimax",
+        shape: Shape::Folder {
+            hooks: minimax_hooks,
+            beside: minimax_files,
+        },
+    },
+    Integration {
+        agent: "kirocrew",
+        file: ".kiro/crew/hooks.json",
+        folder: ".kiro/crew",
+        shape: Shape::KiroCrew,
+    },
     Integration {
         agent: "codex",
         file: ".codex/hooks.json",
@@ -544,6 +617,8 @@ impl Integration {
                 at, events, entry, ..
             } => json_status(&config, at, events, |event| entry(cmd, event)),
             Shape::Own(make) => Ok(own_status(&config, &make(cmd))),
+            Shape::Folder { hooks, beside } => self.folder_status(home, &hooks(cmd), beside()),
+            Shape::KiroCrew => kirocrew::status(&config, cmd),
             Shape::Toml(layout) => layout.status(&config, cmd),
         };
         let found = match found {
@@ -554,6 +629,58 @@ impl Integration {
             return Status::Partial;
         }
         found
+    }
+
+    /// The plugin's folder, for [`Shape::Folder`].
+    fn plugin_in(&self, home: &Path) -> PathBuf {
+        let file = self.file_in(home);
+        let folder = file.parent().and_then(Path::parent);
+        folder.map_or_else(|| file.clone(), Path::to_path_buf)
+    }
+
+    /// Fails if a folder with our name is not ours: only our marker says so, and a link never
+    /// does.
+    fn own_plugin(&self, home: &Path) -> io::Result<()> {
+        let plugin = self.plugin_in(home);
+        let is_link = |path: &Path| fs::symlink_metadata(path).is_ok_and(|it| it.is_symlink());
+        let marked = plugin.join(PLUGIN_MARKER);
+        let is_empty = || fs::read_dir(&plugin).is_ok_and(|mut items| items.next().is_none());
+        if is_link(&plugin)
+            || is_link(&marked)
+            || (plugin.exists() && !marked.is_file() && !is_empty())
+        {
+            return Err(io::Error::new(
+                ErrorKind::AlreadyExists,
+                format!("{} is not ours", plugin.display()),
+            ));
+        }
+        Ok(())
+    }
+
+    fn folder_status(
+        &self,
+        home: &Path,
+        hooks: &Value,
+        beside: Vec<(&'static str, Value)>,
+    ) -> io::Result<Status> {
+        let plugin = self.plugin_in(home);
+        if !plugin.exists() {
+            return Ok(Status::Missing);
+        }
+        self.own_plugin(home)?;
+        if !plugin.join(PLUGIN_MARKER).is_file() {
+            return Ok(Status::Missing);
+        }
+        let same = |name: &str, value: &Value| {
+            fs::read(plugin.join(name)).is_ok_and(|bytes| bytes == pretty(value).as_bytes())
+        };
+        let whole =
+            same("hooks/hooks.json", hooks) && beside.iter().all(|(name, value)| same(name, value));
+        Ok(if whole {
+            Status::Installed
+        } else {
+            Status::Partial
+        })
     }
 
     /// Adds our hooks or repairs them. Returns a warning to show, if any.
@@ -579,6 +706,19 @@ impl Integration {
                     config.replace(text.as_bytes())?;
                 }
             }
+            Shape::Folder { hooks, beside } => {
+                self.own_plugin(home)?;
+                let mut files = beside();
+                files.insert(files.len() - 1, ("hooks/hooks.json", hooks(cmd)));
+                for (name, value) in files {
+                    let config = Config::read(&self.plugin_in(home).join(name))?;
+                    let text = pretty(&value);
+                    if config.before.as_deref() != Some(text.as_bytes()) {
+                        config.replace(text.as_bytes())?;
+                    }
+                }
+            }
+            Shape::KiroCrew => kirocrew::install(&self.file_in(home), cmd)?,
             Shape::Toml(layout) => layout.install(&config, cmd)?,
         }
         if self.agent == "codex" {
@@ -597,6 +737,23 @@ impl Integration {
                     config.remove()?;
                 }
             }
+            Shape::Folder { beside, .. } => {
+                let plugin = self.plugin_in(home);
+                if !plugin.join(PLUGIN_MARKER).is_file() {
+                    return Ok(());
+                }
+                self.own_plugin(home)?;
+                // What loads it first, and what says it is ours last.
+                let mut names: Vec<&str> = beside().iter().map(|(name, _)| *name).rev().collect();
+                names.insert(1, "hooks/hooks.json");
+                for name in names {
+                    let path = plugin.join(name);
+                    Config::read(&path)?.remove()?;
+                    // Only when nothing else is left in it.
+                    let _ = path.parent().map(fs::remove_dir);
+                }
+            }
+            Shape::KiroCrew => kirocrew::uninstall(&self.file_in(home))?,
             Shape::Toml(layout) => layout.uninstall(&config)?,
         }
         if self.agent == "codex" {
@@ -638,13 +795,13 @@ pub(crate) fn is_ours(value: &Value) -> bool {
     }
 }
 
-fn pretty(value: &Value) -> String {
+pub(crate) fn pretty(value: &Value) -> String {
     let mut text = serde_json::to_string_pretty(value).unwrap_or_default();
     text.push('\n');
     text
 }
 
-fn parse_object(config: &Config) -> io::Result<Map<String, Value>> {
+pub(crate) fn parse_object(config: &Config) -> io::Result<Map<String, Value>> {
     if config.before.is_none() {
         return Ok(Map::new());
     }

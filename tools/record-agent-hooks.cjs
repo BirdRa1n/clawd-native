@@ -61,6 +61,7 @@ const AGENTS = {
   "kimi-cli": { script: "kimi-hook.js" },
   "kiro-cli": { script: "kiro-hook.js" },
   "kiro-desktop": { script: "kiro-desktop-hook.js" },
+  kirocrew: { script: "kirocrew-hook.js" },
   minimax: { script: "minimax-hook.js" },
   qoder: { script: "qoder-hook.js" },
   qoderwork: { script: "qoderwork-hook.js" },

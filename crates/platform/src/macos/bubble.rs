@@ -3,7 +3,7 @@
 //! It is a non-activating panel shown without becoming key, so the app in front keeps the
 //! keyboard: a click on a button answers without bringing the app forward.
 
-use super::garden::{Look, Pill, Weight, dress, plate, rounded, shade, with_shadow};
+use super::garden::{Look, Pill, Weight, dress, enter, plate, rounded, shade, with_shadow};
 use super::panel::floating_panel;
 use super::text_scale::scaled;
 use super::to_appkit;
@@ -284,8 +284,12 @@ impl Bubble {
         if self.panel.isVisible() && self.panel.frame() == frame {
             return;
         }
+        let comes = !self.panel.isVisible();
         self.panel.setFrame_display(frame, true);
         self.panel.orderFrontRegardless();
+        if comes {
+            enter(&self.panel);
+        }
     }
 
     pub fn close(&self) {

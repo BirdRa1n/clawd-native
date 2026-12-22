@@ -319,8 +319,11 @@ impl App {
                 _ => page.step(Row::Go(step + 1), say(lang, "tutorialContinue")),
             },
         };
+        // The land waits for the pet chosen while its theme is being read.
+        let is_here = *self.wanted.borrow() == self.pet.theme();
+        let pose = POSES[step.min(POSES.len() - 1)];
         let scene = Scene {
-            pet: self.pet.skin().portrait(POSES[step.min(POSES.len() - 1)]),
+            pet: is_here.then(|| self.pet.skin().portrait(pose)).flatten(),
             tall: step == 0 || last,
         };
         self.guide.rows.replace(page.rows);

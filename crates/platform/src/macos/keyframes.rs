@@ -1,14 +1,17 @@
 //! Clip tracks in the shape Core Animation expects. No AppKit calls here.
 
-use anim::{Pose, Property, Track};
+use anim::{Easing, Pose, Property, Track};
 
-/// One discrete `CAKeyframeAnimation`.
+/// One `CAKeyframeAnimation`: of held values, or of moving ones when it has `curves`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct KeyframeSpec {
     pub key_path: &'static str,
     /// When each value starts, from 0 to 1, plus the closing 1.
     pub key_times: Vec<f64>,
     pub values: Vec<f64>,
+    /// How each value turns into the next, as the control points of a Bézier. Empty when each is
+    /// held until the next.
+    pub curves: Vec<[f64; 4]>,
     pub duration_s: f64,
     pub repeat: f32,
     pub autoreverses: bool,
@@ -41,6 +44,52 @@ pub fn to_specs(
     base: &Pose,
     sharing: usize,
 ) -> Vec<KeyframeSpec> {
+    let times = steps.iter().map(|(at, _)| *at).chain([1.0]).collect();
+    specs(track, steps, times, &[], base, sharing)
+}
+
+/// The same with nothing held but what the drawing holds: it moves at every refresh of the
+/// display, which costs the window server a redraw each time.
+pub fn to_smooth_specs(track: &Track, base: &Pose, sharing: usize) -> Vec<KeyframeSpec> {
+    const LINEAR: [f64; 4] = [0.0, 0.0, 1.0, 1.0];
+    let (Some(first), Some(last)) = (track.keys.first(), track.keys.last()) else {
+        return Vec::new();
+    };
+    let mut poses = vec![(0.0, first.pose)];
+    let mut curves = Vec::new();
+    if first.at > 0.0 {
+        poses.push((first.at, first.pose));
+        curves.push(LINEAR);
+    }
+    for pair in track.keys.windows(2) {
+        let [from, to] = pair else { continue };
+        match from.easing {
+            Easing::CubicBezier(curve) => curves.push(curve),
+            Easing::Linear => curves.push(LINEAR),
+            Easing::StepEnd => {
+                // Held, then changed at once: two values at the same moment.
+                poses.push((to.at, from.pose));
+                curves.extend([LINEAR; 2]);
+            }
+        }
+        poses.push((to.at, to.pose));
+    }
+    if last.at < 1.0 {
+        poses.push((1.0, last.pose));
+        curves.push(LINEAR);
+    }
+    let times = poses.iter().map(|(at, _)| *at).collect();
+    specs(track, &poses, times, &curves, base, sharing)
+}
+
+fn specs(
+    track: &Track,
+    steps: &[(f64, Pose)],
+    key_times: Vec<f64>,
+    curves: &[[f64; 4]],
+    base: &Pose,
+    sharing: usize,
+) -> Vec<KeyframeSpec> {
     let paths: &[Path] = match track.property {
         Property::Transform => &TRANSFORM,
         Property::Opacity => &OPACITY,
@@ -54,8 +103,9 @@ pub fn to_specs(
         })
         .map(|(key_path, read, _)| KeyframeSpec {
             key_path,
-            key_times: steps.iter().map(|(at, _)| *at).chain([1.0]).collect(),
+            key_times: key_times.clone(),
             values: steps.iter().map(|(_, pose)| read(pose)).collect(),
+            curves: curves.to_vec(),
             duration_s: track.duration_ms / 1000.0,
             // With autoreverse, Core Animation counts there and back as one.
             repeat: if track.alternate {

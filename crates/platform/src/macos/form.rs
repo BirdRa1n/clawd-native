@@ -6,7 +6,7 @@
 //! brought forward.
 
 use super::bubble::label;
-use super::garden::{Look, Pill, Weight, dress, rounded, shade, with_shadow};
+use super::garden::{Look, Pill, Weight, dress, enter, rounded, shade, with_shadow};
 use super::panel::{FLOATING_STYLE, make_floating};
 use super::text_scale::scaled;
 use super::to_appkit;
@@ -743,8 +743,12 @@ impl Form {
         if self.panel.isVisible() && self.panel.frame() == frame {
             return;
         }
+        let comes = !self.panel.isVisible();
         self.panel.setFrame_display(frame, true);
         self.panel.orderFrontRegardless();
+        if comes {
+            enter(&self.panel);
+        }
     }
 
     pub fn close(&self) {

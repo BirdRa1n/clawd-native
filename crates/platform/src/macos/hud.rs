@@ -4,7 +4,7 @@
 //! they cost nothing while they stand still.
 
 use super::bubble::label;
-use super::garden::paint;
+use super::garden::{enter, paint};
 use super::panel::{floating_panel, set_on_top};
 use super::text_scale::{scaled, text_scale};
 use super::{system_is_dark, to_appkit};
@@ -505,6 +505,7 @@ impl Hud {
         }
         if !self.panel.isVisible() {
             self.panel.orderFrontRegardless();
+            enter(&self.panel);
         }
     }
 
@@ -640,6 +641,7 @@ impl AttentionBadge {
         }
         if !self.panel.isVisible() {
             self.panel.orderFrontRegardless();
+            enter(&self.panel);
         }
     }
 

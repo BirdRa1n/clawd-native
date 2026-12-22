@@ -3,8 +3,9 @@
 //! The window server runs the animations, so this process stays idle while the pet moves.
 //! Smooth ones make it recompose the screen on every refresh, whatever frame rate we ask for,
 //! so tracks are played as discrete steps that each change something visible, all on one clock.
+//! On a screen that is open for a moment, such as the guide, they play smoothly instead.
 
-use super::keyframes::{KeyframeSpec, to_specs};
+use super::keyframes::{KeyframeSpec, to_smooth_specs, to_specs};
 use crate::ColorMatrix;
 pub use crate::Fade;
 use crate::Rect;
@@ -73,6 +74,8 @@ pub struct Player {
     mirror: Option<Vec<(String, f64)>>,
     /// Applied to each picture as it is loaded.
     tint: Vec<ColorMatrix>,
+    /// Moves at every refresh of the display.
+    smooth: bool,
 }
 
 impl Player {
@@ -102,7 +105,13 @@ impl Player {
             leaving: Weak::default(),
             mirror: None,
             tint: Vec::new(),
+            smooth: false,
         }
+    }
+
+    /// Moves at every refresh of the display from the next clip on, whatever it costs.
+    pub fn set_smooth(&mut self) {
+        self.smooth = true;
     }
 
     /// Colours the pictures of the clips loaded from now on.
@@ -122,7 +131,12 @@ impl Player {
         fade_ms: Fade,
     ) -> io::Result<()> {
         let mut tree = Tree::default();
-        let root = build(&on_ticks(clip).root, dir, 1.0, &self.tint, &mut tree)?;
+        let source = if self.smooth {
+            clip.root.clone()
+        } else {
+            on_ticks(clip).root
+        };
+        let root = build(&source, dir, 1.0, &self.tint, &mut tree)?;
         let stage = CALayer::new();
         stage.addSublayer(&root);
         let running = matches!(self.clock, Clock::Running { .. });
@@ -390,11 +404,16 @@ impl Player {
             for moving in &self.tree.moving {
                 apply(&moving.layer, &moving.base);
                 for (i, track) in moving.tracks.iter().enumerate() {
-                    let tolerance = VISIBLE_PIXELS / (self.pixels_per_unit * moving.scale);
-                    let steps = steps(track, moving.reach, tolerance);
                     let same = |other: &&Track| other.property == track.property;
                     let sharing = moving.tracks.iter().filter(same).count();
-                    for spec in to_specs(track, &steps, &moving.base, sharing) {
+                    let specs = if self.smooth {
+                        to_smooth_specs(track, &moving.base, sharing)
+                    } else {
+                        let tolerance = VISIBLE_PIXELS / (self.pixels_per_unit * moving.scale);
+                        let steps = steps(track, moving.reach, tolerance);
+                        to_specs(track, &steps, &moving.base, sharing)
+                    };
+                    for spec in specs {
                         let key = NSString::from_str(&format!("{i}.{}", spec.key_path));
                         let animation = animation(&spec, track, start);
                         moving.layer.addAnimation_forKey(&animation, Some(&key));
@@ -443,8 +462,13 @@ fn animation(spec: &KeyframeSpec, track: &Track, start: f64) -> Retained<CAKeyfr
     // SAFETY: every key path used here takes numbers.
     unsafe { animation.setValues(Some(values.cast_unchecked::<AnyObject>())) };
     animation.setKeyTimes(Some(&numbers(&spec.key_times)));
-    // SAFETY: a constant exported by QuartzCore.
-    animation.setCalculationMode(unsafe { kCAAnimationDiscrete });
+    if spec.curves.is_empty() {
+        // SAFETY: a constant exported by QuartzCore.
+        animation.setCalculationMode(unsafe { kCAAnimationDiscrete });
+    } else {
+        let curves: Vec<_> = spec.curves.iter().copied().map(curve).collect();
+        animation.setTimingFunctions(Some(&NSArray::from_retained_slice(&curves)));
+    }
     animation.setDuration(spec.duration_s);
     animation.setRepeatCount(spec.repeat);
     animation.setAutoreverses(spec.autoreverses);
@@ -463,6 +487,10 @@ fn animation(spec: &KeyframeSpec, track: &Track, start: f64) -> Retained<CAKeyfr
     }
     animation.setRemovedOnCompletion(!track.fill_forwards);
     animation
+}
+
+pub(super) fn curve([x1, y1, x2, y2]: [f64; 4]) -> Retained<CAMediaTimingFunction> {
+    CAMediaTimingFunction::functionWithControlPoints(x1 as f32, y1 as f32, x2 as f32, y2 as f32)
 }
 
 fn canvas_layer() -> Retained<CALayer> {
@@ -539,7 +567,7 @@ fn js_round(n: f64) -> f64 {
     (n + 0.5).floor()
 }
 
-fn without_implicit_animation(change: impl FnOnce()) {
+pub(super) fn without_implicit_animation(change: impl FnOnce()) {
     CATransaction::begin();
     CATransaction::setDisableActions(true);
     change();

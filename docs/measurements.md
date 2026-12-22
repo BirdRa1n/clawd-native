@@ -317,3 +317,14 @@ Walking is above the target of 5%, as on macOS, and only lasts while the pet wal
 | Settings open | 30 MB | 0.80% |
 | Settings opened for 3 s, then closed | 27 MB | 0.85% |
 | Guide open, with the pet moving in it | 40 to 42 MB | 0.90 to 2.40% |
+
+### Screens at 60 frames a second
+
+2026-12-22, one after another, 8 s each from 4 s after the start, one sample. The computer was in use: WindowServer took 39.5% of a core with nothing of ours open, so small differences mean little.
+
+| | WindowServer | App | Memory |
+|---|---|---|---|
+| Pet at 24 changes a second (as shipped) | 40.4% | 0.0% | 13 MB |
+| Pet at 60 (tried, not kept) | 47.1% | 0.0% | 13 MB |
+| Guide before | 40.7% | 2.25% | 39 MB |
+| Guide now | 47.3% | 4.37% | 27 MB |

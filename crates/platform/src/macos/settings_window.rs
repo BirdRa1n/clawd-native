@@ -13,6 +13,7 @@ use super::garden::{
     shade,
 };
 use super::hot_keys::accelerator_of;
+use super::motion::{layer_of, rise, slide};
 use super::squares::SquaresView;
 use super::{from_appkit, to_appkit};
 use crate::screens::{page_shape as shape, read_number, written};
@@ -26,9 +27,9 @@ use objc2::{
 };
 use objc2_app_kit::{NSAccessibility, NSControlTextEditingDelegate};
 use objc2_app_kit::{
-    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezierPath, NSBox, NSButton,
-    NSColor, NSControl, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventType,
-    NSFont, NSImage, NSImageView, NSLineBreakMode, NSPopUpButton, NSResponder, NSScrollView,
+    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSBox, NSButton, NSColor,
+    NSControl, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventType, NSFont,
+    NSImage, NSImageView, NSLineBreakMode, NSPopUpButton, NSResponder, NSScrollView,
     NSSecureTextField, NSSegmentSwitchTracking, NSSegmentedControl, NSSlider, NSSwitch,
     NSTableCellView, NSTableColumn, NSTableRowView, NSTableView, NSTableViewDataSource,
     NSTableViewDelegate, NSTableViewStyle, NSTextField, NSView, NSWindow, NSWindowDelegate,
@@ -499,15 +500,13 @@ define_class!(
     #[unsafe(super(NSTableRowView))]
     #[thread_kind = MainThreadOnly]
     #[name = "ClawdTabRow"]
+    #[ivars = OnceCell<Retained<NSBox>>]
     struct TabRow;
 
     impl TabRow {
+        // The pill is a view, so that it can slide.
         #[unsafe(method(drawSelectionInRect:))]
-        fn draw_selection(&self, _dirty: NSRect) {
-            shade(|g| g.accent).setFill();
-            NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(self.bounds(), 10.0, 10.0)
-                .fill();
-        }
+        fn draw_selection(&self, _dirty: NSRect) {}
 
         #[unsafe(method(setSelected:))]
         fn set_selected(&self, selected: bool) {
@@ -524,8 +523,42 @@ define_class!(
 );
 
 impl TabRow {
+    fn new(mtm: MainThreadMarker) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(OnceCell::new());
+        // SAFETY: the designated initializer of NSView.
+        let this: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
+        let pill = plate(mtm, |g| g.accent, 10.0);
+        pill.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable
+                | NSAutoresizingMaskOptions::ViewHeightSizable,
+        );
+        pill.setHidden(true);
+        // On its way it is over other rows.
+        this.setClipsToBounds(false);
+        this.addSubview(&pill);
+        let _ = this.ivars().set(pill);
+        this
+    }
+
+    /// The pill comes from this far down.
+    fn slide_from(&self, down: f64) {
+        let Some(pill) = self.ivars().get() else {
+            return;
+        };
+        if let Some(layer) = layer_of(pill) {
+            slide(&layer, [0.0, down], 0.0, 0.45);
+        }
+    }
+
     /// The words of the tab picked are on the accent.
     fn colour(&self, selected: bool) {
+        if let Some(pill) = self.ivars().get() {
+            pill.setHidden(!selected);
+        }
+        if let Some(layer) = self.layer() {
+            // Its pill goes under the words of the others on its way.
+            layer.setZPosition(if selected { -1.0 } else { 0.0 });
+        }
         let colour = if selected {
             shade(|g| g.on_accent)
         } else {
@@ -569,6 +602,7 @@ struct RootIvars {
     /// The pet, where it is in a view whose origin is at its feet, and what it shows.
     pet: RefCell<Option<(Retained<PetView>, NSPoint)>>,
     portrait: RefCell<Option<Portrait>>,
+    step: Cell<usize>,
 }
 
 define_class!(
@@ -607,6 +641,7 @@ impl Root {
             column: column.clone(),
             pet: RefCell::default(),
             portrait: RefCell::default(),
+            step: Cell::new(0),
         });
         // SAFETY: the designated initializer of NSView.
         let this: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
@@ -624,6 +659,7 @@ impl Root {
             }
         }
         this.addSubview(scroll);
+        this.setWantsLayer(true);
         this
     }
 
@@ -729,14 +765,18 @@ impl Root {
         self.lay_out();
     }
 
-    fn show_scene(&self, scene: &Scene, step: usize) {
+    /// How far down the page was before.
+    fn show_scene(&self, scene: &Scene, step: usize) -> f64 {
         let Frame::Guide { sprouts, tall, .. } = &self.ivars().frame else {
-            return;
+            return 0.0;
         };
         for (at, sprout) in sprouts.iter().enumerate() {
             sprout.show(at <= step, at == step);
         }
-        if tall.replace(scene.tall) != scene.tall {
+        let other = *self.ivars().portrait.borrow() != scene.pet;
+        let before = SCENE[usize::from(!tall.replace(scene.tall))];
+        let after = SCENE[usize::from(!scene.tall)];
+        if before != after {
             // Its size changes with the landscape.
             self.ivars().portrait.replace(None);
             if let Some((old, _)) = self.ivars().pet.take() {
@@ -745,6 +785,93 @@ impl Root {
         }
         self.show_pet(scene.pet.as_ref());
         self.lay_out();
+        self.go_to(step, before - after, other);
+        before - after
+    }
+
+    /// The land goes by, and comes from `down` if it changed its height. The pet jumps there; if
+    /// it is another one in the same place, it falls into it.
+    fn go_to(&self, step: usize, down: f64, other: bool) {
+        let Frame::Guide { scene, sprouts, .. } = &self.ivars().frame else {
+            return;
+        };
+        let moves = self.ivars().step.replace(step) != step;
+        scene.walk_to(step);
+        if down != 0.0 {
+            scene.move_from(down);
+            let moved = sprouts.iter().map(|sprout| -> &NSView { sprout });
+            for layer in moved.filter_map(layer_of) {
+                slide(&layer, [0.0, down], 0.0, 0.6);
+            }
+        }
+        let pet = self.ivars().pet.borrow();
+        let Some((pet, _)) = &*pet else { return };
+        if !moves && other {
+            pet.arrive(300.0, false, 0.3);
+        } else if moves {
+            pet.arrive(30.0, true, 0.0);
+            if let Some(layer) = layer_of(pet) {
+                slide(&layer, [0.0, down], 0.0, 0.6);
+            }
+        }
+    }
+
+    /// As the window opens: the land comes up, the pet falls on it, and the rest follows.
+    fn enter(&self) {
+        let pet = self.ivars().pet.borrow();
+        let pet = pet.as_ref().map(|(pet, _)| pet);
+        match &self.ivars().frame {
+            Frame::Tabs { hills, .. } => {
+                hills.enter();
+                if let Some(pet) = pet {
+                    pet.pop(0.45);
+                }
+                self.page_comes(0.0, 22.0);
+            }
+            Frame::Guide { scene, sprouts, .. } => {
+                scene.enter();
+                for (at, sprout) in sprouts.iter().enumerate() {
+                    sprout.enter(0.75 + 0.09 * at as f64);
+                }
+                if let Some(pet) = pet {
+                    pet.arrive(300.0, false, 0.45);
+                }
+                self.page_comes(0.35, 22.0);
+            }
+        }
+        let built = self.ivars().column.ivars().built.borrow();
+        for step in built.page.steps.rows() {
+            let view = built.rows.iter().find(|row| row.row.id == step.id);
+            if let Some(view) = view {
+                rise(&view.control, 16.0, 0.8);
+            }
+        }
+    }
+
+    /// The parts of a page come one after another.
+    fn page_comes(&self, late: f64, far: f64) {
+        let built = self.ivars().column.ivars().built.borrow();
+        for line in &built.heading {
+            rise(line, far, late);
+        }
+        let mut rows = built.rows.iter();
+        for (at, (section, view)) in (built.page.sections.iter().zip(&built.sections)).enumerate() {
+            // Those further down are not on screen yet.
+            let late = late + 0.05 * (at + 1).min(6) as f64;
+            if let Some(title) = &view.title {
+                rise(title, far, late);
+            }
+            rise(&view.card, far, late);
+            for line in &view.lines {
+                rise(line, far, late);
+            }
+            for row in rows.by_ref().take(section.rows.len()) {
+                for words in [&row.label, &row.description].into_iter().flatten() {
+                    rise(words, far, late);
+                }
+                rise(&row.control, far, late);
+            }
+        }
     }
 }
 
@@ -755,6 +882,8 @@ struct Ivars {
     tab: Cell<Option<usize>>,
     /// The names of the system's symbols beside the tabs.
     signs: RefCell<Vec<String>>,
+    /// The row the pill is on.
+    pill: Cell<NSInteger>,
     window: OnceCell<Retained<NSWindow>>,
     column: Retained<Column>,
 }
@@ -850,15 +979,15 @@ define_class!(
             _table: &NSTableView,
             _row: NSInteger,
         ) -> Option<Retained<NSTableRowView>> {
-            // SAFETY: the designated initializer of NSView.
-            let row: Retained<TabRow> =
-                unsafe { msg_send![TabRow::alloc(self.mtm()), initWithFrame: NSRect::ZERO] };
-            Some(row.into_super())
+            Some(TabRow::new(self.mtm()).into_super())
         }
 
         #[unsafe(method(tableViewSelectionDidChange:))]
         fn selection_changed(&self, note: &NSNotification) {
             let table = note.object().and_then(|it| it.downcast::<NSTableView>().ok());
+            if let Some(table) = &table {
+                self.slide_pill(table);
+            }
             let picked = table.and_then(|it| usize::try_from(it.selectedRow()).ok());
             let current = self.ivars().tab.get();
             if let Some(tab) = picked.filter(|tab| current.is_some_and(|now| now != *tab)) {
@@ -920,6 +1049,19 @@ impl Controller {
             .constraintEqualToAnchor(&cell.centerYAnchor())
             .setActive(true);
         Some(cell.into_super())
+    }
+
+    fn slide_pill(&self, table: &NSTableView) {
+        let row = table.selectedRow();
+        let before = self.ivars().pill.replace(row);
+        if row < 0 || before < 0 || row == before {
+            return;
+        }
+        let view = table.rowViewAtRow_makeIfNecessary(row, false);
+        if let Some(view) = view.and_then(|view| view.downcast::<TabRow>().ok()) {
+            let from = table.rectOfRow(before).origin.y - table.rectOfRow(row).origin.y;
+            view.slide_from(from);
+        }
     }
 
     /// The list of tabs.
@@ -1375,6 +1517,7 @@ impl SettingsWindow {
             tabs: RefCell::new(tabs.to_vec()),
             tab: Cell::new(None),
             signs: RefCell::default(),
+            pill: Cell::new(-1),
             window: OnceCell::new(),
             column: column.clone(),
         });
@@ -1472,9 +1615,8 @@ impl SettingsWindow {
         let same_tab = self.controller.ivars().tab.replace(Some(tab)) == Some(tab);
         let same_scale = self.scale.replace(scale) == scale;
         self.select(tab);
-        if let Some(scene) = &page.scene {
-            self.root.show_scene(scene, tab);
-        }
+        let scene = page.scene.as_ref();
+        let down = scene.map_or(0.0, |scene| self.root.show_scene(scene, tab));
         let same_shape = shape(&column.ivars().built.borrow().page) == shape(page);
         if same_tab && same_scale && same_shape {
             let mut built = column.ivars().built.borrow_mut();
@@ -1536,6 +1678,9 @@ impl SettingsWindow {
             self.scroll.reflectScrolledClipView(&clip);
         }
         self.root.lay_out();
+        if !same_tab {
+            self.root.page_comes(0.0, 14.0 + down);
+        }
         self.window.recalculateKeyViewLoop();
         if let Some(id) = focused {
             self.focus_row(id);
@@ -1596,7 +1741,11 @@ impl SettingsWindow {
             self.window.deminiaturize(None);
         }
         NSApplication::sharedApplication(self.window.mtm()).activate();
+        let comes = !self.window.isVisible();
         self.window.makeKeyAndOrderFront(None);
+        if comes {
+            self.root.enter();
+        }
     }
 
     /// As its close button.

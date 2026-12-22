@@ -23,6 +23,7 @@ mod hud;
 mod keyframes;
 mod main_loop;
 mod menu;
+mod motion;
 mod outside;
 mod panel;
 mod player;
@@ -61,7 +62,7 @@ pub use fullscreen::{SpaceMonitor, fullscreen_in_front};
 pub use hit_panel::HitPanel;
 pub use hot_keys::{HotKeys, key_code};
 pub use hud::{AttentionBadge, Hud, HudClick};
-pub use keyframes::{KeyframeSpec, to_specs};
+pub use keyframes::{KeyframeSpec, to_smooth_specs, to_specs};
 pub use main_loop::{Timer, on_main};
 pub use objc2::MainThreadMarker;
 pub use outside::{

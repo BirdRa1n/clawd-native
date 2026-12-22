@@ -1,9 +1,10 @@
 //! What the screens are made of: colours that follow light and dark, rounded letters, buttons,
 //! the landscape, the pet standing in it, and the card a bubble is.
 
+use super::motion::{appear, grow, land, layer_of, slide, sway};
 use super::panel::reduce_motion;
-use super::player::{Fade, Player};
-use crate::garden::{Garden, Paint, garden, landscape};
+use super::player::{Fade, Player, without_implicit_animation};
+use crate::garden::{Garden, Paint, garden};
 use crate::{Portrait, Rect};
 use block2::RcBlock;
 use objc2::rc::Retained;
@@ -296,8 +297,21 @@ impl Sprout {
         this
     }
 
+    /// Appears after `delay`.
+    pub fn enter(&self, delay: f64) {
+        if let Some(layer) = layer_of(self) {
+            grow(&layer, [0.5, 0.62], 0.3, delay);
+            appear(&layer, delay, 0.2);
+        }
+    }
+
     pub fn show(&self, grown: bool, now: bool) {
-        self.ivars().grown.set(grown);
+        if self.ivars().grown.replace(grown) != grown
+            && grown
+            && let Some(layer) = layer_of(self)
+        {
+            grow(&layer, [0.5, 0.62], 0.55, 0.12);
+        }
         self.ivars().now.set(now);
         let view: &NSView = self;
         view.setNeedsDisplay(true);
@@ -306,46 +320,250 @@ impl Sprout {
 
 // ── The landscape ──
 
+/// How far the hills go by at each step of the guide, the far one and the near one.
+const STRIDE: [f64; 2] = [12.0, 34.0];
+const STEPS: f64 = 4.0;
+
+#[derive(Default)]
+pub(super) struct Land {
+    has_sky: bool,
+    step: Cell<usize>,
+    drawn: Cell<Option<(bool, f64)>>,
+    layers: RefCell<Vec<(Part, Retained<CALayer>)>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Part {
+    /// Behind all, and far over the top, for when the land moves down.
+    Sky,
+    Star([f64; 2]),
+    /// Around the sun.
+    Glow,
+    Orb,
+    /// Where it is, as a part of the width and in points from the top.
+    Cloud([f64; 2]),
+    /// 0 for the far one, 1 for the near one.
+    Hill(usize),
+}
+
 define_class!(
     // SAFETY: NSView has no subclassing requirements and the type has no `Drop`.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "ClawdLandscape"]
-    #[ivars = bool]
+    #[ivars = Land]
     pub(super) struct Landscape;
 
     impl Landscape {
-        #[unsafe(method(drawRect:))]
-        fn draw_rect(&self, _dirty: NSRect) {
-            let area = self.bounds();
-            let dark = is_dark(&self.effectiveAppearance());
-            paint(garden(dark).sky).setFill();
-            NSBezierPath::fillRect(area);
-            let size = [area.size.width, area.size.height];
-            if let Some(hills) = picture(&landscape(dark, size, *self.ivars())) {
-                hills.drawInRect(area);
-            }
+        #[unsafe(method(setFrameSize:))]
+        fn set_frame_size(&self, size: NSSize) {
+            // SAFETY: NSView's own method, with the size asked for.
+            let _: () = unsafe { msg_send![super(self), setFrameSize: size] };
+            self.draw();
+        }
+
+        #[unsafe(method(viewDidChangeEffectiveAppearance))]
+        fn appearance_changed(&self) {
+            // SAFETY: NSView's own method.
+            let _: () = unsafe { msg_send![super(self), viewDidChangeEffectiveAppearance] };
+            self.draw();
         }
     }
 );
 
 impl Landscape {
-    /// With the sun or the moon when `sky`.
+    /// With the sun or the moon when `sky`; or else only the hills, over what is behind.
     pub fn new(mtm: MainThreadMarker, sky: bool) -> Retained<Self> {
-        let this = Self::alloc(mtm).set_ivars(sky);
+        let this = Self::alloc(mtm).set_ivars(Land {
+            has_sky: sky,
+            ..Land::default()
+        });
         // SAFETY: the designated initializer of NSView.
-        unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] }
+        let this: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
+        // The order makes this a layer-hosting view: AppKit leaves the tree to us.
+        this.setLayer(Some(&CALayer::new()));
+        this.setWantsLayer(true);
+        this
+    }
+
+    /// The parts are made again only for another width or time of day.
+    fn draw(&self) {
+        let (size, dark) = (self.frame().size, is_dark(&self.effectiveAppearance()));
+        let Some(host) = self.layer().filter(|_| size.width > 0.0) else {
+            return;
+        };
+        let land = self.ivars();
+        without_implicit_animation(|| {
+            if land.drawn.replace(Some((dark, size.width))) != Some((dark, size.width)) {
+                for (_, old) in land.layers.take() {
+                    old.removeFromSuperlayer();
+                }
+                let parts = self.parts(dark, size);
+                for (_, layer) in &parts {
+                    host.addSublayer(layer);
+                }
+                land.layers.replace(parts);
+            }
+            self.place();
+        });
+    }
+
+    fn parts(&self, dark: bool, size: NSSize) -> Vec<(Part, Retained<CALayer>)> {
+        let mut parts = Vec::new();
+        let dot = |side: f64, colour: Paint| {
+            let layer = CALayer::new();
+            layer.setBounds(NSRect::new(NSPoint::ZERO, NSSize::new(side, side)));
+            layer.setCornerRadius(side / 2.0);
+            layer.setBackgroundColor(Some(&paint(colour).CGColor()));
+            layer
+        };
+        let still = reduce_motion();
+        let mut walk = 0.0;
+        let mut tall = size.height;
+        if self.ivars().has_sky {
+            (walk, tall) = (STRIDE[1] * STEPS, 0.0);
+            let sky = CALayer::new();
+            sky.setBackgroundColor(Some(&paint(garden(dark).sky).CGColor()));
+            parts.push((Part::Sky, sky));
+            if dark {
+                for (at, star) in crate::garden::STARS.into_iter().enumerate() {
+                    let layer = dot(3.5, garden(dark).orb);
+                    if !still {
+                        // Each at its own pace.
+                        let seconds = 1.3 + (at * 7 % 5) as f64 * 0.45;
+                        sway(&layer, "opacity", [1.0, 0.25], seconds);
+                    }
+                    parts.push((Part::Star(star), layer));
+                }
+            }
+            let glow = dot(104.0, garden(dark).orb);
+            glow.setOpacity(if dark { 0.08 } else { 0.22 });
+            if !still {
+                sway(&glow, "transform.scale", [0.92, 1.12], 2.6);
+            }
+            parts.push((Part::Glow, glow));
+            parts.extend(drawn(&crate::garden::orb(dark)).map(|orb| (Part::Orb, orb)));
+            if !dark {
+                for (at, scale) in [([0.14, 62.0], 1.3), ([0.6, 40.0], 1.1)] {
+                    let Some(cloud) = drawn(&crate::garden::cloud(scale)) else {
+                        continue;
+                    };
+                    if !still {
+                        let far = 26.0 * scale;
+                        sway(&cloud, "transform.translation.x", [-far, far], 9.0 * scale);
+                    }
+                    parts.push((Part::Cloud(at), cloud));
+                }
+            }
+        }
+        let hills = crate::garden::hills(dark, size.width + walk, tall);
+        for (at, hill) in hills.iter().enumerate() {
+            parts.extend(drawn(hill).map(|hill| (Part::Hill(at), hill)));
+        }
+        parts
+    }
+
+    /// Everything where it belongs, with y up as in the layer of this view.
+    fn place(&self) {
+        const OVER: f64 = 600.0;
+        let NSSize { width, height } = self.frame().size;
+        for (part, layer) in self.ivars().layers.borrow().iter() {
+            let size = layer.bounds().size;
+            let at = match *part {
+                Part::Sky => {
+                    let whole = NSSize::new(width, height + OVER);
+                    layer.setBounds(NSRect::new(NSPoint::ZERO, whole));
+                    NSPoint::new(width / 2.0, (height + OVER) / 2.0)
+                }
+                Part::Star([x, y]) | Part::Cloud([x, y]) => NSPoint::new(width * x, height - y),
+                Part::Glow | Part::Orb => NSPoint::new(width * 0.85, height - 82.0),
+                Part::Hill(at) => {
+                    let gone = STRIDE[at] * self.ivars().step.get() as f64;
+                    NSPoint::new(size.width / 2.0 - gone, size.height / 2.0)
+                }
+            };
+            layer.setPosition(at);
+        }
+    }
+
+    /// The hills go by on the way to this step.
+    pub fn walk_to(&self, step: usize) {
+        let before = self.ivars().step.replace(step);
+        if before == step {
+            return;
+        }
+        without_implicit_animation(|| self.place());
+        if layer_of(self).is_none() {
+            return;
+        }
+        let steps = step as f64 - before as f64;
+        for (part, layer) in self.ivars().layers.borrow().iter() {
+            if let Part::Hill(at) = part {
+                slide(layer, [steps * STRIDE[*at], 0.0], 0.0, 0.9);
+            }
+        }
+    }
+
+    /// The land comes from this far down, after its view changed its height.
+    pub fn move_from(&self, down: f64) {
+        let Some(host) = layer_of(self) else { return };
+        // On its way it is still where the page will be.
+        host.setMasksToBounds(false);
+        for (part, layer) in self.ivars().layers.borrow().iter() {
+            if matches!(part, Part::Sky | Part::Hill(_)) {
+                slide(layer, [0.0, down], 0.0, 0.6);
+            }
+        }
+    }
+
+    /// The hills come up, then the sun behind them.
+    pub fn enter(&self) {
+        let Some(host) = layer_of(self) else { return };
+        // They come from under the edge.
+        host.setMasksToBounds(true);
+        for (part, layer) in self.ivars().layers.borrow().iter() {
+            match part {
+                Part::Sky => {}
+                Part::Hill(0) => slide(layer, [0.0, 150.0], 0.1, 1.1),
+                Part::Hill(_) => slide(layer, [0.0, 110.0], 0.0, 0.9),
+                Part::Glow | Part::Orb => slide(layer, [-120.0, 210.0], 0.2, 1.7),
+                Part::Cloud([x, _]) => {
+                    let from = if *x < 0.5 { -220.0 } else { 260.0 };
+                    slide(layer, [from, 0.0], 0.0, 1.8);
+                }
+                Part::Star([x, _]) => grow(layer, [0.5, 0.5], 0.01, 0.4 + x * 0.6),
+            }
+        }
     }
 }
 
+fn drawn(picture: &crate::garden::Picture) -> Option<Retained<CALayer>> {
+    const DENSE: f64 = 2.0;
+    let image = self::picture(&picture.svg)?;
+    let layer = CALayer::new();
+    let size = NSSize::new(picture.size[0], picture.size[1]);
+    layer.setBounds(NSRect::new(NSPoint::ZERO, size));
+    layer.setContentsScale(DENSE);
+    // SAFETY: made for this layer's scale, of a type `contents` accepts.
+    unsafe { layer.setContents(Some(&image.layerContentsForContentsScale(DENSE))) };
+    Some(layer)
+}
+
 // ── The pet ──
+
+pub(super) struct Standing {
+    /// Plays while the view is there.
+    _player: Player,
+    /// Where they are in the view, 0 to 1 from its left and from its top.
+    feet: [f64; 2],
+}
 
 define_class!(
     // SAFETY: NSView has no subclassing requirements and the type has no `Drop`.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "ClawdPetView"]
-    #[ivars = RefCell<Option<Player>>]
+    #[ivars = Standing]
     pub(super) struct PetView;
 
     impl PetView {
@@ -358,6 +576,21 @@ define_class!(
 );
 
 impl PetView {
+    /// Falls into its place, or jumps where it stands.
+    pub fn arrive(&self, height: f64, jumps: bool, delay: f64) {
+        if let Some(layer) = layer_of(self) {
+            land(&layer, self.ivars().feet, height, jumps, delay);
+        }
+    }
+
+    /// Grows out of the ground.
+    pub fn pop(&self, delay: f64) {
+        if let Some(layer) = layer_of(self) {
+            grow(&layer, self.ivars().feet, 0.2, delay);
+            appear(&layer, delay, 0.12);
+        }
+    }
+
     /// The drawing with a body this tall, whose feet are at `feet` in a flipped view. `None`
     /// when it cannot be read: a screen without the pet is still a screen.
     pub fn standing(
@@ -380,13 +613,20 @@ impl PetView {
         };
         let host = CALayer::new();
         let mut player = Player::new(&host);
+        player.set_smooth();
         (player.load(&clip, &portrait.dir, whole, size, 2.0, Fade::default())).ok()?;
         if reduce_motion() {
             player.hold(0.0);
         } else {
             player.play();
         }
-        let this = Self::alloc(mtm).set_ivars(RefCell::new(Some(player)));
+        let this = Self::alloc(mtm).set_ivars(Standing {
+            _player: player,
+            feet: [
+                ((x + w / 2.0) * unit - cx) / cw.max(1.0),
+                ((y + h) * unit - cy) / ch.max(1.0),
+            ],
+        });
         // SAFETY: the designated initializer of NSView.
         let this: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
         // The order makes this a layer-hosting view: AppKit leaves the tree to us.
@@ -456,8 +696,26 @@ pub(super) fn dress(
     if let Some(pet) = &pet {
         root.addSubview(pet);
     }
+    root.setWantsLayer(true);
     panel.setContentView(Some(&root));
     [w, h + top]
+}
+
+/// The card grows out of its place as the panel comes on screen, then the pet on it.
+pub(super) fn enter(panel: &NSPanel) {
+    let Some(root) = panel.contentView() else {
+        return;
+    };
+    let Some(layer) = layer_of(&root) else {
+        return;
+    };
+    grow(&layer, [0.5, 1.0], 0.86, 0.0);
+    appear(&layer, 0.0, 0.16);
+    for view in root.subviews() {
+        if let Ok(pet) = view.downcast::<PetView>() {
+            pet.pop(0.12);
+        }
+    }
 }
 
 /// The panel's frame for a card asked to be here: with room for the shadow.

@@ -66,53 +66,78 @@ fn css([r, g, b]: Paint) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
-/// The hills, filling `size` from the bottom, over nothing: the sky is the screen's own. With
-/// `sky`, also the sun and clouds, or the moon and stars.
-pub fn landscape(dark: bool, [width, height]: [f64; 2], sky: bool) -> String {
-    const WHOLE: [f64; 2] = [760.0, 240.0];
-    let colours = garden(dark);
-    // As large as needed to leave no gap, cut at the top and the sides.
-    let scale = (width / WHOLE[0]).max(height / WHOLE[1]).max(0.01);
-    let (w, h) = (width / scale, height / scale);
-    let (x, y) = ((WHOLE[0] - w) / 2.0, WHOLE[1] - h);
-    let above = match (sky, dark) {
-        (false, _) => String::new(),
-        (true, true) => {
-            const STARS: [[u32; 2]; 7] = [
-                [120, 40],
-                [190, 85],
-                [270, 30],
-                [360, 70],
-                [470, 36],
-                [540, 88],
-                [700, 30],
-            ];
-            let stars = STARS.map(|[x, y]| {
-                format!("<circle cx=\"{x}\" cy=\"{y}\" r=\"1.6\" fill=\"#f3ecd0\"/>")
-            });
-            format!(
-                "{}<circle cx=\"590\" cy=\"62\" r=\"24\" fill=\"{}\"/>\
-                 <circle cx=\"600\" cy=\"55\" r=\"21\" fill=\"{}\"/>",
-                stars.concat(),
-                css(colours.orb),
-                css(colours.sky)
-            )
-        }
-        (true, false) => format!(
-            "<path d=\"M150 62a16 16 0 0 1 30-8 20 20 0 0 1 36 8zM440 44a14 14 0 0 1 26-6 18 18 0 \
-             0 1 32 6z\" fill=\"#ffffff\"/><circle cx=\"590\" cy=\"62\" r=\"24\" fill=\"{}\"/>",
-            css(colours.orb)
+fn svg([x, y, w, h]: [f64; 4], scale: f64, inside: &str) -> Picture {
+    let size = [w * scale, h * scale];
+    Picture {
+        svg: format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\" \
+             viewBox=\"{x} {y} {w} {h}\">{inside}</svg>",
+            size[0], size[1]
         ),
-    };
-    format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" \
-         viewBox=\"{x} {y} {w} {h}\">{above}\
-         <path d=\"M0 170C120 110 240 120 360 160S620 120 760 150V240H0z\" fill=\"{}\"/>\
-         <path d=\"M0 196C160 168 330 178 460 190S680 186 760 176V240H0z\" fill=\"{}\"/></svg>",
-        css(colours.far_hill),
-        css(colours.near_hill)
-    )
+        size,
+    }
 }
+
+/// A part of the landscape, over nothing.
+#[derive(Clone, Debug)]
+pub struct Picture {
+    pub svg: String,
+    pub size: [f64; 2],
+}
+
+/// The hills, the far one and the near one, this wide and as if the whole were at least this
+/// tall. They stand on the bottom of the landscape.
+pub fn hills(dark: bool, width: f64, tall: f64) -> [Picture; 2] {
+    let colours = garden(dark);
+    let scale = (width / 760.0).max(tall / 240.0).max(0.01);
+    let hill = |top: f64, line: &str, paint: Paint| {
+        let shape = format!("<path d=\"{line}V240H0z\" fill=\"{}\"/>", css(paint));
+        svg([0.0, top, 760.0, 240.0 - top], scale, &shape)
+    };
+    [
+        hill(
+            115.0,
+            "M0 170C120 110 240 120 360 160S620 120 760 150",
+            colours.far_hill,
+        ),
+        hill(
+            170.0,
+            "M0 196C160 168 330 178 460 190S680 186 760 176",
+            colours.near_hill,
+        ),
+    ]
+}
+
+/// The sun, or the moon.
+pub fn orb(dark: bool) -> Picture {
+    let colours = garden(dark);
+    let shape = if dark {
+        // A circle without the part another one covers.
+        "<path d=\"M21.49 0.13A24 24 0 1 0 45.57 34.53A21 21 0 0 1 21.49 0.13z\""
+    } else {
+        "<circle cx=\"24\" cy=\"24\" r=\"24\""
+    };
+    let inside = format!("{shape} fill=\"{}\"/>", css(colours.orb));
+    svg([0.0, 0.0, 48.0, 48.0], 1.35, &inside)
+}
+
+pub fn cloud(scale: f64) -> Picture {
+    let shape = "<path d=\"M0 30a16 16 0 0 1 30-8 20 20 0 0 1 36 8z\" fill=\"#ffffff\"/>";
+    svg([0.0, 8.0, 68.0, 22.0], scale, shape)
+}
+
+/// Where the stars are, as parts of the sky's width and in points from its top.
+pub const STARS: [[f64; 2]; 9] = [
+    [0.05, 92.0],
+    [0.16, 54.0],
+    [0.25, 118.0],
+    [0.36, 40.0],
+    [0.47, 95.0],
+    [0.56, 48.0],
+    [0.66, 122.0],
+    [0.71, 62.0],
+    [0.93, 44.0],
+];
 
 /// A step of the guide, 30 by 32: a seed until it is reached, then a plant.
 pub fn sprout(grown: bool) -> &'static str {
@@ -171,19 +196,14 @@ mod tests {
     }
 
     #[test]
-    fn the_landscape_fills_any_size_from_the_bottom() {
-        for size in [[760.0, 330.0], [216.0, 90.0], [1500.0, 236.0]] {
-            let svg = landscape(true, size, true);
-            let view = svg.split("viewBox=\"").nth(1).unwrap();
-            let view: Vec<f64> = (view.split('"').next().unwrap().split(' '))
-                .map(|n| n.parse().unwrap())
-                .collect();
-            let [x, y, w, h] = view[..] else { panic!() };
-            assert!((w / h - size[0] / size[1]).abs() < 1e-6);
-            assert!((y + h - 240.0).abs() < 1e-6);
-            assert!(x >= -1e-6 && x + w <= 760.0 + 1e-6);
+    fn the_hills_are_wide_enough_and_stand_on_the_bottom() {
+        for [width, tall] in [[760.0, 0.0], [216.0, 90.0], [1500.0, 0.0]] {
+            for hill in hills(true, width, tall) {
+                assert!(hill.size[0] >= width - 1e-6, "{:?}", hill.size);
+                assert!(hill.svg.contains("V240H0z"));
+            }
         }
-        let plain = landscape(false, [216.0, 90.0], false);
-        assert!(!plain.contains("circle"));
+        let [far, near] = hills(false, 760.0, 0.0);
+        assert!(far.size[1] > near.size[1]);
     }
 }

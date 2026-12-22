@@ -7,6 +7,7 @@
 use super::bubble::label;
 use super::garden::{Look, Pill, Weight, rounded, shade};
 use super::hud::dot_colour;
+use super::motion::rise;
 use super::{from_appkit, system_is_dark, to_appkit};
 use crate::Rect;
 use crate::screens::board_shape as shape;
@@ -1015,8 +1016,20 @@ impl Dashboard {
 
     /// In front with the keyboard; the app in front stays active.
     pub fn open(&self) {
+        let comes = !self.window.isVisible();
         self.window.orderFrontRegardless();
         self.window.makeKeyWindow();
+        if comes {
+            let built = self.column().ivars().built.borrow();
+            for words in &built.empty {
+                rise(words, 14.0, 0.0);
+            }
+            for (at, card) in built.cards.iter().enumerate() {
+                for view in card.views() {
+                    rise(view, 18.0, 0.04 * at.min(8) as f64);
+                }
+            }
+        }
     }
 
     /// Gives the keyboard back to the window that had it, and stays on screen.

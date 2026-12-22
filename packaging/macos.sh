@@ -2,6 +2,9 @@
 # Makes "Clawd Native.app" and its DMG in dist/. Nothing is published or installed.
 #
 #   packaging/macos.sh               signed for this Mac only (ad hoc)
+#   ARCHS="arm64 x86_64" packaging/macos.sh
+#                                    for both kinds of Mac in one program; each other kind needs
+#                                    its Rust target, as `rustup target add x86_64-apple-darwin`
 #   CODESIGN_IDENTITY="Developer ID Application: …" packaging/macos.sh
 #   NOTARY_PROFILE=name              also notarizes, with a profile the owner saved with
 #                                    `xcrun notarytool store-credentials`
@@ -10,19 +13,51 @@ cd "$(dirname "$0")/.."
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target/dev}"
 identity="${CODESIGN_IDENTITY:--}"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-arch=$(uname -m)
+archs="${ARCHS:-$(uname -m)}"
 name="Clawd Native"
 app="dist/$name.app"
 
-cargo build --release -p desktop
-program="$CARGO_TARGET_DIR/release/clawd-native"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+have=$(rustup target list --installed)
+built=()
+for arch in $archs; do
+  case "$arch" in
+    arm64) target=aarch64-apple-darwin ;;
+    x86_64) target=x86_64-apple-darwin ;;
+    *) echo "Unknown kind of Mac: $arch (arm64 or x86_64)" >&2; exit 1 ;;
+  esac
+  if ! grep -qx "$target" <<<"$have"; then
+    echo "Rust cannot build for $arch yet: rustup target add $target" >&2
+    exit 1
+  fi
+  if [ "$arch" = "$(uname -m)" ]; then
+    # The same folder as an ordinary build, so nothing is built twice.
+    cargo build --release -p desktop
+    program="$CARGO_TARGET_DIR/release/clawd-native"
+    here="$program"
+  else
+    cargo build --release -p desktop --target "$target"
+    program="$CARGO_TARGET_DIR/$target/release/clawd-native"
+  fi
+  built+=("$program")
+done
+if [ -z "${here:-}" ]; then
+  echo "ARCHS must include this Mac's own, $(uname -m), which copies the drawings" >&2
+  exit 1
+fi
+if [ ${#built[@]} -gt 1 ]; then
+  lipo -create "${built[@]}" -output "$work/clawd-native"
+  arch=universal
+else
+  cp "$here" "$work/clawd-native"
+fi
+
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$program" "$app/Contents/MacOS/clawd-native"
-cp -R "$("$program" drawings-folder)" "$app/Contents/Resources/themes"
+cp "$work/clawd-native" "$app/Contents/MacOS/clawd-native"
+cp -R "$("$here" drawings-folder)" "$app/Contents/Resources/themes"
 cp LICENSE NOTICE.md "$app/Contents/Resources/"
 
 mkdir "$work/icon.iconset"

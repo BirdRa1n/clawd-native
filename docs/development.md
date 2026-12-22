@@ -71,6 +71,10 @@ tools/measure.sh <pid> 20
 
 Always in a release build, and say on which computer. [Earlier results](measurements.md).
 
+## Disk space
+
+A build with all the tests takes about 3 GB. `target/` keeps what older versions left, and grows with each folder given in `CARGO_TARGET_DIR`: use one, `target/dev`, for tests and clippy too. To start afresh, `cargo clean` or `CARGO_TARGET_DIR=target/dev cargo clean`. The first also takes `target/release/clawd-native`.
+
 ## Package it
 
 | | |

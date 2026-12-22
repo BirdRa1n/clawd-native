@@ -353,7 +353,7 @@ impl App {
                     (Some(Row::Claude(true)), Change::Press) => self.install_hooks(),
                     (Some(Row::Claude(false)), Change::Press) => self.remove_hooks(),
                     (Some(Row::Tool(id, true)), Change::Press) => self.connect_tool(id.into()),
-                    (Some(Row::Tool(id, false)), Change::Press) => self.disconnect_tool(id),
+                    (Some(Row::Tool(id, false)), Change::Press) => self.disconnect_tool(id.into()),
                     (Some(Row::Settings(tab)), Change::Press) => self.open_settings_at(Some(tab)),
                     (Some(Row::Import), Change::Press) => self.import_original(),
                     _ => return,

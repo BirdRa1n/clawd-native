@@ -972,6 +972,11 @@ impl Pet {
         }
     }
 
+    /// No other idle drawing was chosen: the eyes follow the cursor, and it can get dizzy.
+    pub fn rests_as_drawn(&self) -> bool {
+        self.skin.borrow().theme.rests_as_drawn()
+    }
+
     pub fn look(&self, cursor: [f64; 2]) {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;

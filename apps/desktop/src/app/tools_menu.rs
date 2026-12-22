@@ -154,19 +154,28 @@ impl App {
         });
     }
 
-    pub(super) fn disconnect_tool(&self, agent: &str) {
-        match tools::disconnect(&self.places.home, agent) {
-            Ok(()) => show_alert(
-                self.mtm,
-                &format!("{agent} disconnected"),
-                "It no longer talks to the pet.",
-            ),
-            Err(error) => show_alert(
-                self.mtm,
-                &format!("{agent} was not disconnected"),
-                &error.to_string(),
-            ),
-        }
+    /// On another thread: some tools remove their plugins themselves, which can take minutes.
+    pub(super) fn disconnect_tool(&self, agent: String) {
+        let (home, remote) = (self.places.home.clone(), self.remote());
+        std::thread::spawn(move || {
+            let result = tools::disconnect(&home, &agent);
+            with_app(remote, move |app| {
+                app.doctor.forget();
+                app.refresh_settings();
+                match result {
+                    Ok(()) => show_alert(
+                        app.mtm,
+                        &format!("{agent} disconnected"),
+                        "It no longer talks to the pet.",
+                    ),
+                    Err(error) => show_alert(
+                        app.mtm,
+                        &format!("{agent} was not disconnected"),
+                        &error.to_string(),
+                    ),
+                }
+            });
+        });
     }
 
     pub(super) fn explain_tool(&self, agent: &str) {

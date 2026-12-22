@@ -77,6 +77,8 @@ pub struct Look {
     pub variant: Option<String>,
     pub dark: bool,
     pub overrides: Option<Value>,
+    /// The drawing to rest in, when it is not the theme's own.
+    pub resting: Option<String>,
 }
 
 impl Look {
@@ -122,7 +124,8 @@ impl Themes {
     /// a usable dark look shows its light drawings.
     pub fn open(&self, id: &str, look: &Look) -> Result<(Theme, PathBuf, bool), String> {
         let (_, folder) = theme::open(&self.folder, id)?;
-        let theme = read_look(&folder, look.variant.as_deref(), look.overrides.as_ref())?;
+        let mut theme = read_look(&folder, look.variant.as_deref(), look.overrides.as_ref())?;
+        theme.rest_on(look.resting.as_deref());
         let dark = look.dark && dark_assets(&folder).is_ok_and(|dir| dir.is_some());
         Ok((theme, folder, dark))
     }
@@ -162,12 +165,15 @@ impl Themes {
 
     /// Exactly as `look` asks. The folder with the clips may be missing, or some of them.
     fn as_asked(&self, id: &str, look: &Look) -> Result<Skin, String> {
-        if let Some(skin) = Skin::built_in(id) {
+        if let Some(mut skin) = Skin::built_in(id) {
+            skin.theme.rest_on(look.resting.as_deref());
             let Some(overrides) = &look.overrides else {
                 return Ok(skin);
             };
             let json = built_in_json(id).unwrap_or_default();
-            let theme = parse_look(id, json, None, Some(overrides)).map_err(|e| e.join("\n"))?;
+            let theme = parse_look(id, json, None, Some(overrides));
+            let mut theme = theme.map_err(|e| e.join("\n"))?;
+            theme.rest_on(look.resting.as_deref());
             let skin = Skin { theme, ..skin };
             return match skin.missing().first() {
                 Some(file) => Err(format!("{file}: the theme has no such drawing")),
@@ -294,6 +300,7 @@ mod tests {
             variant: Some("slow".into()),
             dark: true,
             overrides: None,
+            resting: None,
         };
         let (theme, _, dark) = themes.open("blob", &slow).unwrap();
         let plain = themes.open("blob", &Look::default()).unwrap().0;

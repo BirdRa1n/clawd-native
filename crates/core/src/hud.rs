@@ -44,6 +44,44 @@ pub fn visible(sessions: &[SessionView]) -> Vec<&SessionView> {
     rows
 }
 
+/// Which Codex chats without a saved record the owner keeps out of the HUD, as the original's
+/// `sessionHudHide…CodexEphemeral`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Temporary {
+    pub done: bool,
+    pub active: bool,
+}
+
+/// Thinking or working, and its last event asks or tells the owner nothing.
+pub(crate) fn is_only_working(state: State, event: &str) -> bool {
+    matches!(state, State::Thinking | State::Working)
+        && !matches!(
+            event,
+            "PermissionRequest"
+                | crate::machine::CODEX_QUESTION
+                | "Elicitation"
+                | "Notification"
+                | "StopFailure"
+                | "PostToolUseFailure"
+                | "ApiError"
+                | "Interrupt"
+        )
+}
+
+/// The rows without the temporary chats to hide. One that waits for an answer always stays.
+pub fn without_temporary(
+    mut rows: Vec<&SessionView>,
+    hide: Temporary,
+    waits: impl Fn(&str) -> bool,
+) -> Vec<&SessionView> {
+    rows.retain(|row| {
+        let done = hide.done && row.state == State::Idle && row.badge == Badge::Done;
+        let active = hide.active && row.helpers == 0 && is_only_working(row.state, &row.event);
+        !row.temporary || !(done || active) || waits(&row.id)
+    });
+    rows
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum LabelStyle {
     /// A dot, and a label only while something goes on.

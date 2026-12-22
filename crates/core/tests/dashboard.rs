@@ -22,6 +22,7 @@ fn session(id: &str, updated_at: u64) -> SessionView {
         plan: None,
         helpers: 0,
         badge: Badge::Idle,
+        temporary: false,
         event: String::new(),
         event_at: updated_at,
         detached: false,

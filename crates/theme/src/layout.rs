@@ -87,6 +87,9 @@ impl Theme {
 
     /// Whether the eyes of the drawing follow the cursor.
     pub fn follows_cursor(&self, state: State) -> bool {
+        if state == State::Idle && !self.rests_as_drawn() {
+            return false;
+        }
         let eyes = &self.eye_tracking;
         let follows = |name: &str| eyes.enabled && eyes.states.iter().any(|state| state == name);
         let no_own_files = || {

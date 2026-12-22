@@ -430,7 +430,7 @@ fn card(lang: Lang, slot: Slot, now: u64) -> Card {
     let ago = |at: u64| words::elapsed(lang, now.saturating_sub(at));
     let agent = match session.agent.as_str() {
         "" => say(lang, "dashboardUnknownAgent"),
-        id => agent_name(id).to_owned(),
+        id => agent_name(id),
     };
     let badge = say(
         lang,
@@ -514,6 +514,7 @@ mod tests {
             plan: Some(Plan { done: 1, steps: 4 }),
             helpers: 0,
             badge: Badge::Running,
+            temporary: false,
             event: "PreToolUse".into(),
             event_at: 60_000,
             detached: false,

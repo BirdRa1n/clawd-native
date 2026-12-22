@@ -143,6 +143,9 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
 
 /// Original words the app names for these tabs, which the recorder looks for here.
 pub const THEME_WORDS: &[&str] = &[
+    "animIdleVisualLabel",
+    "animIdleVisualDesc",
+    "animIdleVisualThemeDefault",
     "themeAppearanceTitle",
     "themeAppearanceDesc",
     "themeAppearanceFollowSystem",

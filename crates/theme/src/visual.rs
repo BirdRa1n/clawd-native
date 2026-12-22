@@ -27,7 +27,10 @@ impl Theme {
             || state == State::Executing && self.own_files("executing").is_empty();
         let (name, tiers) = match state {
             // The original only shows the others when the user chooses one.
-            State::Idle => return &self.own_files("idle")[..1],
+            State::Idle => {
+                let own = || &self.own_files("idle")[..1];
+                return (self.resting.as_ref()).map_or_else(own, std::slice::from_ref);
+            }
             _ if working_art => ("working", &self.working_tiers[..]),
             State::Juggling => ("juggling", &self.juggling_tiers[..]),
             _ => (state.name(), &[][..]),
@@ -37,6 +40,34 @@ impl Theme {
             Some(tier) => &tier.files,
             None => self.borrowed_files(name),
         }
+    }
+
+    /// What the owner may choose to rest in, the theme's own first, as the original's
+    /// `src/idle-visual.js`.
+    pub fn idle_choices(&self) -> Vec<&str> {
+        let pool = self.idle_animations.iter().map(|drawing| &drawing.file);
+        let all = (self.own_files("idle").iter()).chain(pool.chain(&self.idle_visual_options));
+        let mut choices: Vec<&str> = Vec::new();
+        for file in all {
+            if !choices.contains(&file.as_str()) {
+                choices.push(file);
+            }
+        }
+        choices
+    }
+
+    /// Rests in this drawing, if it is one of the choices and not the theme's own.
+    pub fn rest_on(&mut self, file: Option<&str>) {
+        let choices = self.idle_choices().into_iter().skip(1);
+        self.resting = (choices
+            .filter(|choice| Some(*choice) == file)
+            .map(String::from))
+        .next();
+    }
+
+    /// No other drawing was chosen: its eyes follow the cursor and it can get dizzy.
+    pub fn rests_as_drawn(&self) -> bool {
+        self.resting.is_none()
     }
 
     /// The drawing for a kind of work, by its position in the rules.
@@ -162,7 +193,9 @@ impl Theme {
             })
         };
         let drag = self.reactions.get("drag");
-        let idle = self.idle_animations.iter().map(|drawing| Reaction {
+        let pool = self.idle_animations.iter();
+        let pool = pool.filter(|drawing| Some(&drawing.file) != self.resting.as_ref());
+        let idle = pool.map(|drawing| Reaction {
             files: vec![drawing.file.clone()],
             duration: ms(drawing.duration),
         });

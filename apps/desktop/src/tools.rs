@@ -86,9 +86,18 @@ pub fn disconnect(home: &Path, agent: &str) -> io::Result<()> {
     }
 }
 
-/// The ids of the registered custom applications, for the server.
-pub fn custom_ids(settings: &Map<String, Value>) -> Vec<String> {
-    agents::custom::ids(settings)
+/// The registered programs, by id and name, for the server's threads.
+static CUSTOM: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+pub fn set_custom(programs: &[agents::custom::Application]) {
+    let names = programs.iter().map(|it| (it.id.clone(), it.name.clone()));
+    *CUSTOM.lock().unwrap_or_else(|poison| poison.into_inner()) = names.collect();
+}
+
+pub fn custom_name(agent: &str) -> Option<String> {
+    let custom = CUSTOM.lock().unwrap_or_else(|poison| poison.into_inner());
+    let found = custom.iter().find(|(id, _)| id == agent)?;
+    Some(found.1.clone())
 }
 
 /// Whether the user follows this agent: a missing flag is on, as the original.

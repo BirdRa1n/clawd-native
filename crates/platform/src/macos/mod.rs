@@ -37,7 +37,7 @@ pub use bubble::{Bubble, BubbleChoice, BubbleText};
 pub use bundle::{
     ReopenMonitor, bundle_resources, opens_at_login, set_opens_at_login, show_in_dock,
 };
-pub use choose_file::{choose_file, choose_where_to_save, move_to_trash};
+pub use choose_file::{choose_file, choose_program, choose_where_to_save, move_to_trash};
 pub use cursor::{CursorMonitor, command_is_held, cursor_position};
 pub use dashboard::{Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent};
 pub use display_link::FrameClock;

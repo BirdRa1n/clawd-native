@@ -89,6 +89,6 @@ test("a stop knows whether the turn ended with an answer, never what it said", (
   assert.equal(codex.hasAnswer({ last_assistant_message: "ok" }), true);
   assert.equal(codex.hasAnswer({ last_assistant_message: "  " }), false);
   const body = codex.shape({}, "Stop", { transcript_path: answered, stop_hook_active: true }, {}, home);
-  assert.deepEqual(body, { stop_hook_active: true, final_text: true });
+  assert.deepEqual(body, { temporary_chat: false, stop_hook_active: true, final_text: true });
   assert.ok(!JSON.stringify(body).includes("Done"));
 });

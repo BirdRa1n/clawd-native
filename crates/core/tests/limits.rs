@@ -23,6 +23,7 @@ fn new_limits_apply_to_the_sessions_there_are() {
     let limits = Limits {
         idle: None,
         busy: 60_000,
+        codex: Some(60_000),
         ..Limits::default()
     };
     machine.set_limits(limits, 1_000);
@@ -61,4 +62,72 @@ fn muted_idle_alerts_are_kept_but_not_shown() {
         assert_eq!(machine.shown().state, shown);
         assert_eq!(sessions(&machine).len(), 2);
     }
+}
+
+#[test]
+fn codex_and_opencode_think_for_longer_in_silence() {
+    let busy_at = |agent: &str, codex: Option<u64>, at: u64| {
+        let mut machine = Machine::new(Rules::default(), 0);
+        let limits = Limits {
+            codex,
+            ..Limits::default()
+        };
+        machine.set_limits(limits, 0);
+        machine.on_event(Event::new(agent, "a", "PreToolUse", State::Working), 0);
+        machine.tick(at);
+        sessions(&machine)[0].1 == State::Working
+    };
+    let default = Limits::default().codex;
+    assert_eq!(default, Some(1_200_000));
+    assert!(!busy_at("claude-code", default, 300_001));
+    assert!(busy_at("codex", default, 1_200_000));
+    assert!(!busy_at("codex", default, 1_200_001));
+    assert!(!busy_at("codex", Some(60_000), 60_001));
+    assert!(busy_at("codex", None, 90_000_000));
+    assert!(busy_at("opencode", default, 1_200_000));
+    assert!(!busy_at("opencode", default, 1_200_001));
+}
+
+#[test]
+fn a_temporary_codex_chat_may_be_left_out() {
+    use clawd_core::hud;
+    let chat = |name: &str, state: State, temporary: bool| {
+        let mut event = Event::new("codex", "side", name, state);
+        event.temporary = Some(temporary);
+        event
+    };
+    let shown = |machine: &Machine, done: bool, active: bool, waits: bool| {
+        let sessions = machine.snapshot().sessions;
+        let hide = hud::Temporary { done, active };
+        !hud::without_temporary(hud::visible(&sessions), hide, |_| waits).is_empty()
+    };
+    let mut machine = Machine::new(Rules::default(), 0);
+    machine.set_quiet_temporary(true, 0);
+    machine.on_event(chat("UserPromptSubmit", State::Thinking, true), 0);
+    assert_eq!(machine.shown().state, State::Idle);
+    assert!(shown(&machine, true, false, false));
+    assert!(!shown(&machine, false, true, false));
+    // A request for the owner is never hidden.
+    assert!(shown(&machine, false, true, true));
+    machine.set_quiet_temporary(false, 1);
+    assert_eq!(machine.shown().state, State::Thinking);
+    machine.set_quiet_temporary(true, 2);
+    // An event that does not say keeps what was known.
+    machine.on_event(
+        Event::new("codex", "side", "PostToolUseFailure", State::Working),
+        3,
+    );
+    assert!(shown(&machine, false, true, false));
+
+    let mut machine = Machine::new(Rules::default(), 0);
+    machine.on_event(chat("UserPromptSubmit", State::Thinking, true), 0);
+    let mut stop = chat("Stop", State::Attention, true);
+    stop.final_text = true;
+    machine.on_event(stop, 1);
+    machine.tick(10_000);
+    assert!(!shown(&machine, true, false, false));
+    assert!(shown(&machine, false, true, false));
+    // It has a record after all.
+    machine.on_event(chat("Stop", State::Attention, false), 11_000);
+    assert!(shown(&machine, true, true, false));
 }

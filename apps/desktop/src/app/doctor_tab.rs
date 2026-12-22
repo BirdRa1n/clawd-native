@@ -108,7 +108,7 @@ fn sections(lang: Lang, report: Option<&Report>) -> (Vec<PageSection>, Vec<Targe
             let (what, label, press) = match fix {
                 Fix::Repair(agent) => (
                     DoctorRow::Repair(agent.clone()),
-                    crate::remote::agent_name(agent).to_owned(),
+                    crate::remote::agent_name(agent),
                     "ownDoctorRepair",
                 ),
                 Fix::TurnOnPermissionBubbles => (

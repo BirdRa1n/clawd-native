@@ -35,6 +35,8 @@ pub struct Scene<'a> {
     pub enabled: bool,
     pub pinned: bool,
     pub badge: bool,
+    /// Codex's temporary chats to leave out.
+    pub hide: hud::Temporary,
     pub options: Options,
     /// The owner's text size, 1 for the usual.
     pub scale: f64,
@@ -123,6 +125,8 @@ impl Huds {
     ) -> Next {
         let Scene { now, options, .. } = scene;
         let sessions = hud::visible(scene.sessions);
+        let sessions =
+            hud::without_temporary(sessions, scene.hide, |session| waiting(session).is_some());
         self.unread.update(&sessions, *now);
         if scene.badge {
             self.reminders.update(&sessions, waiting, *now);

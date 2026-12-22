@@ -126,7 +126,7 @@ pub fn from(agent: Option<&str>, computer: Option<&str>) -> String {
     match computer {
         Some(computer) => format!("{name} · {computer}"),
         None if agent == "claude-code" => String::new(),
-        None => name.into(),
+        None => name,
     }
 }
 

@@ -18,7 +18,13 @@ pub fn choose_file(
     chosen: impl FnOnce(PathBuf) + 'static,
 ) {
     let title = title.to_owned();
-    soon(move |mtm| run_panel(mtm, &title, extensions), chosen);
+    soon(move |mtm| run_panel(mtm, &title, Some(extensions)), chosen);
+}
+
+/// As `choose_file`, for a program, its `.app` or its folder.
+pub fn choose_program(_mtm: MainThreadMarker, title: &str, chosen: impl FnOnce(PathBuf) + 'static) {
+    let title = title.to_owned();
+    soon(move |mtm| run_panel(mtm, &title, None), chosen);
 }
 
 /// As `choose_file`, for where to write one, with this name to begin with. The panel itself
@@ -70,16 +76,19 @@ fn soon(
     }
 }
 
-fn run_panel(mtm: MainThreadMarker, title: &str, extensions: &[&str]) -> Option<PathBuf> {
+/// Without extensions it takes any file, and folders too.
+fn run_panel(mtm: MainThreadMarker, title: &str, extensions: Option<&[&str]>) -> Option<PathBuf> {
     let panel = NSOpenPanel::openPanel(mtm);
     panel.setCanChooseFiles(true);
-    panel.setCanChooseDirectories(false);
+    panel.setCanChooseDirectories(extensions.is_none());
     panel.setAllowsMultipleSelection(false);
     panel.setMessage(Some(&NSString::from_str(title)));
-    let types: Vec<_> = extensions.iter().map(|e| NSString::from_str(e)).collect();
-    let types = NSArray::from_retained_slice(&types);
-    #[allow(deprecated)]
-    panel.setAllowedFileTypes(Some(&types));
+    if let Some(extensions) = extensions {
+        let types: Vec<_> = extensions.iter().map(|e| NSString::from_str(e)).collect();
+        let types = NSArray::from_retained_slice(&types);
+        #[allow(deprecated)]
+        panel.setAllowedFileTypes(Some(&types));
+    }
     // Otherwise it opens behind the app in front.
     NSApplication::sharedApplication(mtm).activate();
     if panel.runModal() != NSModalResponseOK {

@@ -8,6 +8,8 @@ pub struct Limits {
     /// `None` keeps it.
     pub idle: Option<u64>,
     pub busy: u64,
+    /// For a busy Codex session, whose turns are long and silent. `None` never settles it.
+    pub codex: Option<u64>,
     /// After a finished session lost its terminal.
     pub detached: u64,
 }
@@ -17,6 +19,7 @@ impl Default for Limits {
         Self {
             idle: Some(600_000),
             busy: 300_000,
+            codex: Some(QUIET_TURN),
             detached: 30_000,
         }
     }
@@ -34,6 +37,10 @@ impl Plan {
         (f64::from(self.done) / f64::from(self.steps.max(1)) * 100.0).round() as u32
     }
 }
+
+/// How long a turn of Codex or OpenCode may say nothing, as the original's
+/// `CODEX_LOCAL_WORKING_STALE_FLOOR_MS`.
+const QUIET_TURN: u64 = 20 * 60 * 1000;
 
 /// How long a helper that says nothing still counts, as the original's
 /// `CODEX_LOCAL_WORKING_STALE_FLOOR_MS`.
@@ -64,6 +71,8 @@ pub(crate) struct Session {
     pub updated_at: u64,
     pub headless: bool,
     pub desktop: bool,
+    /// A Codex chat with no saved record, such as a side chat.
+    pub temporary: bool,
     pub agent_pid: Option<u32>,
     pub prompt: Option<String>,
     pub source_pid: Option<u32>,
@@ -111,6 +120,7 @@ impl Session {
             updated_at: now_ms,
             headless: false,
             desktop: false,
+            temporary: false,
             agent_pid: None,
             prompt: None,
             source_pid: None,
@@ -174,6 +184,13 @@ impl Session {
         }
     }
 
+    /// A temporary chat that only thinks or works: the owner may not want to hear of it.
+    pub fn is_background(&self) -> bool {
+        self.temporary
+            && self.live_helpers() == 0
+            && crate::hud::is_only_working(self.state, &self.event)
+    }
+
     pub fn has_subagents(&self) -> bool {
         self.unnamed_subagent || !self.subagents.is_empty()
     }
@@ -192,10 +209,16 @@ impl Session {
         let alive = !self.desktop && (self.agent_pid.is_some() || self.has_source());
         let (limit, action) = if self.state.is_busy() {
             let orphan = self.agent_pid.is_none() && self.source_gone;
-            (
-                limits.busy,
-                if orphan { Stale::Forget } else { Stale::Settle },
-            )
+            if orphan {
+                (limits.busy, Stale::Forget)
+            } else {
+                let limit = match self.agent.as_str() {
+                    "codex" => limits.codex?,
+                    "opencode" => limits.busy.max(QUIET_TURN),
+                    _ => limits.busy,
+                };
+                (limit, Stale::Settle)
+            }
         } else if self.is_detached() {
             (limits.detached, Stale::Forget)
         } else if alive && self.source_pid.is_some() {

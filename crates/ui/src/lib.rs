@@ -10,12 +10,14 @@ pub mod dashboard;
 mod doctor;
 pub mod guide;
 mod hosts;
+mod programs;
 mod quota;
 mod recap;
 mod tabs;
 
 pub use animations::THEME_WORDS;
 pub use companions::PET_WORDS;
+pub use programs::PROGRAM_WORDS;
 pub use quota::{LINE_WORDS, RING_WORDS};
 pub use recap::{METRICS, NOTHING_YET, PERIODS};
 pub use tabs::{not_shown, tabs};
@@ -161,6 +163,7 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(hosts::OWN)
         .chain(doctor::OWN)
         .chain(companions::OWN)
+        .chain(programs::OWN)
 }
 
 /// The keys of this version's own words, for the test that none is there twice.

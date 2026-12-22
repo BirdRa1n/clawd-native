@@ -33,6 +33,7 @@ pub(super) enum ThemeRow {
     Refresh,
     Delete,
     Off(State),
+    Resting,
     Slot,
     File,
     FadeIn,
@@ -375,6 +376,26 @@ impl App {
         }
         let mut sections = vec![list.section("animOverridesSubtabAnimations")];
 
+        let choices = skin.theme.idle_choices();
+        if choices.len() > 1 {
+            let resting = skin.theme.resting.as_deref();
+            let name = |file: &str| match file == choices[0] {
+                true => format!("{} ({file})", say(lang, "animIdleVisualThemeDefault")),
+                false => file.to_owned(),
+            };
+            let mut idle = Rows::new(lang, &mut targets);
+            idle.add(
+                ThemeRow::Resting,
+                "animIdleVisualLabel",
+                say(lang, "animIdleVisualDesc"),
+                Input::Choice {
+                    options: choices.iter().map(|file| name(file)).collect(),
+                    picked: (choices.iter().position(|file| Some(*file) == resting)).unwrap_or(0),
+                },
+            );
+            sections.push(idle.section("animOverridesSectionIdle"));
+        }
+
         let mut map = Rows::new(lang, &mut targets);
         let off = overrides::switched_off(changes);
         for state in CAN_BE_OFF {
@@ -587,6 +608,17 @@ impl App {
                 if self.explain_unsaved(saved) {
                     let rules = rules_for(&self.settings.borrow(), &self.pet.skin().theme);
                     self.update(|machine, now| machine.set_rules(rules, now));
+                }
+            }
+            (ThemeRow::Resting, Change::Pick(at)) => {
+                let theme = self.pet.skin().theme;
+                let Some(file) = theme.idle_choices().get(at).map(|file| file.to_string()) else {
+                    return;
+                };
+                let file = (at > 0).then_some(file);
+                let saved = self.settings.borrow_mut().set_resting(&id, file.as_deref());
+                if self.explain_unsaved(saved) {
+                    self.use_theme(id, false);
                 }
             }
             (ThemeRow::Slot, Change::Pick(at)) => {

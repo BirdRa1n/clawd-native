@@ -310,6 +310,16 @@ fn sessions() -> Tab {
                         switch("sessionHudShowContextUsage"),
                     )
                     .enabled_when("sessionHudEnabled", hud()),
+                    row(
+                        "rowSessionHudHideCompletedCodexEphemeral",
+                        switch("sessionHudHideCompletedCodexEphemeral"),
+                    )
+                    .enabled_when("sessionHudEnabled", hud()),
+                    row(
+                        "rowSessionHudHideActiveCodexEphemeral",
+                        switch("sessionHudHideActiveCodexEphemeral"),
+                    )
+                    .enabled_when("sessionHudEnabled", hud()),
                 ],
             ),
             crate::quota::section_rows(),
@@ -326,6 +336,7 @@ fn sessions() -> Tab {
                             "unitSeconds",
                         ),
                     ),
+                    row("rowCodexStaleWorking", minutes("codexWorkingStaleMs")),
                     row(
                         "rowStaleDetached",
                         number(
@@ -505,9 +516,6 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("autoStartWithCodex", CODEX),
         ("codexHookHealthNotifyEnabled", CODEX),
         ("codexHookHealthLastNotified", CODEX),
-        ("sessionHudHideCompletedCodexEphemeral", CODEX),
-        ("sessionHudHideActiveCodexEphemeral", CODEX),
-        ("codexWorkingStaleMs", CODEX),
         ("notificationBubbleAutoCloseSeconds", CODEX),
         (
             "claudeTurnAskReminder",
@@ -517,10 +525,19 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
             "claudeTurnAskReminderMinutes",
             "the Claude Desktop reminder comes with Claude Desktop (agents stage)",
         ),
-        ("customToolDiscoveryPaths", CODEX),
-        ("customApplications", CODEX),
-        ("dismissedAgentInstallHints", CODEX),
-        ("dismissedAgentCleanupHints", CODEX),
+        (
+            "customToolDiscoveryPaths",
+            "each tool is looked for in its own folder, so there is nowhere else to look",
+        ),
+        (
+            "customApplications",
+            "the app lists the registered programs",
+        ),
+        ("dismissedAgentInstallHints", "set by the hint's own button"),
+        (
+            "dismissedAgentCleanupHints",
+            "the hooks live in the tool's own folder, so none is left when it goes",
+        ),
         ("quotaRingShownProviders", RING_LIST),
         ("quotaRingHiddenProviders", RING_LIST),
         ("kimiQuotaCollectionEnabled", QUOTA),
@@ -583,7 +600,7 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("themeAppearance", BY_THEME),
         ("themeVariant", BY_THEME),
         ("themeOverrides", BY_THEME),
-        ("idleVisual", NOT_YET),
+        ("idleVisual", BY_THEME),
         ("sessionAliases", "renamed from the Dashboard"),
     ]
 }

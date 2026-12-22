@@ -77,6 +77,7 @@ impl Settings {
         clawd_core::Limits {
             idle: Some(ms("sessionStaleMs")).filter(|ms| *ms > 0),
             busy: ms("workingStaleMs"),
+            codex: Some(ms("codexWorkingStaleMs")).filter(|ms| *ms > 0),
             detached: ms("detachedIdleStaleMs"),
         }
     }
@@ -209,6 +210,23 @@ impl Settings {
     }
 
     /// What the HUD says, by the original's names and defaults.
+    /// Codex's temporary chats that the owner keeps out of the HUD.
+    pub fn hidden_chats(&self) -> clawd_core::hud::Temporary {
+        clawd_core::hud::Temporary {
+            done: self.flag("sessionHudHideCompletedCodexEphemeral"),
+            active: self.flag("sessionHudHideActiveCodexEphemeral"),
+        }
+    }
+
+    /// The idle drawing chosen for this theme.
+    pub fn resting(&self, theme: &str) -> Option<&str> {
+        self.per_theme("idleVisual", theme)
+    }
+
+    pub fn set_resting(&mut self, theme: &str, file: Option<&str>) -> io::Result<()> {
+        self.set_per_theme("idleVisual", theme, file)
+    }
+
     pub fn hud_options(&self, portuguese: bool) -> clawd_core::hud::Options {
         let style = self.store.text("sessionHudStateLabelStyle");
         clawd_core::hud::Options {

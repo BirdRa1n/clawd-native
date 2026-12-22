@@ -40,6 +40,12 @@ pub struct Theme {
     /// By the original's names: `double`, `annoyed`, `clickLeft`, `clickRight` and `drag`.
     pub reactions: BTreeMap<String, Reacting>,
     pub idle_animations: Vec<IdleDrawing>,
+    /// More drawings the owner may choose to rest in.
+    #[serde(skip)]
+    pub idle_visual_options: Vec<String>,
+    /// The one the owner chose, when it is not the theme's own.
+    #[serde(skip)]
+    pub resting: Option<String>,
     /// A drawing to show instead while mirrored, with its text already turned around.
     pub mirrored_files: BTreeMap<String, String>,
     /// The roam drawing faces left, not right.
@@ -252,6 +258,7 @@ impl Theme {
             .chain(mini)
             .chain(self.mirrored_files.values())
             .chain(self.extra_files())
+            .chain(&self.resting)
             .map(String::as_str)
             .collect();
         files.sort_unstable();
@@ -342,6 +349,16 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
                 })
             })
             .collect(),
+        idle_visual_options: (raw.get("idleVisualOptions").and_then(Value::as_array))
+            .into_iter()
+            .flatten()
+            .filter_map(|option| {
+                // One with a folder is refused here, not shortened.
+                let file = option.get("file")?;
+                file_name(file).filter(|name| file == name.as_str())
+            })
+            .collect(),
+        resting: None,
         mirrored_files: entries(raw.get("mirroredFiles"), file_name)
             .into_iter()
             .filter_map(|(from, to)| {

@@ -30,11 +30,11 @@ pub struct Channels {
     states: RefCell<HashMap<&'static str, String>>,
 }
 
-pub(crate) fn agent_name(agent: &str) -> &str {
-    let known = agents::registry::all()
-        .iter()
-        .find(|known| known.id == agent);
-    known.map_or(agent, |known| known.name.as_str())
+pub(crate) fn agent_name(agent: &str) -> String {
+    match agents::registry::find(agent) {
+        Some(known) => known.name.clone(),
+        None => crate::tools::custom_name(agent).unwrap_or_else(|| agent.to_owned()),
+    }
 }
 
 /// `offset` turns the machine's time into wall-clock milliseconds.
@@ -42,7 +42,7 @@ fn session(view: &SessionView, offset: u64) -> Session {
     Session {
         id: view.id.clone(),
         agent: view.agent.clone(),
-        agent_name: agent_name(&view.agent).into(),
+        agent_name: agent_name(&view.agent),
         state: view.state.name().into(),
         title: view.title.clone().unwrap_or_default(),
         folder: view.folder.clone().unwrap_or_default(),

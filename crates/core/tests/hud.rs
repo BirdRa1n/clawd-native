@@ -53,6 +53,7 @@ fn session(id: &str) -> SessionView {
         plan: None,
         helpers: 0,
         badge: Badge::Idle,
+        temporary: false,
         event: String::new(),
         event_at: 0,
         detached: false,

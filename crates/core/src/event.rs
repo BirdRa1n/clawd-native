@@ -72,6 +72,8 @@ pub struct Event {
     pub subagent_session: bool,
     /// One of the agent's own helper threads (Codex's title and suggestion workers): never shown.
     pub internal: bool,
+    /// Whether it is a chat with no saved record. `None` when the agent did not say.
+    pub temporary: Option<bool>,
     /// The owner turned off this agent's idle alerts: a `Notification` is kept, not shown.
     pub muted: bool,
 }
@@ -110,6 +112,7 @@ impl Event {
             turn: None,
             subagent_session: false,
             internal: false,
+            temporary: None,
             muted: false,
         }
     }

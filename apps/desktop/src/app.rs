@@ -17,6 +17,7 @@ mod dashboard;
 mod doctor_tab;
 mod guide;
 mod hosts;
+mod programs;
 mod settings_window;
 mod theme_tabs;
 mod tools_menu;
@@ -438,15 +439,15 @@ impl App {
         let limits = app.settings.borrow().limits();
         app.update(|machine, now| machine.set_limits(limits, now));
         let (remote, asks) = (app.remote(), app.remote());
+        app.apply_temporary_chats();
         let server = Server::start_with_permissions(
             &home,
             move |report| receive(report, remote.clone()),
             // If the app is gone, the request is dropped, which leaves it to the agent.
             move |event| with_app(asks.clone(), move |app| app.permission(event)),
         )?;
-        let saved = app.settings.borrow().values(&["customApplications"]);
-        server.set_custom_agents(tools::custom_ids(&saved));
         app.server.replace(Some(server));
+        app.programs_changed();
         app.update(Machine::tick);
         app.follow_codex_log(&home);
         app.configure_channels();
@@ -825,7 +826,7 @@ impl App {
             self.pet.look(cursor);
         }
         let mut spin = self.spin.borrow_mut();
-        if self.pet.shown().state != State::Idle {
+        if self.pet.shown().state != State::Idle || !self.pet.rests_as_drawn() {
             spin.start_over();
         } else if spin.moved(self.pet.distance(cursor), now) {
             drop(spin);
@@ -1075,7 +1076,7 @@ impl App {
                 Some(Action::RemoveHooks) => app.remove_hooks(),
                 Some(Action::ExplainHooks) => app.explain_hooks(),
                 Some(Action::Connect(agent)) => app.connect_tool(agent),
-                Some(Action::Disconnect(agent)) => app.disconnect_tool(&agent),
+                Some(Action::Disconnect(agent)) => app.disconnect_tool(agent),
                 Some(Action::ExplainTool(agent)) => app.explain_tool(&agent),
                 Some(Action::Doctor) => app.open_settings_at(Some("doctor")),
                 Some(Action::OpenDashboard) => app.open_dashboard(),
@@ -1594,6 +1595,7 @@ impl App {
                 enabled,
                 pinned,
                 badge: settings.attention_badge(),
+                hide: settings.hidden_chats(),
                 options: settings.hud_options(self.portuguese()),
                 scale: settings.text_scale(),
                 coins: self.quota_coins(&settings),
@@ -2297,5 +2299,6 @@ fn look_for(settings: &Settings, id: &str) -> Look {
         variant: settings.variant(id).map(str::to_owned),
         dark: settings.appearance(id).is_dark(system_is_dark()),
         overrides: settings.overrides(id).cloned(),
+        resting: settings.resting(id).map(str::to_owned),
     }
 }

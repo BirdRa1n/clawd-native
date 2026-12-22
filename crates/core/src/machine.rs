@@ -46,6 +46,8 @@ pub struct SessionView {
     /// Sessions at work for this one.
     pub helpers: usize,
     pub badge: Badge,
+    /// A Codex chat with no saved record, such as a side chat.
+    pub temporary: bool,
     /// The last event and when it came; empty for a stop that is not the end yet.
     pub event: String,
     pub event_at: u64,
@@ -81,6 +83,8 @@ pub struct Machine {
     early: VecDeque<(String, Helper)>,
     /// Agents that another pet shows: this one does not react to them.
     elsewhere: Vec<String>,
+    /// Temporary Codex chats at work do not move the pet.
+    quiet_temporary: bool,
     version: u64,
     /// The latest time seen.
     clock: u64,
@@ -97,6 +101,7 @@ impl Machine {
             ended: VecDeque::new(),
             early: VecDeque::new(),
             elsewhere: Vec::new(),
+            quiet_temporary: false,
             do_not_disturb: false,
             limits: Limits::default(),
             version: 0,
@@ -167,6 +172,16 @@ impl Machine {
             if machine.elsewhere != agents {
                 machine.elsewhere = agents;
                 machine.version += 1;
+                machine.settle(now_ms);
+            }
+        })
+    }
+
+    /// Whether temporary Codex chats at work leave the pet alone.
+    pub fn set_quiet_temporary(&mut self, on: bool, now_ms: u64) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            if machine.quiet_temporary != on {
+                machine.quiet_temporary = on;
                 machine.settle(now_ms);
             }
         })
@@ -347,6 +362,7 @@ impl Machine {
             plan: session.plan,
             helpers: session.live_helpers(),
             badge: session.badge(),
+            temporary: session.temporary,
             event: session.event.clone(),
             event_at: session.event_at,
             detached: session.state == State::Idle && session.is_detached(),
@@ -464,6 +480,7 @@ impl Machine {
         let visible = || {
             (self.sessions.iter())
                 .filter(|session| !session.headless && !self.elsewhere.contains(&session.agent))
+                .filter(|session| !(self.quiet_temporary && session.is_background()))
         };
         let Some(state) = visible()
             .map(Session::visual)
@@ -781,6 +798,7 @@ fn update(
     }
     session.headless |= event.headless;
     session.desktop |= event.desktop;
+    session.temporary = event.temporary.unwrap_or(session.temporary);
     if event.agent_pid.is_some() {
         session.agent_pid = event.agent_pid;
     }

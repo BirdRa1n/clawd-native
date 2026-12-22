@@ -80,6 +80,8 @@ struct Body {
     subagent_session: bool,
     #[serde(default)]
     internal_thread: bool,
+    #[serde(default)]
+    temporary_chat: Option<bool>,
     #[serde(default, deserialize_with = "hint")]
     display_hint: Hint,
     // Only shown: a strange value here does not spoil the event.
@@ -185,6 +187,7 @@ impl Report {
             turn: body.turn_id,
             subagent_session: body.subagent_session,
             internal: body.internal_thread,
+            temporary: body.temporary_chat,
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
         Ok(Some(Self {

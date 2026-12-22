@@ -202,6 +202,8 @@ function shape(body, raw, payload, env, home) {
   if (ephemeral && raw === "UserPromptSubmit" && (isSuggestionPrompt(payload.prompt) || isTitleRefresh(payload.prompt))) {
     body.internal_thread = true;
   }
+  if (ephemeral) body.temporary_chat = true;
+  else if (hasText(payload.transcript_path)) body.temporary_chat = false;
   if (isSubagent(payload)) body.subagent_session = true;
   if (raw === "Stop") {
     if (payload.stop_hook_active === true) body.stop_hook_active = true;

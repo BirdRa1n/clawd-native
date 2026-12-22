@@ -31,6 +31,8 @@ pub(super) enum Target {
     Host(super::hosts::HostRow),
     /// A row about the extra pets.
     Pet(super::companions::PetRow),
+    /// A row about a tool found or a program registered.
+    Program(super::programs::ProgramRow),
     /// A button of the Doctor tab.
     Doctor(super::doctor_tab::DoctorRow),
     /// A row of the Theme tab or of *Animation & sound*.
@@ -244,6 +246,10 @@ impl App {
                     rows,
                 });
             }
+        }
+        if agents {
+            let more = self.program_sections(lang, &mut targets);
+            sections.splice(1.min(sections.len())..1.min(sections.len()), more);
         }
         if tab.id == "about" {
             let line = |id, key, words: &str| PageRow {
@@ -496,6 +502,7 @@ impl App {
                     Host(super::hosts::HostRow),
                     Doctor(super::doctor_tab::DoctorRow),
                     Pet(super::companions::PetRow),
+                    Program(super::programs::ProgramRow),
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -508,6 +515,7 @@ impl App {
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     Some(Target::Theme(row)) => Todo::Theme(*row),
                     Some(Target::Pet(row)) => Todo::Pet(row.clone()),
+                    Some(Target::Program(row)) => Todo::Program(row.clone()),
                     Some(Target::Doctor(row)) => Todo::Doctor(row.clone()),
                     Some(Target::Host(row)) => Todo::Host(row.clone()),
                     _ => return,
@@ -516,6 +524,7 @@ impl App {
                     Todo::Control(control) => self.control_changed(control, change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
                     Todo::Pet(row) => self.pet_row_changed(row, change),
+                    Todo::Program(row) => self.program_row_pressed(row),
                     Todo::Doctor(row) => self.doctor_row_pressed(row),
                     Todo::Host(row) => self.host_row_changed(row, change),
                     Todo::Revoke(id) => {
@@ -738,6 +747,12 @@ impl App {
                 self.update_hud();
                 self.place_bubbles();
             }
+            Effect::TemporaryChats => {
+                self.apply_temporary_chats();
+                self.update_hud();
+                self.place_bubbles();
+            }
+            Effect::Programs => self.programs_changed(),
             Effect::Limits => {
                 let limits = self.settings.borrow().limits();
                 self.update(|machine, now| machine.set_limits(limits, now));
@@ -838,7 +853,12 @@ impl App {
             Command::ImportOriginal => self.import_original(),
             Command::OpenDashboard => self.open_dashboard(),
             Command::ResetSessionCleanup => {
-                for key in ["sessionStaleMs", "workingStaleMs", "detachedIdleStaleMs"] {
+                for key in [
+                    "sessionStaleMs",
+                    "workingStaleMs",
+                    "codexWorkingStaleMs",
+                    "detachedIdleStaleMs",
+                ] {
                     self.change_setting(key, settings::defaults()[key].clone());
                 }
             }
@@ -848,7 +868,7 @@ impl App {
                 self.read_area();
             }
             Command::Connect(agent) => self.connect_tool(agent.into()),
-            Command::Disconnect(agent) => self.disconnect_tool(agent),
+            Command::Disconnect(agent) => self.disconnect_tool(agent.into()),
             Command::TestTelegram => self.channels.test(Channel::Telegram),
             Command::TestFeishu => self.channels.test(Channel::Feishu),
             Command::TestSlack => self.channels.test(Channel::Slack),
@@ -880,26 +900,34 @@ impl App {
     fn disconnect_all(&self) {
         // Or the next start would put them back.
         self.change_setting("manageClaudeHooksAutomatically", false.into());
-        let home = &self.places.home;
         let mut problems = Vec::new();
-        if let Err(error) = claude::uninstall(&self.places.claude) {
-            problems.push(format!("Claude Code: {error}"));
-        }
         if self.settings.borrow().flag("claudeQuotaCollectionEnabled") {
             self.change_claude_quota(false);
-        }
-        for tool in tools::tools(home, None) {
-            if matches!(tool.status, Status::Installed | Status::Partial)
-                && let Err(error) = tools::disconnect(home, tool.id)
-            {
-                problems.push(format!("{}: {error}", tool.name));
-            }
         }
         if opens_at_login()
             && let Err(error) = set_opens_at_login(false)
         {
             problems.push(error);
         }
+        let (places, remote) = (self.places.clone(), self.remote());
+        // Some tools remove their plugins themselves, which can take minutes.
+        std::thread::spawn(move || {
+            if let Err(error) = claude::uninstall(&places.claude) {
+                problems.push(format!("Claude Code: {error}"));
+            }
+            for tool in tools::tools(&places.home, None) {
+                if matches!(tool.status, Status::Installed | Status::Partial)
+                    && let Err(error) = tools::disconnect(&places.home, tool.id)
+                {
+                    problems.push(format!("{}: {error}", tool.name));
+                }
+            }
+            with_app(remote, move |app| app.all_disconnected(&problems));
+        });
+    }
+
+    fn all_disconnected(&self, problems: &[String]) {
+        self.refresh_settings();
         let lang = self.lang();
         let done = if problems.is_empty() {
             say(lang, "ownDisconnectAllDone")
@@ -963,12 +991,12 @@ fn recap_sections(
             continue;
         }
         let rows = agents.iter().map(|row| {
-            let name = agents::registry::find(&row.agent).map_or(&row.agent, |it| &it.name);
+            let name = channels::agent_name(&row.agent);
             let counts = [row.turns_completed, row.tool_calls, Some(row.activity)];
             let said: Vec<String> = (ui::METRICS.iter().zip(counts))
                 .map(|(key, count)| format!("{}: {}", say(lang, key), extras::recap::shown(count)))
                 .collect();
-            line(name.to_string(), said.join(" · "))
+            line(name, said.join(" · "))
         });
         sections.push(PageSection {
             title: say(lang, title),
@@ -1003,6 +1031,10 @@ enum Effect {
     CloseBubbles,
     BubblePlace,
     Hud,
+    /// Codex's temporary chats: the HUD and the pet.
+    TemporaryChats,
+    /// The registered programs.
+    Programs,
     Limits,
     Shortcuts,
     Agents,
@@ -1038,7 +1070,13 @@ fn effect_of(key: &str) -> Effect {
         | "sessionHudShowQuota"
         | "quotaRingDisplayMode"
         | "quotaMergeSources" => Effect::Hud,
-        "sessionStaleMs" | "workingStaleMs" | "detachedIdleStaleMs" => Effect::Limits,
+        "sessionHudHideCompletedCodexEphemeral" | "sessionHudHideActiveCodexEphemeral" => {
+            Effect::TemporaryChats
+        }
+        "sessionStaleMs" | "workingStaleMs" | "codexWorkingStaleMs" | "detachedIdleStaleMs" => {
+            Effect::Limits
+        }
+        "customApplications" => Effect::Programs,
         "shortcuts" => Effect::Shortcuts,
         "agents" => Effect::Agents,
         "recapEnabled"

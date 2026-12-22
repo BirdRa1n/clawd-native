@@ -55,6 +55,12 @@ pub(crate) fn section_rows() -> Section {
     )
 }
 
+/// Asked before Claude Code's status line changes, when the owner has one.
+pub const LINE_WORDS: [&str; 2] = [
+    "claudeStatuslineCoexistTitle",
+    "claudeStatuslineCoexistDetail",
+];
+
 /// What the ring itself says, beside the names of the providers.
 pub const RING_WORDS: [&str; 4] = [
     "quotaRingBalance",

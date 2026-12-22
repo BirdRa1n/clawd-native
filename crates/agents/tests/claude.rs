@@ -1,5 +1,6 @@
 use agents::claude::{
-    Hook, HookStatus, Version, find_version, install, status, uninstall, write_script,
+    Hook, HookStatus, StatusLine, Version, find_version, install, install_status_line, status,
+    status_line, uninstall, uninstall_status_line, write_script,
 };
 use agents::node;
 use serde_json::{Value, json};
@@ -484,4 +485,53 @@ fn a_session_opens_the_app_only_when_asked() {
         fs::read_to_string(folder.0.join("settings.json")).unwrap(),
         USERS
     );
+}
+
+#[test]
+fn our_status_line_keeps_the_owners_and_gives_it_back() {
+    let (claude, home) = (Folder::new(), Folder::new());
+    let node = Path::new("/opt/node/bin/node");
+    let text = "{\n  \"model\": \"opus\",\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"my-line --color 'a b'\",\n    \"padding\": 2\n  }\n}\n";
+    claude.write(text);
+    assert_eq!(status_line(&claude.0).unwrap(), StatusLine::Other);
+    install_status_line(&claude.0, &home.0, node).unwrap();
+    assert_eq!(status_line(&claude.0).unwrap(), StatusLine::Ours);
+    let line = claude.json()["statusLine"].clone();
+    assert_eq!(
+        (&line["type"], &line["padding"]),
+        (&json!("command"), &json!(2))
+    );
+
+    // Again, with Node.js somewhere else: what was kept stays the owner's.
+    install_status_line(&claude.0, &home.0, Path::new("/other/node")).unwrap();
+    assert!(
+        claude.json()["statusLine"]["command"]
+            .as_str()
+            .unwrap()
+            .starts_with("'/other/node'")
+    );
+    uninstall_status_line(&claude.0, &home.0).unwrap();
+    assert_eq!(claude.text(), text);
+    let left = fs::read_dir(home.0.join(".clawd-native/hooks")).unwrap();
+    assert_eq!(left.count(), 1, "only the script");
+}
+
+#[test]
+fn a_status_line_that_replaced_ours_stays() {
+    let (claude, home) = (Folder::new(), Folder::new());
+    assert_eq!(status_line(&claude.0).unwrap(), StatusLine::Missing);
+    claude.write("{\"model\":\"opus\"}");
+    install_status_line(&claude.0, &home.0, Path::new("/node")).unwrap();
+    uninstall_status_line(&claude.0, &home.0).unwrap();
+    assert_eq!(claude.json(), json!({ "model": "opus" }));
+
+    install_status_line(&claude.0, &home.0, Path::new("/node")).unwrap();
+    let newer = r#"{"statusLine":{"type":"command","command":"newer"}}"#;
+    claude.write(newer);
+    uninstall_status_line(&claude.0, &home.0).unwrap();
+    assert_eq!(claude.text(), newer);
+
+    claude.write("{ not json");
+    assert!(install_status_line(&claude.0, &home.0, Path::new("/node")).is_err());
+    assert_eq!(claude.text(), "{ not json");
 }

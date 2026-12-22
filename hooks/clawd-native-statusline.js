@@ -3,7 +3,8 @@
 // settings: "statusLine": {"type": "command", "command": "node clawd-native-statusline.js"}
 //
 // Sends only the session id and the used share and reset time of the 5-hour and 7-day limits,
-// and prints a short line for Claude to show. Always succeeds, so it cannot change what the
+// and prints a short line for Claude to show. If the owner had a status line before this one,
+// it runs with the same input and its line is the one shown. Always succeeds, so it cannot change what the
 // agent does.
 //
 // Adapted from hooks/claude-statusline.js and hooks/claude-rate-limits.js of
@@ -11,6 +12,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use strict";
 
+const { spawn } = require("child_process");
 const fs = require("fs");
 const http = require("http");
 const os = require("os");
@@ -19,6 +21,9 @@ const path = require("path");
 const APP = "clawd-native";
 const STDIN_TIMEOUT_MS = 2000;
 const POST_TIMEOUT_MS = 300;
+// Claude refreshes the line often: a stuck command must not pile up.
+const CHAIN_TIMEOUT_MS = 3000;
+const CHAINED = "CLAWD_NATIVE_STATUSLINE";
 const MAX_ID = 256;
 const RATE_LIMIT_KEYS = { five_hour: "claudeFiveHour", seven_day: "claudeWeekly" };
 
@@ -64,6 +69,52 @@ function lineOf(payload, quota) {
   return parts.join(" · ");
 }
 
+function commandBefore() {
+  // Two programs that each run "the one before" would call each other for ever.
+  if (process.env[CHAINED]) return null;
+  try {
+    const file = path.join(__dirname, "claude-statusline-before.json");
+    const command = JSON.parse(fs.readFileSync(file, "utf8")).statusLine.command;
+    const usable = typeof command === "string" && command.trim() && !command.includes(path.basename(__filename));
+    return usable ? command : null;
+  } catch {
+    return null;
+  }
+}
+
+// Its line goes straight to Claude. Calls back once with whether it ran at all.
+function runBefore(command, input, then) {
+  let child;
+  let finished = false;
+  const finish = (ran) => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(limit);
+    then(ran);
+  };
+  const limit = setTimeout(() => {
+    // Its own group: also what the shell started.
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {}
+    finish(true);
+  }, CHAIN_TIMEOUT_MS);
+  try {
+    child = spawn("sh", ["-c", command], {
+      stdio: ["pipe", "inherit", "ignore"],
+      detached: true,
+      env: { ...process.env, [CHAINED]: "1" },
+    });
+  } catch {
+    finish(false);
+    return;
+  }
+  child.on("error", () => finish(false));
+  child.on("exit", () => finish(true));
+  child.stdin.on("error", () => {});
+  child.stdin.end(input);
+}
+
 function readPort() {
   try {
     const file = path.join(os.homedir(), ".clawd-native", "runtime.json");
@@ -79,21 +130,46 @@ function readPort() {
 function main() {
   const done = () => process.exit(0);
   process.on("uncaughtException", done);
-  setTimeout(done, STDIN_TIMEOUT_MS);
+  const waiting = setTimeout(done, STDIN_TIMEOUT_MS);
   const chunks = [];
   process.stdin.on("data", (chunk) => chunks.push(chunk));
   process.stdin.on("end", () => {
-    const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-    const body = buildBody(payload);
-    process.stdout.write(lineOf(payload, body && body.claude_quota) + "\n");
+    clearTimeout(waiting);
+    const input = Buffer.concat(chunks);
+    const before = commandBefore();
+    let left = before ? 2 : 1;
+    const part = () => {
+      left -= 1;
+      if (left === 0) done();
+    };
+    let payload = null;
+    let body = null;
+    try {
+      payload = JSON.parse(input.toString("utf8"));
+      body = buildBody(payload);
+    } catch {}
+    const ownLine = () => process.stdout.write(lineOf(payload, body && body.claude_quota) + "\n");
+    if (before) {
+      runBefore(before, input, (ran) => {
+        if (!ran) ownLine();
+        part();
+      });
+    } else {
+      ownLine();
+    }
     const port = body && readPort();
-    if (!port) done();
-    setTimeout(done, POST_TIMEOUT_MS);
+    if (!port) return part();
+    let sent = false;
+    const finish = () => {
+      if (!sent) part();
+      sent = true;
+    };
+    setTimeout(finish, POST_TIMEOUT_MS);
     const request = http.request(
       { host: "127.0.0.1", port, path: "/state", method: "POST", headers: { "Content-Type": "application/json" } },
-      done,
+      finish,
     );
-    request.on("error", done);
+    request.on("error", finish);
     request.end(JSON.stringify(body));
   });
 }

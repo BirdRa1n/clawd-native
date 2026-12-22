@@ -1,6 +1,9 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
 const { test } = require("node:test");
 const path = require("node:path");
 const { buildBody, lineOf } = require(path.join(__dirname, "..", "clawd-native-statusline.js"));
@@ -41,4 +44,38 @@ test("sends nothing without limits or with a strange session", () => {
 
 test("prints a short line", () => {
   assert.equal(lineOf(payload, buildBody(payload).claude_quota), "Opus · 42% ctx · 60% weekly");
+});
+
+/// Runs a copy of the script with `command` as the status line that was there before.
+function run(command, input = JSON.stringify(payload)) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "clawd-line-"));
+  try {
+    const script = path.join(home, "clawd-native-statusline.js");
+    fs.copyFileSync(path.join(__dirname, "..", "clawd-native-statusline.js"), script);
+    if (command) {
+      const kept = JSON.stringify({ statusLine: { type: "command", command } });
+      fs.writeFileSync(path.join(home, "claude-statusline-before.json"), kept);
+    }
+    const env = { ...process.env, HOME: home };
+    const started = Date.now();
+    const { status, stdout } = spawnSync(process.execPath, [script], { input, env, encoding: "utf8" });
+    return { status, stdout, took: Date.now() - started };
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+}
+
+test("the line that was there before is the one shown, with the same input", () => {
+  assert.equal(run(null).stdout, "Opus · 42% ctx · 60% weekly\n");
+  const { status, stdout } = run("echo \"mine $(wc -c | tr -d ' ')\"");
+  assert.equal(status, 0);
+  assert.equal(stdout, `mine ${Buffer.byteLength(JSON.stringify(payload))}\n`);
+  assert.equal(run("cat", "not json").stdout, "not json");
+});
+
+test("a stuck line is stopped, and ours never runs itself", () => {
+  const stuck = run("sleep 20 | cat");
+  assert.equal(stuck.status, 0);
+  assert.ok(stuck.took < 6000, `${stuck.took} ms`);
+  assert.equal(run("node /x/clawd-native-statusline.js").stdout, "Opus · 42% ctx · 60% weekly\n");
 });

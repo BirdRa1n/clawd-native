@@ -12,7 +12,7 @@ mod recap;
 mod tabs;
 
 pub use animations::THEME_WORDS;
-pub use quota::RING_WORDS;
+pub use quota::{LINE_WORDS, RING_WORDS};
 pub use tabs::{not_shown, tabs};
 
 /// Keychain accounts the channel tabs save into, as `channels::secrets` names them.

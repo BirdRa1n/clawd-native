@@ -183,18 +183,21 @@ Nothing was measured with several pets at once: the extra pet windows are not bu
 
 Beside the pet, with the HUD: a click on the pet opens both and the pin keeps both. Up to three coins, each with one or two rings and a number; a click opens the Dashboard. *Show the ring*, *used or remaining* and *merge machines* take effect. Turning Claude's quota off erases what was collected, as in the original.
 
-Different from the original: a letter instead of the provider's logo, no pulse when a limit is nearly used, and no short return to the 5-hour number when the weekly one takes its place. Only Claude's limits arrive for now, and only with the status line installed by hand.
+Different from the original: a letter instead of the provider's logo, no pulse when a limit is nearly used, and no short return to the 5-hour number when the weekly one takes its place. Only Claude's limits arrive for now.
 
 Checked in the app with a temporary home and made-up limits: the window opened beside the pet, 15 MB asleep. Not looked at beside a real pet with the HUD open.
+
+### Claude Code's status line (2026-12-21)
+
+*Read local Claude quota* now puts the status line in `~/.claude/settings.json` when it is turned on, and takes it out when turned off. If there is another status line, the owner is asked first; it is kept in `~/.clawd-native/hooks/claude-statusline-before.json`, goes on being the one shown (stopped after 3 seconds if stuck), and comes back when the switch is turned off. Tested with temporary folders only, never with a real Claude Code.
 
 ### Gaps
 
 - **Multiple pet windows (task 7, step 3).** The catalog, its operations, the state each pet shows and the hit margins are done; opening a window per pet, giving it its theme and size and routing each agent's events to it is not. It touches the pet window and needs its own measurements with two and three pets.
 - **The Footprints summary on screen (task 5, step 3).** `Recap::summary` gives today, this week, this month and this year per agent with `—` for what an agent cannot measure; the Settings window that would draw it does not exist yet, and neither does the clear button's confirmation (`Command::ClearRecap`, `Recap::clear`).
-- **Installing the status line (task 10, step 3).** Claude Code has one `statusLine`; writing ours into `~/.claude/settings.json` would replace the owner's. The original chains to the owner's command; that, and asking first, are not built. Until then the owner adds it by hand.
 - **The official catalog in the app.** No `curl` fetcher, no download of the catalog at start, no theme list to install from: these come with the Theme tab.
 - **`clawd://import-pet` links.** The checks are done; the app does not register the URL scheme, which needs the app bundle (stage 12). Zips can be installed with `codex_pet::install_zip`, but nothing in the app calls it yet.
-- **Quota ring on screen.** `ring::coins`, `ring::bounds` and the labels are done; the coins beside the pet are not drawn, and the providers list of the Sessions tab (`quotaRingShownProviders`, `quotaRingHiddenProviders`) needs live data from the app.
+- **The providers list of the Sessions tab** (`quotaRingShownProviders`, `quotaRingHiddenProviders`) is not shown; the ring obeys both keys.
 - **Settings changes while running.** `recapEnabled`, `claudeQuotaCollectionEnabled` and the reminder settings are read at start.
 - Kimi, DeepSeek and the other providers come from the stage 7 session through `quota::Provider`.
 

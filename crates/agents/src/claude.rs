@@ -15,6 +15,10 @@ const SCRIPT_NAME: &str = "clawd-native-hook.js";
 const SCRIPT: &str = include_str!("../../../hooks/clawd-native-hook.js");
 const START_NAME: &str = "clawd-native-start.js";
 const START: &str = include_str!("../../../hooks/clawd-native-start.js");
+const LINE_NAME: &str = "clawd-native-statusline.js";
+const LINE: &str = include_str!("../../../hooks/clawd-native-statusline.js");
+/// The status line that was there before ours, beside our scripts. The script runs it.
+const LINE_BEFORE: &str = "claude-statusline-before.json";
 const START_EVENT: &str = "SessionStart";
 const BACKUP_NAME: &str = "settings.json.clawd-native-backup";
 const TIMEOUT_SECONDS: u32 = 5;
@@ -149,6 +153,83 @@ fn write_one(path: &Path, script: &str) -> io::Result<()> {
     let draft = path.with_extension(format!("{}.tmp", std::process::id()));
     fs::write(&draft, script)?;
     fs::rename(&draft, path)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StatusLine {
+    Missing,
+    Ours,
+    /// The owner's own, or another program's.
+    Other,
+}
+
+pub fn status_line(claude_home: &Path) -> io::Result<StatusLine> {
+    Ok(match Settings::read(claude_home)?.root.get("statusLine") {
+        None | Some(Value::Null) => StatusLine::Missing,
+        Some(line) if is_our_line(line) => StatusLine::Ours,
+        Some(_) => StatusLine::Other,
+    })
+}
+
+fn is_our_line(line: &Value) -> bool {
+    (line["command"].as_str()).is_some_and(|command| command.contains(LINE_NAME))
+}
+
+/// Puts our status line in Claude Code's only place for one. The one that was there is kept in
+/// a file, and our script goes on showing what it prints.
+pub fn install_status_line(claude_home: &Path, home: &Path, node: &Path) -> io::Result<()> {
+    let mut settings = Settings::read(claude_home)?;
+    let script = script_path(home).with_file_name(LINE_NAME);
+    write_one(&script, LINE)?;
+    let before = settings.root.get("statusLine").cloned();
+    let mut ours = match &before {
+        // Its padding and the like stay as they were.
+        Some(line) if line.is_object() => line.clone(),
+        _ => json!({}),
+    };
+    ours["type"] = "command".into();
+    ours["command"] = format!("{} {}", quote(node), quote(&script)).into();
+    if before.as_ref() == Some(&ours) {
+        return Ok(());
+    }
+    if !before.as_ref().is_some_and(is_our_line) {
+        // First, so that it is never lost.
+        let kept = json!({ "statusLine": before });
+        write_one(&script.with_file_name(LINE_BEFORE), &kept.to_string())?;
+    }
+    settings.root.insert("statusLine".into(), ours);
+    settings.save()
+}
+
+/// Puts back what was there before ours. A status line that is not ours stays.
+pub fn uninstall_status_line(claude_home: &Path, home: &Path) -> io::Result<()> {
+    let mut settings = Settings::read(claude_home)?;
+    let kept = script_path(home).with_file_name(LINE_BEFORE);
+    if settings.root.get("statusLine").is_some_and(is_our_line) {
+        let before = match fs::read(&kept) {
+            Ok(bytes) => serde_json::from_slice::<Value>(&bytes)?["statusLine"].take(),
+            Err(error) if error.kind() == ErrorKind::NotFound => Value::Null,
+            Err(error) => return Err(error),
+        };
+        if before.is_null() {
+            settings.root.shift_remove("statusLine");
+        } else {
+            settings.root.insert("statusLine".into(), before);
+        }
+        settings.save()?;
+    }
+    match fs::remove_file(kept) {
+        Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Brings the script up to date where our status line is in use.
+pub fn refresh_status_line(claude_home: &Path, home: &Path) -> io::Result<()> {
+    if status_line(claude_home)? == StatusLine::Ours {
+        write_one(&script_path(home).with_file_name(LINE_NAME), LINE)?;
+    }
+    Ok(())
 }
 
 /// Claude Code's version. The terminal's and the desktop app's read the same settings, so the

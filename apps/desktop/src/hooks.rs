@@ -47,6 +47,9 @@ impl Places {
     /// Finds the hook and, if the user had installed it, brings our script up to date. Never
     /// changes Claude Code's settings. Slow.
     pub fn check(&self, starts: bool) -> Option<Hook> {
+        if let Err(error) = claude::refresh_status_line(&self.claude, &self.home) {
+            eprintln!("clawd-native: status line: {error}");
+        }
         let hook = self.find_hook(starts);
         let status = self.status(hook.as_ref());
         if matches!(status, HookStatus::Partial | HookStatus::Installed)
@@ -65,6 +68,13 @@ impl Places {
         claude::write_script(&self.home)?;
         claude::install(&self.claude, &hook)?;
         Ok(hook)
+    }
+
+    /// Claude Code's status line, which tells the limits. Slow.
+    pub fn install_status_line(&self) -> io::Result<()> {
+        let node = node::find(&self.home, &search_folders(&self.home))
+            .ok_or_else(|| io::Error::other("Node.js 18 or later was not found on this Mac."))?;
+        claude::install_status_line(&self.claude, &self.home, &node)
     }
 
     /// As `install`, but only where the user had installed it: `None` when they had not. Slow.

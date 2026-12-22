@@ -47,6 +47,7 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
         "No tool talks to the pet any more. The app can be deleted.",
         "Nenhuma ferramenta fala mais com o pet. O app pode ser apagado.",
     ),
+    ("ownKeepBoth", "Keep and collect", "Manter e coletar"),
     ("ownBringGo", "Import", "Importar"),
     (
         "ownBringDone",

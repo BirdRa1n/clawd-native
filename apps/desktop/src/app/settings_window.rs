@@ -9,6 +9,7 @@ use super::{
 use crate::remote as channels;
 use crate::tools;
 use ::channels::hub::Channel;
+use agents::claude::{self, StatusLine};
 use agents::install::Status;
 use platform::Rect;
 use platform::macos::{
@@ -568,6 +569,7 @@ impl App {
             "manageClaudeHooksAutomatically" | "autoStartWithClaude" => {
                 return self.change_hooks(key, value == true);
             }
+            "claudeQuotaCollectionEnabled" => return self.change_claude_quota(value == true),
             "feishuApproval" => value = self.channels.bind_feishu(&value),
             _ => {}
         }
@@ -575,6 +577,48 @@ impl App {
         if self.explain_unsaved(saved) {
             self.apply_setting(key);
         }
+    }
+
+    /// Claude Code's status line first, as the limits only come from there. The owner is asked
+    /// when there is another one.
+    fn change_claude_quota(&self, on: bool) {
+        if !on {
+            let removed = claude::uninstall_status_line(&self.places.claude, &self.places.home);
+            return self.save_claude_quota(false, removed);
+        }
+        match claude::status_line(&self.places.claude) {
+            Ok(StatusLine::Other) => self.ask_first(
+                "claudeStatuslineCoexistTitle",
+                "claudeStatuslineCoexistDetail",
+                "ownKeepBoth",
+                App::connect_claude_quota,
+            ),
+            Ok(_) => self.connect_claude_quota(),
+            Err(error) => self.save_claude_quota(true, Err(error)),
+        }
+    }
+
+    fn connect_claude_quota(&self) {
+        let (places, remote) = (self.places.clone(), self.remote());
+        std::thread::spawn(move || {
+            let done = places.install_status_line();
+            with_app(remote, move |app| app.save_claude_quota(true, done));
+        });
+    }
+
+    fn save_claude_quota(&self, on: bool, done: io::Result<()>) {
+        if let Err(error) = done {
+            let title = say(self.lang(), "rowClaudeQuotaCollection");
+            show_alert(self.mtm, &title, &error.to_string());
+        } else {
+            let key = "claudeQuotaCollectionEnabled";
+            let saved = self.settings.borrow_mut().set(key, on.into());
+            if self.explain_unsaved(saved) {
+                self.apply_setting(key);
+                self.update_hud();
+            }
+        }
+        self.refresh_settings();
     }
 
     /// The hooks first, off the main thread, and the setting only once they are as it says.
@@ -811,8 +855,11 @@ impl App {
         self.change_setting("manageClaudeHooksAutomatically", false.into());
         let home = &self.places.home;
         let mut problems = Vec::new();
-        if let Err(error) = agents::claude::uninstall(&self.places.claude) {
+        if let Err(error) = claude::uninstall(&self.places.claude) {
             problems.push(format!("Claude Code: {error}"));
+        }
+        if self.settings.borrow().flag("claudeQuotaCollectionEnabled") {
+            self.change_claude_quota(false);
         }
         for tool in tools::tools(home, None) {
             if matches!(tool.status, Status::Installed | Status::Partial)

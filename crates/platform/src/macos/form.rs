@@ -11,14 +11,14 @@ use super::text_scale::scaled;
 use super::to_appkit;
 use crate::Rect;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
+use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSButton, NSColor,
+    NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSButton, NSColor, NSControl,
     NSControlStateValueOff, NSControlStateValueOn, NSControlTextEditingDelegate, NSFont,
     NSLineBreakMode, NSPanel, NSScrollView, NSTextField, NSTextFieldDelegate, NSTextView, NSView,
 };
-use objc2_foundation::{NSNotification, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString};
 use std::cell::{Cell, RefCell};
 
 const WIDTH: f64 = 340.0;
@@ -195,7 +195,9 @@ define_class!(
         #[unsafe(method(pick:))]
         fn pick_choice(&self, sender: Option<&NSButton>) {
             if let Some(sender) = sender {
-                self.picked(sender.tag().max(0) as usize, false);
+                let index = sender.tag().max(0) as usize;
+                self.picked(index, false);
+                self.ready_to_type(index);
             }
         }
     }
@@ -206,6 +208,18 @@ define_class!(
         #[unsafe(method(controlTextDidChange:))]
         fn text_did_change(&self, _notification: &NSNotification) {
             self.typed();
+        }
+
+        #[unsafe(method(control:textView:doCommandBySelector:))]
+        fn does_command(&self, _field: &NSControl, words: &NSTextView, command: Sel) -> bool {
+            let at_start = words.selectedRange() == NSRange::new(0, 0);
+            if command == sel!(moveUp:) && at_start {
+                self.leave_other()
+            } else if command == sel!(cancelOperation:) {
+                self.go_back()
+            } else {
+                false
+            }
         }
     }
 
@@ -283,6 +297,57 @@ impl FormView {
                 self.ivars().finished.set(true);
                 (self.ivars().on_finish)(result);
             }
+        }
+    }
+
+    /// Up from the start of Other's field goes to the last of the options before it.
+    fn leave_other(&self) -> bool {
+        let last = {
+            let pages = self.ivars().pages.borrow();
+            let page = &pages[self.ivars().current.get()];
+            let count = page.choices.len();
+            let last = (page.other.is_some() && count > 1).then(|| (count - 2, page.multi));
+            last.map(|(index, multi)| (index, multi, page.choices[index].clone()))
+        };
+        let Some((index, multi, choice)) = last else {
+            return false;
+        };
+        if let Some(window) = self.window() {
+            window.makeFirstResponder(Some(&choice));
+        }
+        if !multi {
+            choice.setState(NSControlStateValueOn);
+            self.picked(index, false);
+        }
+        true
+    }
+
+    /// Escape in a field goes to the page before, when a button does.
+    fn go_back(&self) -> bool {
+        let here = self.ivars().current.get();
+        let back = {
+            let pages = self.ivars().pages.borrow();
+            let mut buttons = pages[here].buttons.iter().enumerate();
+            buttons.find_map(|(place, (button, _))| match button.action {
+                FormAction::Page(page) if page < here => Some(here * 100 + place),
+                _ => None,
+            })
+        };
+        back.inspect(|tag| self.pressed(*tag)).is_some()
+    }
+
+    /// Other was picked by a click: its field is ready to type in.
+    fn ready_to_type(&self, index: usize) {
+        let field = {
+            let pages = self.ivars().pages.borrow();
+            let page = &pages[self.ivars().current.get()];
+            let is_other = index + 1 == page.choices.len()
+                && page.choices[index].state() == NSControlStateValueOn;
+            page.other.clone().filter(|_| is_other)
+        };
+        if let (Some(field), Some(window)) = (field, self.window()) {
+            window.makeKeyWindow();
+            window.makeFirstResponder(Some(&field));
         }
     }
 
@@ -710,6 +775,16 @@ impl Form {
         if let Some(choice) = choice {
             // SAFETY: the option's target is the view, alive as long as `self`.
             unsafe { choice.performClick(None) };
+        }
+    }
+
+    /// As if the owner pressed Up (or Escape) in the field, with the cursor at its start.
+    /// Returns whether it did anything.
+    pub fn press_key_in_field(&self, up: bool) -> bool {
+        if up {
+            self.view.leave_other()
+        } else {
+            self.view.go_back()
         }
     }
 

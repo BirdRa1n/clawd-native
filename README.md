@@ -2,7 +2,16 @@
 
 A native, lighter version of [Clawd on Desk](https://github.com/rullerzhou-afk/clawd-on-desk), with the same features, in English and Brazilian Portuguese.
 
-> Early stage: on macOS, a native test pet follows Claude Code sessions. The name is provisional.
+> Beta, for Windows 11 (x64) and macOS 14 or later. The name is provisional.
+
+## Install
+
+Take the package from [Releases](https://github.com/BirdRa1n/clawd-native/releases):
+
+- **Windows:** `…-windows-x64.zip`. Take everything out of the zip and run `Install.cmd`. The program has no certificate of Microsoft's, so SmartScreen may warn: *More info*, *Run anyway*.
+- **macOS:** `…-macos-universal.dmg`. Drag the app to Applications. It is not notarized by Apple, so the first time it has to be allowed in *System Settings › Privacy & Security*, *Open Anyway*.
+
+The app tells you about new versions when it opens and in *Settings › About*, and installs them only with your OK.
 
 **To continue the work, open [CONTINUE-HERE.md](CONTINUE-HERE.md).**
 
@@ -14,6 +23,7 @@ A native, lighter version of [Clawd on Desk](https://github.com/rullerzhou-afk/c
 | [Plan](docs/04-plan.md) | Stages 0 to 12 and acceptance criteria |
 | [Parity matrix](docs/05-parity.md) | Every original file mapped to an area and stage |
 | [Parity audit](docs/parity-audit.md) | What each area does here on macOS, what is missing and the owner's checks |
+| [Releasing](docs/releasing.md) | Publishing a version, the signing key and how the app updates |
 | [Licensing and art](docs/06-licensing-and-art.md) | What may and may not be reused |
 | [Catalog](docs/catalog/README.md) | Settings, strings, agents, themes, assets, styles and tests |
 | [`reference/`](reference/) | JSON data and original documentation |

@@ -23,4 +23,5 @@ Files in `docs/catalog/` are large. Search them instead of reading them whole.
 - Keep `core` free of network, files and UI.
 - Write the test before the code. Mark as done only after running it.
 - Measure resource use when touching the pet or windows.
-- The repository is private. Do not make it public or publish packages without the owner's permission.
+- The repository is public since 2026-12-22. Do not push, tag or publish a release without the owner's permission.
+- The key that signs updates never enters the repository. See `docs/releasing.md`.

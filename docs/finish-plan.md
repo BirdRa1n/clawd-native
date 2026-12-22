@@ -32,7 +32,7 @@ Waves B start from the tip of `stage-05`, which already has the `settings` and `
 - Tests never touch the real `~/.claude`, `~/.codex`, `~/.clawd` or any agent's real folder. Nothing is installed in the owner's account without a clear request.
 - No real accounts, tokens or bots are created. Channels are tested against local fake servers; the real test with the owner's accounts is an owner check. Secrets go in the Keychain, never in files or logs.
 - A channel failure, delay or doubt never becomes a granted or denied permission.
-- No publishing: the repository stays private, nothing is released, and the art and licensing questions in [licensing and art](06-licensing-and-art.md) are settled with the owner before stage 12 produces anything public. Signing and notarization need the owner's Apple developer account; that step is the owner's.
+- No publishing (until 2026-12-22, when the owner made the repository public and asked for a first beta): the repository stays private, nothing is released, and the art and licensing questions in [licensing and art](06-licensing-and-art.md) are settled with the owner before stage 12 produces anything public. Signing and notarization need the owner's Apple developer account; that step is the owner's.
 - Tools the owner does not have (Codex and most other agents) are implemented against the original's recorded behaviour and marked *not tested in the real tool*.
 
 ## Done

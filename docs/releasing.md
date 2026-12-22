@@ -1,0 +1,39 @@
+# Releasing a version
+
+Installed apps read `update.json` of the latest published release. They install only what is signed by the key of this project, and only after the owner of the computer reads the notes and agrees.
+
+## Steps
+
+1. Set the version in `Cargo.toml` (`1.2.3`, numbers only) and run `cargo check`, which updates `Cargo.lock`.
+2. Write the notes: `releases/<version>.en.md` and `releases/<version>.pt-BR.md`. Plain text and `- ` lists, up to 900 letters and 14 lines, as the notice does not scroll.
+3. Merge into `main`, then tag that commit: `git tag v<version>` and `git push origin v<version>`.
+4. The *Release* workflow makes the packages, signs them and writes a **draft** of the release. Nobody sees it yet.
+5. Install the packages of the draft on Windows and on a Mac, and open them.
+6. Publish the draft as an ordinary release, **not** as a pre-release: GitHub leaves those out of *latest*, and no app would hear of it. Betas are `0.x` versions.
+
+A version is never offered to an app that has the same or a newer one. To take one back, publish a newer one.
+
+## The key
+
+An Ed25519 pair made with `tools/update-key.cjs`. The public half is in the app (`crates/updates/src/public_key.txt`). The private half is the secret `UPDATE_SIGNING_KEY` of the GitHub environment `release`, which only `v*` tags can use, and in a copy the owner keeps outside the repository.
+
+- Whoever has it can make updates that installed apps accept. Never commit it or paste it anywhere.
+- Without it, installed apps accept no more updates: their owners would have to install a new version by hand.
+- To change it, publish a version signed with the old key that has the new public key, and only then replace the secret. Apps that skipped that version cannot update by themselves.
+
+It is not a code signing certificate: Windows SmartScreen and macOS Gatekeeper still warn on the first installation.
+
+## How an app changes itself
+
+`crates/updates` has the rules and `apps/desktop/src/updating.rs` the steps:
+
+1. The app downloads the package to `~/.clawd-native/updates`, checks its size and SHA-256 and unpacks it.
+2. It starts the new version as `clawd-native apply-update <place of the app>` and ends.
+3. The new version waits for `running.lock`, moves the old files aside, puts its own in place and opens the app.
+4. The app removes `update-starting` once it runs. If it does not within 90 seconds, or it ends at once, the old files go back and the old version opens and says why.
+
+Later versions must keep `apply-update` and `update-starting` working, as the versions before them count on both.
+
+## Trying an update without publishing
+
+Build two versions with `packaging\windows.ps1 -Features test-updates`, and start the older one with `CLAWD_TEST_RELEASE` as a folder that has `public` (the public key of a test pair), the newer packages and the `update.json` that `tools/sign-release.cjs` wrote for them. Use another `USERPROFILE`. Never publish a build with this feature.

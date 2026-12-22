@@ -68,7 +68,7 @@ To try it without touching your own settings, start it with another home folder 
 - Talk to the owner in Brazilian Portuguese. Write commits and documents in English.
 - No AI co-author or "generated with" lines in commits.
 - Merging into `main` and pushing need the owner's OK each time (given on 2026-12-20 for the work through stage 5).
-- Keep the repository private, and copy no artwork or sounds from the original.
+- The repository is public since 2026-12-22: commit nothing private, and copy no artwork or sounds from the original.
 - Tests never touch the real `~/.claude` or `~/.clawd`.
 - The owner runs the app from `target/release`. Build elsewhere with `CARGO_TARGET_DIR` while it is open.
 

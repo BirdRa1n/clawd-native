@@ -20,7 +20,6 @@ Checked: the packaged app copied to another folder, with a temporary home, used 
 
 - **Signing and notarization.** The script signs only for this Mac. On another Mac, Gatekeeper refuses the app until it is signed with a *Developer ID Application* certificate and notarized (`CODESIGN_IDENTITY`, `NOTARY_PROFILE`). This Mac has only an *Apple Development* certificate.
 - **The name.** `clawd-native` is provisional ([licensing and art](../06-licensing-and-art.md)); the bundle identifier is `dev.birdra1n.clawd-native`.
-- **Updates.** There is no place to publish versions while the repository is private, so the app does not look for updates.
 
 ## Not done
 

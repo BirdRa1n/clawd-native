@@ -16,7 +16,7 @@ Check the origin of the other sounds before use.
 ## What this changes
 
 - The survey records name, size, use, animations and hash of [every asset](catalog/assets.md), but **does not include the art files**.
-- A private repository does not remove the restriction: the upstream licence also forbids modifying and copying.
+- Keeping a repository private does not remove the restriction: the upstream licence also forbids modifying and copying.
 - "Same features" is possible without the art. "Same characters" depends on permission.
 - If the program is distributed, the source code must be offered to whoever receives it.
 

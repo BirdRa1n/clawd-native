@@ -7,6 +7,7 @@ use super::panel::floating_panel;
 use super::text_scale::{scaled, text_scale};
 use super::to_appkit;
 use crate::Rect;
+pub use crate::{BubbleChoice, BubbleText};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
@@ -23,30 +24,6 @@ const PADDING: f64 = 14.0;
 const GAP: f64 = 6.0;
 const BUTTON_HEIGHT: f64 = 28.0;
 const SUMMARY_LINES: isize = 4;
-
-/// The words in a bubble.
-#[derive(Clone, Debug, Default)]
-pub struct BubbleText {
-    /// Small, above the title: what kind of bubble it is.
-    pub caption: String,
-    pub title: String,
-    pub summary: String,
-    /// Shown when the pointer rests on the summary.
-    pub detail: String,
-    /// The original's destructive-action badge, under the summary; empty for none.
-    pub warning: String,
-    pub allow: String,
-    pub deny: String,
-    /// One button each, below Allow and Deny.
-    pub suggestions: Vec<String>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BubbleChoice {
-    Allow,
-    Deny,
-    Suggestion(usize),
-}
 
 struct Ivars {
     on_choice: Box<dyn Fn(BubbleChoice)>,

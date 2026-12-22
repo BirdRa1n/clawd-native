@@ -62,8 +62,9 @@ pub(super) fn markdown(mtm: MainThreadMarker, text: &str) -> Retained<NSAttribut
                 spans,
             } => {
                 let start = *depth as f64 * scaled(NEST_INDENT);
-                let text_at =
-                    start + scaled(LIST_INDENT) + if marker.len() > 2 { 8.0 } else { 0.0 };
+                let text_at = start
+                    + scaled(LIST_INDENT)
+                    + if marker.chars().count() > 2 { 8.0 } else { 0.0 };
                 look.paragraph.setFirstLineHeadIndent(start);
                 look.paragraph.setHeadIndent(text_at);
                 // SAFETY: a tab stop with no options.

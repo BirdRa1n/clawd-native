@@ -8,8 +8,9 @@ use super::bubble::label;
 use super::hud::dot_colour;
 use super::{from_appkit, system_is_dark, to_appkit};
 use crate::Rect;
+use crate::screens::board_shape as shape;
+pub use crate::{Board, Card, CardAction, CardButton, CardWords, DashboardEvent, Picker};
 use clawd_core::dashboard::DigitKey;
-use clawd_core::hud::Badge;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
@@ -33,136 +34,6 @@ const SMALL_BUTTON: f64 = 20.0;
 const WIDE: f64 = 400.0;
 /// How many tags each card takes.
 const TAGS: usize = 8;
-
-/// All that the window shows.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Board {
-    pub title: String,
-    /// Beside the title: how many sessions.
-    pub count: String,
-    /// The line at the bottom.
-    pub notice: Option<String>,
-    pub cards: Vec<Card>,
-    /// When no card is of a session: a title and a hint.
-    pub empty: [String; 2],
-    pub words: CardWords,
-    /// Quick select is on: Escape and Tab end it.
-    pub quick: bool,
-    /// The digits 1 to 9 are reported.
-    pub digits: bool,
-    /// The text size, 1 for the system's.
-    pub scale: f64,
-}
-
-/// What VoiceOver and the pointer say of the small buttons.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct CardWords {
-    pub rename: String,
-    pub name: String,
-    pub hide: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Card {
-    pub session: String,
-    /// Over the card, where a group begins: its title and a hint, which may be empty.
-    pub heading: Option<[String; 2]>,
-    /// Not a session at work: no dot, no name to change and nothing to hide.
-    pub plain: bool,
-    pub digit: Option<u8>,
-    /// Its session ended: only its digit, title and lines show.
-    pub gone: bool,
-    /// The end of its id, in a corner.
-    pub tag: String,
-    /// Two letters for the agent.
-    pub initials: String,
-    pub title: String,
-    pub badge: Badge,
-    /// The first one follows the dot.
-    pub lines: Vec<String>,
-    /// Two at most.
-    pub buttons: Vec<CardButton>,
-    pub picker: Option<Picker>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CardButton {
-    pub action: CardAction,
-    pub title: String,
-    /// It can be pressed now.
-    pub ready: bool,
-}
-
-/// A choice on a card.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Picker {
-    pub label: String,
-    pub options: Vec<String>,
-    pub picked: usize,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CardAction {
-    Focus,
-    OpenFolder,
-    Hide,
-    MarkRead,
-    Resume,
-    /// Shows the rows of the history that are not certain, or hides them.
-    ShowOther,
-    /// Asks for the limits again.
-    Refresh,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum DashboardEvent {
-    Pressed {
-        session: String,
-        action: CardAction,
-    },
-    Picked {
-        session: String,
-        option: usize,
-    },
-    /// The owner began to type a name.
-    Editing,
-    /// They stopped; `None` when the name is the one it had, or they gave up.
-    Named {
-        session: String,
-        name: Option<String>,
-    },
-    Digit {
-        key: DigitKey,
-        down: bool,
-        repeat: bool,
-    },
-    /// Escape or Tab in quick select.
-    Cancel,
-    /// The keyboard went to another window.
-    LeftKeyboard,
-    /// The window went away, from this place.
-    Closed(Rect),
-}
-
-/// Boards alike in this differ only in words.
-fn shape(board: &Board) -> impl PartialEq + use<> {
-    let card = |card: &Card| {
-        (
-            card.session.clone(),
-            card.gone,
-            card.digit,
-            card.lines.len(),
-            card.buttons.clone(),
-            card.heading.clone(),
-            (card.picker.as_ref()).map(|it| (it.label.clone(), it.options.clone())),
-        )
-    };
-    (
-        board.cards.iter().map(card).collect::<Vec<_>>(),
-        (board.scale * 100.0) as u32,
-        board.words.clone(),
-    )
-}
 
 /// The digit of a key, by its place on the keyboard: a layout may need Shift for it.
 fn digit_of(event: &NSEvent) -> Option<DigitKey> {

@@ -10,6 +10,7 @@ use super::panel::{FLOATING_STYLE, make_floating};
 use super::text_scale::scaled;
 use super::to_appkit;
 use crate::Rect;
+pub use crate::{FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
@@ -28,78 +29,6 @@ const BUTTON_HEIGHT: f64 = 28.0;
 const TEXT_LINES: isize = 6;
 const INDENT: f64 = 20.0;
 const FIELD_HEIGHT: f64 = 24.0;
-
-/// One page of a [`Form`].
-#[derive(Clone, Debug, Default)]
-pub struct FormPage {
-    pub items: Vec<FormItem>,
-}
-
-#[derive(Clone, Debug)]
-pub enum FormItem {
-    /// Small and grey.
-    Caption(String),
-    /// Bold.
-    Title(String),
-    /// Wraps, up to six lines.
-    Text(String),
-    /// Long text that scrolls past `max_height`; Markdown is styled when `markdown`.
-    Scroll {
-        text: String,
-        max_height: f64,
-        markdown: bool,
-    },
-    /// Radio buttons, or checkboxes when `multi`: each a label and a description, which may be
-    /// empty. `other` adds a last choice with a field to type in: its label and placeholder.
-    Options {
-        multi: bool,
-        options: Vec<(String, String)>,
-        other: Option<(String, String)>,
-    },
-    /// A field to type in.
-    Field { placeholder: String, height: f64 },
-    /// Side by side, of equal width.
-    Buttons(Vec<FormButton>),
-}
-
-#[derive(Clone, Debug)]
-pub struct FormButton {
-    pub title: String,
-    pub action: FormAction,
-    pub needs: FormNeeds,
-    /// Return presses it.
-    pub default: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FormAction {
-    /// Show this page.
-    Page(usize),
-    /// Done: the form reports this code.
-    Finish(usize),
-}
-
-/// What the page must hold before the button works.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FormNeeds {
-    Nothing,
-    /// An option picked; Other with words typed.
-    Answer,
-    /// Words in the page's field.
-    Text,
-}
-
-/// What the owner gave.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FormResult {
-    /// The code of the button pressed.
-    pub code: usize,
-    /// One per page with options, in page order: the labels picked, in the order shown, joined
-    /// by ", ", with Other's words in place of its label. Empty when nothing was picked.
-    pub answers: Vec<String>,
-    /// What the page with the button has in its field, as typed.
-    pub text: String,
-}
 
 struct Page {
     view: Retained<NSView>,

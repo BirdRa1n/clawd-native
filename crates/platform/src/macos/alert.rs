@@ -1,3 +1,4 @@
+pub use crate::Confirm;
 use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication, NSControlStateValueOn};
@@ -27,17 +28,6 @@ fn run_alert(mtm: MainThreadMarker, title: &str, text: &str) {
     // Otherwise it opens behind the app in front.
     NSApplication::sharedApplication(mtm).activate();
     alert.runModal();
-}
-
-/// A question with a button to go ahead, one to cancel, and a box to tick.
-#[derive(Clone, Debug, Default)]
-pub struct Confirm {
-    pub title: String,
-    pub text: String,
-    /// The box under the text, such as "Don't ask again"; without words there is none.
-    pub checkbox: String,
-    pub confirm: String,
-    pub cancel: String,
 }
 
 /// Asks soon, as [`show_alert`] does. `on_answer` gets whether the owner went ahead and whether

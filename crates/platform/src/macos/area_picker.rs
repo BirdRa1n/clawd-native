@@ -1,6 +1,7 @@
 //! A screen over the work area where the owner draws the rectangle free roam may use.
 
 use super::to_appkit;
+pub use crate::PickerText;
 use crate::Rect;
 use clawd_core::{Grip, drag_selection, hit_test};
 use objc2::rc::Retained;
@@ -15,15 +16,6 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::cell::RefCell;
-
-/// The words on the screen.
-#[derive(Clone, Debug)]
-pub struct PickerText {
-    pub hint: String,
-    pub too_small: String,
-    pub cancel: String,
-    pub apply: String,
-}
 
 type Done = Box<dyn FnOnce(Option<[f64; 4]>)>;
 

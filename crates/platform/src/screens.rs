@@ -1,0 +1,443 @@
+//! What the screens show and report, alike on every system. Each system draws them its own way.
+
+use crate::Rect;
+use clawd_core::dashboard::DigitKey;
+use clawd_core::hud::Badge;
+
+/// A question with a button to go ahead, one to cancel, and a box to tick.
+#[derive(Clone, Debug, Default)]
+pub struct Confirm {
+    pub title: String,
+    pub text: String,
+    /// The box under the text, such as "Don't ask again"; without words there is none.
+    pub checkbox: String,
+    pub confirm: String,
+    pub cancel: String,
+}
+
+/// The words on the screen.
+#[derive(Clone, Debug)]
+pub struct PickerText {
+    pub hint: String,
+    pub too_small: String,
+    pub cancel: String,
+    pub apply: String,
+}
+
+/// The words in a bubble.
+#[derive(Clone, Debug, Default)]
+pub struct BubbleText {
+    /// Small, above the title: what kind of bubble it is.
+    pub caption: String,
+    pub title: String,
+    pub summary: String,
+    /// Shown when the pointer rests on the summary.
+    pub detail: String,
+    /// The original's destructive-action badge, under the summary; empty for none.
+    pub warning: String,
+    pub allow: String,
+    pub deny: String,
+    /// One button each, below Allow and Deny.
+    pub suggestions: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BubbleChoice {
+    Allow,
+    Deny,
+    Suggestion(usize),
+}
+
+/// One page of a [`Form`].
+#[derive(Clone, Debug, Default)]
+pub struct FormPage {
+    pub items: Vec<FormItem>,
+}
+
+#[derive(Clone, Debug)]
+pub enum FormItem {
+    /// Small and grey.
+    Caption(String),
+    /// Bold.
+    Title(String),
+    /// Wraps, up to six lines.
+    Text(String),
+    /// Long text that scrolls past `max_height`; Markdown is styled when `markdown`.
+    Scroll {
+        text: String,
+        max_height: f64,
+        markdown: bool,
+    },
+    /// Radio buttons, or checkboxes when `multi`: each a label and a description, which may be
+    /// empty. `other` adds a last choice with a field to type in: its label and placeholder.
+    Options {
+        multi: bool,
+        options: Vec<(String, String)>,
+        other: Option<(String, String)>,
+    },
+    /// A field to type in.
+    Field { placeholder: String, height: f64 },
+    /// Side by side, of equal width.
+    Buttons(Vec<FormButton>),
+}
+
+#[derive(Clone, Debug)]
+pub struct FormButton {
+    pub title: String,
+    pub action: FormAction,
+    pub needs: FormNeeds,
+    /// Return presses it.
+    pub default: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormAction {
+    /// Show this page.
+    Page(usize),
+    /// Done: the form reports this code.
+    Finish(usize),
+}
+
+/// What the page must hold before the button works.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormNeeds {
+    Nothing,
+    /// An option picked; Other with words typed.
+    Answer,
+    /// Words in the page's field.
+    Text,
+}
+
+/// What the owner gave.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FormResult {
+    /// The code of the button pressed.
+    pub code: usize,
+    /// One per page with options, in page order: the labels picked, in the order shown, joined
+    /// by ", ", with Other's words in place of its label. Empty when nothing was picked.
+    pub answers: Vec<String>,
+    /// What the page with the button has in its field, as typed.
+    pub text: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HudClick {
+    Row(usize),
+    Pin,
+}
+
+/// How long a change of drawing takes, in milliseconds.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Fade {
+    /// For the old drawing to go away.
+    pub before: f64,
+    /// For the new one to appear.
+    pub after: f64,
+}
+
+/// Red, green, blue and opacity.
+pub type RingPaint = ([u8; 3], f64);
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RingArc {
+    pub bed: RingPaint,
+    pub dashed: bool,
+    /// The share of the circle, from 0 to 1, clockwise from the top.
+    pub fill: Option<(f64, RingPaint)>,
+    /// The fill breathes, unless the system asks for less motion.
+    pub breathes: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RingCoin {
+    /// A letter or two in the middle.
+    pub mark: String,
+    /// The outer one first; one or two.
+    pub arcs: Vec<RingArc>,
+    pub number: String,
+    pub note: String,
+    pub foot: Option<String>,
+    pub faded: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Square {
+    /// One not shown only keeps its place.
+    pub shown: bool,
+    /// There can be nothing in it, such as a day to come.
+    pub faint: bool,
+    /// From 0 to 1.
+    pub level: f64,
+    pub text: String,
+    /// Has a ring around it.
+    pub now: bool,
+    pub hint: String,
+}
+
+/// Row by row. There is a name for each column, and for each row unless `rows` is empty.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Squares {
+    pub columns: Vec<String>,
+    pub rows: Vec<String>,
+    pub cells: Vec<Square>,
+    /// One row whose squares are filled from below, up to their level.
+    pub bars: bool,
+}
+
+/// All that the window shows.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Board {
+    pub title: String,
+    /// Beside the title: how many sessions.
+    pub count: String,
+    /// The line at the bottom.
+    pub notice: Option<String>,
+    pub cards: Vec<Card>,
+    /// When no card is of a session: a title and a hint.
+    pub empty: [String; 2],
+    pub words: CardWords,
+    /// Quick select is on: Escape and Tab end it.
+    pub quick: bool,
+    /// The digits 1 to 9 are reported.
+    pub digits: bool,
+    /// The text size, 1 for the system's.
+    pub scale: f64,
+}
+
+/// What VoiceOver and the pointer say of the small buttons.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CardWords {
+    pub rename: String,
+    pub name: String,
+    pub hide: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Card {
+    pub session: String,
+    /// Over the card, where a group begins: its title and a hint, which may be empty.
+    pub heading: Option<[String; 2]>,
+    /// Not a session at work: no dot, no name to change and nothing to hide.
+    pub plain: bool,
+    pub digit: Option<u8>,
+    /// Its session ended: only its digit, title and lines show.
+    pub gone: bool,
+    /// The end of its id, in a corner.
+    pub tag: String,
+    /// Two letters for the agent.
+    pub initials: String,
+    pub title: String,
+    pub badge: Badge,
+    /// The first one follows the dot.
+    pub lines: Vec<String>,
+    /// Two at most.
+    pub buttons: Vec<CardButton>,
+    pub picker: Option<Picker>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardButton {
+    pub action: CardAction,
+    pub title: String,
+    /// It can be pressed now.
+    pub ready: bool,
+}
+
+/// A choice on a card.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Picker {
+    pub label: String,
+    pub options: Vec<String>,
+    pub picked: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardAction {
+    Focus,
+    OpenFolder,
+    Hide,
+    MarkRead,
+    Resume,
+    /// Shows the rows of the history that are not certain, or hides them.
+    ShowOther,
+    /// Asks for the limits again.
+    Refresh,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum DashboardEvent {
+    Pressed {
+        session: String,
+        action: CardAction,
+    },
+    Picked {
+        session: String,
+        option: usize,
+    },
+    /// The owner began to type a name.
+    Editing,
+    /// They stopped; `None` when the name is the one it had, or they gave up.
+    Named {
+        session: String,
+        name: Option<String>,
+    },
+    Digit {
+        key: DigitKey,
+        down: bool,
+        repeat: bool,
+    },
+    /// Escape or Tab in quick select.
+    Cancel,
+    /// The keyboard went to another window.
+    LeftKeyboard,
+    /// The window went away, from this place.
+    Closed(Rect),
+}
+
+/// Boards alike in this differ only in words.
+pub(crate) fn board_shape(board: &Board) -> impl PartialEq + use<> {
+    let card = |card: &Card| {
+        (
+            card.session.clone(),
+            card.gone,
+            card.digit,
+            card.lines.len(),
+            card.buttons.clone(),
+            card.heading.clone(),
+            (card.picker.as_ref()).map(|it| (it.label.clone(), it.options.clone())),
+        )
+    };
+    (
+        board.cards.iter().map(card).collect::<Vec<_>>(),
+        (board.scale * 100.0) as u32,
+        board.words.clone(),
+    )
+}
+
+/// One tab's content.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Page {
+    pub title: String,
+    pub subtitle: String,
+    pub sections: Vec<PageSection>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PageSection {
+    pub title: String,
+    pub rows: Vec<PageRow>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PageRow {
+    /// The caller's number for it, given back in [`SettingsEvent::Changed`].
+    pub id: usize,
+    pub label: String,
+    /// Under the label, small; may be empty.
+    pub description: String,
+    pub input: Input,
+    pub enabled: bool,
+}
+
+/// A row's control, with what it shows.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Input {
+    Switch(bool),
+    Choice {
+        options: Vec<String>,
+        picked: usize,
+    },
+    Slider {
+        value: f64,
+        min: f64,
+        max: f64,
+        step: f64,
+        unit: String,
+    },
+    Number {
+        value: f64,
+        unit: String,
+        /// Shown in place of the unit while the value is 0; may be empty.
+        zero: String,
+    },
+    /// A key combination, as the owner reads it, and what it says while it listens.
+    Shortcut {
+        text: String,
+        listening: String,
+    },
+    Text {
+        value: String,
+        placeholder: String,
+    },
+    /// Never shows what is saved; `remove` is its button's title while there is something.
+    Secret {
+        placeholder: String,
+        remove: Option<String>,
+    },
+    Button(String),
+    /// Words the owner can select.
+    Note(String),
+    /// An SVG image over words the owner can select.
+    Picture {
+        svg: Vec<u8>,
+        text: String,
+    },
+    Squares(Squares),
+}
+
+/// What the owner did with a control.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Change {
+    Flag(bool),
+    Pick(usize),
+    Amount(f64),
+    /// An accelerator as `CommandOrControl+Shift+Y`; empty clears it.
+    Keys(String),
+    /// A shortcut's field began to listen, or stopped.
+    Listening(bool),
+    /// Typed; for a secret, empty removes it.
+    Text(String),
+    Press,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum SettingsEvent {
+    /// Another tab was picked: it waits for its page.
+    Tab(usize),
+    Changed {
+        row: usize,
+        change: Change,
+    },
+    /// The window went away, from this place.
+    Closed(Rect),
+}
+
+/// The page with every value blank: pages alike in this differ only in values.
+pub(crate) fn page_shape(page: &Page) -> Page {
+    let mut page = page.clone();
+    for row in page.sections.iter_mut().flat_map(|s| s.rows.iter_mut()) {
+        row.enabled = true;
+        match &mut row.input {
+            Input::Switch(on) => *on = false,
+            Input::Choice { picked, .. } => *picked = 0,
+            Input::Slider { value, .. } | Input::Number { value, .. } => *value = 0.0,
+            Input::Shortcut { text, .. } | Input::Text { value: text, .. } => text.clear(),
+            Input::Secret { .. }
+            | Input::Button(_)
+            | Input::Note(_)
+            | Input::Picture { .. }
+            | Input::Squares(_) => {}
+        }
+    }
+    page
+}
+
+/// `20`, or `2.5`.
+pub(crate) fn written(value: f64) -> String {
+    format!("{value}")
+}
+
+pub(crate) fn read_number(text: &str) -> Option<f64> {
+    let number: f64 = text.trim().replace(',', ".").parse().ok()?;
+    number.is_finite().then_some(number)
+}

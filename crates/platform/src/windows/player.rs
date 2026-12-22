@@ -1,0 +1,799 @@
+//! Draws a clip layer by layer, and says when it next looks different.
+//!
+//! Tracks are played as held poses, all on one clock, so the picture is only made again when
+//! something visible changes. Between two of them the program sleeps.
+
+use super::canvas::{Canvas, Colour, round};
+use super::picture::{Affine, Picture, Target, draw};
+use crate::{ColorMatrix, Fade, Rect};
+use anim::{
+    Clip, Layer, Pose, Property, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks, reach, steps,
+};
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+/// A track with the poses it holds, and since when in each iteration.
+struct Played {
+    track: Track,
+    held: Vec<(f64, Pose)>,
+}
+
+impl Played {
+    fn new(track: &Track, reach: f64, tolerance: f64) -> Self {
+        Self {
+            track: track.clone(),
+            held: steps(track, reach, tolerance),
+        }
+    }
+
+    /// The pose at this moment, over `base`, and how long it is held, if it ever changes.
+    fn at(&self, base: Pose, t_ms: f64) -> (Pose, Option<f64>) {
+        let Track {
+            property,
+            delay_ms,
+            duration_ms,
+            iterations,
+            alternate,
+            fill_forwards,
+            ..
+        } = self.track;
+        let (Some(first), Some(last)) = (self.held.first(), self.held.last()) else {
+            return (base, None);
+        };
+        if duration_ms <= 0.0 {
+            return (base, None);
+        }
+        let over = |pose: Pose| match property {
+            Property::Transform => Pose {
+                opacity: base.opacity,
+                ..pose
+            },
+            Property::Opacity => Pose {
+                opacity: pose.opacity,
+                ..base
+            },
+        };
+        let t = t_ms - delay_ms;
+        if t < 0.0 {
+            return (base, Some(-t));
+        }
+        let cycles = t / duration_ms;
+        if let Some(count) = iterations.filter(|count| cycles >= *count) {
+            if !fill_forwards {
+                return (base, None);
+            }
+            // Where the last iteration stops.
+            let backwards = alternate && (count.ceil() - 1.0) % 2.0 == 1.0;
+            let part = count.fract();
+            let part = if part == 0.0 { 1.0 } else { part };
+            let end = if backwards { 1.0 - part } else { part };
+            let pose = match end {
+                1.0 => last.1,
+                0.0 => first.1,
+                end => self.held[self.index(end)].1,
+            };
+            return (over(pose), None);
+        }
+        let backwards = alternate && cycles.floor() % 2.0 == 1.0;
+        let along = cycles.fract();
+        let progress = if backwards { 1.0 - along } else { along };
+        let at = self.index(progress);
+        let next = if backwards {
+            progress - self.held[at].0
+        } else {
+            self.held.get(at + 1).map_or(1.0, |next| next.0) - progress
+        };
+        (over(self.held[at].1), Some(next.max(0.0) * duration_ms))
+    }
+
+    fn index(&self, progress: f64) -> usize {
+        // A hair later than the start still counts as the start.
+        let after = |held: &(f64, Pose)| held.0 <= progress + 1e-9;
+        self.held.partition_point(after).saturating_sub(1)
+    }
+}
+
+/// What the program moves on top of what a named layer plays: made wider, and then moved.
+#[derive(Clone, Copy)]
+struct Moved {
+    width: f64,
+    shift: f64,
+    place: [f64; 2],
+}
+
+const UNMOVED: Moved = Moved {
+    width: 1.0,
+    shift: 0.0,
+    place: [0.0; 2],
+};
+
+struct Node {
+    source: Layer,
+    picture: Option<Picture>,
+    played: Vec<Played>,
+    reach: f64,
+    /// The largest scale of everything around it.
+    around: f64,
+    children: Vec<Node>,
+}
+
+/// A clip with its pictures at the size they are shown.
+struct Drawing {
+    root: Node,
+    view_box: [f64; 4],
+    /// Where the canvas goes in the window, in points from the top left corner.
+    area: Rect,
+    /// Which layers can be moved, and what each turns around.
+    named: HashMap<String, ([f64; 2], Moved)>,
+    points_per_unit: f64,
+    pixels_per_point: f64,
+    dir: PathBuf,
+    tint: Vec<ColorMatrix>,
+}
+
+impl Drawing {
+    fn new(
+        clip: &Clip,
+        dir: &Path,
+        area: Rect,
+        tint: &[ColorMatrix],
+        scale: f64,
+    ) -> io::Result<Self> {
+        let [_, _, w, h] = clip.view_box;
+        // Keeps the proportions, as a browser does.
+        let points_per_unit = (area.w / w).min(area.h / h);
+        let clip = on_ticks(clip);
+        let mut named = HashMap::new();
+        let density = points_per_unit * scale;
+        let root = build(&clip.root, dir, tint, 1.0, density, &mut named)?;
+        Ok(Self {
+            root,
+            view_box: clip.view_box,
+            area,
+            named,
+            points_per_unit,
+            pixels_per_point: scale,
+            dir: dir.to_path_buf(),
+            tint: tint.to_vec(),
+        })
+    }
+
+    /// For a display of another scale: its pictures and steps are made again. One that can no
+    /// longer be read keeps what it had.
+    fn fit(&mut self, scale: f64) {
+        if self.pixels_per_point == scale {
+            return;
+        }
+        self.pixels_per_point = scale;
+        refit(
+            &mut self.root,
+            &self.dir,
+            &self.tint,
+            self.points_per_unit * scale,
+        );
+    }
+
+    /// Lays it over the canvas; `place` takes points of the window to pixels. Returns how long
+    /// it stays as it is.
+    fn draw(&self, target: &mut Target, place: Affine, opacity: f64, t_ms: f64) -> Option<f64> {
+        let [x, y, w, h] = self.view_box;
+        let area = self.area;
+        let left = area.x + (area.w - w * self.points_per_unit) / 2.0;
+        let top = area.y + (area.h - h * self.points_per_unit) / 2.0;
+        let stage = Affine::translate(-x, -y)
+            .then(Affine::scale(self.points_per_unit, self.points_per_unit))
+            .then(Affine::translate(left, top))
+            .then(place);
+        // Nothing is drawn outside its canvas, as in a browser.
+        let corners = [
+            [area.x, area.y],
+            [area.x + area.w, area.y],
+            [area.x, area.y + area.h],
+            [area.x + area.w, area.y + area.h],
+        ]
+        .map(|corner| place.point(corner));
+        let all = |axis: usize, pick: fn(f64, f64) -> f64| {
+            corners.iter().map(|c| c[axis]).reduce(pick).unwrap_or(0.0)
+        };
+        let before = target.clip;
+        target.clip = [
+            before[0].max(all(0, f64::min).round() as i32),
+            before[1].max(all(1, f64::min).round() as i32),
+            before[2].min(all(0, f64::max).round() as i32),
+            before[3].min(all(1, f64::max).round() as i32),
+        ];
+        let mut next = None;
+        self.lay(&self.root, target, stage, opacity, t_ms, &mut next);
+        target.clip = before;
+        next
+    }
+
+    fn lay(
+        &self,
+        node: &Node,
+        target: &mut Target,
+        around: Affine,
+        opacity: f64,
+        t_ms: f64,
+        next: &mut Option<f64>,
+    ) {
+        let mut pose = node.source.base;
+        for played in &node.played {
+            let (changed, held) = played.at(pose, t_ms);
+            pose = changed;
+            if let Some(held) = held {
+                *next = Some(next.map_or(held, |next: f64| next.min(held)));
+            }
+        }
+        let moved = (node.source.id.as_ref()).and_then(|id| self.named.get(id));
+        let around = match moved {
+            Some((_, moved)) => Affine::scale(moved.width, 1.0)
+                .then(Affine::translate(moved.shift, 0.0))
+                .then(Affine::translate(moved.place[0], moved.place[1]))
+                .then(around),
+            None => around,
+        };
+        let turned = Affine::scale(pose.scale[0], pose.scale[1])
+            .then(Affine::rotate(pose.rotate_deg))
+            .about(node.source.origin);
+        let place = turned
+            .then(Affine::translate(pose.translate[0], pose.translate[1]))
+            .then(around);
+        let opacity = opacity * pose.opacity;
+        if let (Some(picture), Some(image)) = (&node.picture, &node.source.image)
+            && opacity > 0.0
+        {
+            let [x, y, w, h] = image.rect;
+            let [across, down] = picture.size();
+            let whole = Affine::scale(w / across, h / down)
+                .then(Affine::translate(x, y))
+                .then(place);
+            draw(target, picture, whole, opacity);
+        }
+        for child in &node.children {
+            self.lay(child, target, place, opacity, t_ms, next);
+        }
+    }
+
+    fn turn_back(&mut self, mirror: &Option<Vec<(String, f64)>>) {
+        for (id, (_, moved)) in &mut self.named {
+            let width = (mirror.iter().flatten()).find(|(own, _)| own == id);
+            match width {
+                Some((_, width)) => (moved.width, moved.shift) = (-1.0, *width),
+                None if moved.width < 0.0 => (moved.width, moved.shift) = (1.0, 0.0),
+                None => {}
+            }
+        }
+    }
+}
+
+fn read(
+    source: &Layer,
+    dir: &Path,
+    tint: &[ColorMatrix],
+    around: f64,
+    density: f64,
+) -> io::Result<Option<Picture>> {
+    let Some(image) = &source.image else {
+        return Ok(None);
+    };
+    let most = around * largest_scale(source) * density;
+    let [_, _, w, h] = image.rect;
+    Picture::read(&dir.join(&image.file), tint, [w * most, h * most]).map(Some)
+}
+
+fn play(source: &Layer, reach: f64, around: f64, density: f64) -> Vec<Played> {
+    let tolerance = VISIBLE_PIXELS / (density * around).max(1e-6);
+    (source.tracks.iter())
+        .map(|track| Played::new(track, reach, tolerance))
+        .collect()
+}
+
+fn build(
+    source: &Layer,
+    dir: &Path,
+    tint: &[ColorMatrix],
+    around: f64,
+    density: f64,
+    named: &mut HashMap<String, ([f64; 2], Moved)>,
+) -> io::Result<Node> {
+    if let Some(id) = &source.id {
+        named.insert(id.clone(), (source.origin, UNMOVED));
+    }
+    let inner = around * largest_scale(source);
+    let children = (source.children.iter())
+        .map(|child| build(child, dir, tint, inner, density, named))
+        .collect::<io::Result<_>>()?;
+    let reach = reach(source);
+    Ok(Node {
+        picture: read(source, dir, tint, around, density)?,
+        played: play(source, reach, around, density),
+        reach,
+        around,
+        children,
+        source: Layer {
+            children: Vec::new(),
+            ..source.clone()
+        },
+    })
+}
+
+fn refit(node: &mut Node, dir: &Path, tint: &[ColorMatrix], density: f64) {
+    if let Ok(picture) = read(&node.source, dir, tint, node.around, density) {
+        node.picture = picture;
+    }
+    node.played = play(&node.source, node.reach, node.around, density);
+    for child in &mut node.children {
+        refit(child, dir, tint, density);
+    }
+}
+
+enum Clock {
+    /// When the clip was at zero.
+    Running {
+        start: f64,
+    },
+    Stopped {
+        at_ms: f64,
+    },
+}
+
+/// Something that happens to the whole drawing, once.
+struct Once {
+    start: f64,
+    lasts: f64,
+}
+
+impl Once {
+    /// How far it is, from 0 to 1, while it lasts.
+    fn progress(&self, now: f64) -> Option<f64> {
+        let at = (now - self.start) / self.lasts;
+        (at < 1.0).then(|| at.max(0.0))
+    }
+}
+
+pub(super) struct Player {
+    begun: Instant,
+    drawing: Option<Drawing>,
+    clock: Clock,
+    /// The drawing before, while it fades out, the moment it stopped at, and since when.
+    leaving: Option<(Drawing, f64, f64, Played)>,
+    appearing: Option<(f64, Played)>,
+    /// Turned around the middle of the window, with the layers turned back in their own width.
+    mirror: Option<Vec<(String, f64)>>,
+    turn: (f64, [f64; 2]),
+    squash: Option<(Once, f64, [f64; 2])>,
+    shake: Option<(Once, [f64; 2])>,
+    confetti: Vec<Once>,
+    visible_part: Option<[f64; 2]>,
+    /// Applied to each picture as it is loaded.
+    tint: Vec<ColorMatrix>,
+}
+
+/// While something moves smoothly, in milliseconds.
+const FRAME_MS: f64 = 30.0;
+
+/// Wide and flat first, then a small bounce: the original's keyframes, at full strength.
+const SQUASH: [(f64, [f64; 2]); 6] = [
+    (0.0, [1.0, 1.0]),
+    (0.1, [1.35, 0.45]),
+    (0.35, [1.25, 0.6]),
+    (0.65, [1.08, 0.88]),
+    (0.85, [0.97, 1.04]),
+    (1.0, [1.0, 1.0]),
+];
+
+/// When, how far sideways in points, and how far turned in degrees.
+const SHAKE: [(f64, [f64; 2]); 7] = [
+    (0.0, [0.0, 0.0]),
+    (0.15, [-6.0, -3.0]),
+    (0.3, [6.0, 3.0]),
+    (0.45, [-5.0, -2.0]),
+    (0.6, [5.0, 2.0]),
+    (0.75, [-3.0, -1.0]),
+    (1.0, [0.0, 0.0]),
+];
+
+/// Between the two keys around this moment.
+fn between(keys: &[(f64, [f64; 2])], at: f64) -> [f64; 2] {
+    let next = keys.partition_point(|key| key.0 <= at);
+    let (Some(before), Some(after)) = (keys.get(next.max(1) - 1), keys.get(next)) else {
+        return keys.last().map_or([0.0; 2], |last| last.1);
+    };
+    let share = (at - before.0) / (after.0 - before.0);
+    [0, 1].map(|axis| before.1[axis] + (after.1[axis] - before.1[axis]) * share)
+}
+
+const BITS: usize = 18;
+const FALL_MS: f64 = 1200.0;
+
+impl Player {
+    pub fn new() -> Self {
+        Self {
+            begun: Instant::now(),
+            drawing: None,
+            clock: Clock::Stopped { at_ms: 0.0 },
+            leaving: None,
+            appearing: None,
+            mirror: None,
+            turn: (0.0, [0.0; 2]),
+            squash: None,
+            shake: None,
+            confetti: Vec::new(),
+            visible_part: None,
+            tint: Vec::new(),
+        }
+    }
+
+    fn now(&self) -> f64 {
+        self.begun.elapsed().as_secs_f64() * 1000.0
+    }
+
+    /// Colours the pictures of the clips loaded from now on.
+    pub fn set_tint(&mut self, steps: &[ColorMatrix]) {
+        self.tint = steps.to_vec();
+    }
+
+    /// Replaces the clip and starts it from zero, keeping the paused state. `area` is where its
+    /// canvas goes, and `change` how long it takes to appear. An error changes nothing.
+    pub fn load(
+        &mut self,
+        clip: &Clip,
+        dir: &Path,
+        area: Rect,
+        scale: f64,
+        change: Fade,
+    ) -> io::Result<()> {
+        let mut drawing = Drawing::new(clip, dir, area, &self.tint, scale)?;
+        drawing.turn_back(&self.mirror);
+        let now = self.now();
+        let stopped_at = match self.clock {
+            Clock::Running { start } => Some(now - start),
+            Clock::Stopped { .. } => None,
+        };
+        let old = self.drawing.replace(drawing);
+        let track = |ms, appears| fade(ms, appears).map(|track| Played::new(&track, 0.0, 1.0));
+        self.leaving = (old.zip(stopped_at).zip(track(change.before, false)))
+            .map(|((old, at), track)| (old, at, now, track));
+        self.appearing =
+            (track(change.after, true).filter(|_| stopped_at.is_some())).map(|track| (now, track));
+        self.clock = match stopped_at {
+            Some(_) => Clock::Running { start: now },
+            None => Clock::Stopped { at_ms: 0.0 },
+        };
+        Ok(())
+    }
+
+    /// `scale` in pixels per point.
+    pub fn fit(&mut self, scale: f64) {
+        if let Some(drawing) = &mut self.drawing {
+            drawing.fit(scale);
+        }
+        self.leaving = None;
+    }
+
+    /// Turns the drawing around the middle of the window, this one and the next ones. `turn_back`
+    /// names layers, such as text, turned again inside the width given, so they read.
+    pub fn set_mirrored(&mut self, turn_back: Option<Vec<(String, f64)>>) -> bool {
+        if self.mirror == turn_back {
+            return false;
+        }
+        self.mirror = turn_back;
+        if let Some(drawing) = &mut self.drawing {
+            drawing.turn_back(&self.mirror);
+        }
+        true
+    }
+
+    /// Turns the drawing clockwise by `degrees` around `pivot`, in points from the window's top
+    /// left corner. Separate from the mirror.
+    pub fn set_turn(&mut self, degrees: f64, pivot: [f64; 2]) -> bool {
+        // Upright is upright around any point.
+        let same = self.turn == (degrees, pivot) || (degrees == 0.0 && self.turn.0 == 0.0);
+        self.turn = (degrees, pivot);
+        !same
+    }
+
+    /// Squashes the drawing onto `pivot` and back, as much as `intensity`, 0 to 1, says.
+    pub fn squash(&mut self, intensity: f64, pivot: [f64; 2]) {
+        let once = Once {
+            start: self.now(),
+            lasts: (200.0 + 160.0 * intensity + 0.5).floor(),
+        };
+        self.squash = Some((once, intensity, pivot));
+    }
+
+    /// How long the squash under way lasts, in milliseconds.
+    pub fn squashing(&self) -> Option<f64> {
+        self.squash.as_ref().map(|(once, ..)| once.lasts)
+    }
+
+    pub fn end_squash(&mut self) {
+        self.squash = None;
+    }
+
+    /// Wobbles the drawing around `pivot`, as for tests that failed.
+    pub fn shake(&mut self, pivot: [f64; 2]) {
+        let once = Once {
+            start: self.now(),
+            lasts: 600.0,
+        };
+        self.shake = Some((once, pivot));
+    }
+
+    /// Throws paper bits up from the middle of the window, as for tests that passed. They take
+    /// themselves away.
+    pub fn confetti(&mut self) {
+        let now = self.now();
+        let bits = (0..BITS).map(|bit| Once {
+            start: now + (bit % 6) as f64 * 40.0,
+            lasts: FALL_MS,
+        });
+        self.confetti = bits.collect();
+    }
+
+    pub fn is_celebrating(&self) -> bool {
+        !self.confetti.is_empty()
+    }
+
+    pub fn is_shaking(&self) -> bool {
+        self.shake.is_some()
+    }
+
+    pub fn is_fading(&self) -> bool {
+        self.leaving.is_some()
+    }
+
+    pub fn set_visible_part(&mut self, part: Option<[f64; 2]>) -> bool {
+        std::mem::replace(&mut self.visible_part, part) != part
+    }
+
+    /// Moves a named layer, in viewBox units, on top of whatever it is playing.
+    pub fn set_offset(&mut self, id: &str, dx: f64, dy: f64) -> bool {
+        let named = self.drawing.as_mut().and_then(|it| it.named.get_mut(id));
+        named.is_some_and(|(_, moved)| std::mem::replace(&mut moved.place, [dx, dy]) != [dx, dy])
+    }
+
+    /// Makes a named layer wider around its pivot and moves it.
+    pub fn set_stretch(&mut self, id: &str, width: f64, dx: f64) -> bool {
+        let named = self.drawing.as_mut().and_then(|it| it.named.get_mut(id));
+        named.is_some_and(|([pivot, _], moved)| {
+            let place = [*pivot * (1.0 - width) + dx, 0.0];
+            let same = (moved.width, moved.place) == (width, place);
+            *moved = Moved {
+                width,
+                shift: 0.0,
+                place,
+            };
+            !same
+        })
+    }
+
+    pub fn play(&mut self) {
+        if let Clock::Stopped { at_ms } = self.clock {
+            let start = self.now() - at_ms;
+            self.clock = Clock::Running { start };
+        }
+    }
+
+    /// Freezes the current moment.
+    pub fn stop(&mut self) {
+        if let Clock::Running { start } = self.clock {
+            let at_ms = self.now() - start;
+            self.hold(at_ms);
+        }
+    }
+
+    /// Freezes this moment of the clip.
+    pub fn hold(&mut self, at_ms: f64) {
+        self.clock = Clock::Stopped { at_ms };
+        self.leaving = None;
+        self.appearing = None;
+    }
+
+    /// The first pixel of the first picture, for tests.
+    pub fn first_pixel(&self) -> Option<[u8; 4]> {
+        fn find(node: &Node) -> Option<[u8; 4]> {
+            let own = node.picture.as_ref().map(Picture::first);
+            own.or_else(|| node.children.iter().find_map(find))
+        }
+        find(&self.drawing.as_ref()?.root)
+    }
+
+    /// Takes points of the window to where the drawing goes, in points.
+    pub fn place(&self, size: [f64; 2], now: f64) -> Affine {
+        let mut place = match self.mirror {
+            Some(_) => Affine::scale(-1.0, 1.0).about([size[0] / 2.0, 0.0]),
+            None => Affine::IDENTITY,
+        };
+        if let Some((once, intensity, pivot)) = &self.squash
+            && let Some(at) = once.progress(now)
+        {
+            let [x, y] = between(&SQUASH, at).map(|scale| 1.0 + (scale - 1.0) * intensity);
+            place = place.then(Affine::scale(x, y).about(*pivot));
+        }
+        if let Some((once, pivot)) = &self.shake
+            && let Some(at) = once.progress(now)
+        {
+            let [x, degrees] = between(&SHAKE, at);
+            place = place
+                .then(Affine::rotate(degrees).about(*pivot))
+                .then(Affine::translate(x, 0.0));
+        }
+        place.then(Affine::rotate(self.turn.0).about(self.turn.1))
+    }
+
+    pub fn place_now(&self, size: [f64; 2]) -> Affine {
+        self.place(size, self.now())
+    }
+
+    /// Draws this moment. Returns how long it stays as it is, in milliseconds, if it changes.
+    pub fn draw(&mut self, canvas: &mut Canvas, size: [f64; 2], scale: f64) -> Option<f64> {
+        let now = self.now();
+        canvas.clear();
+        let over = |once: &Once| once.progress(now).is_none();
+        if self.squash.as_ref().is_some_and(|(once, ..)| over(once)) {
+            self.squash = None;
+        }
+        if self.shake.as_ref().is_some_and(|(once, _)| over(once)) {
+            self.shake = None;
+        }
+        if self.confetti.iter().all(over) {
+            self.confetti.clear();
+        }
+        let mut next: Option<f64> = None;
+        let mut sooner = |held: Option<f64>| {
+            if let Some(held) = held {
+                next = Some(next.map_or(held, |next| next.min(held)));
+            }
+        };
+        if self.squash.is_some() || self.shake.is_some() || !self.confetti.is_empty() {
+            sooner(Some(FRAME_MS));
+        }
+        let place = self.place(size, now);
+        let pixels = place.then(Affine::scale(scale, scale));
+        let [w, h] = canvas.size();
+        let mut clip = [0, 0, w, h];
+        if let Some([left, right]) = self.visible_part {
+            clip[0] = clip[0].max((left * scale).round() as i32);
+            clip[2] = clip[2].min((right.max(left) * scale).round() as i32);
+        }
+        let mut target = Target {
+            pixels: canvas.pixels_mut(),
+            width: w as usize,
+            clip,
+        };
+        if let Some((old, at, since, track)) = &self.leaving {
+            let (pose, held) = track.at(Pose::IDENTITY, now - since);
+            if held.is_some() {
+                old.draw(&mut target, pixels, pose.opacity, *at);
+                sooner(held);
+            } else {
+                self.leaving = None;
+            }
+        }
+        let mut opacity = 1.0;
+        if let Some((since, track)) = &self.appearing {
+            let (pose, held) = track.at(Pose::IDENTITY, now - since);
+            opacity = pose.opacity;
+            sooner(held);
+            if held.is_none() {
+                self.appearing = None;
+            }
+        }
+        if let Some(drawing) = &self.drawing {
+            let (at, running) = match self.clock {
+                Clock::Running { start } => (now - start, true),
+                Clock::Stopped { at_ms } => (at_ms, false),
+            };
+            let held = drawing.draw(&mut target, pixels, opacity, at);
+            sooner(held.filter(|_| running));
+        }
+        for (bit, once) in self.confetti.iter().enumerate() {
+            if now >= once.start
+                && let Some(at) = once.progress(now)
+            {
+                throw(canvas, bit, at, size, scale);
+            }
+        }
+        next
+    }
+}
+
+/// One paper bit, part of its way down.
+fn throw(canvas: &mut Canvas, bit: usize, at: f64, size: [f64; 2], scale: f64) {
+    const SIDE: f64 = 7.0;
+    let share = bit as f64 / BITS as f64;
+    let side = if bit.is_multiple_of(2) { 1.0 } else { -1.0 };
+    let across = side * (10 + (bit * 7) % 60) as f64;
+    let small = 1.0 - 0.4 * at;
+    let place = Affine::scale(small, small)
+        .then(Affine::rotate(540.0 * at))
+        .then(Affine::translate(
+            size[0] * (0.3 + 0.4 * share) + across * at,
+            size[1] * 0.34 + 90.0 * at,
+        ))
+        .then(Affine::scale(scale, scale));
+    let [a, b, c, d, e, f] = place.0.map(|n| n as f32);
+    let half = SIDE / 2.0;
+    let path = round([-half, -half, SIDE, SIDE], 1.0)
+        .and_then(|path| path.transform(tiny_skia::Transform::from_row(a, b, c, d, e, f)));
+    if let Some(path) = path {
+        canvas.fill(&path, hue((share * 7.0).fract()).alpha(1.0 - at));
+    }
+}
+
+/// A bright colour, by its place around the colour wheel, 0 to 1.
+fn hue(at: f64) -> Colour {
+    let part = |shift: f64| {
+        let from_peak = ((at + shift).fract() * 6.0 - 3.0).abs() - 1.0;
+        ((0.35 + 0.65 * from_peak.clamp(0.0, 1.0)) * 255.0).round() as u8
+    };
+    Colour(part(0.0), part(2.0 / 3.0), part(1.0 / 3.0), 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anim::{Easing, Key};
+
+    fn track(iterations: Option<f64>, alternate: bool, fill_forwards: bool) -> Track {
+        let key = |at, x| Key {
+            at,
+            pose: Pose {
+                translate: [x, 0.0],
+                ..Pose::IDENTITY
+            },
+            easing: Easing::Linear,
+        };
+        Track {
+            property: Property::Transform,
+            delay_ms: 500.0,
+            duration_ms: 1000.0,
+            iterations,
+            alternate,
+            fill_forwards,
+            keys: vec![key(0.0, 0.0), key(1.0, 12.0)],
+        }
+    }
+
+    /// Follows a track by its own word on when it changes, against the clip's own sampling.
+    fn follow(track: &Track, until: f64) -> Vec<f64> {
+        let played = Played::new(track, 0.0, 0.5);
+        let (mut at, mut seen) = (0.0, Vec::new());
+        while at < until {
+            let (pose, held) = played.at(Pose::IDENTITY, at + 0.001);
+            let exact = anim::sample(track, &Pose::IDENTITY, at + 0.001);
+            let off = (pose.translate[0] - exact.translate[0]).abs();
+            assert!(off <= 1.01, "{at}: {pose:?} {exact:?}");
+            seen.push(at);
+            let Some(held) = held else { break };
+            assert!(held > 0.0);
+            at += held + 0.001;
+        }
+        seen
+    }
+
+    #[test]
+    fn a_track_changes_once_a_tick_and_waits_in_between() {
+        // One wait for the delay, then twelve poses in each second.
+        assert_eq!(follow(&track(Some(1.0), false, true), 9000.0).len(), 14);
+        assert_eq!(follow(&track(Some(2.0), true, true), 9000.0).len(), 26);
+        assert!(follow(&track(None, true, false), 20_500.0).len() <= 242);
+        let still = Played::new(&track(Some(1.0), false, false), 0.0, 0.5);
+        assert_eq!(still.at(Pose::IDENTITY, 1600.0), (Pose::IDENTITY, None));
+        let back = Played::new(&track(Some(2.0), true, true), 0.0, 0.5);
+        assert_eq!(back.at(Pose::IDENTITY, 9000.0).0.translate[0], 0.0);
+    }
+
+    #[test]
+    fn once_things_go_through_their_keys() {
+        assert_eq!(between(&SQUASH, 0.0), [1.0, 1.0]);
+        assert_eq!(between(&SQUASH, 0.1), [1.35, 0.45]);
+        let [x, y] = between(&SQUASH, 0.05);
+        assert!((x - 1.175).abs() < 1e-9 && (y - 0.725).abs() < 1e-9);
+        assert_eq!(between(&SHAKE, 1.0), [0.0, 0.0]);
+    }
+}

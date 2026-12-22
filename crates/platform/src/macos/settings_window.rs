@@ -8,9 +8,11 @@
 
 use super::bubble::label;
 use super::hot_keys::accelerator_of;
-use super::squares::{Squares, SquaresView};
+use super::squares::SquaresView;
 use super::{from_appkit, to_appkit};
 use crate::Rect;
+use crate::screens::{page_shape as shape, read_number, written};
+pub use crate::{Change, Input, Page, PageRow, PageSection, SettingsEvent};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{
@@ -41,134 +43,6 @@ const MARGIN: f64 = 24.0;
 const PADDING: f64 = 12.0;
 const GAP: f64 = 16.0;
 const QR_SIDE: f64 = 160.0;
-
-/// One tab's content.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Page {
-    pub title: String,
-    pub subtitle: String,
-    pub sections: Vec<PageSection>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct PageSection {
-    pub title: String,
-    pub rows: Vec<PageRow>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct PageRow {
-    /// The caller's number for it, given back in [`SettingsEvent::Changed`].
-    pub id: usize,
-    pub label: String,
-    /// Under the label, small; may be empty.
-    pub description: String,
-    pub input: Input,
-    pub enabled: bool,
-}
-
-/// A row's control, with what it shows.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Input {
-    Switch(bool),
-    Choice {
-        options: Vec<String>,
-        picked: usize,
-    },
-    Slider {
-        value: f64,
-        min: f64,
-        max: f64,
-        step: f64,
-        unit: String,
-    },
-    Number {
-        value: f64,
-        unit: String,
-        /// Shown in place of the unit while the value is 0; may be empty.
-        zero: String,
-    },
-    /// A key combination, as the owner reads it, and what it says while it listens.
-    Shortcut {
-        text: String,
-        listening: String,
-    },
-    Text {
-        value: String,
-        placeholder: String,
-    },
-    /// Never shows what is saved; `remove` is its button's title while there is something.
-    Secret {
-        placeholder: String,
-        remove: Option<String>,
-    },
-    Button(String),
-    /// Words the owner can select.
-    Note(String),
-    /// An SVG image over words the owner can select.
-    Picture {
-        svg: Vec<u8>,
-        text: String,
-    },
-    Squares(Squares),
-}
-
-/// What the owner did with a control.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Change {
-    Flag(bool),
-    Pick(usize),
-    Amount(f64),
-    /// An accelerator as `CommandOrControl+Shift+Y`; empty clears it.
-    Keys(String),
-    /// A shortcut's field began to listen, or stopped.
-    Listening(bool),
-    /// Typed; for a secret, empty removes it.
-    Text(String),
-    Press,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum SettingsEvent {
-    /// Another tab was picked: it waits for its page.
-    Tab(usize),
-    Changed {
-        row: usize,
-        change: Change,
-    },
-    /// The window went away, from this place.
-    Closed(Rect),
-}
-
-/// The page with every value blank: pages alike in this differ only in values.
-fn shape(page: &Page) -> Page {
-    let mut page = page.clone();
-    for row in page.sections.iter_mut().flat_map(|s| s.rows.iter_mut()) {
-        row.enabled = true;
-        match &mut row.input {
-            Input::Switch(on) => *on = false,
-            Input::Choice { picked, .. } => *picked = 0,
-            Input::Slider { value, .. } | Input::Number { value, .. } => *value = 0.0,
-            Input::Shortcut { text, .. } | Input::Text { value: text, .. } => text.clear(),
-            Input::Secret { .. }
-            | Input::Button(_)
-            | Input::Note(_)
-            | Input::Picture { .. }
-            | Input::Squares(_) => {}
-        }
-    }
-    page
-}
-
-/// `20`, or `2.5`.
-fn written(value: f64) -> String {
-    format!("{value}")
-}
-
-fn read_number(text: &str) -> Option<f64> {
-    let number: f64 = text.trim().replace(',', ".").parse().ok()?;
-    number.is_finite().then_some(number)
-}
 
 enum Widget {
     Switch(Retained<NSSwitch>),

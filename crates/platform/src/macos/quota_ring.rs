@@ -7,6 +7,7 @@ use super::panel::{floating_panel, reduce_motion, set_on_top};
 use super::text_scale::{scaled, text_scale};
 use super::to_appkit;
 use crate::Rect;
+pub use crate::{RingArc, RingCoin, RingPaint};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -33,31 +34,6 @@ const READOUT_GAP: f64 = 6.0;
 const RINGS: [(f64, f64); 2] = [(11.0, 3.0), (6.8, 2.6)];
 /// What is left in the middle, with one ring and with two.
 const PLATES: [f64; 2] = [7.9, 5.3];
-
-/// Red, green, blue and opacity.
-pub type RingPaint = ([u8; 3], f64);
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct RingArc {
-    pub bed: RingPaint,
-    pub dashed: bool,
-    /// The share of the circle, from 0 to 1, clockwise from the top.
-    pub fill: Option<(f64, RingPaint)>,
-    /// The fill breathes, unless the system asks for less motion.
-    pub breathes: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct RingCoin {
-    /// A letter or two in the middle.
-    pub mark: String,
-    /// The outer one first; one or two.
-    pub arcs: Vec<RingArc>,
-    pub number: String,
-    pub note: String,
-    pub foot: Option<String>,
-    pub faded: bool,
-}
 
 struct Ivars {
     /// `None` for the view above the coins, which draws only the fills that breathe.

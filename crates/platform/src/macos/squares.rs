@@ -2,6 +2,7 @@
 //! under the pointer.
 
 use super::bubble::label;
+pub use crate::{Square, Squares};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -10,30 +11,6 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::cell::RefCell;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Square {
-    /// One not shown only keeps its place.
-    pub shown: bool,
-    /// There can be nothing in it, such as a day to come.
-    pub faint: bool,
-    /// From 0 to 1.
-    pub level: f64,
-    pub text: String,
-    /// Has a ring around it.
-    pub now: bool,
-    pub hint: String,
-}
-
-/// Row by row. There is a name for each column, and for each row unless `rows` is empty.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Squares {
-    pub columns: Vec<String>,
-    pub rows: Vec<String>,
-    pub cells: Vec<Square>,
-    /// One row whose squares are filled from below, up to their level.
-    pub bars: bool,
-}
 
 const SPACE: f64 = 2.0;
 const BARS: f64 = 72.0;

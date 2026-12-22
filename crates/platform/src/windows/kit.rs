@@ -1,0 +1,1363 @@
+//! The controls of the screens. Each is the system's own kind of control, so that screen readers
+//! know it, but painted here and moved by the mouse and the keyboard here: that way they look
+//! alike in light and dark, and work in a window that never takes the keyboard.
+
+use super::canvas::{Canvas, Colour, Drawn, circle, paint_window, round, round_line};
+use super::main_loop::MainThreadMarker;
+use super::menu::popup_menu_at;
+use super::palette::Palette;
+use super::text::{
+    self, BOLD, DT_CENTER, DT_RIGHT, DT_VCENTER, Face, Font, MEDIUM, ONE_LINE, REGULAR, SEMIBOLD,
+    WRAPPED, handle, sign,
+};
+use super::window::{Make, Window, point_of, wide};
+use crate::{MenuItem, Rect};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::ptr::{null, null_mut};
+use std::rc::{Rc, Weak};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::{
+    ClientToScreen, CreateSolidBrush, GetDC, HBRUSH, HDC, InvalidateRect, ReleaseDC, SelectObject,
+    SetBkColor, SetBkMode, SetTextColor, TRANSPARENT,
+};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::SystemServices::{SS_NOPREFIX, SS_NOTIFY};
+use windows_sys::Win32::UI::Controls::*;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+/// What a control is and shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Kind {
+    Label(Words),
+    /// `strong` is the one that Enter presses.
+    Button {
+        strong: bool,
+    },
+    /// Only a sign or a word, with something behind it under the pointer.
+    Bare,
+    /// A line in the list at the side.
+    Tab,
+    Check,
+    Radio,
+    Switch,
+    /// Opens a menu of choices.
+    Choice,
+    /// From the first to the second, in steps.
+    Slider([f64; 3]),
+    /// One line to type in, or many.
+    Field {
+        many: bool,
+        secret: bool,
+    },
+    /// Words on as many lines as they need, which can be selected.
+    Quote(Words),
+    /// Drawn by whoever made it.
+    Drawing,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Words {
+    pub size: f64,
+    pub weight: i32,
+    pub ink: Ink,
+    pub wraps: bool,
+    pub place: Side,
+    /// Every letter as wide.
+    pub fixed: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Side {
+    Left,
+    Middle,
+    Right,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Ink {
+    Text,
+    Muted,
+    Faint,
+    Warning,
+}
+
+pub(super) const fn words(size: f64, weight: i32, ink: Ink) -> Words {
+    Words {
+        size,
+        weight,
+        ink,
+        wraps: false,
+        place: Side::Left,
+        fixed: false,
+    }
+}
+
+impl Words {
+    pub const fn wrapped(self) -> Self {
+        Self {
+            wraps: true,
+            ..self
+        }
+    }
+
+    pub const fn at(self, place: Side) -> Self {
+        Self { place, ..self }
+    }
+
+    pub const fn inked(self, ink: Ink) -> Self {
+        Self { ink, ..self }
+    }
+
+    pub fn font(self, scale: f64) -> Font {
+        Font {
+            face: if self.fixed { Face::Fixed } else { Face::Words },
+            ..Font::new(self.size * scale, self.weight)
+        }
+    }
+
+    /// In points, for this many lines at most.
+    pub fn height(self, text: &str, width: f64, scale: f64, lines: Option<u32>) -> f64 {
+        let font = self.font(scale);
+        if self.wraps {
+            // A little narrower than it is shown, so that rounding never costs a line.
+            (text::height(text, font, width * scale - 1.0, lines) + 1.0) / scale
+        } else {
+            (text::line_height(font) + 1.0) / scale
+        }
+    }
+
+    pub fn width(self, text: &str, scale: f64) -> f64 {
+        (text::width(text, self.font(scale)) + 2.0).ceil() / scale
+    }
+}
+
+/// What is behind a control.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Back {
+    Window,
+    Side,
+    Card,
+}
+
+impl Back {
+    pub fn colour(self, palette: Palette) -> Colour {
+        match self {
+            Self::Window => palette.window,
+            Self::Side => palette.side,
+            Self::Card => palette.card,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Event {
+    /// Clicked, or pressed by the keyboard or a screen reader.
+    Press,
+    /// Twice in a row.
+    Twice,
+    /// Words were typed, or a slider moved.
+    Changed,
+    /// A slider was let go of.
+    Settled,
+    Focus,
+    Blur,
+}
+
+type React = Rc<dyn Fn(Event)>;
+type Paint = Box<dyn Fn(&mut Canvas, [f64; 2], [f64; 2], f64)>;
+
+struct Inner {
+    kind: Cell<Kind>,
+    back: Cell<Back>,
+    /// Pixels per point.
+    scale: Cell<f64>,
+    /// How large the words are, 1 for the usual size.
+    size: Cell<f64>,
+    old: Cell<WNDPROC>,
+    react: RefCell<Option<React>>,
+    paint: RefCell<Option<Paint>>,
+    over: Cell<bool>,
+    down: Cell<bool>,
+    text: RefCell<String>,
+    /// Said by screen readers in place of the words on it.
+    name: RefCell<Option<String>>,
+    placeholder: RefCell<String>,
+    value: Cell<f64>,
+    checked: Cell<bool>,
+    /// Words are being put in by the program.
+    quiet: Cell<bool>,
+    /// The frame drawn around a field, in the pixels of its parent.
+    around: Cell<[i32; 4]>,
+}
+
+thread_local! {
+    static CONTROLS: RefCell<HashMap<isize, Rc<Inner>>> = RefCell::default();
+    /// The last way to move was the keyboard: what has it shows so.
+    static KEYBOARD: Cell<bool> = const { Cell::new(false) };
+    static BRUSHES: RefCell<HashMap<u32, HBRUSH>> = RefCell::default();
+}
+
+fn inner(window: HWND) -> Option<Rc<Inner>> {
+    let found = CONTROLS.try_with(|all| all.borrow().get(&(window as isize)).cloned());
+    found.ok().flatten()
+}
+
+/// A control. It lives as long as its window, or until [`Control::remove`].
+#[derive(Clone)]
+pub(super) struct Control {
+    window: HWND,
+    inner: Weak<Inner>,
+}
+
+impl PartialEq for Control {
+    fn eq(&self, other: &Self) -> bool {
+        self.window == other.window
+    }
+}
+
+impl Control {
+    pub fn new(parent: HWND, kind: Kind, back: Back, text: &str) -> Self {
+        let (class, style) = match kind {
+            Kind::Label(_) | Kind::Drawing => ("STATIC", SS_NOPREFIX | SS_NOTIFY),
+            Kind::Button { .. } | Kind::Bare | Kind::Choice => {
+                ("BUTTON", BS_PUSHBUTTON as u32 | WS_TABSTOP)
+            }
+            Kind::Check | Kind::Switch => ("BUTTON", BS_CHECKBOX as u32 | WS_TABSTOP),
+            Kind::Radio | Kind::Tab => ("BUTTON", BS_RADIOBUTTON as u32 | WS_TABSTOP),
+            Kind::Slider(_) => {
+                // SAFETY: a plain structure with its size.
+                unsafe {
+                    InitCommonControlsEx(&INITCOMMONCONTROLSEX {
+                        dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32,
+                        dwICC: ICC_BAR_CLASSES,
+                    });
+                }
+                ("msctls_trackbar32", TBS_NOTICKS | WS_TABSTOP)
+            }
+            Kind::Quote(_) => ("EDIT", (ES_MULTILINE | ES_READONLY) as u32),
+            Kind::Field { many, secret } => {
+                let mut style = WS_TABSTOP;
+                style |= if many {
+                    (ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32
+                } else {
+                    ES_AUTOHSCROLL as u32
+                };
+                if secret {
+                    style |= ES_PASSWORD as u32;
+                }
+                ("EDIT", style)
+            }
+        };
+        // SAFETY: the strings live through the call; the classes are the system's own.
+        let window = unsafe {
+            CreateWindowExW(
+                0,
+                wide(class).as_ptr(),
+                wide(text).as_ptr(),
+                WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | style,
+                0,
+                0,
+                0,
+                0,
+                parent,
+                null_mut(),
+                GetModuleHandleW(null()),
+                null(),
+            )
+        };
+        let made = Rc::new(Inner {
+            kind: Cell::new(kind),
+            back: Cell::new(back),
+            scale: Cell::new(1.0),
+            size: Cell::new(1.0),
+            old: Cell::new(None),
+            react: RefCell::default(),
+            paint: RefCell::default(),
+            over: Cell::new(false),
+            down: Cell::new(false),
+            text: RefCell::new(text.to_owned()),
+            name: RefCell::default(),
+            placeholder: RefCell::default(),
+            value: Cell::new(0.0),
+            checked: Cell::new(false),
+            quiet: Cell::new(false),
+            around: Cell::new([0; 4]),
+        });
+        CONTROLS.with(|all| all.borrow_mut().insert(window as isize, made.clone()));
+        // SAFETY: from now on its messages come here, and go on to the function they went to,
+        // which is kept in the control.
+        unsafe {
+            let ours: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT = receive;
+            let old = SetWindowLongPtrW(window, GWLP_WNDPROC, ours as usize as isize);
+            made.old.set(std::mem::transmute::<isize, WNDPROC>(old));
+        }
+        Self {
+            window,
+            inner: Rc::downgrade(&made),
+        }
+    }
+
+    pub fn on(self, react: impl Fn(Event) + 'static) -> Self {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.react.replace(Some(Rc::new(react)));
+        }
+        self
+    }
+
+    /// `paint` gets where the part to draw starts, the whole size, and pixels per point.
+    pub fn drawn_by(self, paint: impl Fn(&mut Canvas, [f64; 2], [f64; 2], f64) + 'static) -> Self {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.paint.replace(Some(Box::new(paint)));
+        }
+        self
+    }
+
+    pub fn window(&self) -> HWND {
+        self.window
+    }
+
+    /// Takes it away. Safe to call from what it reports: it goes a moment later.
+    pub fn remove(&self) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.react.take();
+        }
+        self.show(false);
+        // SAFETY: a window of ours; the message only goes unheard when it is gone.
+        unsafe { PostMessageW(self.window, WM_CLOSE, 0, 0) };
+    }
+
+    /// In points of its parent. The words are `size` times as large as usual.
+    pub fn place(&self, area: Rect, scale: f64, size: f64) {
+        let Some(inner) = self.inner.upgrade() else {
+            return;
+        };
+        let changed = inner.scale.replace(scale) != scale || inner.size.replace(size) != size;
+        let [left, top, right, bottom] = pixels(area, scale);
+        let mut frame = [left, top, right - left, bottom - top];
+        if let Kind::Field { many, .. } = inner.kind.get() {
+            inner.around.set([left, top, right, bottom]);
+            let font = inner.font();
+            let across = (7.0 * scale).round() as i32;
+            let line = text::line_height(font) as i32;
+            let down = if many {
+                (5.0 * scale).round() as i32
+            } else {
+                ((frame[3] - line) / 2).max(1)
+            };
+            let tall = if many { frame[3] - 2 * down } else { line };
+            frame = [left + across, top + down, frame[2] - 2 * across, tall];
+            if changed || self.send(WM_GETFONT, 0, 0) == 0 {
+                self.send(WM_SETFONT, handle(font) as usize, 0);
+            }
+        }
+        if let Kind::Quote(_) = inner.kind.get()
+            && (changed || self.send(WM_GETFONT, 0, 0) == 0)
+        {
+            self.send(WM_SETFONT, handle(inner.font()) as usize, 0);
+            self.send(EM_SETMARGINS, (EC_LEFTMARGIN | EC_RIGHTMARGIN) as usize, 0);
+        }
+        let [x, y, w, h] = frame;
+        // SAFETY: our own window.
+        unsafe {
+            let how = SWP_NOZORDER | SWP_NOACTIVATE;
+            SetWindowPos(self.window, null_mut(), x, y, w.max(0), h.max(0), how);
+        }
+        if changed {
+            self.redraw();
+        }
+    }
+
+    fn send(&self, message: u32, w: usize, l: isize) -> isize {
+        // SAFETY: a message to our own window; pointers in it live through the call.
+        unsafe { SendMessageW(self.window, message, w, l) }
+    }
+
+    pub fn redraw(&self) {
+        // SAFETY: our own window.
+        unsafe { InvalidateRect(self.window, null(), 0) };
+    }
+
+    pub fn text(&self) -> String {
+        let Some(inner) = self.inner.upgrade() else {
+            return String::new();
+        };
+        if !matches!(inner.kind.get(), Kind::Field { .. } | Kind::Quote(_)) {
+            return inner.text.borrow().clone();
+        }
+        let length = self.send(WM_GETTEXTLENGTH, 0, 0).max(0) as usize;
+        let mut words = vec![0_u16; length + 1];
+        let read = self.send(WM_GETTEXT, words.len(), words.as_mut_ptr() as isize);
+        let words = String::from_utf16_lossy(&words[..read.max(0) as usize]);
+        words.replace("\r\n", "\n")
+    }
+
+    /// Reports nothing.
+    pub fn set_text(&self, text: &str) {
+        let Some(inner) = self.inner.upgrade() else {
+            return;
+        };
+        let field = matches!(inner.kind.get(), Kind::Field { .. } | Kind::Quote(_));
+        if (field && self.text() == text) || (!field && *inner.text.borrow() == text) {
+            return;
+        }
+        inner.text.replace(text.to_owned());
+        inner.quiet.set(true);
+        let shown = if field {
+            text.replace("\r\n", "\n").replace('\n', "\r\n")
+        } else {
+            inner
+                .name
+                .borrow()
+                .clone()
+                .unwrap_or_else(|| text.to_owned())
+        };
+        self.send(WM_SETTEXT, 0, wide(&shown).as_ptr() as isize);
+        inner.quiet.set(false);
+        self.redraw();
+    }
+
+    /// What screen readers say of it, when its words are not enough. Not for a field.
+    pub fn set_name(&self, name: &str) {
+        let Some(inner) = self.inner.upgrade() else {
+            return;
+        };
+        if inner.name.borrow().as_deref() != Some(name) {
+            inner.name.replace(Some(name.to_owned()));
+            inner.quiet.set(true);
+            self.send(WM_SETTEXT, 0, wide(name).as_ptr() as isize);
+            inner.quiet.set(false);
+        }
+    }
+
+    pub fn name(&self) -> String {
+        let Some(inner) = self.inner.upgrade() else {
+            return String::new();
+        };
+        let name = inner.name.borrow().clone();
+        name.unwrap_or_else(|| inner.text.borrow().clone())
+    }
+
+    /// Shown in an empty field.
+    pub fn set_placeholder(&self, text: &str) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.placeholder.replace(text.to_owned());
+            self.redraw();
+        }
+    }
+
+    pub fn is_checked(&self) -> bool {
+        self.inner
+            .upgrade()
+            .is_some_and(|inner| inner.checked.get())
+    }
+
+    pub fn set_checked(&self, on: bool) {
+        if let Some(inner) = self.inner.upgrade()
+            && inner.checked.replace(on) != on
+        {
+            let state = if on { BST_CHECKED } else { BST_UNCHECKED };
+            self.send(BM_SETCHECK, state as usize, 0);
+            self.redraw();
+        }
+    }
+
+    pub fn value(&self) -> f64 {
+        self.inner.upgrade().map_or(0.0, |inner| inner.value.get())
+    }
+
+    pub fn set_value(&self, value: f64) {
+        if let Some(inner) = self.inner.upgrade()
+            && inner.value.replace(value) != value
+        {
+            inner.tell_value(self.window);
+            self.redraw();
+        }
+    }
+
+    /// Another range or look of the same kind.
+    pub fn set_kind(&self, kind: Kind) {
+        if let Some(inner) = self.inner.upgrade()
+            && inner.kind.replace(kind) != kind
+        {
+            inner.tell_value(self.window);
+            self.redraw();
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        // SAFETY: a question about our own window.
+        unsafe { IsWindowEnabled(self.window) != 0 }
+    }
+
+    pub fn enable(&self, on: bool) {
+        if self.is_enabled() != on {
+            // SAFETY: our own window.
+            unsafe { EnableWindow(self.window, i32::from(on)) };
+            self.redraw();
+        }
+    }
+
+    /// Whether the Tab key stops at it.
+    pub fn set_tab_stop(&self, on: bool) {
+        // SAFETY: our own window, with a style it can change at any time.
+        unsafe {
+            let style = GetWindowLongW(self.window, GWL_STYLE) as u32;
+            let style = if on {
+                style | WS_TABSTOP
+            } else {
+                style & !WS_TABSTOP
+            };
+            SetWindowLongW(self.window, GWL_STYLE, style as i32);
+        }
+    }
+
+    pub fn show(&self, on: bool) {
+        // SAFETY: our own window.
+        unsafe { ShowWindow(self.window, if on { SW_SHOWNA } else { SW_HIDE }) };
+    }
+
+    pub fn focus(&self) {
+        // SAFETY: our own window.
+        unsafe { SetFocus(self.window) };
+    }
+
+    pub fn has_focus(&self) -> bool {
+        // SAFETY: a plain question.
+        unsafe { GetFocus() == self.window }
+    }
+
+    pub fn select_all(&self) {
+        self.send(EM_SETSEL, 0, -1);
+    }
+
+    /// The cursor is before the first letter, with nothing selected.
+    pub fn at_start(&self) -> bool {
+        let (mut from, mut to) = (0_u32, 0_u32);
+        self.send(EM_GETSEL, (&raw mut from) as usize, (&raw mut to) as isize);
+        (from, to) == (0, 0)
+    }
+
+    /// As if the owner clicked it. Nothing when it cannot be pressed now.
+    pub fn press(&self) -> bool {
+        let Some(inner) = self.inner.upgrade().filter(|_| self.is_enabled()) else {
+            return false;
+        };
+        inner.tell(Event::Press);
+        true
+    }
+
+    /// As if the owner typed this in place of what was there.
+    pub fn type_text(&self, text: &str) {
+        self.set_text(text);
+        if let Some(inner) = self.inner.upgrade() {
+            inner.tell(Event::Changed);
+        }
+    }
+
+    /// As if the owner moved the slider there.
+    pub fn slide(&self, value: f64) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.slide_to(self.window, value);
+            inner.tell(Event::Settled);
+        }
+    }
+
+    /// The pixel of the screen under its bottom left corner.
+    pub fn below(&self) -> [i32; 2] {
+        let mut inside = RECT::default();
+        // SAFETY: our own window.
+        unsafe {
+            GetClientRect(self.window, &mut inside);
+            let mut at = POINT {
+                x: 0,
+                y: inside.bottom + 2,
+            };
+            ClientToScreen(self.window, &mut at);
+            [at.x, at.y]
+        }
+    }
+}
+
+/// Left, top, right and bottom, so that neighbours in points are neighbours in pixels.
+pub(super) fn pixels(area: Rect, scale: f64) -> [i32; 4] {
+    [area.x, area.y, area.x + area.w, area.y + area.h].map(|n| (n * scale).round() as i32)
+}
+
+/// Whether what has the keyboard shows it.
+pub(super) fn set_keyboard(on: bool) {
+    KEYBOARD.set(on);
+}
+
+impl Inner {
+    fn tell(&self, event: Event) {
+        // It may take the control away, and this with it.
+        let react = self.react.borrow().clone();
+        if let Some(react) = react {
+            react(event);
+        }
+    }
+
+    fn font(&self) -> Font {
+        let times = self.scale.get() * self.size.get();
+        match self.kind.get() {
+            Kind::Label(words) | Kind::Quote(words) => words.font(times),
+            Kind::Button { .. } => Font::new(13.0 * times, MEDIUM),
+            Kind::Field { .. } => Font::new(12.5 * times, REGULAR),
+            _ => Font::new(13.0 * times, REGULAR),
+        }
+    }
+
+    /// The system's own control counts whole steps.
+    fn tell_value(&self, window: HWND) {
+        if let Kind::Slider([least, most, step]) = self.kind.get() {
+            let steps = |value: f64| ((value - least) / step).round() as isize;
+            // SAFETY: messages without pointers to our own window.
+            unsafe {
+                quietly(window, || {
+                    SendMessageW(window, TBM_SETRANGEMIN, 0, 0);
+                    SendMessageW(window, TBM_SETRANGEMAX, 0, steps(most));
+                    SendMessageW(window, TBM_SETPOS, 1, steps(self.value.get()));
+                });
+            }
+        }
+    }
+
+    fn slide_to(&self, window: HWND, value: f64) {
+        let Kind::Slider([least, most, step]) = self.kind.get() else {
+            return;
+        };
+        let value = least + ((value - least) / step).round() * step;
+        let value = value.clamp(least, most);
+        if self.value.replace(value) != value {
+            self.tell_value(window);
+            redraw(window);
+            self.tell(Event::Changed);
+        }
+    }
+
+    fn slide_by_mouse(&self, window: HWND, x: i32) {
+        let Kind::Slider([least, most, _]) = self.kind.get() else {
+            return;
+        };
+        let mut inside = RECT::default();
+        // SAFETY: our own window.
+        unsafe { GetClientRect(window, &mut inside) };
+        let knob = KNOB * self.scale.get();
+        let share = (f64::from(x) - knob) / (f64::from(inside.right) - 2.0 * knob).max(1.0);
+        self.slide_to(window, least + (most - least) * share.clamp(0.0, 1.0));
+    }
+
+    /// Takes a message, or leaves it to the system's own control.
+    fn hear(&self, window: HWND, message: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
+        let kind = self.kind.get();
+        if let Kind::Quote(_) = kind {
+            return match message {
+                WM_MOUSEWHEEL => Some(pass_up(window, message, w, l)),
+                _ => None,
+            };
+        }
+        let field = matches!(kind, Kind::Field { .. });
+        match message {
+            WM_ERASEBKGND if !field => return Some(1),
+            WM_PAINT if !field => {
+                paint_window(window, |canvas, from, size| {
+                    self.paint(window, canvas, from, size)
+                });
+                return Some(0);
+            }
+            WM_SETFOCUS | WM_KILLFOCUS => {
+                let event = if message == WM_SETFOCUS {
+                    Event::Focus
+                } else {
+                    Event::Blur
+                };
+                if field {
+                    // Its frame shows it; the system's own control does the rest first.
+                    let answer = pass(self.old.get(), window, message, w, l);
+                    self.redraw_frame(window);
+                    self.tell(event);
+                    return Some(answer);
+                }
+                redraw(window);
+                self.tell(event);
+                return Some(0);
+            }
+            WM_MOUSEMOVE => {
+                if !self.over.replace(true) {
+                    let mut track = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: window,
+                        dwHoverTime: 0,
+                    };
+                    // SAFETY: a structure with its size.
+                    unsafe { TrackMouseEvent(&mut track) };
+                    redraw(window);
+                }
+                if self.down.get() && matches!(kind, Kind::Slider(_)) {
+                    self.slide_by_mouse(window, point_of(l)[0]);
+                }
+            }
+            WM_MOUSELEAVE => {
+                self.over.set(false);
+                redraw(window);
+            }
+            _ => {}
+        }
+        if field {
+            return self.hear_field(window, message, w, l);
+        }
+        if matches!(kind, Kind::Label(_) | Kind::Drawing) {
+            return match message {
+                WM_LBUTTONDBLCLK => {
+                    self.tell(Event::Twice);
+                    Some(0)
+                }
+                // A click on words is a click on what is behind them, unless someone listens.
+                WM_NCHITTEST if self.react.borrow().is_none() && kind != Kind::Drawing => {
+                    Some(HTTRANSPARENT as LRESULT)
+                }
+                WM_SETTEXT => Some(quietly(window, || {
+                    pass(self.old.get(), window, message, w, l)
+                })),
+                _ => None,
+            };
+        }
+        let slider = matches!(kind, Kind::Slider(_));
+        match message {
+            WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
+                set_keyboard(false);
+                self.down.set(true);
+                // SAFETY: our own window. Only a window that takes the keyboard gives it on.
+                unsafe {
+                    SetCapture(window);
+                    if GetActiveWindow() == GetAncestor(window, GA_ROOT) {
+                        SetFocus(window);
+                    }
+                }
+                if slider {
+                    self.slide_by_mouse(window, point_of(l)[0]);
+                }
+                redraw(window);
+                Some(0)
+            }
+            WM_LBUTTONUP => {
+                let pressed = self.down.replace(false);
+                // SAFETY: a plain call, and a question about our own window.
+                let inside = unsafe {
+                    ReleaseCapture();
+                    let mut inside = RECT::default();
+                    GetClientRect(window, &mut inside);
+                    let [x, y] = point_of(l);
+                    (0..inside.right).contains(&x) && (0..inside.bottom).contains(&y)
+                };
+                redraw(window);
+                if pressed && slider {
+                    self.tell(Event::Settled);
+                } else if pressed && inside {
+                    self.tell(Event::Press);
+                }
+                Some(0)
+            }
+            WM_CAPTURECHANGED => {
+                if self.down.replace(false) {
+                    redraw(window);
+                }
+                Some(0)
+            }
+            // What a screen reader sends.
+            BM_CLICK => {
+                self.tell(Event::Press);
+                Some(0)
+            }
+            WM_KEYDOWN if slider => {
+                let Kind::Slider([least, most, step]) = kind else {
+                    return None;
+                };
+                let value = self.value.get();
+                let ten = ((most - least) / 10.0).max(step);
+                let to = match w as u16 {
+                    VK_LEFT | VK_DOWN => value - step,
+                    VK_RIGHT | VK_UP => value + step,
+                    VK_NEXT => value - ten,
+                    VK_PRIOR => value + ten,
+                    VK_HOME => least,
+                    VK_END => most,
+                    _ => return None,
+                };
+                self.slide_to(window, to);
+                self.tell(Event::Settled);
+                Some(0)
+            }
+            WM_KEYDOWN if w as u16 == VK_SPACE => {
+                // Once, however long it is held.
+                if l & (1 << 30) == 0 {
+                    self.tell(Event::Press);
+                }
+                Some(0)
+            }
+            WM_KEYDOWN | WM_KEYUP | WM_CHAR => Some(0),
+            WM_SETTEXT | WM_ENABLE | BM_SETCHECK | BM_SETSTATE | BM_SETSTYLE | TBM_SETPOS
+            | WM_UPDATEUISTATE | WM_CHANGEUISTATE => Some(quietly(window, || {
+                pass(self.old.get(), window, message, w, l)
+            })),
+            // A slider moved by a screen reader.
+            WM_MOUSEWHEEL | WM_MOUSEHWHEEL => Some(pass_up(window, message, w, l)),
+            _ => None,
+        }
+    }
+
+    fn hear_field(&self, window: HWND, message: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
+        let Kind::Field { many, .. } = self.kind.get() else {
+            return None;
+        };
+        match message {
+            WM_LBUTTONDOWN => {
+                set_keyboard(false);
+                None
+            }
+            WM_MOUSEWHEEL if !many => Some(pass_up(window, message, w, l)),
+            WM_PAINT => {
+                let answer = pass(self.old.get(), window, message, w, l);
+                let placeholder = self.placeholder.borrow();
+                // SAFETY: a question about our own window.
+                let empty = unsafe { SendMessageW(window, WM_GETTEXTLENGTH, 0, 0) } == 0;
+                if empty && !placeholder.is_empty() {
+                    write_over(window, &placeholder, self.font(), Palette::now().faint);
+                }
+                Some(answer)
+            }
+            // The placeholder comes and goes with the first letter.
+            WM_CHAR | WM_KEYDOWN | WM_PASTE | WM_CUT | WM_CLEAR | EM_UNDO => {
+                if message == WM_CHAR && w == 1 {
+                    // Ctrl+A, which a field of many lines does not know.
+                    // SAFETY: a message without pointers to our own window.
+                    unsafe { SendMessageW(window, EM_SETSEL, 0, -1) };
+                    return Some(0);
+                }
+                // SAFETY: as above.
+                let length = || unsafe { SendMessageW(window, WM_GETTEXTLENGTH, 0, 0) };
+                let before = length() == 0;
+                let answer = pass(self.old.get(), window, message, w, l);
+                if (length() == 0) != before {
+                    redraw(window);
+                }
+                Some(answer)
+            }
+            _ => None,
+        }
+    }
+
+    fn redraw_frame(&self, window: HWND) {
+        let [left, top, right, bottom] = self.around.get();
+        let frame = RECT {
+            left,
+            top,
+            right,
+            bottom,
+        };
+        // SAFETY: our own window's parent, which draws the frame.
+        unsafe { InvalidateRect(GetParent(window), &frame, 0) };
+    }
+
+    fn paint(&self, window: HWND, canvas: &mut Canvas, from: [f64; 2], size: [f64; 2]) {
+        let palette = Palette::now();
+        let scale = self.scale.get();
+        canvas.fill_all(self.back.get().colour(palette));
+        if let Some(paint) = &*self.paint.borrow() {
+            return paint(canvas, from, size, scale);
+        }
+        // SAFETY: questions about our own window.
+        let (enabled, focused) = unsafe { (IsWindowEnabled(window) != 0, GetFocus() == window) };
+        let ring = focused && KEYBOARD.get();
+        let text = self.text.borrow();
+        let font = self.font();
+        let [w, h] = size;
+        // The whole control, seen from the part to draw.
+        let whole = [-from[0], -from[1], w, h];
+        let [x0, y0, ..] = whole;
+        let (over, down) = (self.over.get() && enabled, self.down.get());
+        let ink = if enabled { palette.text } else { palette.faint };
+        match self.kind.get() {
+            Kind::Label(words) => {
+                let ink = match words.ink {
+                    Ink::Text => palette.text,
+                    Ink::Muted => palette.muted,
+                    Ink::Faint => palette.faint,
+                    Ink::Warning => palette.warning,
+                };
+                let side = match words.place {
+                    Side::Left => 0,
+                    Side::Middle => DT_CENTER,
+                    Side::Right => DT_RIGHT,
+                };
+                let how = if words.wraps { WRAPPED } else { ONE_LINE };
+                text::draw(canvas, &text, font, whole, how | side, ink);
+            }
+            Kind::Button { strong } => {
+                let (fill, line, ink) = if strong && enabled {
+                    let fill = if down {
+                        Colour::BLACK.alpha(0.18).over(palette.accent)
+                    } else if over {
+                        Colour::BLACK.alpha(0.08).over(palette.accent)
+                    } else {
+                        palette.accent
+                    };
+                    (fill, fill, palette.on_accent)
+                } else {
+                    (button_colour(palette, over, down), palette.button_line, ink)
+                };
+                let radius = 5.0 * scale;
+                canvas.fill_round(whole, radius, fill);
+                canvas.stroke_round(whole, radius, line, scale.max(1.0));
+                let room = [x0 + 6.0 * scale, y0, w - 12.0 * scale, h];
+                text::draw(canvas, &text, font, room, ONE_LINE | DT_CENTER, ink);
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Bare => {
+                if over || down {
+                    canvas.fill_round(whole, 4.0 * scale, button_colour(palette, over, down));
+                }
+                let is_sign = text.chars().all(|c| ('\u{E000}'..'\u{F8FF}').contains(&c));
+                let font = if is_sign {
+                    Font::signs(font.size)
+                } else {
+                    font
+                };
+                let ink = if over { palette.text } else { palette.muted };
+                let ink = if enabled { ink } else { palette.faint };
+                text::draw(canvas, &text, font, whole, ONE_LINE | DT_CENTER, ink);
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Tab => {
+                let on = self.checked.get();
+                if on {
+                    let fill = palette.pick(Colour::WHITE, palette.button);
+                    canvas.fill_round(whole, 5.0 * scale, fill);
+                    let mark = [x0 + 2.0 * scale, y0 + h * 0.28, 3.0 * scale, h * 0.44];
+                    canvas.fill_round(mark, 1.5 * scale, palette.accent);
+                } else if over || down {
+                    canvas.fill_round(whole, 5.0 * scale, button_colour(palette, over, down));
+                }
+                let room = [x0 + 14.0 * scale, y0, w - 20.0 * scale, h];
+                let font = if on {
+                    Font {
+                        weight: SEMIBOLD,
+                        ..font
+                    }
+                } else {
+                    font
+                };
+                text::draw(canvas, &text, font, room, ONE_LINE, ink);
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Check | Kind::Radio => {
+                let side = 16.0 * scale;
+                // Beside the first line of the words.
+                let line = text::line_height(font);
+                let top = y0 + ((line.min(h) - side) / 2.0).max(0.0) + 1.0;
+                let mark = [x0 + 1.0, top, side, side];
+                let radio = self.kind.get() == Kind::Radio;
+                let radius = if radio { side / 2.0 } else { 4.0 * scale };
+                let on = self.checked.get();
+                if on {
+                    let fill = if enabled {
+                        palette.accent
+                    } else {
+                        palette.faint
+                    };
+                    canvas.fill_round(mark, radius, fill);
+                    let [x, y, ..] = mark;
+                    if radio {
+                        let dot = circle([x + side / 2.0, y + side / 2.0], side * 0.22);
+                        dot.inspect(|dot| canvas.fill(dot, palette.on_accent));
+                    } else {
+                        let mut tick = Drawn::default();
+                        tick.go(x + side * 0.26, y + side * 0.53);
+                        tick.to(x + side * 0.43, y + side * 0.70);
+                        tick.to(x + side * 0.75, y + side * 0.33);
+                        if let Some(tick) = tick.finish() {
+                            canvas.stroke(&tick, palette.on_accent, &round_line(1.7 * scale));
+                        }
+                    }
+                } else {
+                    let fill = if over {
+                        palette.button_over
+                    } else {
+                        palette.field
+                    };
+                    canvas.fill_round(mark, radius, fill);
+                    canvas.stroke_round(mark, radius, palette.field_line, scale.max(1.0));
+                }
+                let left = CHECK_ROOM * scale;
+                let room = [x0 + left, y0, w - left, h.max(line)];
+                let how = if h > line * 1.6 { WRAPPED } else { ONE_LINE };
+                text::draw(canvas, &text, font, room, how, ink);
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Switch => {
+                let on = self.checked.get();
+                let inset = 2.0 * scale;
+                let track = [x0 + inset, y0 + inset, w - 2.0 * inset, h - 2.0 * inset];
+                let [tx, ty, tw, th] = track;
+                let radius = th / 2.0;
+                let (fill, knob) = match (on, enabled) {
+                    (true, true) => (palette.accent, palette.on_accent),
+                    (true, false) => (palette.faint, palette.card),
+                    (false, _) => (palette.field, palette.muted),
+                };
+                canvas.fill_round(track, radius, fill);
+                if !on {
+                    canvas.stroke_round(track, radius, palette.field_line, scale.max(1.0));
+                }
+                let small = if over { 0.68 } else { 0.6 };
+                let x = if on { tx + tw - radius } else { tx + radius };
+                let dot = circle([x, ty + radius], radius * small);
+                dot.inspect(|dot| canvas.fill(dot, knob));
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Choice => {
+                let radius = 5.0 * scale;
+                canvas.fill_round(whole, radius, button_colour(palette, over, down));
+                canvas.stroke_round(whole, radius, palette.button_line, scale.max(1.0));
+                let room = [x0 + 9.0 * scale, y0, w - 32.0 * scale, h];
+                text::draw(canvas, &text, font, room, ONE_LINE, ink);
+                let place = [x0 + w - 22.0 * scale, y0, 14.0 * scale, h];
+                let signs = Font::signs(9.0 * scale);
+                let how = ONE_LINE | DT_CENTER;
+                text::draw(canvas, sign::DOWN, signs, place, how, palette.muted);
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Slider([least, most, _]) => {
+                let knob = KNOB * scale;
+                let share = (self.value.get() - least) / (most - least).max(1e-9);
+                let (left, room) = (x0 + knob, w - 2.0 * knob);
+                let middle = y0 + h / 2.0;
+                let thick = 4.0 * scale;
+                let track = [left, middle - thick / 2.0, room, thick];
+                canvas.fill_round(track, thick / 2.0, palette.field_line);
+                let done = [left, middle - thick / 2.0, room * share, thick];
+                let fill = if enabled {
+                    palette.accent
+                } else {
+                    palette.faint
+                };
+                canvas.fill_round(done, thick / 2.0, fill);
+                let at = [left + room * share, middle];
+                let outer = circle(at, knob - 1.0);
+                outer.inspect(|it| canvas.fill(it, palette.pick(Colour::WHITE, palette.button)));
+                let edge = circle(at, knob - 1.5);
+                edge.inspect(|it| canvas.stroke(it, palette.field_line, &round_line(1.0)));
+                let core = if over || down { 0.62 } else { 0.5 };
+                let core = circle(at, knob * core);
+                core.inspect(|it| canvas.fill(it, fill));
+                if ring {
+                    self.ring(canvas, whole, palette);
+                }
+            }
+            Kind::Field { .. } | Kind::Quote(_) | Kind::Drawing => {}
+        }
+    }
+
+    /// Around what has the keyboard.
+    fn ring(&self, canvas: &mut Canvas, whole: [f64; 4], palette: Palette) {
+        let scale = self.scale.get();
+        canvas.stroke_round(whole, 5.0 * scale, palette.text, 2.0 * scale.max(1.0));
+    }
+}
+
+/// Half the width of a slider's knob.
+const KNOB: f64 = 9.0;
+/// The mark of a choice, and the space after it.
+pub(super) const CHECK_ROOM: f64 = 24.0;
+
+fn button_colour(palette: Palette, over: bool, down: bool) -> Colour {
+    if down {
+        palette.button_down
+    } else if over {
+        palette.button_over
+    } else {
+        palette.button
+    }
+}
+
+fn redraw(window: HWND) {
+    // SAFETY: our own window.
+    unsafe { InvalidateRect(window, null(), 0) };
+}
+
+/// Some of the system's controls draw themselves at once when told something. Not here.
+fn quietly<T>(window: HWND, work: impl FnOnce() -> T) -> T {
+    // SAFETY: our own window; the style is put back as it was.
+    unsafe {
+        let style = GetWindowLongW(window, GWL_STYLE);
+        let visible = style as u32 & WS_VISIBLE != 0;
+        if visible {
+            DefWindowProcW(window, WM_SETREDRAW, 0, 0);
+        }
+        let done = work();
+        if visible {
+            DefWindowProcW(window, WM_SETREDRAW, 1, 0);
+            InvalidateRect(window, null(), 0);
+        }
+        done
+    }
+}
+
+fn pass(to: WNDPROC, window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    // SAFETY: the function the control had, with what the system gave.
+    unsafe { CallWindowProcW(to, window, message, w, l) }
+}
+
+fn pass_up(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    // SAFETY: the same message for the parent, which scrolls.
+    unsafe { SendMessageW(GetParent(window), message, w, l) }
+}
+
+fn write_over(window: HWND, words: &str, font: Font, ink: Colour) {
+    let text = wide(words);
+    // SAFETY: our own window's context, given back, with the font it had.
+    unsafe {
+        let to = GetDC(window);
+        let mut inside = RECT::default();
+        GetClientRect(window, &mut inside);
+        let before = SelectObject(to, handle(font));
+        SetBkMode(to, TRANSPARENT as i32);
+        SetTextColor(to, ink.reference());
+        let how = ONE_LINE & !DT_VCENTER;
+        windows_sys::Win32::Graphics::Gdi::DrawTextW(
+            to,
+            text.as_ptr(),
+            text.len() as i32 - 1,
+            &mut inside,
+            how,
+        );
+        SelectObject(to, before);
+        ReleaseDC(window, to);
+    }
+}
+
+unsafe extern "system" fn receive(window: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    let Some(control) = inner(window) else {
+        // SAFETY: the system's own handling.
+        return unsafe { DefWindowProcW(window, message, w, l) };
+    };
+    if message == WM_CLOSE {
+        // SAFETY: our own window, asked to go by `remove`.
+        unsafe { DestroyWindow(window) };
+        return 0;
+    }
+    if let Some(answer) = control.hear(window, message, w, l) {
+        return answer;
+    }
+    let answer = pass(control.old.get(), window, message, w, l);
+    if message == WM_NCDESTROY {
+        let gone = CONTROLS.try_with(|all| all.borrow_mut().remove(&(window as isize)));
+        drop(gone);
+    }
+    answer
+}
+
+fn brush(colour: Colour) -> HBRUSH {
+    BRUSHES.with(|all| {
+        // SAFETY: a plain call. A few colours, kept as long as the program.
+        *(all.borrow_mut().entry(colour.reference()))
+            .or_insert_with(|| unsafe { CreateSolidBrush(colour.reference()) })
+    })
+}
+
+/// A window that holds controls.
+pub(super) struct Holder(Window);
+
+type Hear = dyn Fn(HWND, u32, WPARAM, LPARAM) -> Option<LRESULT>;
+/// Draws over the background: the canvas, where it starts, the whole size.
+type Draw = dyn Fn(&mut Canvas, [f64; 2], [f64; 2]);
+
+impl Holder {
+    /// `hear` gets each message first, and `draw` puts what is behind the controls.
+    pub fn new(make: Make, back: Back, hear: Box<Hear>, draw: Box<Draw>) -> Self {
+        let make = Make {
+            style: make.style | WS_CLIPCHILDREN,
+            extended: make.extended | WS_EX_CONTROLPARENT,
+            ..make
+        };
+        Self(Window::new(make, move |window, message, w, l| {
+            hear(window, message, w, l).or_else(|| match message {
+                WM_ERASEBKGND => Some(1),
+                WM_PAINT => {
+                    paint_window(window, |canvas, from, size| {
+                        let palette = Palette::now();
+                        canvas.fill_all(back.colour(palette));
+                        draw(canvas, from, size);
+                        frames(window, canvas, from, palette);
+                    });
+                    Some(0)
+                }
+                WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC => {
+                    let palette = Palette::now();
+                    let behind = match inner(l as HWND) {
+                        Some(it) if matches!(it.kind.get(), Kind::Quote(_)) => {
+                            it.back.get().colour(palette)
+                        }
+                        _ => palette.field,
+                    };
+                    // SAFETY: the system gives the context of the control about to draw.
+                    unsafe {
+                        SetTextColor(w as HDC, palette.text.reference());
+                        SetBkColor(w as HDC, behind.reference());
+                    }
+                    Some(brush(behind) as LRESULT)
+                }
+                WM_COMMAND if l != 0 => {
+                    let control = inner(l as HWND)?;
+                    if (w >> 16) as u32 == EN_CHANGE && !control.quiet.get() {
+                        control.tell(Event::Changed);
+                    }
+                    Some(0)
+                }
+                WM_LBUTTONDOWN => {
+                    set_keyboard(false);
+                    None
+                }
+                _ => None,
+            })
+        }))
+    }
+
+    pub fn window(&self) -> HWND {
+        self.0.hwnd()
+    }
+}
+
+pub(super) fn redraw_all(window: HWND) {
+    use windows_sys::Win32::Graphics::Gdi::{RDW_ALLCHILDREN, RDW_INVALIDATE, RedrawWindow};
+    // SAFETY: our own window.
+    unsafe { RedrawWindow(window, null(), null_mut(), RDW_INVALIDATE | RDW_ALLCHILDREN) };
+}
+
+/// The frames of the fields in this window.
+fn frames(window: HWND, canvas: &mut Canvas, from: [f64; 2], palette: Palette) {
+    let mut child = null_mut();
+    loop {
+        // SAFETY: goes through the children of our own window.
+        child = unsafe { FindWindowExW(window, child, null(), null()) };
+        if child.is_null() {
+            return;
+        }
+        let Some(control) = inner(child) else {
+            continue;
+        };
+        // SAFETY: questions about our own window.
+        let (shown, focused) = unsafe {
+            let style = GetWindowLongW(child, GWL_STYLE) as u32;
+            (style & WS_VISIBLE != 0, GetFocus() == child)
+        };
+        if !shown || !matches!(control.kind.get(), Kind::Field { .. }) {
+            continue;
+        }
+        let scale = control.scale.get();
+        let [left, top, right, bottom] = control.around.get().map(f64::from);
+        let area = [left - from[0], top - from[1], right - left, bottom - top];
+        canvas.fill_round(area, 4.0 * scale, palette.field);
+        let (line, width) = if focused {
+            (palette.accent, 2.0 * scale)
+        } else {
+            (palette.field_line, scale.max(1.0))
+        };
+        canvas.stroke_round(area, 4.0 * scale, line, width);
+    }
+}
+
+/// Moves the keyboard to the next control, or the one before. Returns the window it went to.
+pub(super) fn tab(root: HWND, back: bool) -> HWND {
+    set_keyboard(true);
+    // SAFETY: questions about our own windows.
+    unsafe {
+        let from = GetFocus();
+        let from = if IsChild(root, from) != 0 {
+            from
+        } else {
+            null_mut()
+        };
+        let next = GetNextDlgTabItem(root, from, i32::from(back));
+        if !next.is_null() {
+            SetFocus(next);
+            if matches!(
+                inner(next).map(|it| it.kind.get()),
+                Some(Kind::Field { many: false, .. })
+            ) {
+                SendMessageW(next, EM_SETSEL, 0, -1);
+            }
+            redraw_all(root);
+        }
+        next
+    }
+}
+
+/// The control that has the keyboard, when it is one of these.
+pub(super) fn focused_kind() -> Option<Kind> {
+    // SAFETY: a plain question.
+    let window = unsafe { GetFocus() };
+    inner(window).map(|inner| inner.kind.get())
+}
+
+pub(super) fn is_down(key: u16) -> bool {
+    // SAFETY: a plain question about the key at the time of the message.
+    unsafe { GetKeyState(i32::from(key)) < 0 }
+}
+
+pub(super) const BIG: Words = words(14.0, BOLD, Ink::Text);
+pub(super) const CAPTION: Words = words(11.0, REGULAR, Ink::Muted);
+pub(super) const BODY: Words = words(12.0, REGULAR, Ink::Text);
+pub(super) const WARNING: Words = words(11.0, BOLD, Ink::Warning);
+
+pub(super) fn round_card(canvas: &mut Canvas, area: [f64; 4], scale: f64, palette: Palette) {
+    if let Some(path) = round(area, 8.0 * scale) {
+        canvas.fill(&path, palette.card);
+        canvas.stroke_round(area, 8.0 * scale, palette.line, scale.max(1.0));
+    }
+}
+
+/// Opens the choices under their control. Returns the one picked, unless it was already.
+pub(super) fn choose(
+    mtm: MainThreadMarker,
+    control: &Control,
+    options: &[String],
+    picked: usize,
+) -> Option<usize> {
+    let items: Vec<MenuItem> = (options.iter().enumerate())
+        .map(|(at, title)| MenuItem::Action {
+            title: title.clone(),
+            checked: at == picked,
+        })
+        .collect();
+    // SAFETY: a question about our own window.
+    let root = unsafe { GetAncestor(control.window(), GA_ROOT) };
+    popup_menu_at(mtm, &items, control.below(), root).filter(|it| *it != picked)
+}
+
+/// Enter presses what has the keyboard, as Space does.
+pub(super) fn press_focused() -> bool {
+    match focused_kind() {
+        None | Some(Kind::Field { .. } | Kind::Quote(_) | Kind::Slider(_)) => false,
+        // SAFETY: a message without pointers to our own window.
+        Some(_) => unsafe {
+            SendMessageW(GetFocus(), BM_CLICK, 0, 0);
+            true
+        },
+    }
+}

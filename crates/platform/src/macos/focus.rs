@@ -1,13 +1,11 @@
 //! Runs what [`clawd_core::focus`] decides, off the main thread.
 
+use crate::run_command::run_command as run;
 use clawd_core::focus::{self, CmuxPanel, Command, Output, Pane, SupersetHome, Target};
 use std::collections::HashMap;
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 use std::thread;
-use std::time::{Duration, Instant};
 
 /// Where tmux is usually installed, as the original looks for it.
 const TMUX_PLACES: [&str; 6] = [
@@ -18,52 +16,6 @@ const TMUX_PLACES: [&str; 6] = [
     "/bin/tmux",
     "/run/current-system/sw/bin/tmux",
 ];
-
-/// Runs a command after its delay, and kills it at its timeout. Blocks.
-pub fn run(command: &Command) -> Output {
-    thread::sleep(Duration::from_millis(command.delay_ms));
-    let mut program = std::process::Command::new(&command.program);
-    if let Some(start) = command.without {
-        for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with(start) {
-                program.env_remove(name);
-            }
-        }
-    }
-    let child = program
-        .args(&command.args)
-        .envs(command.env.iter().map(|(name, value)| (name, value)))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
-    let Ok(mut child) = child else {
-        return Output::default();
-    };
-    let mut stdout = child.stdout.take().expect("piped");
-    // Read while it runs, so that a full pipe never holds it.
-    let reader = thread::spawn(move || {
-        let mut text = String::new();
-        let _ = stdout.read_to_string(&mut text);
-        text
-    });
-    let deadline = Instant::now() + Duration::from_millis(command.timeout_ms);
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Some(status),
-            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(10)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break None;
-            }
-        }
-    };
-    Output {
-        ok: status.is_some_and(|status| status.success()),
-        stdout: reader.join().unwrap_or_default(),
-    }
-}
 
 /// The tmux program, if installed in one of the usual places.
 pub fn tmux_program(home: Option<&Path>) -> Option<PathBuf> {

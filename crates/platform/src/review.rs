@@ -2,7 +2,6 @@
 
 use clawd_core::review::{Command, Ended, MAX_OUTPUT, MAX_RUNNING, Verdict};
 use std::io::{Read, Write};
-use std::os::unix::process::CommandExt;
 use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
@@ -18,23 +17,52 @@ static RUNNING: AtomicUsize = AtomicUsize::new(0);
 pub struct Review {
     stopped: Arc<AtomicBool>,
     /// The program, until it was waited for: its number may be another's afterwards.
-    child: Arc<Mutex<Option<Child>>>,
+    child: Arc<Mutex<Option<Group>>>,
 }
 
 impl Drop for Review {
     fn drop(&mut self) {
         self.stopped.store(true, Ordering::SeqCst);
         if let Ok(child) = self.child.lock() {
-            child.as_ref().inspect(|child| kill(child));
+            child.as_ref().inspect(|child| child.kill());
         }
     }
 }
 
-/// The program leads a group of its own, so what a script started ends with it.
-fn kill(child: &Child) {
-    if let Ok(pid) = i32::try_from(child.id()) {
-        // SAFETY: only sends a signal, to the group of a child not yet waited for.
-        unsafe { libc::killpg(pid, libc::SIGKILL) };
+/// The program and everything it starts, which ends with it.
+#[derive(Debug)]
+struct Group {
+    child: Child,
+    #[cfg(windows)]
+    job: crate::windows::Job,
+}
+
+#[cfg(unix)]
+impl Group {
+    /// The program leads a group of its own.
+    fn start(command: &mut std::process::Command) -> std::io::Result<Self> {
+        use std::os::unix::process::CommandExt;
+        let child = command.process_group(0).spawn()?;
+        Ok(Self { child })
+    }
+
+    fn kill(&self) {
+        if let Ok(pid) = i32::try_from(self.child.id()) {
+            // SAFETY: only sends a signal, to the group of a child not yet waited for.
+            unsafe { libc::killpg(pid, libc::SIGKILL) };
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Group {
+    fn start(command: &mut std::process::Command) -> std::io::Result<Self> {
+        let (child, job) = crate::windows::Job::start(command)?;
+        Ok(Self { child, job })
+    }
+
+    fn kill(&self) {
+        self.job.kill();
     }
 }
 
@@ -68,7 +96,7 @@ fn run(
     command: &Command,
     payload: String,
     stopped: &AtomicBool,
-    running: &Mutex<Option<Child>>,
+    running: &Mutex<Option<Group>>,
 ) -> Verdict {
     let failed = || Verdict::new(Ended::Failed, "");
     let deadline = Instant::now() + Duration::from_millis(command.timeout_ms);
@@ -78,19 +106,18 @@ fn run(
     if stopped.load(Ordering::SeqCst) {
         return failed();
     }
-    let child = std::process::Command::new(&command.parts[0])
+    let mut program = std::process::Command::new(&command.parts[0]);
+    program
         .args(&command.parts[1..])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         // What the owner's program says there may be secret, and decides nothing.
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn();
-    let Ok(mut child) = child else {
+        .stderr(Stdio::null());
+    let Ok(mut group) = Group::start(&mut program) else {
         return failed();
     };
-    let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
-    *slot = Some(child);
+    let (stdin, stdout) = (group.child.stdin.take(), group.child.stdout.take());
+    *slot = Some(group);
     drop(slot);
     thread::spawn(move || {
         // One that does not read it all may still decide.
@@ -115,19 +142,19 @@ fn run(
         let Ok(mut slot) = running.lock() else {
             return failed();
         };
-        let Some(child) = slot.as_mut() else {
+        let Some(group) = slot.as_mut() else {
             return failed();
         };
         let late = output.is_none() || Instant::now() >= deadline;
-        match child.try_wait() {
+        match group.child.try_wait() {
             Ok(Some(status)) if output.is_some() => {
                 *slot = None;
                 break Some(status);
             }
             Ok(None) if !late => {}
             _ => {
-                kill(child);
-                let _ = child.wait();
+                group.kill();
+                let _ = group.child.wait();
                 *slot = None;
                 break None;
             }

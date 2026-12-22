@@ -6,6 +6,7 @@
 
 use super::keyframes::{KeyframeSpec, to_specs};
 use crate::ColorMatrix;
+pub use crate::Fade;
 use crate::Rect;
 use anim::{
     Clip, Layer, Pose, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks, reach, sample, steps,
@@ -41,15 +42,6 @@ struct Tree {
     moving: Vec<Moving>,
     /// Wrappers of the layers with an ID, free for `set_offset`, and where the layers turn.
     named: HashMap<String, (Retained<CALayer>, [f64; 2])>,
-}
-
-/// How long a change of drawing takes, in milliseconds.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Fade {
-    /// For the old drawing to go away.
-    pub before: f64,
-    /// For the new one to appear.
-    pub after: f64,
 }
 
 enum Clock {

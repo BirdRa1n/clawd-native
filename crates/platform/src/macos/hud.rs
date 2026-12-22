@@ -7,6 +7,7 @@ use super::bubble::label;
 use super::panel::{floating_panel, set_on_top};
 use super::text_scale::{scaled, text_scale};
 use super::{system_is_dark, to_appkit};
+pub use crate::HudClick;
 use crate::Rect;
 use clawd_core::hud::{Attention, Badge, Label, ROW_HEIGHT, Row, Tone};
 use objc2::rc::Retained;
@@ -33,12 +34,6 @@ const LEAST_TIME: f64 = 20.0;
 const PIN: f64 = 16.0;
 /// The most of a row the labels take, unless they need more to be whole.
 const LABELS_SHARE: f64 = 0.58;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HudClick {
-    Row(usize),
-    Pin,
-}
 
 /// Red, green, blue and opacity.
 type Colour = (u8, u8, u8, f64);

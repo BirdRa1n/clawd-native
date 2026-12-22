@@ -151,9 +151,17 @@ Not tested: the window by hand and with VoiceOver; the recorded shortcut pressed
 
 The first run's steps and language choice, shown once (`tutorialSeen`), and again from General.
 
+- [x] Done: five pages (welcome and language, AI tools, shortcuts, more, done) in a window of the same kind as Settings, so it has the same keyboard and VoiceOver support. Closing it in any way counts as seen. Nothing is connected without a click.
+
+Different from the original: each tool has its own *Connect* button instead of a list to tick; there is no list of connections to clean up. Buttons are in the page, not in a bar at the bottom. Not used by hand; *Connect* was not pressed from here.
+
 ### Task 8: import from the original
 
 Read the original's `clawd-prefs.json` (never write it), migrate and validate it, and offer to bring the keys this version knows.
+
+- [x] Done: *Import from Clawd on Desk…* in General, and on the guide's first page when the file exists. It asks first, reads `~/Library/Application Support/clawd-on-desk/clawd-prefs.json` and applies what it brings at once. Files older than version 16 keep the meaning of their shortcuts.
+
+Never brought: automatic approval, channels, connections, themes, Footprints and quota collection. Tried with a made-up file in a temporary home; the question before it was not clicked, and no real file of the original was available.
 
 ### Task 9: accept
 

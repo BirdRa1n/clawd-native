@@ -6,6 +6,7 @@
 //! does not know at all stay in the file too.
 
 pub mod aliases;
+pub mod import;
 mod overrides;
 
 use clawd_core::shortcuts::Shortcuts;

@@ -31,7 +31,7 @@ pub(super) enum Target {
 
 /// Whether this version acts on the control. The others are shown greyed out, with a note,
 /// until their task or stage comes.
-fn works(control: &Control) -> bool {
+pub(super) fn works(control: &Control) -> bool {
     match control {
         Control::Switch { key, .. } => !matches!(
             *key,
@@ -46,8 +46,6 @@ fn works(control: &Control) -> bool {
         }
         // Codex's own notification sound (stage 7's gaps).
         Control::AgentSwitch { flag, .. } => *flag != "nativeNotificationSoundEnabled",
-        // The guide (task 7).
-        Control::Button { command, .. } => !matches!(command, Command::ReplayGuide),
         _ => true,
     }
 }
@@ -162,6 +160,7 @@ impl App {
         if self.settings_window.borrow().is_some() {
             with_app(self.remote(), |app| app.show_settings());
         }
+        with_app(self.remote(), App::show_guide);
     }
 
     fn show_settings(&self) {
@@ -174,7 +173,7 @@ impl App {
     }
 
     /// A setting as the window shows it: some are more than what the file says.
-    fn setting(&self, key: &str) -> Value {
+    pub(super) fn setting(&self, key: &str) -> Value {
         match key {
             // This app's own default, until one is chosen.
             "size" => format!("P:{}", self.sizing.get().share()).into(),
@@ -309,7 +308,7 @@ impl App {
         }
     }
 
-    fn input(&self, lang: Lang, control: &Control) -> Input {
+    pub(super) fn input(&self, lang: Lang, control: &Control) -> Input {
         let get = |key: &str| self.setting(key);
         let shown = control.shown(&get);
         let flag = matches!(shown, Some(Shown::Flag(true)));
@@ -508,7 +507,7 @@ impl App {
         }
     }
 
-    fn control_changed(&self, control: &'static Control, change: Change) {
+    pub(super) fn control_changed(&self, control: &'static Control, change: Change) {
         let shown = match (control, change) {
             (Control::Button { command, .. }, Change::Press) => return self.command(*command),
             (Control::Secret { account, .. }, Change::Text(secret)) => {
@@ -534,7 +533,7 @@ impl App {
     }
 
     /// Saves one setting and applies it. Some do both elsewhere, as their menu items do.
-    fn change_setting(&self, key: &'static str, mut value: Value) {
+    pub(super) fn change_setting(&self, key: &'static str, mut value: Value) {
         match key {
             "size" => {
                 let share = (value.as_str())
@@ -690,6 +689,7 @@ impl App {
     }
 
     fn language_changed(&self) {
+        self.guide_language_changed();
         let lang = self.lang();
         if let Some(window) = &*self.settings_window.borrow() {
             window.set_tabs(&say(lang, "settingsWindowTitle"), &tab_titles(lang));
@@ -752,7 +752,8 @@ impl App {
 
     fn command(&self, command: Command) {
         match command {
-            Command::ReplayGuide => {}
+            Command::ReplayGuide => self.open_guide(),
+            Command::ImportOriginal => self.import_original(),
             Command::OpenDashboard => self.open_dashboard(),
             Command::ResetSessionCleanup => {
                 for key in ["sessionStaleMs", "workingStaleMs", "detachedIdleStaleMs"] {
@@ -944,7 +945,6 @@ mod tests {
                 "rowQuotaRingDisplayMode",
                 "rowQuotaRingEnabled",
                 "rowShowInDock",
-                "settingsTutorialReplayLink",
             ]
         );
     }

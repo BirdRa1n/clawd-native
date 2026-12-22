@@ -6,6 +6,7 @@ mod agents;
 mod animations;
 mod channels;
 pub mod dashboard;
+pub mod guide;
 mod quota;
 mod recap;
 mod tabs;
@@ -150,6 +151,12 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(channels::OWN)
         .chain(animations::OWN)
         .chain(dashboard::OWN)
+        .chain(guide::OWN)
+}
+
+/// The keys of this version's own words, for the test that none is there twice.
+pub fn own_keys() -> impl Iterator<Item = &'static str> {
+    own_words().map(|(key, ..)| *key)
 }
 
 /// The words for `key`, or `None` when there are none.
@@ -278,6 +285,8 @@ impl Scale {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     ReplayGuide,
+    /// Brings the settings of clawd-on-desk, after asking.
+    ImportOriginal,
     OpenDashboard,
     ResetSessionCleanup,
     ChooseRoamArea,

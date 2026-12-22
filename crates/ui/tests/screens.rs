@@ -62,6 +62,7 @@ fn every_word_exists_in_both_languages() {
     words.push("settingsWindowTitle");
     words.extend(ui::THEME_WORDS);
     words.extend(ui::dashboard::DASHBOARD_WORDS);
+    words.extend(ui::guide::GUIDE_WORDS);
     for word in words {
         for lang in [Lang::English, Lang::Portuguese] {
             let found = text(lang, word);
@@ -448,4 +449,14 @@ fn the_dashboard_speaks_as_the_original() {
     }
     assert_eq!(dashboard::event(Lang::English, "Stop"), "Response complete");
     assert_eq!(dashboard::event(Lang::English, "Unheard"), "Unheard");
+}
+
+/// The first of two would hide the other.
+#[test]
+fn no_word_is_written_twice() {
+    let mut keys: Vec<_> = ui::own_keys().collect();
+    keys.sort_unstable();
+    let all = keys.len();
+    keys.dedup();
+    assert_eq!(keys.len(), all);
 }

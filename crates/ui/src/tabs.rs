@@ -112,6 +112,7 @@ fn general() -> Tab {
                         "settingsTutorialReplayLink",
                         button(Command::ReplayGuide, "settingsTutorialReplayLink"),
                     ),
+                    row("ownBring", button(Command::ImportOriginal, "ownBring")),
                 ],
             ),
         ],

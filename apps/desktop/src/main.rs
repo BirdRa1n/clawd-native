@@ -114,6 +114,12 @@ fn main() -> std::io::Result<()> {
             app.close_dashboard_after(std::time::Duration::from_secs(seconds));
         }
     }
+    if arguments.is_empty() {
+        app.offer_guide();
+    }
+    if arguments == ["guide"] {
+        app.open_guide();
+    }
     application.run();
     Ok(())
 }

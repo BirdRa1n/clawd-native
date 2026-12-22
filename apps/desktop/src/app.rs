@@ -13,6 +13,7 @@ use crate::tools;
 use ::channels::remote::Verdict;
 
 mod dashboard;
+mod guide;
 mod settings_window;
 mod theme_tabs;
 mod tools_menu;
@@ -86,6 +87,7 @@ pub struct App {
     /// What the rows of its page stand for, by their numbers.
     settings_rows: RefCell<Vec<settings_window::Target>>,
     dashboard: dashboard::DashboardState,
+    guide: guide::Guide,
     /// Which tab it shows; kept for the next time.
     settings_tab: Cell<usize>,
     /// Which tool its AI tools tab shows, once picked.
@@ -303,6 +305,7 @@ impl App {
                 permissions: RefCell::default(),
                 huds: RefCell::default(),
                 dashboard: dashboard::DashboardState::new(Timer::new(mtm, on_dashboard)),
+                guide: guide::Guide::default(),
                 hud_timer: Timer::new(mtm, on_look),
                 hud_of: Cell::default(),
                 owner_hid_pet: Cell::new(false),
@@ -426,6 +429,7 @@ impl App {
             with_app(remote, move |app| {
                 app.hook.replace(Some(hook));
                 app.patrol_hooks();
+                app.show_guide();
             });
         });
         Ok(app)
@@ -1235,6 +1239,7 @@ impl App {
             window.close();
         }
         self.close_dashboard();
+        self.close_guide();
         // `terminate` ends the process without running `Drop`.
         self.server.replace(None);
         NSApplication::sharedApplication(self.mtm).terminate(None);

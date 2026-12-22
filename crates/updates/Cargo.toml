@@ -1,0 +1,16 @@
+[package]
+name = "updates"
+description = "New versions of the app: what a signed release says, checking it, and putting it in place of the old one. No UI and no network of its own."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["fast"] }
+extras = { path = "../extras" }
+serde_json = "=1.0.157"
+theme = { path = "../theme" }

@@ -73,6 +73,12 @@ fn main() -> std::io::Result<()> {
         }
     }
 
+    // For `packaging/macos.sh`.
+    if std::env::args().nth(1).as_deref() == Some("drawings-folder") {
+        println!("{}", themes::drawings_folder().display());
+        return Ok(());
+    }
+
     let mtm = MainThreadMarker::new().expect("main thread");
     let application = NSApplication::sharedApplication(mtm);
     application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
@@ -94,6 +100,14 @@ fn main() -> std::io::Result<()> {
         application.run();
         return Ok(());
     }
+    // One pet at a time: two would both answer to the same agents. Held until the end.
+    let _only = match only_one()? {
+        Some(lock) => lock,
+        None => {
+            eprintln!("clawd-native is already running");
+            return Ok(());
+        }
+    };
     // What starting leaves behind goes now, not when the app ends.
     let app = objc2::rc::autoreleasepool(|_| app::App::start(mtm))?;
     if arguments == ["asleep"] {
@@ -122,6 +136,21 @@ fn main() -> std::io::Result<()> {
     }
     application.run();
     Ok(())
+}
+
+/// `None` when another copy runs with the same home folder. The system frees the lock when
+/// the process ends, however it ends.
+#[cfg(target_os = "macos")]
+fn only_one() -> std::io::Result<Option<std::fs::File>> {
+    let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
+    let folder = home.join(".clawd-native");
+    std::fs::create_dir_all(&folder)?;
+    let lock = std::fs::File::create(folder.join("running.lock"))?;
+    match lock.try_lock() {
+        Ok(()) => Ok(Some(lock)),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(error)) => Err(error),
+    }
 }
 
 /// Ends this process when the conversion takes too long or too much memory. The app may be gone by

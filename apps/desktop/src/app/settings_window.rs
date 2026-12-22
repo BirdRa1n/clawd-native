@@ -9,9 +9,11 @@ use super::{
 use crate::remote as channels;
 use crate::tools;
 use ::channels::hub::Channel;
+use agents::install::Status;
 use platform::Rect;
 use platform::macos::{
-    Change, Confirm, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow, edit_menu,
+    Change, Confirm, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
+    bundle_resources, edit_menu, opens_at_login, set_opens_at_login, show_in_dock,
 };
 use serde_json::{Map, Value, json};
 use std::io;
@@ -33,13 +35,13 @@ pub(super) enum Target {
 /// until their task or stage comes.
 pub(super) fn works(control: &Control) -> bool {
     match control {
-        Control::Switch { key, .. } => !matches!(
-            *key,
-            // The app bundle (stage 12).
-            "openAtLogin" | "showDock"
-            // The quota ring beside the pet is not drawn yet (stage 10's gaps).
-            | "sessionHudShowQuota" | "quotaMergeSources"
-        ),
+        Control::Switch { key, .. } => {
+            !matches!(
+                *key,
+                // The quota ring beside the pet is not drawn yet (stage 10's gaps).
+                "sessionHudShowQuota" | "quotaMergeSources"
+            ) && (*key != "openAtLogin" || bundle_resources().is_some())
+        }
         Control::Choice { key, .. } => {
             // The ring again.
             *key != "quotaRingDisplayMode"
@@ -185,6 +187,7 @@ impl App {
                 Mode::Unattended => "unattended".into(),
             },
             "manageClaudeHooksAutomatically" => self.settings.borrow().manages_hooks().into(),
+            "openAtLogin" => opens_at_login().into(),
             "lang" if self.portuguese() => "pt-BR".into(),
             "lang" => "en".into(),
             "shortcuts" => saved_shortcuts(&self.shortcuts.borrow()),
@@ -252,9 +255,9 @@ impl App {
             sections.push(PageSection {
                 title: String::new(),
                 rows: vec![
-                    line(0, "ownVersion", env!("CARGO_PKG_VERSION")),
+                    line(targets.len(), "ownVersion", env!("CARGO_PKG_VERSION")),
                     line(
-                        1,
+                        targets.len() + 1,
                         "ownBasedOn",
                         "Clawd on Desk (rullerzhou-afk/clawd-on-desk)",
                     ),
@@ -544,6 +547,13 @@ impl App {
                 }
                 return;
             }
+            // macOS keeps the list, and may refuse.
+            "openAtLogin" => {
+                if let Err(why) = set_opens_at_login(value == true) {
+                    let title = say(self.lang(), "rowOpenAtLogin");
+                    return show_alert(self.mtm, &title, &why);
+                }
+            }
             "keepSizeAcrossDisplays" => {
                 let keep = value == true;
                 return self.change_size(|sizing, work| sizing.set_keep(keep, work));
@@ -626,6 +636,7 @@ impl App {
         match effect_of(key) {
             Effect::Language => self.language_changed(),
             Effect::MenuBarIcon => report(self.apply_status_item()),
+            Effect::Dock => show_in_dock(self.mtm, flag),
             Effect::TextSize => {
                 set_text_scale(self.settings.borrow().text_scale());
                 self.permissions.borrow_mut().forget_sizes();
@@ -753,6 +764,16 @@ impl App {
     fn command(&self, command: Command) {
         match command {
             Command::ReplayGuide => self.open_guide(),
+            Command::DisconnectAll => {
+                self.ask_first(
+                    "ownDisconnectAll",
+                    "ownDisconnectAllWhy",
+                    "ownDisconnect",
+                    |app| {
+                        app.disconnect_all();
+                    },
+                );
+            }
             Command::ImportOriginal => self.import_original(),
             Command::OpenDashboard => self.open_dashboard(),
             Command::ResetSessionCleanup => {
@@ -794,6 +815,36 @@ impl App {
         }
     }
 
+    /// Before the app is thrown away: no other program keeps anything of it.
+    fn disconnect_all(&self) {
+        // Or the next start would put them back.
+        self.change_setting("manageClaudeHooksAutomatically", false.into());
+        let home = &self.places.home;
+        let mut problems = Vec::new();
+        if let Err(error) = agents::claude::uninstall(&self.places.claude) {
+            problems.push(format!("Claude Code: {error}"));
+        }
+        for tool in tools::tools(home, None) {
+            if matches!(tool.status, Status::Installed | Status::Partial)
+                && let Err(error) = tools::disconnect(home, tool.id)
+            {
+                problems.push(format!("{}: {error}", tool.name));
+            }
+        }
+        if opens_at_login()
+            && let Err(error) = set_opens_at_login(false)
+        {
+            problems.push(error);
+        }
+        let lang = self.lang();
+        let done = if problems.is_empty() {
+            say(lang, "ownDisconnectAllDone")
+        } else {
+            problems.join("\n")
+        };
+        show_alert(self.mtm, &say(lang, "ownDisconnectAll"), &done);
+    }
+
     /// For what cannot be undone.
     pub(super) fn ask_first(
         &self,
@@ -825,6 +876,7 @@ impl App {
 enum Effect {
     Language,
     MenuBarIcon,
+    Dock,
     TextSize,
     WalkRule,
     KeepAwake,
@@ -851,6 +903,7 @@ fn effect_of(key: &str) -> Effect {
     match key {
         "lang" => Effect::Language,
         "showTray" => Effect::MenuBarIcon,
+        "showDock" => Effect::Dock,
         "textScale" => Effect::TextSize,
         "roamConstrainAxis" => Effect::WalkRule,
         "keepAwakeWhileWorking" => Effect::KeepAwake,
@@ -944,7 +997,6 @@ mod tests {
                 "rowQuotaMergeSources",
                 "rowQuotaRingDisplayMode",
                 "rowQuotaRingEnabled",
-                "rowShowInDock",
             ]
         );
     }

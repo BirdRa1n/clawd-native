@@ -167,6 +167,10 @@ Never brought: automatic approval, channels, connections, themes, Footprints and
 
 Every key has a control or a reason; VoiceOver and keyboard pass through every tab; measure with Settings and Dashboard open and 1 minute after closing; update `CONTINUE-HERE.md`; commit `docs: record stage 5`.
 
+- [x] Every key has a control or a reason (`crates/ui/tests/screens.rs`).
+- [x] Measured: 26 to 36 MB with a window open, 25 to 32 MB after closing. **The limit of 23 MB after closing is not met**; it needs the owner's exception. It does not grow each time a window opens.
+- [ ] **(owner)** the keyboard and VoiceOver through every tab, the guide and the Dashboard.
+
 ## Out of scope
 
 Channels, SSH, Discord, Footprints, quotas, the phone page, updates and other agents (their stages). Start on Login and the Dock icon need the app bundle (stage 12).

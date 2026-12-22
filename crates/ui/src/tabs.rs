@@ -417,7 +417,13 @@ fn about() -> Tab {
         id: "about",
         title: "sidebarAbout",
         subtitle: Some("aboutTagline"),
-        sections: vec![],
+        sections: vec![Section {
+            title: None,
+            rows: vec![row(
+                "ownDisconnectAll",
+                button(Command::DisconnectAll, "ownDisconnectAll"),
+            )],
+        }],
     }
 }
 

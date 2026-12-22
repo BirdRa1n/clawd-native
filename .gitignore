@@ -3,3 +3,4 @@
 /.local-assets/
 *.log
 .env*
+/dist/

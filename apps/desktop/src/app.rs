@@ -34,10 +34,10 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
-    PickerText, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file,
-    command_is_held, confirm, cursor_position, fullscreen_in_front, low_power_mode, on_main,
-    prefers_portuguese, read_process, reduce_motion, screens, set_text_scale, show_alert,
-    system_is_dark, tmux_clients, tmux_program,
+    PickerText, ReopenMonitor, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor,
+    choose_file, command_is_held, confirm, cursor_position, fullscreen_in_front, low_power_mode,
+    on_main, prefers_portuguese, read_process, reduce_motion, screens, set_text_scale, show_alert,
+    show_in_dock, system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Permission, Report, Server, Tmux};
@@ -136,6 +136,8 @@ pub struct App {
     meeting: Cell<Meeting>,
     meeting_timer: Timer,
     woke: OnceCell<WakeMonitor>,
+    /// The app was opened again while it runs.
+    reopened: OnceCell<ReopenMonitor>,
     /// Held while an agent works, when the owner asked for it.
     keep_awake: RefCell<Option<KeepAwake>>,
     /// The machine's version when that was last decided.
@@ -315,6 +317,7 @@ impl App {
                 meeting: Cell::default(),
                 meeting_timer: Timer::new(mtm, on_meeting),
                 woke: OnceCell::new(),
+                reopened: OnceCell::new(),
                 keep_awake: RefCell::default(),
                 awake_of: Cell::new(u64::MAX),
                 focus_gate: RefCell::default(),
@@ -390,6 +393,17 @@ impl App {
             }
         });
         app.woke.get_or_init(|| woke);
+        let weak = app.this.clone();
+        let reopened = ReopenMonitor::new(mtm, move || {
+            if let Some(app) = weak.upgrade() {
+                app.show_pet_by_owner(true);
+                app.open_dashboard();
+            }
+        });
+        app.reopened.get_or_init(|| reopened);
+        if app.settings.borrow().flag("showDock") {
+            show_in_dock(mtm, true);
+        }
         let weak = app.this.clone();
         let hot_keys = HotKeys::new(mtm, move |number| {
             if let Some(app) = weak.upgrade() {

@@ -28,6 +28,25 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
          daqui. Aprovação automática, canais, conexões e temas não são trazidos. O arquivo do \
          Clawd on Desk é apenas lido.",
     ),
+    (
+        "ownDisconnectAll",
+        "Disconnect from every tool…",
+        "Desconectar de todas as ferramentas…",
+    ),
+    (
+        "ownDisconnectAllWhy",
+        "Takes this app's hooks and plugins out of Claude Code and the other tools, and out of \
+         the login items. Do this before you delete the app. Your settings stay in \
+         ~/.clawd-native.",
+        "Retira os hooks e plugins deste app do Claude Code e das outras ferramentas, e dos \
+         itens de início. Faça isto antes de apagar o app. Suas configurações ficam em \
+         ~/.clawd-native.",
+    ),
+    (
+        "ownDisconnectAllDone",
+        "No tool talks to the pet any more. The app can be deleted.",
+        "Nenhuma ferramenta fala mais com o pet. O app pode ser apagado.",
+    ),
     ("ownBringGo", "Import", "Importar"),
     (
         "ownBringDone",

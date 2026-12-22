@@ -4,6 +4,7 @@ mod alert;
 mod appearance;
 mod area_picker;
 mod bubble;
+mod bundle;
 mod choose_file;
 mod cursor;
 mod dashboard;
@@ -32,6 +33,9 @@ pub use alert::{Confirm, confirm, show_alert};
 pub use appearance::{AppearanceMonitor, system_is_dark};
 pub use area_picker::{AreaPicker, PickerText, prefers_portuguese};
 pub use bubble::{Bubble, BubbleChoice, BubbleText};
+pub use bundle::{
+    ReopenMonitor, bundle_resources, opens_at_login, set_opens_at_login, show_in_dock,
+};
 pub use choose_file::{choose_file, choose_where_to_save, move_to_trash};
 pub use cursor::{CursorMonitor, command_is_held, cursor_position};
 pub use dashboard::{Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent};

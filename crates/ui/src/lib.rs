@@ -287,6 +287,8 @@ pub enum Command {
     ReplayGuide,
     /// Brings the settings of clawd-on-desk, after asking.
     ImportOriginal,
+    /// Takes this app out of every tool and the login items, after asking.
+    DisconnectAll,
     OpenDashboard,
     ResetSessionCleanup,
     ChooseRoamArea,

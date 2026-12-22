@@ -21,6 +21,15 @@ const BUILT_IN: [(&str, &str); 2] = [
     ),
 ];
 
+/// The converted drawings of the built-in themes: in the app bundle, or where they were built.
+pub fn drawings_folder() -> &'static Path {
+    static FOLDER: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
+        let bundled = platform::macos::bundle_resources().map(|folder| folder.join("themes"));
+        bundled.unwrap_or_else(|| PathBuf::from(env!("OUT_DIR")))
+    });
+    &FOLDER
+}
+
 fn built_in_json(id: &str) -> Option<&'static str> {
     let (_, json) = BUILT_IN.iter().find(|(own, _)| *own == id)?;
     Some(json)
@@ -42,7 +51,7 @@ impl Skin {
         let json = built_in_json(id)?;
         Some(Self {
             theme: parse(id, json).expect("checked by a test"),
-            clips: Path::new(env!("OUT_DIR")).join(id),
+            clips: drawings_folder().join(id),
             folder: None,
         })
     }

@@ -77,3 +77,61 @@ test("a broken event never throws into OpenCode", async () => {
   await hooks.event({ event: { type: "session.created", properties: null } });
   await hooks.event({});
 });
+
+test("openclaw maps its hooks as the original", async () => {
+  const os = require("node:os");
+  const fs = require("node:fs");
+  const load = async (text) => {
+    // A folder whose package says these are modules, as the installer writes.
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "clawd-openclaw-"));
+    fs.writeFileSync(path.join(folder, "package.json"), '{"type":"module"}');
+    fs.writeFileSync(path.join(folder, "index.js"), text);
+    try {
+      return await import(path.join(folder, "index.js"));
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  };
+  const { attach } = await load(fs.readFileSync(path.join(__dirname, "..", "clawd-native-openclaw.js"), "utf8"));
+  const handlers = new Map();
+  const posts = [];
+  attach({ on: (name, handler) => handlers.set(name, handler) }, (body) => posts.push(body), 30);
+  const ctx = { sessionId: "s1", runId: "r1", workspaceDir: "/work/demo-project" };
+  const say = (hook, event = {}) => handlers.get(hook)(event, ctx);
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 80));
+
+  say("session_start");
+  say("model_call_started", { prompt: "secret" });
+  say("model_call_ended");
+  say("before_tool_call", { toolName: "bash", params: { command: "secret" } });
+  await pause();
+  say("after_tool_call", { toolName: "bash" });
+  say("after_tool_call", { toolName: "bash", error: "secret" });
+  say("model_call_ended");
+  await pause();
+  say("model_call_ended", { outcome: "error", failureKind: "aborted" });
+  say("model_call_ended", { outcome: "error", failureKind: "timeout" });
+  say("before_compaction");
+  say("after_compaction");
+  say("session_end", { reason: "reset" });
+  say("session_end", { reason: "idle" });
+  handlers.get("session_start")(null, undefined);
+  assert.deepEqual(posts.map((p) => `${p.event} ${p.state}`), [
+    "SessionStart idle",
+    "UserPromptSubmit thinking",
+    "PreToolUse working",
+    "PostToolUse working",
+    "PostToolUseFailure error",
+    "Stop attention",
+    "Stop attention",
+    "StopFailure error",
+    "PreCompact sweeping",
+    "PostCompact attention",
+    "SessionEnd sleeping",
+    "SessionStart idle",
+  ]);
+  assert.equal(posts[2].tool_name, "bash");
+  assert.equal(posts[0].folder, "demo-project");
+  assert.equal(posts.at(-1).session_id, "openclaw:default");
+  assert.ok(!JSON.stringify(posts).includes("secret"));
+});

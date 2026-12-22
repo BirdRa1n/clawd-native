@@ -261,3 +261,62 @@ fn the_opencode_plugin_loads() {
     };
     assert!(status.success(), "{status}");
 }
+
+#[test]
+fn openclaw_gets_a_path_and_an_entry_and_gives_the_file_back() {
+    let claw = plugin("openclaw");
+    let home = Home::with(claw);
+    let file = home.0.join(".openclaw/openclaw.json");
+    assert!(claw.install(&home.0).is_err(), "never set up");
+    assert!(!file.exists());
+
+    let text =
+        "{\"agents\": {\"list\": []}, \"plugins\": {\"load\": {\"paths\": [\"/mine/plugin\"]}}}";
+    fs::write(&file, text).unwrap();
+    assert_eq!(claw.status(&home.0), Status::Missing);
+    claw.install(&home.0).unwrap();
+    assert_eq!(claw.status(&home.0), Status::Installed);
+    let folder = home.0.join(".clawd-native/plugins/clawd-native-openclaw");
+    assert_eq!(
+        read_json(&file)["plugins"],
+        json!({
+            "load": { "paths": ["/mine/plugin", folder] },
+            "entries": { "clawd-native": {
+                "enabled": true, "hooks": { "allowConversationAccess": false },
+            } },
+        })
+    );
+
+    // Turned off by hand: it needs a repair, which keeps the rest of the entry.
+    let mut root = read_json(&file);
+    root["plugins"]["entries"]["clawd-native"]["enabled"] = json!(false);
+    fs::write(&file, root.to_string()).unwrap();
+    assert_eq!(claw.status(&home.0), Status::Partial);
+    claw.install(&home.0).unwrap();
+    assert_eq!(claw.status(&home.0), Status::Installed);
+
+    claw.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), text);
+    assert!(!folder.exists());
+    claw.uninstall(&home.0).unwrap();
+}
+
+#[test]
+fn an_openclaw_file_we_do_not_understand_is_left_alone() {
+    let claw = plugin("openclaw");
+    let home = Home::with(claw);
+    let file = home.0.join(".openclaw/openclaw.json");
+    for text in [
+        "{ // a comment\n}",
+        "{\"$include\": \"./more.json\"}",
+        "{\"plugins\": {\"load\": \"x\"}}",
+        "{\"plugins\": []}",
+    ] {
+        fs::write(&file, text).unwrap();
+        assert!(claw.install(&home.0).is_err(), "{text}");
+        assert_ne!(claw.status(&home.0), Status::Installed, "{text}");
+        let _ = claw.uninstall(&home.0);
+        assert_eq!(fs::read_to_string(&file).unwrap(), text);
+        assert!(!home.0.join(".clawd-native").exists(), "{text}");
+    }
+}

@@ -21,6 +21,8 @@ const OPENCODE_CORE: (&str, &str) = (
     "clawd-native-opencode.mjs",
     include_str!("../../../hooks/clawd-native-opencode.mjs"),
 );
+const OPENCLAW: &str = include_str!("../../../hooks/clawd-native-openclaw.js");
+const OPENCLAW_CONFIG: &str = ".openclaw/openclaw.json";
 /// Says the extension folder is ours, so removing it never takes the user's.
 const MARKER: &str = ".clawd-native-managed.json";
 const FOLDER: &str = "clawd-native";
@@ -34,6 +36,8 @@ pub enum Kind {
         config: &'static str,
         files: &'static [&'static str],
     },
+    /// A path in `plugins.load.paths` of OpenClaw's configuration, and an entry that turns it on.
+    OpenClaw,
 }
 
 pub struct Plugin {
@@ -44,6 +48,11 @@ pub struct Plugin {
 }
 
 pub static PLUGINS: &[Plugin] = &[
+    Plugin {
+        agent: "openclaw",
+        folder: ".openclaw",
+        kind: Kind::OpenClaw,
+    },
     Plugin {
         agent: "pi",
         folder: ".pi/agent",
@@ -104,6 +113,34 @@ impl Plugin {
                     (folder.join("index.ts"), entry),
                     (folder.join(PI_CORE.0), PI_CORE.1.to_owned()),
                     (folder.join(MARKER), marker),
+                ]
+            }
+            Kind::OpenClaw => {
+                let folder = self.listed_folder(home);
+                let about = json!({
+                    "id": FOLDER,
+                    "name": "Clawd Native",
+                    "description": "Tells the desktop pet what OpenClaw is doing.",
+                    "activation": { "onStartup": true },
+                    "configSchema": { "type": "object", "additionalProperties": false, "properties": {} },
+                });
+                let package = json!({
+                    "name": FOLDER,
+                    "version": "1.0.0",
+                    "private": true,
+                    "type": "module",
+                    "main": "./index.js",
+                    "license": "AGPL-3.0-only",
+                    "openclaw": {
+                        "extensions": ["./index.js"],
+                        "compat": { "pluginApi": ">=2026.5.0", "minGatewayVersion": "2026.5.0" },
+                        "build": { "openclawVersion": "2026.5.7", "pluginSdkVersion": "2026.5.7" },
+                    },
+                });
+                vec![
+                    (folder.join("index.js"), OPENCLAW.to_owned()),
+                    (folder.join("package.json"), pretty(&package)),
+                    (folder.join("openclaw.plugin.json"), pretty(&about)),
                 ]
             }
             Kind::Listed { .. } => {
@@ -174,6 +211,17 @@ impl Plugin {
         let any = files.iter().any(|(path, _)| path.exists());
         let (listed, mentioned) = match self.kind {
             Kind::Extension { .. } => (true, false),
+            Kind::OpenClaw => {
+                let read = Config::read(&home.join(OPENCLAW_CONFIG));
+                let root = match read.and_then(|config| parse(&config)) {
+                    Ok(root) => root,
+                    Err(error) => return Status::Unreadable(error.to_string()),
+                };
+                let mut wanted = root.clone();
+                let linked = self.link(&mut wanted, home).is_ok() && wanted == root;
+                let left = self.unlink(&mut root.clone());
+                (linked, !linked && left)
+            }
             Kind::Listed { .. } => {
                 let path = self.config_in(home).unwrap_or_default();
                 let root = match Config::read(&path).and_then(|config| parse(&config)) {
@@ -200,6 +248,61 @@ impl Plugin {
         }
     }
 
+    /// Adds OpenClaw's path and entry, and leaves the rest.
+    fn link(&self, root: &mut Map<String, Value>, home: &Path) -> io::Result<()> {
+        // The part we need may be in another file, which is not ours to follow.
+        if includes(&Value::Object(root.clone())) {
+            return Err(invalid("openclaw.json includes other files".into()));
+        }
+        fn child<'a>(
+            map: &'a mut Map<String, Value>,
+            key: &str,
+        ) -> io::Result<&'a mut Map<String, Value>> {
+            (map.entry(key).or_insert_with(|| json!({})))
+                .as_object_mut()
+                .ok_or_else(|| invalid(format!("\"{key}\" is not an object")))
+        }
+        let plugins = child(root, "plugins")?;
+        let paths = child(plugins, "load")?
+            .entry("paths")
+            .or_insert_with(|| json!([]))
+            .as_array_mut()
+            .ok_or_else(|| invalid("\"plugins.load.paths\" is not a list".into()))?;
+        let name = format!("clawd-native-{}", self.agent);
+        let wanted = Value::String(self.listed_folder(home).to_string_lossy().into_owned());
+        match paths.iter().position(|entry| is_ours(entry, &name)) {
+            Some(at) => paths[at] = wanted,
+            None => paths.push(wanted),
+        }
+        let entry = child(child(plugins, "entries")?, FOLDER)?;
+        entry.insert("enabled".into(), true.into());
+        // The pet never needs what was said.
+        child(entry, "hooks")?.insert("allowConversationAccess".into(), false.into());
+        Ok(())
+    }
+
+    /// Takes them out. Says whether there was anything.
+    fn unlink(&self, root: &mut Map<String, Value>) -> bool {
+        let name = format!("clawd-native-{}", self.agent);
+        let Some(plugins) = root.get_mut("plugins") else {
+            return false;
+        };
+        let mut found = false;
+        if let Some(paths) = plugins
+            .pointer_mut("/load/paths")
+            .and_then(Value::as_array_mut)
+        {
+            let before = paths.len();
+            paths.retain(|entry| !is_ours(entry, &name));
+            found = paths.len() != before;
+        }
+        if let Some(entries) = plugins.get_mut("entries").and_then(Value::as_object_mut) {
+            found |= entries.shift_remove(FOLDER).is_some();
+        }
+        drop_empty(root);
+        found
+    }
+
     /// Writes our plugin, or brings it up to date.
     pub fn install(&self, home: &Path) -> io::Result<()> {
         let folder = home.join(self.folder);
@@ -218,13 +321,35 @@ impl Plugin {
                 ));
             }
         }
+        if matches!(self.kind, Kind::OpenClaw) {
+            let config = Config::read(&home.join(OPENCLAW_CONFIG))?;
+            if config.before.is_none() {
+                return Err(io::Error::new(
+                    ErrorKind::NotFound,
+                    "openclaw.json does not exist: set OpenClaw up first",
+                ));
+            }
+            let before = parse(&config)?;
+            let mut root = before.clone();
+            self.link(&mut root, home)?;
+            for (path, text) in self.files(home) {
+                write_if_changed(&path, &text)?;
+            }
+            if root == before {
+                return Ok(());
+            }
+            if !self.unlink(&mut before.clone()) {
+                config.back_up()?;
+            }
+            return config.replace(pretty(&Value::Object(root)).as_bytes());
+        }
         // The configuration is checked before anything is written.
         let config = match self.kind {
             Kind::Listed { .. } => {
                 let config = Config::read(&self.config_in(home).unwrap_or_default())?;
                 Some((parse(&config)?, config))
             }
-            Kind::Extension { .. } => None,
+            Kind::Extension { .. } | Kind::OpenClaw => None,
         };
         for (path, text) in self.files(home) {
             write_if_changed(&path, &text)?;
@@ -254,6 +379,32 @@ impl Plugin {
     /// Removes our plugin. Gives back the configuration as it was, if nothing else changed.
     pub fn uninstall(&self, home: &Path) -> io::Result<()> {
         match self.kind {
+            Kind::OpenClaw => {
+                let config = Config::read(&home.join(OPENCLAW_CONFIG))?;
+                let mut root = parse(&config)?;
+                if self.unlink(&mut root) {
+                    let backup_path = config.backup_path();
+                    let backup = fs::read(&backup_path).ok();
+                    let old = |bytes: &Vec<u8>| {
+                        let mut old = serde_json::from_slice::<Map<String, Value>>(bytes).ok()?;
+                        drop_empty(&mut old);
+                        Some(old)
+                    };
+                    match &backup {
+                        Some(bytes) if old(bytes).as_ref() == Some(&root) => {
+                            config.replace(bytes)?;
+                        }
+                        _ => config.replace(pretty(&Value::Object(root)).as_bytes())?,
+                    }
+                    if backup.is_some() {
+                        fs::remove_file(backup_path)?;
+                    }
+                }
+                for (path, _) in self.files(home) {
+                    remove(&path)?;
+                }
+                let _ = fs::remove_dir(self.listed_folder(home));
+            }
             Kind::Extension { extensions } => {
                 let ours = home.join(extensions).join(FOLDER);
                 if !ours.join(MARKER).is_file() {
@@ -303,6 +454,36 @@ impl Plugin {
             }
         }
         Ok(())
+    }
+}
+
+/// Whether the configuration takes parts from other files.
+fn includes(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.iter().any(includes),
+        Value::Object(map) => map.iter().any(|(key, inner)| {
+            key == "$include" || (key == "include" && inner.is_array()) || includes(inner)
+        }),
+        _ => false,
+    }
+}
+
+/// Without the empty containers that adding our path makes.
+fn drop_empty(root: &mut Map<String, Value>) {
+    let Some(plugins) = root.get_mut("plugins").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let is_empty = |value: &Value| {
+        value.is_null()
+            || value.as_object().is_some_and(Map::is_empty)
+            || value.as_array().is_some_and(Vec::is_empty)
+    };
+    if let Some(load) = plugins.get_mut("load").and_then(Value::as_object_mut) {
+        load.retain(|key, value| key != "paths" || !is_empty(value));
+    }
+    plugins.retain(|key, value| !["load", "entries"].contains(&key.as_str()) || !is_empty(value));
+    if plugins.is_empty() {
+        root.shift_remove("plugins");
     }
 }
 

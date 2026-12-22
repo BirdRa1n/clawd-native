@@ -104,7 +104,7 @@ Port `src/companion-pets-store.js`, `src/companion-pet-state.js` and `src/compan
 
 - [x] **Step 1:** record store operations and state projections.
 - [x] **Step 2:** replay; implement.
-- [ ] **Step 3:** the extra pet windows in the app. See *Gaps*.
+- [x] **Step 3:** the extra pet windows in the app (`apps/desktop/src/app/companions.rs`, 2026-12-22) and their Settings tab: add, name, show, theme, size, delete, and which pet shows each tool. The main pet no longer reacts to a tool that a visible extra pet shows (`Machine::set_elsewhere`); its session stays in the HUD and the Dashboard.
 
 ### Task 8: Codex Pets
 
@@ -193,7 +193,8 @@ Checked in the app with a temporary home and made-up limits: the window opened b
 
 ### Gaps
 
-- **Multiple pet windows (task 7, step 3).** The catalog, its operations, the state each pet shows and the hit margins are done; opening a window per pet, giving it its theme and size and routing each agent's events to it is not. It touches the pet window and needs its own measurements with two and three pets.
+- **Multiple pets, what differs from the original.** The place of each pet is kept in its own `~/.clawd-native/companion-<id>.json`, as the main pet's, and not in the catalog. An extra pet has no click reactions, gravity, mini mode or eyes that follow the cursor; the original has none either. At most six can be added here. Sounds play for extra pets with the main pet's theme sounds. A new pet starts with the main pet's theme, since the original's `clawd` theme is not in this app; a pet whose theme cannot be opened keeps the drawing it had.
+- **Multiple pets, not tested.** Dragging, the right-click menu, the delete question and VoiceOver by hand; a second display; an extra pet with a theme converted from outside. Creating, dressing, resizing, assigning, hiding and deleting were driven by temporary test code through the same functions the page calls, with events sent by `curl`. Cost, release build on the M1: 12 MB with no extra pet, 13 with one, 14 with two (15 while both work); our CPU at most 0.1% of a core. WindowServer, with everything else open, read 28, 29 and 31% at rest and 31 and 34% with one and two working: single 10 s readings, so only a hint.
 - **The Footprints activity grid.** The tab now lists turns, tool calls and activity signals per agent for today, this week, this month and this year; the original's grid of hours and days, with its highlights, is not drawn.
 - **The official catalog in the app.** No `curl` fetcher, no download of the catalog at start, no theme list to install from: these come with the Theme tab.
 - **`clawd://import-pet` links.** The checks are done; the app does not register the URL scheme, which needs the app bundle (stage 12). Zips can be installed with `codex_pet::install_zip`, but nothing in the app calls it yet.

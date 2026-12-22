@@ -19,6 +19,11 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
     ("ownPetsSize", "Size", "Tamanho"),
     ("ownPetsNew", "Pet", "Mascote"),
     (
+        "ownPetsDeleteAsk",
+        "Its tools go back to the main pet.",
+        "As ferramentas dele voltam para o mascote principal.",
+    ),
+    (
         "ownPetsBroken",
         "The file of the extra pets could not be read, so it is left as it is.",
         "O arquivo dos mascotes extras não pôde ser lido, então fica como está.",

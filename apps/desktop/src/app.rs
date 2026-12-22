@@ -1153,6 +1153,7 @@ impl App {
 
     /// The system turned light or dark: a theme that follows it changes drawings.
     fn appearance_changed(&self) {
+        self.dress_companions();
         let skin = self.pet.skin();
         self.update_hud();
         let follows =
@@ -1706,6 +1707,7 @@ impl App {
         let built_in = skin.folder.is_none();
         self.pet
             .set_tint(&tint.steps(&theme.id, theme.tints, built_in));
+        self.dress_companions();
     }
 
     fn apply_on_top(&self, on_top: bool, hides: bool) {

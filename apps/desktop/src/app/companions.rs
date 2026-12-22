@@ -236,6 +236,18 @@ impl App {
         (self.companions.shown.borrow().get(id)).map(|extra| extra.pet.clone())
     }
 
+    /// Again as the settings say: the colours or the drawings of a theme changed.
+    pub(super) fn dress_companions(&self) {
+        let shown = self.companions.shown.borrow();
+        let all: Vec<_> = (shown.iter())
+            .map(|(id, extra)| (id.clone(), extra.theme.clone()))
+            .collect();
+        drop(shown);
+        for (id, theme) in all {
+            self.dress_companion(id, theme);
+        }
+    }
+
     /// Its theme, converted on another thread when it was not yet. One that cannot be opened
     /// leaves the pet as it is.
     fn dress_companion(&self, id: String, theme: String) {
@@ -425,8 +437,17 @@ impl App {
                     catalog.snapshot()["pets"].as_array().map_or(0, Vec::len)
                 };
                 let name = format!("{} {}", say(self.lang(), "ownPetsNew"), count + 2);
-                self.change_companions(Op::Create(name));
-                // The original starts with a theme that is not in this app.
+                // The original starts with a theme that is not in this app, so the pet appears
+                // only once it has one of ours.
+                let created = (self
+                    .companions
+                    .catalog
+                    .borrow_mut()
+                    .update(Op::Create(name)))
+                .map(drop);
+                if !self.explain_unsaved(created.map_err(std::io::Error::other)) {
+                    return;
+                }
                 let made = {
                     let catalog = self.companions.catalog.borrow();
                     let pets = catalog.snapshot()["pets"].as_array().cloned();
@@ -457,7 +478,7 @@ impl App {
             (PetRow::Delete(id), Change::Press) => {
                 return self.ask_first(
                     "companionDelete",
-                    "ownPetsOnDesc",
+                    "ownPetsDeleteAsk",
                     "companionDelete",
                     move |app| app.change_companions(Op::Delete(id)),
                 );

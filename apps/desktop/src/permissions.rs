@@ -136,6 +136,19 @@ pub struct Rules {
     pub reminder: bool,
     /// Who asks, when it is not Claude Code on this Mac.
     pub from: String,
+    /// Its session is certain, so the owner may stop being asked in it.
+    pub trust: bool,
+}
+
+/// The last button of a bubble, when automation could answer this kind of request.
+fn offers_trust(request: &Request, rules: &Rules) -> bool {
+    let automation = Mode::AutoTools;
+    let trusted = Rules {
+        automation,
+        from: String::new(),
+        ..*rules
+    };
+    rules.trust && matches!(automatic(request, &trusted), Some(Choice::Allow))
 }
 
 /// The agent, and the computer it runs on when followed through SSH. Empty for Claude Code here.
@@ -346,6 +359,26 @@ impl Permissions {
     /// Waits for a channel's answer, with no bubble.
     pub fn wait_far(&mut self, Asked { id, request, reply }: Asked) {
         self.far.push((id, request, reply));
+    }
+
+    /// The session that this choice stops asking for, instead of answering the request.
+    pub fn trusts(&self, id: u64, picked: &Picked) -> Option<String> {
+        let Picked::Button(BubbleChoice::Suggestion(index)) = picked else {
+            return None;
+        };
+        let request = &self.waiting.iter().find(|it| it.id == id)?.request;
+        (*index == request.suggestions.len()).then(|| request.session.clone())
+    }
+
+    /// The owner thought better of it: the bubble's buttons work again.
+    pub fn open_again(&self, id: u64) {
+        if let Some(Waiting {
+            bubble: Shown::Bubble(bubble),
+            ..
+        }) = self.waiting.iter().find(|it| it.id == id)
+        {
+            bubble.open_again();
+        }
     }
 
     /// Sends the owner's choice and closes the bubble. Returns the session whose terminal the
@@ -648,6 +681,12 @@ fn text(request: &Request, rules: &Rules) -> BubbleText {
         deny: pick("Deny", "Negar"),
         suggestions: (request.suggestions.iter())
             .map(|suggestion| suggestion_label(suggestion, portuguese))
+            .chain(offers_trust(request, rules).then(|| {
+                pick(
+                    "Don’t ask again in this session",
+                    "Não perguntar de novo nesta sessão",
+                )
+            }))
             .collect(),
     }
 }
@@ -916,7 +955,30 @@ mod tests {
             automation,
             reminder,
             from,
+            trust: false,
         }
+    }
+
+    #[test]
+    fn a_certain_session_can_be_trusted_from_the_bubble() {
+        let parse = |tool: &str, command: &str| {
+            let body = serde_json::json!({
+                "session_id": "s", "tool_name": tool, "tool_input": { "command": command },
+            });
+            Request::parse(body.to_string().as_bytes()).unwrap()
+        };
+        let labels = |request: &Request, trust: bool, reminder: bool| {
+            let mut rules = rules(Mode::Off, reminder, String::new());
+            rules.trust = trust;
+            text(request, &rules).suggestions
+        };
+        let bash = parse("Bash", "ls");
+        assert!(labels(&bash, false, false).is_empty());
+        let offered = labels(&bash, true, false);
+        assert_eq!(offered, ["Don’t ask again in this session"]);
+        // Not where trust would still ask.
+        assert!(labels(&parse("Bash", "rm -rf /x"), true, true).is_empty());
+        assert!(labels(&parse("NeverSeen", "ls"), true, false).is_empty());
     }
 
     #[test]

@@ -100,6 +100,9 @@ pub(crate) struct Session {
     pub folder: Option<String>,
     pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
+    pub model: Option<String>,
+    /// See [`crate::SessionView::certain`].
+    pub certain: bool,
     pub plan: Option<Plan>,
     pub helpers: Vec<Helper>,
     /// When a helper was last heard: the session is not quiet until then.
@@ -140,6 +143,8 @@ impl Session {
             folder: None,
             cwd: None,
             context: None,
+            model: None,
+            certain: false,
             plan: None,
             helpers: Vec::new(),
             helped_at: 0,

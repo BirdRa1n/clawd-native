@@ -81,6 +81,7 @@ function buildBody(event, payload, env) {
     body.cwd = payload.cwd;
   }
   body.context_usage = contextIn(entries);
+  body.model = toId(payload.model);
   if (env.CLAUDE_CODE_ENTRYPOINT === "claude-desktop") body.claude_entrypoint = "claude-desktop";
   // Inside tmux the processes end at its server, so the app asks tmux for the terminal.
   if (typeof env.TMUX === "string" && env.TMUX.length <= 4096 && !/[\0\r\n]/.test(env.TMUX)) {

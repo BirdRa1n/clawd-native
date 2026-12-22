@@ -348,6 +348,18 @@ impl App {
         }
     }
 
+    /// Kimi's limits can be asked for from the Dashboard; whether they are being asked now.
+    pub(super) fn kimi_can_ask(&self) -> Option<bool> {
+        let ready = self.settings.borrow().flag(Account::Kimi.key())
+            && tools::is_followed(Account::Kimi.agent())
+            && self.channels.has_secret(KIMI_KEY);
+        ready.then(|| self.accounts.line(Account::Kimi).state.get() == State::Asking)
+    }
+
+    pub(super) fn ask_kimi(&self) {
+        self.ask_account(Account::Kimi, None);
+    }
+
     fn change_key(&self, account: Account, key: &str) {
         if key.is_empty() {
             // Off before the key goes: nothing is asked in between.

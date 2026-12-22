@@ -50,6 +50,8 @@ fn session(id: &str) -> SessionView {
         folder: None,
         cwd: None,
         context: None,
+        model: None,
+        certain: false,
         plan: None,
         helpers: 0,
         badge: Badge::Idle,
@@ -332,6 +334,7 @@ fn sessions_keep_what_they_said() {
         title: Some("Title".into()),
         folder: Some("project".into()),
         context: Some(usage),
+        model: None,
         ..Event::new("claude-code", "a", "UserPromptSubmit", State::Thinking)
     };
     machine.on_event(start, 0);

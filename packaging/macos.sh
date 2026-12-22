@@ -55,7 +55,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>LSMultipleInstancesProhibited</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
-  <key>NSAppleEventsUsageDescription</key><string>Brings the terminal of a session to the front.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Brings the terminal of a session to the front, or opens one to go on with it.</string>
   <key>NSLocalNetworkUsageDescription</key><string>Lets a phone you paired follow your sessions.</string>
 </dict></plist>
 PLIST

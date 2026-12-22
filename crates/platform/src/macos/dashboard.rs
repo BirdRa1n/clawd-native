@@ -17,8 +17,8 @@ use objc2_app_kit::{
     NSAccessibility, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSBox, NSBoxType,
     NSButton, NSClickGestureRecognizer, NSColor, NSControl, NSControlSize,
     NSControlTextEditingDelegate, NSEvent, NSEventModifierFlags, NSEventType, NSFont, NSPanel,
-    NSResponder, NSScrollView, NSTextAlignment, NSTextField, NSTextFieldDelegate, NSTextView,
-    NSTitlePosition, NSView, NSWindowDelegate, NSWindowStyleMask,
+    NSPopUpButton, NSResponder, NSScrollView, NSTextAlignment, NSTextField, NSTextFieldDelegate,
+    NSTextView, NSTitlePosition, NSView, NSWindowDelegate, NSWindowStyleMask,
 };
 use objc2_foundation::{NSInteger, NSNotification, NSPoint, NSRect, NSSize, NSString};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -42,10 +42,8 @@ pub struct Board {
     pub count: String,
     /// The line at the bottom.
     pub notice: Option<String>,
-    /// Over the cards.
-    pub group: String,
     pub cards: Vec<Card>,
-    /// In place of the cards when there is none: a title and a hint.
+    /// When no card is of a session: a title and a hint.
     pub empty: [String; 2],
     pub words: CardWords,
     /// Quick select is on: Escape and Tab end it.
@@ -67,6 +65,10 @@ pub struct CardWords {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Card {
     pub session: String,
+    /// Over the card, where a group begins: its title and a hint, which may be empty.
+    pub heading: Option<[String; 2]>,
+    /// Not a session at work: no dot, no name to change and nothing to hide.
+    pub plain: bool,
     pub digit: Option<u8>,
     /// Its session ended: only its digit, title and lines show.
     pub gone: bool,
@@ -78,13 +80,25 @@ pub struct Card {
     pub badge: Badge,
     /// The first one follows the dot.
     pub lines: Vec<String>,
-    pub button: Option<CardButton>,
+    /// Two at most.
+    pub buttons: Vec<CardButton>,
+    pub picker: Option<Picker>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardButton {
     pub action: CardAction,
     pub title: String,
+    /// It can be pressed now.
+    pub ready: bool,
+}
+
+/// A choice on a card.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Picker {
+    pub label: String,
+    pub options: Vec<String>,
+    pub picked: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,6 +106,12 @@ pub enum CardAction {
     Focus,
     OpenFolder,
     Hide,
+    MarkRead,
+    Resume,
+    /// Shows the rows of the history that are not certain, or hides them.
+    ShowOther,
+    /// Asks for the limits again.
+    Refresh,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -99,6 +119,10 @@ pub enum DashboardEvent {
     Pressed {
         session: String,
         action: CardAction,
+    },
+    Picked {
+        session: String,
+        option: usize,
     },
     /// The owner began to type a name.
     Editing,
@@ -128,12 +152,13 @@ fn shape(board: &Board) -> impl PartialEq + use<> {
             card.gone,
             card.digit,
             card.lines.len(),
-            card.button.clone(),
+            card.buttons.clone(),
+            card.heading.clone(),
+            (card.picker.as_ref()).map(|it| (it.label.clone(), it.options.clone())),
         )
     };
     (
         board.cards.iter().map(card).collect::<Vec<_>>(),
-        board.group.is_empty(),
         (board.scale * 100.0) as u32,
         board.words.clone(),
     )
@@ -211,6 +236,7 @@ impl DashboardPanel {
 }
 
 struct CardView {
+    heading: Vec<Retained<NSTextField>>,
     back: Retained<NSBox>,
     icon: Option<[Retained<NSView>; 2]>,
     digit: Option<[Retained<NSView>; 2]>,
@@ -220,13 +246,13 @@ struct CardView {
     title: Retained<NSTextField>,
     dot: Option<Retained<NSBox>>,
     lines: Vec<Retained<NSTextField>>,
-    button: Option<Retained<NSButton>>,
+    buttons: Vec<Retained<NSButton>>,
+    picker: Option<(Retained<NSTextField>, Retained<NSPopUpButton>)>,
 }
 
 #[derive(Default)]
 struct Built {
     board: Board,
-    group: Option<Retained<NSTextField>>,
     empty: Vec<Retained<NSTextField>>,
     cards: Vec<CardView>,
 }
@@ -282,10 +308,6 @@ impl Column {
         };
         let inner = width - 2.0 * MARGIN;
         let mut y = MARGIN;
-        if let Some(group) = &built.group {
-            put(group, MARGIN, y, inner, tall(group));
-            y += tall(group) + GAP;
-        }
         if !built.empty.is_empty() {
             y += 40.0;
         }
@@ -295,6 +317,9 @@ impl Column {
             put(line, MARGIN, y, inner, height.ceil());
             y += height + GAP;
         }
+        if !built.empty.is_empty() {
+            y += 24.0;
+        }
         for card in &built.cards {
             y += card.lay_out(MARGIN, y, inner, built.board.scale) + GAP;
         }
@@ -303,10 +328,32 @@ impl Column {
 }
 
 impl CardView {
-    /// Returns the card's height.
+    /// Returns the card's height, with its heading.
     fn lay_out(&self, x: f64, y: f64, width: f64, scale: f64) -> f64 {
+        let mut top = y;
+        for words in &self.heading {
+            put(words, x, top, width, tall(words));
+            top += tall(words) + 2.0;
+        }
+        if !self.heading.is_empty() {
+            top += GAP - 2.0;
+        }
+        top - y + self.lay_out_card(x, top, width, scale)
+    }
+
+    fn lay_out_card(&self, x: f64, y: f64, width: f64, scale: f64) -> f64 {
         let icon = ICON * scale;
-        let left = x + PADDING + icon + PADDING;
+        let left = match &self.icon {
+            Some(_) => x + PADDING + icon + PADDING,
+            None => {
+                x + PADDING
+                    + if self.digit.is_some() {
+                        icon + PADDING
+                    } else {
+                        0.0
+                    }
+            }
+        };
         let right = x + width - PADDING;
         let mut end = right;
         for button in [&self.hide, &self.rename].into_iter().flatten() {
@@ -324,13 +371,14 @@ impl CardView {
         put(&self.title, left, at, end - GAP - left, title);
         at += title + 3.0;
 
-        let button = self.button.as_ref().map(|button| {
-            let size = button.frame().size;
-            (button, size, width >= WIDE * scale)
-        });
-        let words_end = match button {
-            Some((_, size, true)) => right - size.width - GAP,
-            _ => right,
+        let sizes = self.buttons.iter().map(|button| button.frame().size);
+        let widest = sizes.clone().map(|size| size.width).fold(0.0, f64::max);
+        let stacked: f64 = sizes.map(|size| size.height + 4.0).sum();
+        let beside = width >= WIDE * scale;
+        let words_end = if beside && !self.buttons.is_empty() {
+            right - widest - GAP
+        } else {
+            right
         };
         for (place, line) in self.lines.iter().enumerate() {
             let height = tall(line);
@@ -342,15 +390,51 @@ impl CardView {
             put(line, start, at, words_end - start, height);
             at += height + 1.0;
         }
-        if let Some((button, size, false)) = button {
-            at += 5.0;
-            put(button, left, at, size.width, size.height);
+        if let Some((words, choice)) = &self.picker {
+            at += 4.0;
+            let size = choice.frame().size;
+            let named = words.fittingSize();
+            let start = left + named.width.ceil() + 6.0;
+            let middle = at + (size.height - named.height) / 2.0;
+            put(words, left, middle, named.width.ceil() + 4.0, named.height);
+            let room = (words_end - start).min(size.width);
+            put(choice, start, at, room, size.height);
             at += size.height;
         }
-        let height = (at + PADDING - y).max(icon + 2.0 * PADDING);
-        if let Some((button, size, true)) = button {
-            let top = y + height - PADDING - size.height;
-            put(button, right - size.width, top, size.width, size.height);
+        if !beside && !self.buttons.is_empty() {
+            at += 5.0;
+            let mut start = left;
+            let mut row = 0.0_f64;
+            for button in &self.buttons {
+                let size = button.frame().size;
+                if start > left && start + size.width > right {
+                    (start, at) = (left, at + row + 4.0);
+                }
+                put(button, start, at, size.width, size.height);
+                start += size.width + 6.0;
+                row = size.height;
+            }
+            at += row;
+        }
+        let least = match &self.icon {
+            Some(_) => icon + 2.0 * PADDING,
+            None => 0.0,
+        };
+        let mut height = (at + PADDING - y).max(least);
+        if beside && !self.buttons.is_empty() {
+            // Under the small buttons in the corner.
+            let corner = match self.hide {
+                Some(_) => title + 4.0,
+                None => 0.0,
+            };
+            height = height.max(corner + stacked - 4.0 + 2.0 * PADDING);
+            let mut under = y + height - PADDING;
+            for button in &self.buttons {
+                let size = button.frame().size;
+                under -= size.height;
+                put(button, right - size.width, under, size.width, size.height);
+                under -= 4.0;
+            }
         }
         if let Some([back, letters]) = &self.icon {
             let top = y + (height - icon) / 2.0;
@@ -369,16 +453,33 @@ impl CardView {
     }
 
     fn views(&self) -> Vec<&NSView> {
-        let mut views: Vec<&NSView> = vec![&self.back];
+        let mut views: Vec<&NSView> = (self.heading.iter()).map(|it| &***it as &NSView).collect();
+        views.push(&self.back);
         views.extend(self.icon.iter().flatten().map(|view| &**view));
         views.extend(self.digit.iter().flatten().map(|view| &**view));
         views.push(&self.title);
         views.push(&self.tag);
         views.extend(self.dot.iter().map(|dot| &***dot as &NSView));
         views.extend(self.lines.iter().map(|line| &****line as &NSView));
-        let buttons = [&self.button, &self.rename, &self.hide];
-        views.extend((buttons.into_iter().flatten()).map(|button| &****button as &NSView));
+        if let Some((words, choice)) = &self.picker {
+            views.extend([&***words as &NSView, &****choice as &NSView]);
+        }
+        views.extend(self.all_buttons().map(|button| &***button as &NSView));
         views
+    }
+
+    fn all_buttons(&self) -> impl Iterator<Item = &Retained<NSButton>> {
+        (self.buttons.iter()).chain(&self.rename).chain(&self.hide)
+    }
+
+    /// Shows the choice there is, also after one that was not taken.
+    fn show_choice(&self, card: &Card) {
+        if let (Some((_, choice)), Some(picker)) = (&self.picker, &card.picker) {
+            let at = picker.picked as NSInteger;
+            if choice.indexOfSelectedItem() != at {
+                choice.selectItemAtIndex(at);
+            }
+        }
     }
 
     fn say(&self, card: &Card) {
@@ -399,14 +500,16 @@ impl CardView {
             dot.setFillColor(&dot_colour(card.badge, system_is_dark()));
         }
         // The same words on every card: VoiceOver adds whose they are.
-        for button in [&self.button, &self.rename, &self.hide]
-            .into_iter()
-            .flatten()
-        {
+        for button in self.all_buttons() {
             let what = button.toolTip().unwrap_or_else(|| button.title());
             let name = format!("{what}, {}", card.title);
             button.setAccessibilityLabel(Some(&NSString::from_str(&name)));
         }
+        if let (Some((_, choice)), Some(picker)) = (&self.picker, &card.picker) {
+            let name = format!("{}, {}", picker.label, card.title);
+            choice.setAccessibilityLabel(Some(&NSString::from_str(&name)));
+        }
+        self.show_choice(card);
     }
 }
 
@@ -416,9 +519,18 @@ enum Part {
     Rename,
     Hide,
     Title,
+    Second,
+    Picker,
 }
 
-const PARTS: [Part; 4] = [Part::Main, Part::Rename, Part::Hide, Part::Title];
+const PARTS: [Part; 6] = [
+    Part::Main,
+    Part::Rename,
+    Part::Hide,
+    Part::Title,
+    Part::Second,
+    Part::Picker,
+];
 
 fn tag_of(card: usize, part: Part) -> NSInteger {
     let part = PARTS.iter().position(|it| *it == part).unwrap_or(0);
@@ -447,6 +559,11 @@ define_class!(
         #[unsafe(method(press:))]
         fn press(&self, sender: &NSButton) {
             self.pressed(sender.tag());
+        }
+
+        #[unsafe(method(pick:))]
+        fn pick(&self, sender: &NSPopUpButton) {
+            self.picked(sender);
         }
 
         #[unsafe(method(twice:))]
@@ -532,6 +649,14 @@ impl Controller {
         Some((tag / TAGS, *PARTS.get(tag % TAGS)?, card))
     }
 
+    fn picked(&self, choice: &NSPopUpButton) {
+        let option = usize::try_from(choice.indexOfSelectedItem());
+        if let (Some((_, _, card)), Ok(option)) = (self.card(choice.tag()), option) {
+            let session = card.session;
+            self.tell(DashboardEvent::Picked { session, option });
+        }
+    }
+
     fn pressed(&self, tag: NSInteger) {
         let Some((_, part, card)) = self.card(tag) else {
             return;
@@ -539,10 +664,14 @@ impl Controller {
         let action = match part {
             Part::Rename | Part::Title => return self.edit(tag),
             Part::Hide => CardAction::Hide,
-            Part::Main => match &card.button {
-                Some(button) => button.action,
-                None => return,
-            },
+            Part::Picker => return,
+            Part::Main | Part::Second => {
+                let at = usize::from(part == Part::Second);
+                match card.buttons.get(at) {
+                    Some(button) => button.action,
+                    None => return,
+                }
+            }
         };
         let session = card.session;
         self.tell(DashboardEvent::Pressed { session, action });
@@ -556,7 +685,10 @@ impl Controller {
 
     /// Makes the title of this tag's card a field.
     fn edit(&self, tag: NSInteger) {
-        let Some((_, _, card)) = self.card(tag).filter(|(_, _, card)| !card.gone) else {
+        let Some((_, _, card)) = self
+            .card(tag)
+            .filter(|(_, _, card)| !card.gone && !card.plain)
+        else {
             return;
         };
         self.end_edit(true);
@@ -650,7 +782,8 @@ impl Controller {
             ]
         };
         let secondary = NSColor::secondaryLabelColor();
-        let icon = (!card.gone).then(|| {
+        let live = !card.gone && !card.plain;
+        let icon = (!card.initials.is_empty()).then(|| {
             sign(
                 &card.initials,
                 11.0,
@@ -681,10 +814,12 @@ impl Controller {
         );
         title.setTag(tag_of(at, Part::Title));
         title.setToolTip(Some(&NSString::from_str(&card.title)));
-        title.setPlaceholderString(Some(&NSString::from_str(&board.words.name)));
+        if live {
+            title.setPlaceholderString(Some(&NSString::from_str(&board.words.name)));
+        }
         // SAFETY: the field holds its delegate weakly; the window holds the controller.
         unsafe { title.setDelegate(Some(ProtocolObject::from_ref(self))) };
-        if !card.gone {
+        if live {
             let target: &AnyObject = self.as_ref();
             // SAFETY: the action is this class's, for a recognizer.
             let twice = unsafe {
@@ -710,7 +845,7 @@ impl Controller {
             false,
         );
         tag.setTextColor(Some(&NSColor::tertiaryLabelColor()));
-        let button = card.button.as_ref().map(|it| {
+        let buttons = card.buttons.iter().take(2).enumerate().map(|(place, it)| {
             let button = NSButton::new(mtm);
             button.setTitle(&NSString::from_str(&it.title));
             button.setBezelStyle(NSBezelStyle::Push);
@@ -721,13 +856,47 @@ impl Controller {
             });
             button.setFont(Some(&NSFont::systemFontOfSize(12.0 * scale)));
             button.sizeToFit();
-            self.wire(&button, tag_of(at, Part::Main));
+            button.setEnabled(it.ready);
+            let part = [Part::Main, Part::Second][place];
+            self.wire(&button, tag_of(at, part));
             button
         });
+        let picker = card.picker.as_ref().map(|it| {
+            let font = NSFont::systemFontOfSize(11.0 * scale);
+            let words = label(mtm, &it.label, &font, false);
+            words.setTextColor(Some(&secondary));
+            let choice = NSPopUpButton::new(mtm);
+            choice.setControlSize(NSControlSize::Small);
+            choice.setFont(Some(&font));
+            for option in &it.options {
+                choice.addItemWithTitle(&NSString::from_str(option));
+            }
+            choice.sizeToFit();
+            choice.setTag(tag_of(at, Part::Picker));
+            let target: &AnyObject = self.as_ref();
+            // SAFETY: the action is this class's; the window holds the controller.
+            unsafe {
+                choice.setTarget(Some(target));
+                choice.setAction(Some(sel!(pick:)));
+            }
+            (words, choice)
+        });
+        let heading = (card.heading.iter().flatten().enumerate())
+            .filter(|(_, text)| !text.is_empty())
+            .map(|(place, text)| {
+                let font = match place {
+                    0 => NSFont::boldSystemFontOfSize(12.0 * scale),
+                    _ => NSFont::systemFontOfSize(11.0 * scale),
+                };
+                let words = label(mtm, text, &font, false);
+                words.setTextColor(Some(&secondary));
+                words
+            });
         let own = |sign: &str, says: &str, part: Part| {
-            (!card.gone).then(|| self.small(sign, says, tag_of(at, part), scale))
+            live.then(|| self.small(sign, says, tag_of(at, part), scale))
         };
         let view = CardView {
+            heading: heading.collect(),
             back,
             icon,
             digit,
@@ -735,9 +904,10 @@ impl Controller {
             rename: own("✎", &board.words.rename, Part::Rename),
             hide: own("×", &board.words.hide, Part::Hide),
             title,
-            dot: (!card.gone).then(|| box_of(&secondary, DOT / 2.0)),
+            dot: live.then(|| box_of(&secondary, DOT / 2.0)),
             lines: lines.collect(),
-            button,
+            buttons: buttons.collect(),
+            picker,
         };
         view.say(card);
         view
@@ -745,12 +915,6 @@ impl Controller {
 
     fn build(&self, board: &Board) -> Built {
         let mtm = self.mtm();
-        let group = (!board.group.is_empty()).then(|| {
-            let font = NSFont::boldSystemFontOfSize(12.0 * board.scale);
-            let words = label(mtm, &board.group, &font, false);
-            words.setTextColor(Some(&NSColor::secondaryLabelColor()));
-            words
-        });
         let empty = |(at, text): (usize, &String)| {
             let font = match at {
                 0 => NSFont::boldSystemFontOfSize(14.0 * board.scale),
@@ -763,13 +927,12 @@ impl Controller {
             }
             words
         };
-        let empty = match board.cards.is_empty() {
+        let empty = match board.cards.iter().all(|card| card.plain) {
             true => board.empty.iter().enumerate().map(empty).collect(),
             false => vec![],
         };
         let cards = board.cards.iter().enumerate();
         Built {
-            group,
             empty,
             cards: cards
                 .map(|(at, card)| self.build_card(at, card, board))
@@ -907,6 +1070,7 @@ impl Dashboard {
                 if old != new {
                     view.say(new);
                 }
+                view.show_choice(new);
             }
             built.board = board.clone();
             return;
@@ -917,7 +1081,7 @@ impl Dashboard {
         for view in self.column().subviews().iter() {
             view.removeFromSuperview();
         }
-        for words in built.group.iter().chain(&built.empty) {
+        for words in &built.empty {
             self.column().addSubview(words);
         }
         for view in built.cards.iter().flat_map(CardView::views) {
@@ -975,10 +1139,11 @@ impl Dashboard {
         let at = (built.board.cards.iter()).position(|card| card.session == session)?;
         let view = built.cards.get(at)?;
         match part {
-            Part::Main => view.button.clone(),
+            Part::Main => view.buttons.first().cloned(),
+            Part::Second => view.buttons.get(1).cloned(),
             Part::Rename => view.rename.clone(),
             Part::Hide => view.hide.clone(),
-            Part::Title => None,
+            Part::Title | Part::Picker => None,
         }
     }
 
@@ -1037,8 +1202,14 @@ impl Dashboard {
 
     /// As if the owner pressed this button. Returns what VoiceOver calls it.
     pub fn press(&self, session: &str, action: CardAction) -> Option<String> {
+        let second = {
+            let built = self.column().ivars().built.borrow();
+            let card = built.board.cards.iter().find(|it| it.session == session)?;
+            card.buttons.iter().position(|it| it.action == action) == Some(1)
+        };
         let part = match action {
             CardAction::Hide => Part::Hide,
+            _ if second => Part::Second,
             _ => Part::Main,
         };
         let button = self.button(session, part)?;
@@ -1046,6 +1217,19 @@ impl Dashboard {
         // SAFETY: its target is the controller, alive as long as `self`.
         unsafe { button.performClick(None) };
         name
+    }
+
+    /// As if the owner chose this option. Returns the option shown before.
+    pub fn pick(&self, session: &str, option: usize) -> Option<usize> {
+        let choice = {
+            let built = self.column().ivars().built.borrow();
+            let at = (built.board.cards.iter()).position(|card| card.session == session)?;
+            built.cards.get(at)?.picker.as_ref()?.1.clone()
+        };
+        let before = usize::try_from(choice.indexOfSelectedItem()).ok();
+        choice.selectItemAtIndex(option as NSInteger);
+        self.controller.picked(&choice);
+        before
     }
 
     /// As if the owner typed a name and pressed Return, or Escape.

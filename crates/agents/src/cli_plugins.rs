@@ -35,7 +35,8 @@ fn from_env(name: &str, otherwise: PathBuf) -> PathBuf {
         .unwrap_or(otherwise)
 }
 
-fn find_program(name: &str, home: &Path) -> Option<PathBuf> {
+/// Where this program is, among the usual folders.
+pub fn find_program(name: &str, home: &Path) -> Option<PathBuf> {
     let folders = search_folders(home);
     let mut paths = folders.iter().map(|folder| folder.join(name));
     paths.find(|path| path.is_file())

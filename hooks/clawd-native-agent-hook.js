@@ -352,7 +352,6 @@ function folderOf(payload, env) {
   return dir ? toTitle(path.basename(dir)) : undefined;
 }
 
-/** The body to post, `null` to post nothing, or `PERMISSION`. */
 /** What Kimi wants to do, for its card. Only the terminal can allow it. */
 function wanted(payload) {
   const text = [payload.display?.command, payload.action, payload.tool_input?.command]
@@ -360,6 +359,7 @@ function wanted(payload) {
   return text && Array.from(text.trim()).slice(0, 200).join("");
 }
 
+/** The body to post, `null` to post nothing, or `PERMISSION`. */
 function buildBody(agentId, raw, payload, env) {
   const agent = AGENTS[agentId];
   if (!agent || !Object.hasOwn(agent.events, raw)) return null;
@@ -381,6 +381,7 @@ function buildBody(agentId, raw, payload, env) {
     prompt_id: toId(payload.prompt_id ?? payload.promptId),
     turn_id: toId(payload.turn_id),
     folder: folderOf(payload, env),
+    model: toId(payload.model_id) || toId(payload.model) || toId(env.DEEPSEEK_MODEL),
     asks_for: agentId === "kimi-cli" && raw === "PermissionRequest" ? wanted(payload) : undefined,
   };
 }

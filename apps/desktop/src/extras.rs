@@ -182,6 +182,69 @@ pub fn start(own: &Path, choices: Choices) {
     *EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(extras);
 }
 
+/// A Claude session that may be taken up again.
+#[derive(Clone, Debug)]
+pub struct Recent {
+    pub row: history::Row,
+    /// Whether Claude still has its transcript; `None` when that is not known.
+    pub transcript: Option<bool>,
+    /// Taking it up again should work: the transcript and the folder are there.
+    pub certain: bool,
+}
+
+/// The most certain rows the Dashboard lists, as the original's.
+const MAX_RECENT: usize = 25;
+
+fn history_place() -> Option<(PathBuf, Option<f64>)> {
+    let guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    guard.as_ref().map(|it| (it.history.clone(), it.boot))
+}
+
+/// Reads the history and looks for the transcripts: never on the main thread.
+pub fn recent(home: &Path) -> Vec<Recent> {
+    let Some((dir, boot)) = history_place() else {
+        return vec![];
+    };
+    let mut certain = 0;
+    let rows = history::load(&dir, now_ms(), boot).into_iter().map(|row| {
+        let claude = match &row.profile {
+            history::Profile::Default => home.join(".claude"),
+            history::Profile::Custom(dir) => PathBuf::from(dir),
+        };
+        let transcript = history::transcript_present(&claude.join("projects"), &row);
+        let folder = Path::new(&row.cwd);
+        let there = folder.is_absolute() && folder.is_dir();
+        Recent {
+            certain: transcript == Some(true) && there,
+            row,
+            transcript,
+        }
+    });
+    rows.filter(|recent| {
+        certain += usize::from(recent.certain);
+        !recent.certain || certain <= MAX_RECENT
+    })
+    .collect()
+}
+
+/// Opens Terminal on `claude --resume` for this row. Waits for it, so never on the main thread.
+pub fn resume(home: &Path, key: &str) -> bool {
+    let words = || {
+        let (dir, boot) = history_place()?;
+        let row = history::resume_target(&dir, key, now_ms(), boot)?;
+        let claude = agents::cli_plugins::find_program("claude", home)?;
+        history::resume_command(claude.to_str()?, &row)
+    };
+    let Some(words) = words() else { return false };
+    let mut command = Command::new("/usr/bin/osascript");
+    command
+        .args(words)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command.status().is_ok_and(|status| status.success())
+}
+
 /// Footprints and the session history of one event. Called on a server thread.
 pub fn record(event: &Event) {
     let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -282,20 +345,26 @@ fn record_recap(
     write(recap, metrics, dedupe, &event.session);
 }
 
-/// Claude's limits from its status line: kept, and the reminders that are due shown.
+/// An agent's limits from its status line: kept, and the reminders that are due shown.
 /// Says whether the ring has something new to show.
-pub fn claude_quota(group: &Value) -> bool {
+pub fn line_quota(agent: &str, group: &Value) -> bool {
+    let (provider, fields): (_, &[&str]) = if agent == "antigravity-cli" {
+        quota::PROVIDERS[0]
+    } else {
+        ("claudeQuota", &quota::CLAUDE_FIELDS)
+    };
     let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
     let Some(extras) = guard.as_mut() else {
         return false;
     };
-    if !extras.choices.claude_quota {
+    // Antigravity's come with its hooks, which the owner asked for.
+    if provider == "claudeQuota" && !extras.choices.claude_quota {
         return false;
     }
-    let Some(group) = quota::normalize_group(group, &quota::CLAUDE_FIELDS) else {
+    let Some(group) = quota::normalize_group(group, fields) else {
         return false;
     };
-    let quotas = json!({ "claudeQuota": quota::group_value(&group) });
+    let quotas = json!({ provider: quota::group_value(&group) });
     account(extras, &quotas)
 }
 

@@ -207,3 +207,65 @@ pub fn evaluate(mode: Mode, interaction: &Interaction, hold: bool) -> Action {
     // A tool request with no tool name cannot reach here: it is never eligible.
     if hold { Action::Defer } else { Action::Allow }
 }
+
+/// The most sessions that may have a rule of their own, as the original's.
+const MAX_SESSIONS: usize = 64;
+
+/// The rule of one session, kept only while the app runs, as `src/session-automation-store.js`:
+/// it asks every time, or approves the ordinary tools of that session alone. Never *everything*.
+#[derive(Debug, Default)]
+pub struct SessionModes(Vec<(String, Mode)>);
+
+impl SessionModes {
+    pub fn get(&self, session: &str) -> Option<Mode> {
+        (self.0.iter())
+            .find(|(id, _)| id == session)
+            .map(|(_, mode)| *mode)
+    }
+
+    /// `None` follows the rule of all. Says whether there was room for it.
+    pub fn set(&mut self, session: &str, mode: Option<Mode>) -> bool {
+        let before = self.0.iter().position(|(id, _)| id == session);
+        let Some(mode) = mode else {
+            before.map(|at| self.0.remove(at));
+            return true;
+        };
+        let mode = match mode {
+            Mode::Off => Mode::Off,
+            Mode::AutoTools | Mode::Unattended => Mode::AutoTools,
+        };
+        match before {
+            Some(at) => self.0[at].1 = mode,
+            None if self.0.len() >= MAX_SESSIONS => return false,
+            None => self.0.push((session.into(), mode)),
+        }
+        true
+    }
+
+    /// Trust ends with the sight of its session. *Ask every time* stays, as the session may
+    /// only be hidden, until its place is needed.
+    pub fn keep(&mut self, is_open: impl Fn(&str) -> bool) {
+        self.0
+            .retain(|(id, mode)| *mode == Mode::Off || is_open(id));
+        while self.0.len() >= MAX_SESSIONS {
+            let Some(at) = self.0.iter().position(|(id, _)| !is_open(id)) else {
+                break;
+            };
+            self.0.remove(at);
+        }
+    }
+
+    /// The rule for a request. When it is not certain that the request is of the session it
+    /// names, that session's rule can only make it stricter.
+    pub fn effective(&self, session: &str, certain: bool, all: Mode) -> Mode {
+        let rank = |mode: Mode| match mode {
+            Mode::Off => 0,
+            Mode::AutoTools => 1,
+            Mode::Unattended => 2,
+        };
+        match self.get(session) {
+            Some(own) if certain || rank(own) < rank(all) => own,
+            _ => all,
+        }
+    }
+}

@@ -15,7 +15,7 @@ fn main() {
     use objc2_foundation::{NSPoint, NSString};
     use platform::Rect;
     use platform::macos::{
-        Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent,
+        Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent, Picker,
     };
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -26,6 +26,8 @@ fn main() {
 
     let card = |id: &str, title: &str| Card {
         session: id.into(),
+        heading: None,
+        plain: false,
         digit: None,
         gone: false,
         tag: "#abc".into(),
@@ -33,10 +35,12 @@ fn main() {
         title: title.into(),
         badge: Badge::Running,
         lines: vec!["Claude Code · Running".into(), "/work".into()],
-        button: Some(CardButton {
+        buttons: vec![CardButton {
             action: CardAction::Focus,
             title: "Go to Terminal".into(),
-        }),
+            ready: true,
+        }],
+        picker: None,
     };
     let mut board = Board {
         title: "Dashboard".into(),
@@ -186,6 +190,54 @@ fn main() {
     window.show(&board);
     key(false, 23, plain, false);
     key(true, 53, plain, false);
+    assert_eq!(seen.take(), []);
+
+    // A second button, a choice, and a card that is no session.
+    let mut more = board.clone();
+    more.cards[1].buttons.push(CardButton {
+        action: CardAction::MarkRead,
+        title: "Mark read".into(),
+        ready: true,
+    });
+    more.cards[1].picker = Some(Picker {
+        label: "This session".into(),
+        options: vec!["As all".into(), "Ask".into(), "Approve".into()],
+        picked: 1,
+    });
+    let mut old = card("old", "Yesterday");
+    old.plain = true;
+    old.heading = Some(["Recent".into(), "Go on with one.".into()]);
+    old.buttons[0].action = CardAction::Resume;
+    more.cards.push(old);
+    let before = window.words().len();
+    window.show(&more);
+    assert_eq!(window.words().len(), before + 1);
+    let name = window.press("b", CardAction::MarkRead);
+    assert_eq!(name.as_deref(), Some("Mark read, Other"));
+    assert_eq!(window.press("old", CardAction::Hide), None);
+    window.press("old", CardAction::Resume);
+    assert_eq!(window.pick("b", 2), Some(1));
+    assert_eq!(
+        seen.take(),
+        [
+            pressed("b", CardAction::MarkRead),
+            pressed("old", CardAction::Resume),
+            DashboardEvent::Picked {
+                session: "b".into(),
+                option: 2
+            },
+        ]
+    );
+    // A choice that was not taken goes back.
+    window.show(&more);
+    assert_eq!(window.pick("b", 1), Some(1));
+    window.begin_rename("old");
+    assert!(!window.is_editing());
+    seen.take();
+    // One that cannot be pressed now says nothing.
+    more.cards[2].buttons[0].ready = false;
+    window.show(&more);
+    window.press("old", CardAction::Resume);
     assert_eq!(seen.take(), []);
 
     window.show(&Board {

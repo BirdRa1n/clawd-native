@@ -42,11 +42,12 @@ use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
-    PickerText, PowerMonitor, ReopenMonitor, SettingsWindow, SpaceMonitor, StatusItem, Timer,
-    WakeMonitor, choose_file, command_is_held, confirm, cursor_position, fullscreen_in_front,
-    low_power_mode, on_ac_power, on_main, prefers_portuguese, read_process, reduce_motion, screens,
-    set_text_scale, show_alert, show_in_dock, system_is_dark, tmux_clients, tmux_program,
+    AppearanceMonitor, AreaPicker, BubbleChoice, Confirm, CursorMonitor, ExitMonitor, HotKeys,
+    KeepAwake, PickerText, PowerMonitor, ReopenMonitor, SettingsWindow, SpaceMonitor, StatusItem,
+    Timer, WakeMonitor, choose_file, command_is_held, confirm, cursor_position,
+    fullscreen_in_front, low_power_mode, on_ac_power, on_main, prefers_portuguese, read_process,
+    reduce_motion, screens, set_text_scale, show_alert, show_in_dock, system_is_dark, tmux_clients,
+    tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Permission, Report, Server, Tmux};
@@ -787,6 +788,7 @@ impl App {
         let version = self.machine.borrow().version();
         if self.awake_of.replace(version) != version {
             self.keep_awake_if_working();
+            self.dashboard.keep_modes(&self.machine.borrow().snapshot());
         }
         match shown {
             Some(shown) => (self.reactions.borrow_mut()).state_changed(shown.state, now),
@@ -1549,12 +1551,13 @@ impl App {
                         ),
                     bubbles: self.settings.borrow().permission_bubbles(),
                     portuguese: self.portuguese(),
-                    automation: self.automation.get(),
+                    automation: self.automation_for(&asked.request),
                     reminder: self.settings.borrow().destructive_reminder(),
                     from: crate::permissions::from(
                         asked.request.agent.as_deref(),
                         self.host_of(&asked.request.session).as_deref(),
                     ),
+                    trust: self.is_certain(&asked.request),
                 };
                 let (id, request) = (asked.id, asked.request.clone());
                 let far = Permissions::may_go_far(&request, &rules) && self.channels.can_decide();
@@ -1593,6 +1596,17 @@ impl App {
     }
 
     fn permission_chosen(&self, id: u64, choice: Picked) {
+        let trusts = self.permissions.borrow().trusts(id, &choice);
+        if let Some(session) = trusts {
+            return self.trust_session(session, move |app, trusted| {
+                if !trusted {
+                    app.permissions.borrow().open_again(id);
+                    return;
+                }
+                let allow = Picked::Button(BubbleChoice::Allow);
+                app.permission_chosen(id, allow);
+            });
+        }
         if !matches!(choice, Picked::Remote(_)) {
             self.channels.finish(id, true);
         }
@@ -2360,10 +2374,18 @@ fn receive(
     if !tools::is_followed(&event.agent) {
         return;
     }
-    if quota.as_ref().is_some_and(crate::extras::claude_quota) {
+    if (quota.as_ref()).is_some_and(|quota| crate::extras::line_quota(&event.agent, quota)) {
         with_app(remote.clone(), App::update_hud);
     }
     if metadata_only {
+        if event.context.is_some() || event.model.is_some() {
+            with_app(remote, move |app| {
+                app.update(|machine, _| {
+                    machine.on_status_line(&event.session, event.context, event.model);
+                    None
+                });
+            });
+        }
         return;
     }
     crate::extras::record(&event);

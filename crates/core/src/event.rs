@@ -66,6 +66,8 @@ pub struct Event {
     /// The folder it works in, for the session history and its resume command.
     pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
+    /// The language model, as the agent names it.
+    pub model: Option<String>,
     /// The agent's own turn id, such as Codex's `turn_id`.
     pub turn: Option<String>,
     /// The whole session is a subagent's (Codex runs them as sessions of their own).
@@ -109,6 +111,7 @@ impl Event {
             folder: None,
             cwd: None,
             context: None,
+            model: None,
             turn: None,
             subagent_session: false,
             internal: false,

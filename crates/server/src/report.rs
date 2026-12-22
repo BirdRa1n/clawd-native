@@ -16,8 +16,8 @@ pub struct Report {
     pub hook_pid: Option<u32>,
     /// The agent runs inside tmux.
     pub tmux: Option<Tmux>,
-    /// Claude's subscription limits from its status line: `{claudeFiveHour, claudeWeekly}`
-    /// buckets, checked by the app.
+    /// The agent's subscription limits from its status line, checked by the app: Claude's
+    /// `{claudeFiveHour, claudeWeekly}` buckets, or Antigravity's four.
     pub quota: Option<Value>,
     /// Only for what it carries, such as `quota`: no session starts or changes.
     pub metadata_only: bool,
@@ -99,7 +99,11 @@ struct Body {
     #[serde(default)]
     cwd: Value,
     #[serde(default)]
+    model: Value,
+    #[serde(default)]
     claude_quota: Value,
+    #[serde(default)]
+    antigravity_quota: Value,
     #[serde(default)]
     metadata_only: bool,
     #[serde(default)]
@@ -203,6 +207,7 @@ impl Report {
             folder: name(&body.folder),
             cwd: path(&body.cwd),
             context: context(&body.context_usage),
+            model: name(&body.model).filter(|model| !model.chars().any(char::is_control)),
             turn: body.turn_id,
             subagent_session: body.subagent_session,
             internal: body.internal_thread,
@@ -213,7 +218,12 @@ impl Report {
             event,
             hook_pid: body.hook_pid,
             tmux: Tmux::read(&body.tmux, &body.tmux_pane),
-            quota: (body.claude_quota.is_object()).then_some(body.claude_quota),
+            quota: Some(if body.agent_id == "antigravity-cli" {
+                body.antigravity_quota
+            } else {
+                body.claude_quota
+            })
+            .filter(Value::is_object),
             metadata_only: body.metadata_only,
             turn_ask: turn_ask(&body.claude_turn_ask),
             asks_for: name(&body.asks_for),

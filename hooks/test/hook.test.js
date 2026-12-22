@@ -97,6 +97,11 @@ for (const [event, state] of Object.entries(STATES)) {
   });
 }
 
+test("sends the model's name", async () => {
+  await run("SessionStart", { session_id: "s1", model: "claude-opus" });
+  assert.equal(received[0].body.model, "claude-opus");
+});
+
 test("sends ids but no content", async () => {
   const secret = "do-not-send";
   const body = await report("PreToolUse", {

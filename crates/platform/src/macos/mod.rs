@@ -42,7 +42,9 @@ pub use bundle::{
 pub use choose_file::{choose_file, choose_program, choose_where_to_save, move_to_trash};
 pub use clipboard::copy_text;
 pub use cursor::{CursorMonitor, command_is_held, cursor_position};
-pub use dashboard::{Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent};
+pub use dashboard::{
+    Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent, Picker,
+};
 pub use display_link::FrameClock;
 pub use displays::{DisplayMonitor, screens, work_areas};
 pub use edit_menu::edit_menu;

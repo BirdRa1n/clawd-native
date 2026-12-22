@@ -579,3 +579,37 @@ fn copilot_does_not_answer_beside_a_permission_hook_of_the_users() {
         assert!(asks().iter().all(|hook| hook["bash"] == "audit"), "{file}");
     }
 }
+
+#[test]
+fn antigravitys_status_line_takes_only_an_empty_place() {
+    let home = Home::new();
+    let integration = (INTEGRATIONS.iter())
+        .find(|i| i.agent == "antigravity-cli")
+        .unwrap();
+    let cmd = cmd(&home.0, "antigravity-cli");
+    fs::create_dir_all(home.0.join(".gemini/config")).unwrap();
+    let settings = agents::antigravity::settings_path(&home.0);
+    let line = || -> Value {
+        let text = fs::read_to_string(&settings).unwrap();
+        serde_json::from_str::<Value>(&text).unwrap()["statusLine"].clone()
+    };
+    // Not made where Antigravity has none.
+    integration.install(&home.0, &cmd).unwrap();
+    assert!(!settings.exists());
+
+    fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    let before = "{ \"theme\": \"dark\" }";
+    fs::write(&settings, before).unwrap();
+    integration.install(&home.0, &cmd).unwrap();
+    let ours = line()["command"].as_str().unwrap().to_owned();
+    assert!(ours.contains("clawd-native-antigravity-line.js"));
+    integration.install(&home.0, &cmd).unwrap();
+    integration.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_to_string(&settings).unwrap(), before);
+
+    let own = r#"{"statusLine":{"type":"","command":"mine"}}"#;
+    fs::write(&settings, own).unwrap();
+    integration.install(&home.0, &cmd).unwrap();
+    integration.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_to_string(&settings).unwrap(), own);
+}

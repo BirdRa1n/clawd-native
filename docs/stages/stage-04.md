@@ -84,7 +84,7 @@ Notes:
 - The reminder (`crates/core/src/reminder.rs`) is the original's destructive-command reader: quote-aware splitting, `$( … )` and backticks, `sh -c`, wrappers, the same tags. `tools/record-reminder.cjs` records 186 verdicts, mostly from the original's own tests; the port holds every one the original holds. It leaves out the original's exceptions (`--dry-run`, `--force-with-lease`, disposable paths) and its reading of heredoc commit messages, so it can hold where the original would not, never the reverse.
 - As in the original, the reminder pauses automation only when `destructiveActionReminder` is on (off by default). The plan's "always asked about" was not the original's behaviour; parity wins, and stage 5 exposes the switch.
 - The bubble shows the original's badge: "Destructive action — may not be recoverable", or why automation paused. Checked live with a test copy: `ls` allowed with no bubble, `rm -rf` held with the badge.
-- Session trust is not ported: the original never offers it for Claude Code (its identity table marks Claude Code sessions `identity-verification-required`; only local Codex qualifies). It returns with Codex permissions. The external review command (`permissionReviewCommand`) is not ported either.
+- Session trust is not ported: the original never offers it for Claude Code (its identity table marks Claude Code sessions `identity-verification-required`; only local Codex qualifies). It came with stage 5's Dashboard on 2026-12-22, for Codex in the terminal. The external review command (`permissionReviewCommand`) is not ported either.
 
 ### Task 5: HUD and badge
 

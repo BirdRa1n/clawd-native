@@ -144,7 +144,7 @@ MiniMax Code, KiroCrew and OpenClaw got their installers on 2026-12-21, tested i
 
 ### Gaps
 
-- **Antigravity**'s status line is not written: it is only a second source of context usage. Antigravity asks for permission by itself; nothing can take its place.
+- **Antigravity**'s status line (2026-12-22, `hooks/clawd-native-antigravity-line.js`) gives the model, the context and the quotas of Gemini and of the other models. It is put in `~/.gemini/antigravity-cli/settings.json` with the hooks, only when that file exists and has no other status line, and is taken out with them. Antigravity asks for permission by itself; nothing can take its place. Not tested with the real program.
 - **OpenCode 2.x** reads a `plugins` list with another plugin form. The version of the `opencode` command decides which list has us; without an answer we stay where we are. A configuration with comments (JSONC) is left alone and reported, never rewritten.
 - **Copilot CLI**'s permission hook is registered only when no other permission hook is in its files, and steps aside for a project's own: Copilot joins them all, and a later allow undoes an earlier deny.
 - **Hermes Agent, DeepSeek Harness, OpenCode (both forms), Copilot CLI and Antigravity were tested only against stand-ins**: none is on this Mac.

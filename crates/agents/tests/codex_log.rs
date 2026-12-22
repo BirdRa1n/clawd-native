@@ -280,3 +280,36 @@ fn a_look_tells_only_the_newest_counts() {
     ];
     assert_eq!(codex_log::newest(logs), kept);
 }
+
+#[test]
+fn only_the_owners_conversation_in_the_terminal_is_certain() {
+    let cli = |originator: &str, more: Value| {
+        let folder = Folder::new();
+        let id = "0199a213-81c0-7800-8aa1-bbab2a035a53";
+        let path = (folder.0).join(format!("rollout-2026-12-22T10-00-00-{id}.jsonl"));
+        let mut payload =
+            json!({ "id": id, "cwd": "/w", "originator": originator, "source": "cli" });
+        for (key, value) in more.as_object().unwrap() {
+            payload[key] = value.clone();
+        }
+        let at = "2026-12-22T10:00:00.000Z";
+        let start = json!({ "type": "task_started", "turn_id": "t1" });
+        let lines = [
+            json!({ "timestamp": at, "type": "session_meta", "payload": payload }),
+            json!({ "timestamp": at, "type": "event_msg", "payload": start }),
+        ];
+        append(&path, &lines.map(|line| format!("{line}\n")).concat());
+        let mut reader = Reader::new(folder.0.clone(), UNIX_EPOCH);
+        let seen = reader.read(&path, SystemTime::now());
+        seen.iter().rev().find_map(|log| match log {
+            Log::Event(event) => Some(event.details.cli),
+            _ => None,
+        })
+    };
+    assert_eq!(cli("codex-tui", json!({})), Some(true));
+    assert_eq!(cli("Codex Desktop", json!({})), Some(false));
+    assert_eq!(cli("codex-tui", json!({ "source": "exec" })), Some(false));
+    let child =
+        json!({ "source": { "subagent": { "thread_spawn": { "parent_thread_id": "p" } } } });
+    assert_ne!(cli("codex-tui", child), Some(true));
+}

@@ -42,6 +42,10 @@ pub struct SessionView {
     /// The whole path of the folder.
     pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
+    /// The language model, as the agent names it.
+    pub model: Option<String>,
+    /// It is certain which conversation it is, so it may have a permission rule of its own.
+    pub certain: bool,
     pub plan: Option<Plan>,
     /// Sessions at work for this one.
     pub helpers: usize,
@@ -185,6 +189,33 @@ impl Machine {
                 machine.settle(now_ms);
             }
         })
+    }
+
+    /// What the agent's status line says of a session it already has.
+    pub fn on_status_line(
+        &mut self,
+        id: &str,
+        context: Option<ContextUsage>,
+        model: Option<String>,
+    ) {
+        let Some(session) = self.sessions.iter_mut().find(|s| s.id == id) else {
+            return;
+        };
+        let context = context.or(session.context);
+        let model = model.or_else(|| session.model.clone());
+        if (context, &model) != (session.context, &session.model) {
+            (session.context, session.model) = (context, model);
+            self.version += 1;
+        }
+    }
+
+    /// The agent's log on this computer says whose conversation this is.
+    pub fn on_certain(&mut self, id: &str, certain: bool) {
+        let session = self.sessions.iter_mut().find(|s| s.id == id);
+        if let Some(session) = session.filter(|s| s.certain != certain) {
+            session.certain = certain;
+            self.version += 1;
+        }
     }
 
     /// What the agent's log says of a session it already has. Without a title or a context, the
@@ -359,6 +390,8 @@ impl Machine {
             folder: session.folder.clone(),
             cwd: session.cwd.clone(),
             context: session.context,
+            model: session.model.clone(),
+            certain: session.certain && session.agent_pid.is_some(),
             plan: session.plan,
             helpers: session.live_helpers(),
             badge: session.badge(),
@@ -821,8 +854,11 @@ fn update(
             known.clone_from(new);
         }
     }
-    // A subagent has a context of its own.
+    // A subagent has a context and a model of its own.
     session.context = event.context.filter(|_| is_main).or(session.context);
+    if is_main && event.model.is_some() {
+        session.model.clone_from(&event.model);
+    }
     if name == CODEX_QUESTION {
         // The turn goes on once the user answers.
         (session.event, session.event_at) = (name.into(), now_ms);

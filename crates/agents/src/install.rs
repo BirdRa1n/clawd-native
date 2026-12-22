@@ -4,7 +4,7 @@
 //! our script or calls our permission address.
 
 use crate::file::{Config, invalid, quote};
-use crate::{codex, kirocrew, toml_hooks};
+use crate::{antigravity, codex, kirocrew, toml_hooks};
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 
 pub const SCRIPT_NAME: &str = "clawd-native-agent-hook.js";
 /// The scripts the hook needs, side by side.
-const SCRIPTS: [(&str, &str); 4] = [
+const SCRIPTS: [(&str, &str); 5] = [
+    (antigravity::LINE_NAME, antigravity::LINE),
     (
         SCRIPT_NAME,
         include_str!("../../../hooks/clawd-native-agent-hook.js"),
@@ -821,6 +822,9 @@ impl Integration {
         if self.agent == "codex" {
             return codex::enable_feature(home);
         }
+        if self.agent == "antigravity-cli" {
+            antigravity::install_line(home, &cmd.node)?;
+        }
         Ok(None)
     }
 
@@ -858,6 +862,9 @@ impl Integration {
         }
         if self.agent == "codex" {
             codex::restore_feature(home)?;
+        }
+        if self.agent == "antigravity-cli" {
+            antigravity::uninstall_line(home)?;
         }
         Ok(())
     }

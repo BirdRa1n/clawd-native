@@ -95,6 +95,13 @@ define_class!(
 );
 
 impl BubbleView {
+    fn open_again(&self) {
+        self.ivars().chosen.set(false);
+        for (_, button) in self.ivars().buttons.borrow().iter() {
+            button.setEnabled(true);
+        }
+    }
+
     fn choose(&self, choice: BubbleChoice) {
         if self.ivars().chosen.replace(true) {
             return;
@@ -173,6 +180,11 @@ pub struct Bubble {
 }
 
 impl Bubble {
+    /// Its buttons work again after a choice that was given up.
+    pub fn open_again(&self) {
+        self.view.open_again();
+    }
+
     /// Made hidden; [`Bubble::show`] puts it on screen.
     pub fn new(
         mtm: MainThreadMarker,

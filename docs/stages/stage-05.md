@@ -143,7 +143,16 @@ Different from the original:
 
 Measured (release, 6 sessions): 26 MB open and 25 MB about 20 s after closing; the whole app used 0.9% of a core while open. The limit of 23 MB after closing is still **not met**.
 
-Not done: the history list with *Resume*, the quota summary, automation for one session, the model line (events carry no model). Groups by computer and *Mark read* come with SSH (stage 9).
+Added on 2026-12-22:
+
+- **Quotas** at the top, a card for each account in words (used, reset, how old), not bars; Kimi's has *Refresh*.
+- **Groups by computer**, this one first; *Mark read* on any session whose end was not seen (the original shows it only for remote ones); the **model** in a line, when the agent's hook, status line or both name it.
+- **Recent sessions** of Claude Code at the bottom, with *Resume* in Terminal (`claude --resume`). Rows whose transcript or folder is gone are folded behind a button. The history is read on another thread every 30 seconds, only while the window is open. A session not heard 30 seconds after *Resume* says so.
+- **One session's permission rule**, only for a Codex conversation started in the terminal on this Mac, as in the original: follow the global rule, ask every time, or approve its tools after a warning. It is also the last button of such a session's bubble. It is kept in memory for 64 sessions; trust ends when the session leaves the list. A request that cannot be tied to its session can only be made stricter by that rule.
+
+Different from the original: granting trust does not answer other requests already waiting; there is no list of rules of sessions out of sight, because only *ask every time* outlives them; a session that cannot have a rule shows nothing instead of *Unavailable*; the phone and the channels do not offer trust.
+
+Not tested: *Resume* with the real Terminal and Claude Code (macOS asks permission the first time), a real Codex session's rule. The new cards were drawn to images, wide and narrow, dark, and looked at.
 
 Not tested: the window by hand and with VoiceOver; the recorded shortcut pressed for real; a jump to a real terminal from the Dashboard; *Open Folder*. A temporary driver, not kept, sent the keys inside the real app (jump, Escape, Tab) and drew the window in both themes and at 1.4, in Portuguese only.
 

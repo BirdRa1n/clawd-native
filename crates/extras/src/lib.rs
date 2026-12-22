@@ -10,6 +10,7 @@ pub mod companions;
 pub mod history;
 pub mod js;
 pub mod quota;
+pub mod quota_lines;
 pub mod recap;
 pub mod recap_time;
 pub mod ring;

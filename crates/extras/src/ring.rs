@@ -430,7 +430,7 @@ pub struct Arc {
     pub fill: Option<(f64, Paint)>,
 }
 
-fn stale_after_ms(provider: &str) -> f64 {
+pub(crate) fn stale_after_ms(provider: &str) -> f64 {
     let minutes = match provider {
         "kimiQuota" => 7.0,
         "deepseekQuota" => 12.0,
@@ -488,7 +488,7 @@ fn window(source: &Value, provider: &RingProvider, weekly: bool, now_ms: f64) ->
     best
 }
 
-fn money(bucket: &Value) -> Option<String> {
+pub(crate) fn money(bucket: &Value) -> Option<String> {
     let amount = js::finite(bucket.get("amount"))?;
     let sign = if bucket["currency"] == "USD" {
         "$"

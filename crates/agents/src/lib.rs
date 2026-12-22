@@ -1,6 +1,7 @@
 //! Connects the agents: installs and removes their hooks. Nothing here runs on its own; the user
 //! asks for it.
 
+pub mod antigravity;
 pub mod claude;
 pub mod cli_plugins;
 pub mod codex;

@@ -91,6 +91,7 @@ impl App {
         let plan = details.plan.map(|(done, steps)| Plan { done, steps });
         self.update(|machine, _| {
             machine.on_details(session, details.title, context, plan);
+            machine.on_certain(session, details.cli);
             None
         });
     }

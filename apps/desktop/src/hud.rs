@@ -99,6 +99,10 @@ impl Huds {
         self.reminders.seen(session);
     }
 
+    pub fn is_unread(&self, session: &str) -> bool {
+        self.unread.contains(session)
+    }
+
     pub fn read(&mut self, session: &str) {
         self.unread.read(session);
     }

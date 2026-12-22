@@ -65,3 +65,41 @@ fn unattended_is_never_kept() {
     assert_eq!(Mode::Unattended.saved(), "auto-tools");
     assert_eq!(clawd_core::automation::AUTO_ANSWER, cases()["auto_answer"]);
 }
+
+#[test]
+fn a_session_may_have_a_rule_of_its_own() {
+    use clawd_core::automation::SessionModes;
+    let mut modes = SessionModes::default();
+    assert_eq!(modes.effective("a", true, Mode::AutoTools), Mode::AutoTools);
+    assert!(modes.set("a", Some(Mode::Off)));
+    assert_eq!(modes.effective("a", true, Mode::Unattended), Mode::Off);
+    // Never everything.
+    assert!(modes.set("b", Some(Mode::Unattended)));
+    assert_eq!(modes.effective("b", true, Mode::Off), Mode::AutoTools);
+    // A request that only says it is of that session gets no trust from it.
+    assert_eq!(modes.effective("b", false, Mode::Off), Mode::Off);
+    assert_eq!(
+        modes.effective("b", false, Mode::Unattended),
+        Mode::AutoTools
+    );
+    assert_eq!(modes.effective("a", false, Mode::AutoTools), Mode::Off);
+    // Trust ends when the session is gone from sight; caution does not.
+    modes.keep(|_| false);
+    assert_eq!((modes.get("a"), modes.get("b")), (Some(Mode::Off), None));
+    assert!(modes.set("a", None));
+    assert_eq!(modes.get("a"), None);
+}
+
+#[test]
+fn only_so_many_sessions_have_a_rule() {
+    use clawd_core::automation::SessionModes;
+    let mut modes = SessionModes::default();
+    for at in 0..64 {
+        assert!(modes.set(&at.to_string(), Some(Mode::Off)));
+    }
+    assert!(!modes.set("one more", Some(Mode::AutoTools)));
+    assert_eq!(modes.get("one more"), None);
+    // Those of sessions not seen any more make room.
+    modes.keep(|id| id != "3");
+    assert!(modes.set("one more", Some(Mode::AutoTools)));
+}

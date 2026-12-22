@@ -61,6 +61,8 @@ pub struct Details {
     pub context: Option<(u64, Option<u64>)>,
     /// Steps done, and all of them.
     pub plan: Option<(u32, u32)>,
+    /// The owner's own conversation in Codex's terminal program.
+    pub cli: bool,
 }
 
 /// A question of Codex's `request_user_input`.
@@ -622,7 +624,14 @@ impl Tracked {
             // Never back from a helper to one of the user's.
             self.helper |= helper;
         }
-        let Some(parent) = parent_of(payload, session) else {
+        let parent = parent_of(payload, session);
+        let text = |key: &str| payload.get(key).and_then(Value::as_str).unwrap_or_default();
+        let originator = text("originator").trim().to_lowercase();
+        self.details.cli = matches!(originator.as_str(), "codex-tui" | "codex_cli_rs")
+            && text("source") == "cli"
+            && !self.helper
+            && parent.is_none();
+        let Some(parent) = parent else {
             return;
         };
         // Threads that would be each other's parents are nobody's.

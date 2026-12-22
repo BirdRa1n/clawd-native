@@ -372,6 +372,37 @@ fn program(path: &Path, output: &str) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
+/// npm leaves a script for other systems beside its own, and `PATH` says neither's ending.
+#[cfg(windows)]
+#[test]
+fn finds_the_programs_of_windows() {
+    let home = Folder::new();
+    let write = |path: PathBuf, version: &str| {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, format!("@echo {version}\r\n")).unwrap();
+    };
+    let bin = home.0.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    for name in ["claude", "node"] {
+        fs::write(bin.join(name), "#!/bin/sh\n").unwrap();
+    }
+    let folders = std::slice::from_ref(&bin);
+    assert_eq!(find_version(&home.0, folders), None);
+    assert_eq!(node::find(&home.0, folders), None);
+
+    write(bin.join("claude.cmd"), "2.1.250 (Claude Code)");
+    assert_eq!(find_version(&home.0, folders), Some(Version(2, 1, 250)));
+    let app = home.0.join("AppData/Roaming/Claude/claude-code/2.1.200");
+    fs::create_dir_all(app).unwrap();
+    assert_eq!(find_version(&home.0, folders), Some(Version(2, 1, 200)));
+
+    let shims = home.0.join("scoop/shims");
+    write(shims.join("node.cmd"), "v22.1.0");
+    assert_eq!(node::find(&home.0, &[shims]), None, "starts another one");
+    write(bin.join("node.cmd"), "v22.1.0");
+    assert_eq!(node::find(&home.0, folders), Some(bin.join("node.cmd")));
+}
+
 #[cfg(unix)]
 #[test]
 fn finds_the_oldest_claude_in_use() {
@@ -534,4 +565,55 @@ fn a_status_line_that_replaced_ours_stays() {
     claude.write("{ not json");
     assert!(install_status_line(&claude.0, &home.0, Path::new("/node")).is_err());
     assert_eq!(claude.text(), "{ not json");
+}
+
+#[test]
+fn on_windows_node_starts_without_a_shell_or_with_powershell() {
+    let folder = Folder::new();
+    // Grok reads the hooks in the folder above, so one of its own.
+    let claude = folder.0.join("home/.claude");
+    fs::create_dir_all(&claude).unwrap();
+    let read = || -> Value {
+        let text = fs::read_to_string(claude.join("settings.json")).unwrap();
+        serde_json::from_str::<Value>(&text).unwrap()["hooks"]["Stop"][0]["hooks"][0].clone()
+    };
+    let (node, script) = (
+        r"C:\Program Files\nodejs\node.exe",
+        r"C:\it's me\clawd-native-hook.js",
+    );
+    let new = Hook {
+        node: node.into(),
+        script: script.into(),
+        version: Some(Version(2, 1, 280)),
+        start: Some(r"C:\it's me\clawd-native.exe".into()),
+    };
+    install(&claude, &new).unwrap();
+    assert_eq!(status(&claude, &new), HookStatus::Installed);
+    let direct = serde_json::json!({
+        "type": "command", "command": node, "args": [script, "Stop"], "async": true, "timeout": 5,
+    });
+    assert_eq!(read(), direct);
+    // What works stays when the version cannot be told.
+    let unknown = Hook {
+        version: None,
+        ..new.clone()
+    };
+    assert_eq!(status(&claude, &unknown), HookStatus::Installed);
+
+    let shell = serde_json::json!({
+        "type": "command", "shell": "powershell", "async": true, "timeout": 5,
+        "command": r"& 'C:\Program Files\nodejs\node.exe' 'C:\it''s me\clawd-native-hook.js' 'Stop'",
+    });
+    let old = Hook {
+        version: Some(Version(2, 1, 100)),
+        ..new.clone()
+    };
+    assert_eq!(status(&claude, &old), HookStatus::Partial);
+    install(&claude, &old).unwrap();
+    assert_eq!(read(), shell);
+    // Grok would run Node.js without its arguments.
+    fs::create_dir_all(folder.0.join("home/.grok")).unwrap();
+    assert_eq!(status(&claude, &new), HookStatus::Partial);
+    uninstall(&claude).unwrap();
+    assert_eq!(status(&claude, &new), HookStatus::Missing);
 }

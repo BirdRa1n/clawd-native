@@ -6,6 +6,7 @@
 
 #[cfg(target_os = "macos")]
 mod accounts;
+#[cfg(target_os = "macos")]
 mod app;
 #[cfg(target_os = "macos")]
 mod downloads;
@@ -13,15 +14,17 @@ mod downloads;
 mod extras;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod hooks;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg(target_os = "macos")]
 mod hud;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod menu;
 #[cfg(target_os = "macos")]
 mod permissions;
+#[cfg(target_os = "macos")]
 mod pet;
 #[cfg(target_os = "macos")]
 mod remote;
+#[cfg(target_os = "macos")]
 mod roam_area;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod settings;
@@ -32,12 +35,14 @@ mod themes;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod tools;
 
-#[cfg(target_os = "macos")]
 use std::time::{Duration, Instant};
 
 #[cfg(not(target_os = "macos"))]
-fn main() {
-    eprintln!("Only macOS works so far.");
+fn main() -> std::io::Result<()> {
+    if !convert_theme()? {
+        eprintln!("Only macOS has windows so far.");
+    }
+    Ok(())
 }
 
 #[cfg(target_os = "macos")]
@@ -46,34 +51,8 @@ fn main() -> std::io::Result<()> {
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
 
     // First, so that the second process never opens a window.
-    let mut arguments = std::env::args_os().skip(1);
-    if arguments.next().is_some_and(|mode| mode == "convert-theme") {
-        let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
-            let usage = "usage: convert-theme <folder> <out> [seconds] [--dark] [--only <file>]...";
-            return Err(std::io::Error::other(usage));
-        };
-        let rest: Vec<_> = arguments.collect();
-        let dark = rest.iter().any(|argument| argument == "--dark");
-        let only: Vec<String> = (rest.windows(2).filter(|pair| pair[0] == "--only"))
-            .filter_map(|pair| pair[1].to_str().map(String::from))
-            .collect();
-        // Not the name of a drawing.
-        let first = rest.first().and_then(|text| text.to_str());
-        let seconds = first.and_then(|text| text.parse().ok());
-        limit_conversion(seconds.map_or(themes::CONVERSION_LIMIT, Duration::from_secs));
-        let (folder, out) = (folder.as_ref(), out.as_ref());
-        let converted = if only.is_empty() {
-            theme::convert_look(folder, out, dark).map(drop)
-        } else {
-            theme::convert_only(folder, out, dark, &only)
-        };
-        match converted {
-            Ok(()) => return Ok(()),
-            Err(problem) => {
-                eprintln!("{problem}");
-                std::process::exit(1);
-            }
-        }
+    if convert_theme()? {
+        return Ok(());
     }
 
     // For `packaging/macos.sh`.
@@ -141,6 +120,40 @@ fn main() -> std::io::Result<()> {
     Ok(())
 }
 
+/// The second process that converts a theme. Whether this is one.
+fn convert_theme() -> std::io::Result<bool> {
+    let mut arguments = std::env::args_os().skip(1);
+    if arguments.next().is_none_or(|mode| mode != "convert-theme") {
+        return Ok(false);
+    }
+    let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
+        let usage = "usage: convert-theme <folder> <out> [seconds] [--dark] [--only <file>]...";
+        return Err(std::io::Error::other(usage));
+    };
+    let rest: Vec<_> = arguments.collect();
+    let dark = rest.iter().any(|argument| argument == "--dark");
+    let only: Vec<String> = (rest.windows(2).filter(|pair| pair[0] == "--only"))
+        .filter_map(|pair| pair[1].to_str().map(String::from))
+        .collect();
+    // Not the name of a drawing.
+    let first = rest.first().and_then(|text| text.to_str());
+    let seconds = first.and_then(|text| text.parse().ok());
+    limit_conversion(seconds.map_or(themes::CONVERSION_LIMIT, Duration::from_secs));
+    let (folder, out) = (folder.as_ref(), out.as_ref());
+    let converted = if only.is_empty() {
+        theme::convert_look(folder, out, dark).map(drop)
+    } else {
+        theme::convert_only(folder, out, dark, &only)
+    };
+    match converted {
+        Ok(()) => Ok(true),
+        Err(problem) => {
+            eprintln!("{problem}");
+            std::process::exit(1);
+        }
+    }
+}
+
 /// `None` when another copy runs with the same home folder. The system frees the lock when
 /// the process ends, however it ends.
 #[cfg(target_os = "macos")]
@@ -158,7 +171,6 @@ fn only_one() -> std::io::Result<Option<std::fs::File>> {
 
 /// Ends this process when the conversion takes too long or too much memory. The app may be gone by
 /// then, so it cannot be the only one to look.
-#[cfg(target_os = "macos")]
 fn limit_conversion(time: Duration) {
     const LOOK_EVERY: Duration = Duration::from_millis(50);
     const MAX_MEMORY: u64 = 1024 * 1024 * 1024;
@@ -196,6 +208,30 @@ fn memory_in_use() -> u64 {
             0
         }
     }
+}
+
+/// In bytes, with what the system moved to disk.
+#[cfg(windows)]
+fn memory_in_use() -> u64 {
+    use windows_sys::Win32::System::ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    let size = size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    // SAFETY: zeros are a valid value, and the size given is that of `usage`.
+    unsafe {
+        let mut usage: PROCESS_MEMORY_COUNTERS = std::mem::zeroed();
+        match GetProcessMemoryInfo(GetCurrentProcess(), &mut usage, size) {
+            0 => 0,
+            _ => usage.PagefileUsage as u64,
+        }
+    }
+}
+
+/// Not measured on Linux yet: there only the time is limited.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn memory_in_use() -> u64 {
+    0
 }
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

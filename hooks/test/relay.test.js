@@ -71,7 +71,7 @@ test("carries a request and its answer, and ends with its input", async (t) => {
   await new Promise((done) => probe.on("listening", done));
   const { port } = probe.address();
   await new Promise((done) => probe.close(done));
-  const child = spawn(process.execPath, [SCRIPT, String(port)], { env: { ...process.env, HOME: home, CODEX_HOME: "" } });
+  const child = spawn(process.execPath, [SCRIPT, String(port)], { env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: "" } });
   t.after(() => child.kill());
   const answer = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
   let request = "";
@@ -105,7 +105,7 @@ test("carries a request and its answer, and ends with its input", async (t) => {
   assert.equal(body, "ok");
   assert.match(request, /^POST \/state\/x HTTP\/1\.1/);
 
-  const second = spawn(process.execPath, [SCRIPT, String(port)], { env: { ...process.env, HOME: home } });
+  const second = spawn(process.execPath, [SCRIPT, String(port)], { env: { ...process.env, HOME: home, USERPROFILE: home } });
   let errors = "";
   second.stderr.on("data", (chunk) => (errors += chunk));
   await new Promise((done) => second.on("exit", done));

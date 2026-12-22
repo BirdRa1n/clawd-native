@@ -827,6 +827,7 @@ mod tests {
         assert_eq!(broken, None);
     }
 
+    #[cfg(unix)]
     #[test]
     fn an_unreadable_settings_file_is_never_overwritten() {
         use std::os::unix::fs::PermissionsExt;

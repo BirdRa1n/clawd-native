@@ -2,7 +2,7 @@
 // Copyright (C) the clawd-on-desk authors, AGPL-3.0-only.
 //! Hands a message to a conversation of Codex with Codex's own command, `codex queue`.
 
-use crate::program::{run, search_folders};
+use crate::program::{program_in, run, search_folders};
 use serde_json::Value;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, ErrorKind, Read};
@@ -71,7 +71,9 @@ fn takes_messages(log: &Path) -> bool {
 pub fn send(home: &Path, session: &str, text: &str) -> Outcome {
     let set = std::env::var_os("CODEX_CLI_PATH").map(PathBuf::from);
     let found = search_folders(home);
-    let found = found.into_iter().map(|folder| folder.join("codex"));
+    let found = found
+        .iter()
+        .filter_map(|folder| program_in(folder, "codex"));
     let programs: Vec<PathBuf> = set.into_iter().chain(found).collect();
     send_through(&programs, home, session, text)
 }

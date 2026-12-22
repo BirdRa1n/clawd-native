@@ -44,10 +44,16 @@ function codexHome(env, home = os.homedir()) {
 /** Codex's memory worker runs in its own folder and writes no log. */
 function isMemoryWorker(payload, env, home) {
   const cwd = payload.cwd;
-  if (!hasText(cwd) || !noTranscript(payload) || cwd.split("/").includes("..")) return false;
+  const windows = process.platform === "win32";
+  const goesUp = (dir) => dir.split(windows ? /[\\/]/ : "/").includes("..");
+  if (!hasText(cwd) || !noTranscript(payload) || goesUp(cwd)) return false;
   const root = codexHome(env, home);
-  if (!path.isAbsolute(root) || root.split("/").includes("..")) return false;
-  const inside = (dir, base) => dir === base || dir.startsWith(`${base}/`);
+  if (!path.isAbsolute(root) || goesUp(root)) return false;
+  // Windows writes one folder in several ways: `C:\x`, `c:/x`, `\\?\C:\x`.
+  const plain = (dir) => (windows
+    ? path.normalize(dir.replace(/^\\\\\?\\(?!UNC\\)/i, "")).replace(/\\+$/, "").toLowerCase()
+    : dir);
+  const inside = (dir, base) => plain(dir) === plain(base) || plain(dir).startsWith(plain(base) + path.sep);
   const real = (dir) => {
     try { return fs.realpathSync(dir); } catch { return dir; }
   };

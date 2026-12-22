@@ -41,6 +41,43 @@ fn finds_the_agent_and_the_terminal() {
 }
 
 #[test]
+fn finds_the_agent_and_the_terminal_on_windows() {
+    let found = owner(&[
+        (50, 40, &[r"C:\Program Files\nodejs\node.exe", "hook.js"]),
+        (
+            40,
+            30,
+            &[r"C:\Users\me\.local\bin\claude.exe", "--continue"],
+        ),
+        (
+            30,
+            20,
+            &[r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"],
+        ),
+        (20, 10, &["WindowsTerminal.exe"]),
+        (10, 4, &[r"C:\Windows\explorer.exe"]),
+    ]);
+    assert_eq!(
+        found,
+        Owner {
+            agent: Some(40),
+            source: Some(20),
+            headless: false,
+            chain: vec![50, 40, 30, 20],
+            terminal: true,
+        }
+    );
+    let read = |pid: u32| {
+        let args = vec![r"C:\x\My Tool.exe".to_owned()];
+        (pid == 40).then_some(Process { parent: 0, args })
+    };
+    for name in ["My Tool.exe", "my tool"] {
+        let found = platform::find_owner_of(40, &[name.to_owned()], read);
+        assert_eq!(found.agent, Some(40), "{name}");
+    }
+}
+
+#[test]
 fn finds_claude_installed_with_npm() {
     let script = "/usr/lib/node_modules/@anthropic-ai/claude-code/cli.js";
     let found = owner(&[

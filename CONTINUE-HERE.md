@@ -16,7 +16,8 @@
 - [ ] Stage 10: quotas, history and extras ([notes and gaps](docs/stages/stage-10.md); merged into `main`)
 - [ ] Stage 12 on macOS: app and DMG are made ([notes](docs/stages/stage-12.md)); signing and notarization wait for the owner's Developer ID
 - [ ] Stage 9 on macOS (SSH): built and merged into `main` ([notes and gaps](docs/stages/stage-09.md)); not tried with a real computer
-- [ ] Stages 6 and 11 (Windows, Linux): after macOS is complete
+- [ ] Windows base: everything without windows builds and is tested on Windows ([notes and gaps](docs/stages/windows-base.md)); not run on a Mac since, not committed
+- [ ] Stages 6 and 11 (Windows, Linux): the pet and screens are not started
 
 **Next action:** the owner's. The [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. With an Intel target installed, `ARCHS="arm64 x86_64" packaging/macos.sh` is to be run to its end. Windows and Linux (stages 6 and 11) start when the owner asks.
 
@@ -52,7 +53,7 @@ cargo test --workspace
 node --test hooks/test/*.test.js
 ```
 
-To try it without touching your own settings, start it with another home folder that has a `.claude` folder inside, for example `HOME=/some/folder cargo run --release -p desktop`.
+To try it without touching your own settings, start it with another home folder that has a `.claude` folder inside, for example `HOME=/some/folder cargo run --release -p desktop`. On Windows Node.js reads `USERPROFILE` instead: set both.
 
 ## Message for a new agent
 
@@ -91,6 +92,7 @@ To try it without touching your own settings, start it with another home folder 
 - Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
 - A real `/design` command in Claude Code, and a GIF theme on the owner's screen (not mentioned in their report).
 - Codex: hooks, approvals and the log reader are built, but nothing was tried with the real Codex.
+- The Windows base on a Mac, and any real agent on Windows. See [its notes](docs/stages/windows-base.md).
 - `claude --version` from a terminal install: this Mac only has the version inside the desktop app.
 
 ## Log
@@ -159,3 +161,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | SSH: our own program there while the connection lives (Codex's log without its text, and connections where forwarding is forbidden), settings of their own for a shared account, the status line, Hermes Agent, key file, port, Terminal and details. Tested with this Mac's own `ssh` and `sshd`, not with another computer |
 | 2026-12-22 | The owner ran the release build and asked to merge `stage-05` into `main`: stages 5, 7, 8, 9, 10 and the package of stage 12, as far as macOS goes. The owner's checks of the parity audit are not recorded as done |
 | 2026-12-22 | Motion as smooth as the original's after the owner compared both: loops at 24 changes a second, single motions and walks at 60, eyes that glide, `steps(1)` and fills during a delay, idle drawings that play between walks. [Comparison of memory and CPU](docs/comparison-with-original.md) with Clawd on Desk 1.8.0. 806 Rust tests and 113 hook tests pass, clippy clean |
+| 2026-12-22 | Windows base: the workspace builds and its tests pass on Windows 11 (725 Rust tests, 113 hook tests, fmt and clippy clean but for unused dependencies of parts not built there). See [its notes](docs/stages/windows-base.md) |

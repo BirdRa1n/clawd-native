@@ -116,7 +116,14 @@ fn ids_cannot_leave_the_folder() {
     for id in ["../secret", "..", ".", "", "/etc", "a/b", ".hidden"] {
         assert!(open(&themes, id).is_err(), "{id}");
     }
-    // A link in the theme may not bring in a file from elsewhere.
+}
+
+/// A link in the theme may not bring in a file from elsewhere.
+#[cfg(unix)]
+#[test]
+fn links_bring_in_nothing() {
+    let home = Temporary::new("links");
+    home.theme("secret", THEME);
     let theme = home.theme("linked", THEME);
     let drawing = theme.join("assets/idle.svg");
     fs::remove_file(&drawing).unwrap();
@@ -128,6 +135,7 @@ fn ids_cannot_leave_the_folder() {
     assert!(read(&theme).is_err());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_pipe_is_not_waited_for() {
     let home = Temporary::new("pipe");
@@ -237,9 +245,12 @@ fn dark_needs_a_full_mirror() {
     fs::write(folder.join("assets/sub/extra.png"), "x").unwrap();
     assert!(dark_assets(&folder).is_err());
     fs::create_dir_all(folder.join("night/sub")).unwrap();
-    std::os::unix::fs::symlink("/etc/hosts", folder.join("night/sub/extra.png")).unwrap();
-    assert!(dark_assets(&folder).is_err(), "a link is not a file");
-    fs::remove_file(folder.join("night/sub/extra.png")).unwrap();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink("/etc/hosts", folder.join("night/sub/extra.png")).unwrap();
+        assert!(dark_assets(&folder).is_err(), "a link is not a file");
+        fs::remove_file(folder.join("night/sub/extra.png")).unwrap();
+    }
     fs::write(folder.join("night/sub/extra.png"), "x").unwrap();
     assert_eq!(dark_assets(&folder), Ok(Some("night".into())));
 

@@ -449,6 +449,8 @@ fn wait_for(mut command: Command, limit: Duration) -> Result<(), String> {
     };
     match status.code() {
         Some(0) => Ok(()),
+        // Windows gives a crash a code of its own, such as 0xC0000005.
+        Some(code) if cfg!(windows) && code < 0 => Err("the conversion crashed".into()),
         Some(_) => Err(String::from_utf8_lossy(&message).trim().to_string()),
         None => Err("the conversion crashed".into()),
     }

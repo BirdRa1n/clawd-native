@@ -9,7 +9,7 @@
 use crate::cli_plugins as cli;
 use crate::file::{Config, invalid};
 use crate::install::Status;
-use crate::program::{Version, search_folders, version};
+use crate::program::{Version, program_in, search_folders, version};
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -450,12 +450,11 @@ impl Plugin {
     /// we are in stays, and the first is written: only a version 2 accepts the other.
     fn reads(&self, home: &Path, root: &Map<String, Value>) -> usize {
         let folders = search_folders(home);
-        let programs = [home.join(".opencode/bin/opencode")]
-            .into_iter()
-            .chain(folders.iter().map(|folder| folder.join("opencode")));
-        let found = programs
-            .filter(|path| path.is_file())
-            .find_map(|path| version(&path, &folders));
+        let own = home.join(".opencode/bin");
+        let mut programs = std::iter::once(&own)
+            .chain(&folders)
+            .filter_map(|folder| program_in(folder, "opencode"));
+        let found = programs.find_map(|path| version(&path, &folders));
         if let Some(Version(major, ..)) = found {
             return usize::from(major >= 2);
         }

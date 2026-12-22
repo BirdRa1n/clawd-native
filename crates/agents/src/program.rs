@@ -1,3 +1,4 @@
+use crate::system::without_window;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -27,18 +28,42 @@ pub fn search_folders(home: &Path) -> Vec<PathBuf> {
     let mut folders: Vec<_> = std::env::split_paths(&path)
         .filter(|folder| folder.is_absolute())
         .collect();
-    folders.extend([
-        home.join(".local/bin"),
-        home.join(".claude/local"),
-        "/opt/homebrew/bin".into(),
-        "/usr/local/bin".into(),
-    ]);
+    folders.extend([home.join(".local/bin"), home.join(".claude/local")]);
+    if cfg!(windows) {
+        let programs = ["ProgramFiles", "ProgramFiles(x86)"].into_iter();
+        let programs = programs.filter_map(std::env::var_os);
+        folders.extend(programs.map(|folder| PathBuf::from(folder).join("nodejs")));
+        folders.extend([
+            home.join("AppData/Roaming/npm"),
+            home.join("AppData/Local/Programs/nodejs"),
+            home.join("AppData/Local/Volta/bin"),
+            home.join("AppData/Local/Microsoft/WinGet/Links"),
+            home.join("scoop/apps/nodejs/current"),
+        ]);
+    } else {
+        folders.extend(["/opt/homebrew/bin".into(), "/usr/local/bin".into()]);
+    }
     folders
+}
+
+/// The program `name` in a folder. On Windows its file has an ending, and one without is a
+/// script for other systems, as npm writes beside its own.
+pub(crate) fn program_in(folder: &Path, name: &str) -> Option<PathBuf> {
+    let endings: &[&str] = if cfg!(windows) {
+        &[".exe", ".cmd", ".bat"]
+    } else {
+        &[""]
+    };
+    let mut files = endings
+        .iter()
+        .map(|end| folder.join(format!("{name}{end}")));
+    files.find(|file| file.is_file())
 }
 
 pub(crate) fn version(program: &Path, folders: &[PathBuf]) -> Option<Version> {
     let mut command = Command::new(program);
     command.arg("--version").stdin(Stdio::null());
+    without_window(&mut command);
     // Scripts look for their own interpreter.
     if let Ok(path) = std::env::join_paths(folders) {
         command.env("PATH", path);
@@ -53,6 +78,7 @@ pub(crate) fn run(command: &mut Command, wait: Duration) -> io::Result<Output> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    without_window(command);
     let mut child = command.spawn()?;
     // Read while it runs: a full pipe would stop it. What it leaves running may keep the pipe
     // open, so these threads are not waited for longer than a moment.

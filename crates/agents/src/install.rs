@@ -4,6 +4,7 @@
 //! our script or calls our permission address.
 
 use crate::file::{Config, invalid, quote};
+use crate::windows_command::{Form, decoded, encoded, in_single, is_windows_path, powershell};
 use crate::{antigravity, codex, kirocrew, toml_hooks};
 use serde_json::{Map, Value, json};
 use std::fs;
@@ -55,16 +56,38 @@ impl Command {
         ]
     }
 
-    /// For `sh`.
+    /// Whether it runs on Windows, here or not.
+    fn is_windows(&self) -> bool {
+        is_windows_path(&self.node.to_string_lossy())
+    }
+
+    /// For `sh`, or on Windows for what the agent runs its hooks with.
     pub fn shell(&self, event: &str) -> String {
+        if self.is_windows() {
+            Form::of(self.agent).write(&self.parts(event))
+        } else {
+            self.posix(event)
+        }
+    }
+
+    fn posix(&self, event: &str) -> String {
         self.parts(event).map(|part| quote(&part)).join(" ")
     }
 
     fn powershell(&self, event: &str) -> String {
-        let quoted = self
-            .parts(event)
-            .map(|part| format!("'{}'", part.replace('\'', "''")));
-        format!("& {}", quoted.join(" "))
+        powershell(&self.parts(event))
+    }
+
+    /// As [`Self::shell`], for an agent that waits for an answer even when Node.js is gone.
+    fn answering(&self, event: &str, answer: &str) -> String {
+        if !self.is_windows() {
+            return format!("{} || echo '{answer}'", self.posix(event));
+        }
+        let (run, answer) = (self.powershell(event), in_single(answer));
+        encoded(&format!(
+            "$said = $null; try {{ $said = {run} 2>$null }} catch {{}}; \
+             if ($LASTEXITCODE -eq 0 -and $said) {{ $said }} else {{ {answer} }}; exit 0"
+        ))
     }
 
     /// The program's arguments, for agents that run a program without a shell.
@@ -211,7 +234,7 @@ pub static INTEGRATIONS: &[Integration] = &[
                 };
                 let hook = json!({
                     "type": "command",
-                    "command": format!("{} || echo '{answer}'", cmd.shell(event)),
+                    "command": cmd.answering(event, answer),
                     "timeout": 10,
                 });
                 if event == "PostToolUse" {
@@ -296,7 +319,7 @@ pub static INTEGRATIONS: &[Integration] = &[
             entry: |cmd, event| {
                 json!({
                     "type": "command",
-                    "bash": cmd.shell(event),
+                    "bash": cmd.posix(event),
                     "powershell": cmd.powershell(event),
                     "timeoutSec": if event == COPILOT_ASKS { 600 } else { 5 },
                 })
@@ -910,10 +933,14 @@ pub fn write_scripts(home: &Path) -> io::Result<PathBuf> {
     Ok(script_path(home))
 }
 
+pub(crate) fn runs_ours(command: &str) -> bool {
+    command.contains(SCRIPT_NAME) || decoded(command).is_some_and(|it| it.contains(SCRIPT_NAME))
+}
+
 /// Whether a value anywhere inside runs our script or calls our address.
 pub(crate) fn is_ours(value: &Value) -> bool {
     match value {
-        Value::String(text) => text.contains(SCRIPT_NAME) || text == PERMISSION_URL,
+        Value::String(text) => runs_ours(text) || text == PERMISSION_URL,
         Value::Array(items) => items.iter().any(is_ours),
         Value::Object(map) => map.values().any(is_ours),
         _ => false,

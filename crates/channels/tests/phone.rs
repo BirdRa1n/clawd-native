@@ -140,17 +140,17 @@ fn wrong_and_expired_codes_are_refused_and_twenty_devices_fill_the_table() {
 
 #[test]
 fn the_file_is_owner_only_and_a_damaged_one_is_kept_aside() {
-    use std::os::unix::fs::PermissionsExt;
     let folder = Folder::new();
     let (_, read) = clock();
     let mut store = Store::open(&folder.devices(), read);
     let code = store.pairing().code;
     store.claim(&code, CID, "", false).unwrap();
-    let mode = std::fs::metadata(folder.devices())
-        .unwrap()
-        .permissions()
-        .mode();
-    assert_eq!(mode & 0o777, 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let meta = std::fs::metadata(folder.devices()).unwrap();
+        assert_eq!(meta.permissions().mode() & 0o777, 0o600);
+    }
     let leftovers = std::fs::read_dir(&folder.0).unwrap().filter(|e| {
         e.as_ref()
             .unwrap()

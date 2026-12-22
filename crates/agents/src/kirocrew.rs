@@ -6,6 +6,7 @@
 
 use crate::file::{Config, invalid};
 use crate::install::{Command, Status, is_ours, parse_object, pretty};
+use crate::system::{is_alive, links};
 use serde_json::{Map, Value, json};
 use std::fs::{self, File, TryLockError};
 use std::io;
@@ -106,15 +107,14 @@ pub(crate) fn uninstall(path: &Path) -> io::Result<()> {
 
 /// KiroCrew's own locks, in its order. Its gateway keeps the list in memory and writes it back
 /// after every hook, so nothing written meanwhile would stay.
-fn lock(path: &Path) -> io::Result<[File; 3]> {
+fn lock(path: &Path) -> io::Result<Vec<File>> {
     let running = || {
         io::Error::other("KiroCrew is running. Stop its gateway, then connect or disconnect again.")
     };
-    if let Ok(meta) = fs::symlink_metadata(path) {
-        use std::os::unix::fs::MetadataExt;
-        if !meta.is_file() || meta.nlink() != 1 {
-            return Err(invalid("hooks.json is a link".into()));
-        }
+    if let Ok(meta) = fs::symlink_metadata(path)
+        && (!meta.is_file() || links(path, &meta)? != 1)
+    {
+        return Err(invalid("hooks.json is a link".into()));
     }
     let folder = path.parent().ok_or_else(running)?;
     let gateway = folder.join("gateway.lock");
@@ -127,7 +127,11 @@ fn lock(path: &Path) -> io::Result<[File; 3]> {
     let file = |path: &Path| {
         let mut options = File::options();
         options.read(true).write(true).create(true).truncate(false);
+        #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        // Reading and writing, but not deleting: nobody puts another file in its place.
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0x3);
         options.open(path)
     };
     let take = |file: File| match file.try_lock() {
@@ -135,16 +139,11 @@ fn lock(path: &Path) -> io::Result<[File; 3]> {
         Err(TryLockError::WouldBlock) => Err(running()),
         Err(TryLockError::Error(error)) => Err(error),
     };
-    Ok([
-        take(file(&gateway)?)?,
-        take(File::open(folder)?)?,
-        take(file(&folder.join("hooks.json.lock"))?)?,
-    ])
-}
-
-fn is_alive(pid: i32) -> bool {
-    // SAFETY: signal 0 only asks whether the process exists.
-    let found = unsafe { libc::kill(pid, 0) } == 0;
-    // It may be another user's.
-    found || io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+    let mut locks = vec![take(file(&gateway)?)?];
+    // Windows has no locks on folders, and KiroCrew takes none there.
+    if cfg!(unix) {
+        locks.push(take(File::open(folder)?)?);
+    }
+    locks.push(take(file(&folder.join("hooks.json.lock"))?)?);
+    Ok(locks)
 }

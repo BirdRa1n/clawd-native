@@ -151,7 +151,9 @@ fn turn_ask(value: &Value) -> Option<TurnAsk> {
 /// An absolute folder, without control characters.
 fn path(value: &Value) -> Option<String> {
     let text = value.as_str()?;
-    let fine = text.starts_with('/') && text.len() <= 4096 && !text.chars().any(char::is_control);
+    // One that starts with `/` may be another computer's, also on Windows.
+    let full = text.starts_with('/') || std::path::Path::new(text).is_absolute();
+    let fine = full && text.len() <= 4096 && !text.chars().any(char::is_control);
     fine.then(|| text.to_string())
 }
 

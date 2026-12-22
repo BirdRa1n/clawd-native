@@ -4,7 +4,7 @@
 
 use crate::file::invalid;
 use crate::install::Status;
-use crate::program::{run, search_folders};
+use crate::program::{program_in, run, search_folders};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -38,8 +38,7 @@ fn from_env(name: &str, otherwise: PathBuf) -> PathBuf {
 /// Where this program is, among the usual folders.
 pub fn find_program(name: &str, home: &Path) -> Option<PathBuf> {
     let folders = search_folders(home);
-    let mut paths = folders.iter().map(|folder| folder.join(name));
-    paths.find(|path| path.is_file())
+    folders.iter().find_map(|folder| program_in(folder, name))
 }
 
 /// Runs an agent's program; its last words are the error.
@@ -101,7 +100,24 @@ fn remove_files(folder: &Path, files: &[(&str, String)]) -> io::Result<()> {
 // Hermes Agent
 
 pub(crate) fn hermes_home(home: &Path) -> PathBuf {
-    from_env("HERMES_HOME", home.join(".hermes"))
+    // Its installer for Windows has a folder of its own.
+    let local = home.join("AppData/Local/hermes");
+    let is_there = local.join("config.yaml").is_file() || hermes_program(&local).is_file();
+    let usual = if cfg!(windows) && is_there {
+        local
+    } else {
+        home.join(".hermes")
+    };
+    from_env("HERMES_HOME", usual)
+}
+
+/// The one that comes with a home of Hermes.
+fn hermes_program(root: &Path) -> PathBuf {
+    root.join(if cfg!(windows) {
+        "hermes-agent/venv/Scripts/hermes.exe"
+    } else {
+        "hermes-agent/venv/bin/hermes"
+    })
 }
 
 /// Hermes's home and those of its profiles, each with plugins of its own.
@@ -203,7 +219,7 @@ pub(crate) fn hermes_status(home: &Path) -> Status {
 }
 
 fn hermes(home: &Path, target: &Path, verb: &str) -> io::Result<String> {
-    let own = hermes_home(home).join("hermes-agent/venv/bin/hermes");
+    let own = hermes_program(&hermes_home(home));
     let program = Some(own)
         .filter(|path| path.is_file())
         .or_else(|| find_program("hermes", home))
@@ -338,9 +354,14 @@ fn profile(home: &Path, name: &str) -> io::Result<Known> {
     let spec = manifest["dependencies"].get(PACKAGE);
     let bundles = manifest["dsh"]["profile"]["bundles"].as_array();
     let bundled = bundles.is_some_and(|list| list.iter().any(|name| name == PACKAGE));
-    let from = spec
-        .and_then(Value::as_str)
-        .and_then(|spec| Some(spec.trim_end_matches('/').rsplit_once('/')?.1.to_owned()));
+    let from = spec.and_then(Value::as_str).and_then(|spec| {
+        Some(
+            spec.trim_end_matches(['/', '\\'])
+                .rsplit_once(['/', '\\'])?
+                .1
+                .to_owned(),
+        )
+    });
     match &from {
         None if spec.is_none() && !bundled => return Ok(Known::No),
         Some(from) if from.starts_with(BRIDGE_FOLDER) => {}

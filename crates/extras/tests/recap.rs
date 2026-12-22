@@ -223,11 +223,14 @@ fn records_hashes_and_daily_sums() {
         !text.contains("never kept") && !text.contains("\"s\""),
         "{text}"
     );
-    use std::os::unix::fs::PermissionsExt;
-    let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode(&root.join("events/2025-06-15.jsonl")), 0o600);
-    assert_eq!(mode(&root.join("events")), 0o700);
-    assert_eq!(mode(&root.join("daily-2025-06.json")), 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&root.join("events/2025-06-15.jsonl")), 0o600);
+        assert_eq!(mode(&root.join("events")), 0o700);
+        assert_eq!(mode(&root.join("daily-2025-06.json")), 0o600);
+    }
     let again = Recap::open(&root, now, saopaulo.as_ref()).unwrap();
     let summary = again.summary("today", now, saopaulo.as_ref()).unwrap();
     let total = summary.total.unwrap();

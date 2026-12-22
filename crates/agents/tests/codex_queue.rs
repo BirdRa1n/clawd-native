@@ -1,6 +1,5 @@
 use agents::codex_queue::{Outcome, send_through};
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 const THREAD: &str = "0199aaaa-1111-7222-8333-444455556666";
@@ -16,12 +15,9 @@ impl Drop for Home {
 /// Only the test's own program, never one of this computer.
 fn send(home: &std::path::Path, session: &str, text: &str) -> Outcome {
     let missing = home.join("missing");
-    send_through(
-        &[missing, home.join(".local/bin/codex")],
-        home,
-        session,
-        text,
-    )
+    let ending = if cfg!(windows) { ".cmd" } else { "" };
+    let program = home.join(format!(".local/bin/codex{ending}"));
+    send_through(&[missing, program], home, session, text)
 }
 
 fn home(name: &str, originator: &str, program: &str) -> Home {
@@ -34,12 +30,39 @@ fn home(name: &str, originator: &str, program: &str) -> Home {
     fs::write(log, meta + "\n").unwrap();
     let bin = path.join(".local/bin");
     fs::create_dir_all(&bin).unwrap();
-    let codex = bin.join("codex");
-    fs::write(&codex, format!("#!/bin/sh\n{program}\n")).unwrap();
-    fs::set_permissions(&codex, fs::Permissions::from_mode(0o755)).unwrap();
+    #[cfg(windows)]
+    fs::write(bin.join("codex.cmd"), format!("@echo off\r\n{program}\r\n")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let codex = bin.join("codex");
+        fs::write(&codex, format!("#!/bin/sh\n{program}\n")).unwrap();
+        fs::set_permissions(&codex, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     Home(path)
 }
 
+/// npm's `codex.cmd` goes through `cmd`, which no text with several lines passes whole.
+#[cfg(windows)]
+#[test]
+fn a_message_goes_whole_or_not_at_all() {
+    if std::env::var_os("CODEX_HOME").is_some() {
+        return;
+    }
+    let home = home("sent", "codex-tui", "echo %*>\"%CODEX_HOME%\\said\"");
+    assert_eq!(send(&home.0, THREAD, "one line"), Outcome::Queued);
+    let said = home.0.join(".codex/said");
+    let words = fs::read_to_string(&said).unwrap();
+    assert!(
+        words.contains(THREAD) && words.contains("--message=one line"),
+        "{words}"
+    );
+    fs::remove_file(&said).unwrap();
+    assert_eq!(send(&home.0, THREAD, "one\ntwo"), Outcome::NotSent);
+    assert!(!said.exists());
+}
+
+#[cfg(unix)]
 #[test]
 fn a_message_goes_whole_to_its_own_conversation() {
     if std::env::var_os("CODEX_HOME").is_some() {
@@ -77,7 +100,11 @@ fn a_program_we_do_not_know_and_a_refusal_send_nothing() {
     let refused = home(
         "refused",
         "codex_cli_rs",
-        "echo 'no rollout found' >&2; exit 1",
+        if cfg!(windows) {
+            "echo no rollout found 1>&2\r\nexit 1"
+        } else {
+            "echo 'no rollout found' >&2; exit 1"
+        },
     );
     assert_eq!(send(&refused.0, THREAD, "x"), Outcome::NotSent);
 }

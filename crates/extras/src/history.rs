@@ -68,7 +68,7 @@ impl Profile {
             ("custom", Value::String(dir)) => {
                 let fine = !dir.trim().is_empty()
                     && dir.len() <= 1024
-                    && dir.starts_with('/')
+                    && Path::new(dir).is_absolute()
                     && dir.trim() == dir
                     && !has_controls(dir);
                 fine.then(|| Self::Custom(dir.clone()))
@@ -300,17 +300,7 @@ fn read_file(path: &Path) -> Option<Row> {
 
 /// Makes the folder, refusing links.
 fn ensure_dir(dir: &Path) -> Option<()> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
-    let _ = fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir);
-    let meta = fs::symlink_metadata(dir).ok()?;
-    if !meta.is_dir() || meta.file_type().is_symlink() {
-        return None;
-    }
-    let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
-    Some(())
+    js::private_dir(dir).ok()
 }
 
 /// What a write did, and why not.

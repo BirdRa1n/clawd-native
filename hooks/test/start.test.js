@@ -12,20 +12,29 @@ const HOOK = path.join(__dirname, "..", "clawd-native-start.js");
 let home;
 let program;
 let opened;
+let options = {};
 
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "clawd-start-"));
   fs.mkdirSync(path.join(home, ".clawd-native"));
   opened = path.join(home, "opened");
   program = path.join(home, "the pet");
-  fs.writeFileSync(program, `#!/bin/sh\necho open >> "${opened}"\n`, { mode: 0o755 });
+  if (process.platform === "win32") {
+    // Only an `.exe` starts by itself there: Node.js, which writes when it gets no script.
+    program = process.execPath;
+    const note = path.join(home, "note.js");
+    fs.writeFileSync(note, `if (process.argv.length < 2) require("fs").appendFileSync(${JSON.stringify(opened)}, "open\\n");`);
+    options = { NODE_OPTIONS: `--require ${JSON.stringify(note)}` };
+  } else {
+    fs.writeFileSync(program, `#!/bin/sh\necho open >> "${opened}"\n`, { mode: 0o755 });
+  }
 });
 
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 
 function start(...args) {
   const run = spawnSync(process.execPath, [HOOK, ...args], {
-    env: { ...process.env, HOME: home },
+    env: { ...process.env, ...options, HOME: home, USERPROFILE: home },
     input: "{}",
     encoding: "utf8",
   });
@@ -74,7 +83,7 @@ test("a program that is not there is no error", async () => {
 test("Codex opens it only where the app left its program", async () => {
   const hook = path.join(__dirname, "..", "clawd-native-agent-hook.js");
   const codex = (event) => {
-    const env = { ...process.env, HOME: home };
+    const env = { ...process.env, ...options, HOME: home, USERPROFILE: home };
     delete env.CODEX_HOME;
     const input = JSON.stringify({ session_id: "s", cwd: home, source: "startup" });
     const run = spawnSync(process.execPath, [hook, "codex", event], { env, input, encoding: "utf8" });

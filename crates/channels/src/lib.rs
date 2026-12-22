@@ -4,6 +4,7 @@
 
 pub mod completion;
 pub mod discord;
+mod discord_socket;
 pub mod feishu;
 pub mod http;
 pub mod hub;

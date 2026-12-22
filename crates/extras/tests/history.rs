@@ -148,12 +148,22 @@ fn resume_needs_a_known_key_and_a_folder_that_exists() {
         "session-history-v1-{}.json",
         history::history_key("claude-code", "linked", &Profile::Default)
     ));
-    std::os::unix::fs::symlink(root.join("elsewhere"), &link).unwrap();
-    assert_eq!(
-        history::record(&dir, &other, &Profile::Default, now, None).reason,
-        Some("unsafe-file")
-    );
-    assert!(!root.join("elsewhere").exists());
+    #[cfg(unix)]
+    let linked = std::os::unix::fs::symlink(root.join("elsewhere"), &link);
+    #[cfg(windows)]
+    let linked = std::os::windows::fs::symlink_file(root.join("elsewhere"), &link);
+    if linked.is_ok() {
+        assert_eq!(
+            history::record(&dir, &other, &Profile::Default, now, None).reason,
+            Some("unsafe-file")
+        );
+        assert!(!root.join("elsewhere").exists());
+    } else {
+        #[cfg(unix)]
+        panic!("{linked:?}");
+        #[cfg(windows)]
+        eprintln!("this account may not make links: that part is skipped");
+    }
     std::fs::remove_dir_all(root).unwrap();
 }
 

@@ -24,8 +24,11 @@ const BUILT_IN: [(&str, &str); 2] = [
 /// The converted drawings of the built-in themes: in the app bundle, or where they were built.
 pub fn drawings_folder() -> &'static Path {
     static FOLDER: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
-        let bundled = platform::macos::bundle_resources().map(|folder| folder.join("themes"));
-        bundled.unwrap_or_else(|| PathBuf::from(env!("OUT_DIR")))
+        #[cfg(target_os = "macos")]
+        if let Some(folder) = platform::macos::bundle_resources() {
+            return folder.join("themes");
+        }
+        PathBuf::from(env!("OUT_DIR"))
     });
     &FOLDER
 }

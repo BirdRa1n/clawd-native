@@ -1,4 +1,6 @@
 //! Hooks put on "another computer": a made-up `ssh` that runs the command in a temporary home.
+// The made-up `ssh` is a script for `sh`.
+#![cfg(unix)]
 
 use remote::deploy::{Problem, Remote, is_private, new_secret};
 use remote::profile::Profile;
@@ -182,6 +184,7 @@ fn the_hooks_there_use_the_tunnel() {
             .arg(script)
             .args(&arguments[1..])
             .env("HOME", &there.home)
+            .env("USERPROFILE", &there.home)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .spawn()

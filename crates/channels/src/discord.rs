@@ -6,9 +6,9 @@
 //! This app hosts no art, so the images are asset keys (`clawd`, and `clawd-<state>` for the
 //! mirror) the owner uploads to their own Discord application; there is no built-in application.
 
+use crate::discord_socket::Socket;
 use serde_json::{Map, Value, json};
 use std::io::{ErrorKind, Read, Write};
-use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread::JoinHandle;
@@ -283,8 +283,12 @@ pub fn decode(buffer: &mut Vec<u8>) -> Result<Vec<(i32, Value)>, Malformed> {
     Ok(frames)
 }
 
-/// Where Discord listens on macOS and Linux.
+/// Where Discord listens.
 pub fn socket_paths() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        let pipe = |n| format!(r"\\?\pipe\discord-ipc-{n}").into();
+        return (0..10).map(pipe).collect();
+    }
     let base = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"]
         .iter()
         .find_map(|name| std::env::var_os(name).filter(|v| !v.is_empty()))
@@ -378,7 +382,7 @@ struct Link {
     timing: Timing,
     sessions: Vec<Seen>,
     visual: Option<String>,
-    socket: Option<UnixStream>,
+    socket: Option<Socket>,
     ready: bool,
     buffer: Vec<u8>,
     /// The activity to show, and whether Discord already has it.
@@ -429,7 +433,7 @@ impl Link {
 
     fn drop_socket(&mut self) {
         if let Some(socket) = self.socket.take() {
-            let _ = socket.shutdown(std::net::Shutdown::Both);
+            socket.close();
         }
         self.ready = false;
         self.buffer.clear();
@@ -459,9 +463,10 @@ impl Link {
             self.next_try = Instant::now() + self.timing.retry_max;
             return;
         }
-        let Some(socket) = self.paths.iter().find_map(|p| UnixStream::connect(p).ok()) else {
+        let Some(socket) = self.paths.iter().find_map(|p| Socket::connect(p).ok()) else {
             return self.backoff();
         };
+        let mut socket = socket;
         let _ = socket.set_read_timeout(Some(Duration::from_millis(200)));
         self.socket = Some(socket);
         self.handshake_at = Instant::now();

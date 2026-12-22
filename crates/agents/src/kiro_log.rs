@@ -3,11 +3,11 @@
 //! What Kiro IDE waits for. Its hooks do not say when it asks the user something, but its
 //! conversation files do: `~/.kiro/sessions/<bucket>/<session>/messages.jsonl`. Only read.
 
+use crate::system::{Identity, identity};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -95,7 +95,8 @@ pub fn parse(line: &str, since_ms: f64) -> Option<Record> {
 struct Followed {
     session: String,
     /// Another file may take its place.
-    identity: (u64, u64),
+    /// `None` until it could be opened.
+    identity: Option<Identity>,
     offset: u64,
     /// Inside a line too long to keep.
     skipping: bool,
@@ -169,7 +170,9 @@ impl Reader {
             self.files.entry(path).or_insert_with_key(|path| {
                 let mut file = Followed {
                     session,
-                    identity: (info.dev(), info.ino()),
+                    identity: File::open(path)
+                        .and_then(|open| identity(&open, &info))
+                        .ok(),
                     offset: 0,
                     skipping: false,
                 };
@@ -198,7 +201,7 @@ fn to_the_end(open: &mut File, file: &mut Followed) -> io::Result<()> {
         None if file.skipping => info.len(),
         None => info.len() - length,
     };
-    file.identity = (info.dev(), info.ino());
+    file.identity = Some(identity(open, &info)?);
     Ok(())
 }
 
@@ -211,7 +214,7 @@ fn read(
     let mut open = File::open(path)?;
     let info = open.metadata()?;
     // Written over in place: what was before is no longer the end of a line.
-    let mut moved = file.identity != (info.dev(), info.ino()) || info.len() < file.offset;
+    let mut moved = file.identity != Some(identity(&open, &info)?) || info.len() < file.offset;
     if !moved && file.offset > 0 && !file.skipping {
         let mut before = [0];
         open.seek(SeekFrom::Start(file.offset - 1))?;

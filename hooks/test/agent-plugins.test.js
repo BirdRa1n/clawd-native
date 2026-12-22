@@ -5,6 +5,7 @@
 
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { test } = require("node:test");
 const trace = require("./plugins/traces.json");
 const pi = require("../clawd-native-pi.js");
@@ -34,7 +35,7 @@ for (const agent of ["pi", "omp"]) {
 }
 
 test("opencode maps events as the original", async () => {
-  const { createPlugin, translate } = await import(path.join(__dirname, "..", "clawd-native-opencode.mjs"));
+  const { createPlugin, translate } = await import(pathToFileURL(path.join(__dirname, "..", "clawd-native-opencode.mjs")));
   const plugin = createPlugin("opencode");
   for (const { event, mapped } of trace.opencode) {
     const got = translate(event, new Set());
@@ -43,7 +44,7 @@ test("opencode maps events as the original", async () => {
 });
 
 test("opencode reports a session once per change, and a subagent's end quietly", async () => {
-  const { createPlugin, translate } = await import(path.join(__dirname, "..", "clawd-native-opencode.mjs"));
+  const { createPlugin, translate } = await import(pathToFileURL(path.join(__dirname, "..", "clawd-native-opencode.mjs")));
   const plugin = createPlugin("opencode");
   const posts = [];
   const hooks = plugin({ directory: "/work/demo-project" }, (body) => posts.push(body));
@@ -71,7 +72,7 @@ test("opencode reports a session once per change, and a subagent's end quietly",
 });
 
 test("a broken event never throws into OpenCode", async () => {
-  const { createPlugin, translate } = await import(path.join(__dirname, "..", "clawd-native-opencode.mjs"));
+  const { createPlugin, translate } = await import(pathToFileURL(path.join(__dirname, "..", "clawd-native-opencode.mjs")));
   const plugin = createPlugin("opencode");
   const hooks = plugin({}, () => { throw new Error("down"); });
   await hooks.event({ event: { type: "session.created", properties: null } });
@@ -87,7 +88,7 @@ test("openclaw maps its hooks as the original", async () => {
     fs.writeFileSync(path.join(folder, "package.json"), '{"type":"module"}');
     fs.writeFileSync(path.join(folder, "index.js"), text);
     try {
-      return await import(path.join(folder, "index.js"));
+      return await import(pathToFileURL(path.join(folder, "index.js")));
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }

@@ -13,7 +13,6 @@ use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -581,15 +580,7 @@ pub fn shown(count: Option<u64>) -> String {
 }
 
 fn private_dir(path: &Path) -> std::io::Result<()> {
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(path)?;
-    let meta = fs::symlink_metadata(path)?;
-    if !meta.is_dir() || meta.file_type().is_symlink() {
-        return Err(std::io::Error::other("recap folder is not a plain folder"));
-    }
-    fs::set_permissions(path, fs::Permissions::from_mode(0o700))
+    js::private_dir(path)
 }
 
 /// The Recap data in one folder.
@@ -794,11 +785,10 @@ impl Recap {
         let needs_newline = fs::read(&path)
             .ok()
             .is_some_and(|b| b.last().is_some_and(|l| *l != b'\n'));
-        let mut file = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .mode(0o600)
-            .open(&path)?;
+        let mut options = fs::OpenOptions::new();
+        options.create(true).append(true);
+        js::for_owner(&mut options);
+        let mut file = options.open(&path)?;
         let prefix = if needs_newline { "\n" } else { "" };
         writeln!(file, "{prefix}{record}")
     }

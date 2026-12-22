@@ -12,7 +12,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use strict";
 
-const { spawn } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const http = require("http");
 const os = require("os");
@@ -82,6 +82,45 @@ function commandBefore() {
   }
 }
 
+const isFile = (file) => {
+  try { return fs.statSync(file).isFile(); } catch { return false; }
+};
+
+/** What Claude Code runs a status line with: `sh` or, on Windows, Git's Bash or else PowerShell. */
+function shellFor(command, env = process.env) {
+  if (process.platform !== "win32") return ["sh", ["-c", command]];
+  const get = (name) => env[Object.keys(env).find((key) => key.toLowerCase() === name.toLowerCase())] || "";
+  // Only the Bash beside a Git: another one on `PATH` may be WSL's.
+  const beside = get("PATH").split(";").map((folder) => folder.replace(/^"|"$/g, ""))
+    .filter((folder) => folder && isFile(path.join(folder, "git.exe")))
+    .flatMap((folder) => [path.join(folder, "bash.exe"), path.join(folder, "..", "bin", "bash.exe")]);
+  const usual = [get("ProgramFiles"), get("ProgramFiles(x86)"), get("LOCALAPPDATA") && path.join(get("LOCALAPPDATA"), "Programs")]
+    .filter(Boolean).map((folder) => path.join(folder, "Git", "bin", "bash.exe"));
+  const bash = [get("CLAUDE_CODE_GIT_BASH_PATH"), ...beside, ...usual].find((file) => path.isAbsolute(file) && isFile(file));
+  if (bash) return [bash, ["-c", command]];
+  const powershell = path.join(get("SystemRoot") || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  return [powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command]];
+}
+
+/** Also what the shell started. */
+function stopAll(child) {
+  if (process.platform === "win32") {
+    // Git's Bash leaves no trace for `taskkill` from itself to what it starts, but its own list
+    // has the variable that we gave them all.
+    if (path.basename(child.spawnfile).toLowerCase() === "bash.exe") {
+      const mark = `${CHAINED}=${process.pid}`;
+      const script = `for f in $(/usr/bin/grep -lzx '${mark}' /proc/[0-9]*/environ 2>/dev/null); do p=\${f#/proc/}; kill -9 \${p%/environ}; done`;
+      spawnSync(child.spawnfile, ["-c", script], { stdio: "ignore", windowsHide: true, timeout: 3000 });
+    }
+    const taskkill = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe");
+    spawnSync(taskkill, ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true, timeout: 1000 });
+    child.kill();
+  } else {
+    // Its own group.
+    process.kill(-child.pid, "SIGKILL");
+  }
+}
+
 // Its line goes straight to Claude. Calls back once with whether it ran at all.
 function runBefore(command, input, then) {
   let child;
@@ -93,17 +132,19 @@ function runBefore(command, input, then) {
     then(ran);
   };
   const limit = setTimeout(() => {
-    // Its own group: also what the shell started.
     try {
-      process.kill(-child.pid, "SIGKILL");
+      stopAll(child);
     } catch {}
     finish(true);
   }, CHAIN_TIMEOUT_MS);
   try {
-    child = spawn("sh", ["-c", command], {
+    const [program, args] = shellFor(command);
+    child = spawn(program, args, {
       stdio: ["pipe", "inherit", "ignore"],
-      detached: true,
-      env: { ...process.env, [CHAINED]: "1" },
+      // A group of its own, to stop it whole. On Windows this would open a console.
+      detached: process.platform !== "win32",
+      windowsHide: true,
+      env: { ...process.env, [CHAINED]: String(process.pid) },
     });
   } catch {
     finish(false);

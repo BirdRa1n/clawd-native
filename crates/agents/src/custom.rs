@@ -2,6 +2,8 @@
 //! that posts its state to the app's address can be followed once registered. Its id is made from
 //! the program's path, so registering it again finds the same entry.
 
+use crate::system;
+use crate::windows_command::is_windows_path;
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::path::Path;
@@ -145,14 +147,20 @@ pub fn id_of(executable_path: &str, name: &str) -> String {
     if slug.is_empty() {
         slug = "app".into();
     }
-    let hash = sha256(executable_path.as_bytes());
+    // Windows does not tell capitals apart.
+    let hash = if is_windows_path(executable_path) {
+        sha256(executable_path.to_lowercase().as_bytes())
+    } else {
+        sha256(executable_path.as_bytes())
+    };
     let hex: String = hash[..6].iter().map(|b| format!("{b:02x}")).collect();
     format!("custom-{slug}-{hex}")
 }
 
 fn base_name(path: &str) -> &str {
-    path.trim_end_matches('/')
-        .rsplit('/')
+    let ends = |c: char| c == '/' || (cfg!(windows) && c == '\\');
+    path.trim_end_matches(ends)
+        .rsplit(ends)
         .next()
         .unwrap_or(path)
 }
@@ -166,14 +174,13 @@ fn split_extension(name: &str) -> (&str, &str) {
 }
 
 fn is_launchable(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+    fs::metadata(path).is_ok_and(|meta| meta.is_file() && system::is_launchable(path, &meta))
 }
 
 /// The program a folder stands for: one named as the folder, never an updater or uninstaller.
 fn find_program(folder: &Path) -> Option<String> {
     let folder_text = folder.to_string_lossy();
-    if folder_text.to_lowercase().ends_with(".app") {
+    if cfg!(not(windows)) && folder_text.to_lowercase().ends_with(".app") {
         return find_program(&folder.join("Contents/MacOS"));
     }
     let folder_name = base_name(&folder_text).to_lowercase();

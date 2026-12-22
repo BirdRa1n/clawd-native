@@ -29,6 +29,11 @@ test("the memory worker is never shown", () => {
   fs.mkdirSync(memories, { recursive: true });
   assert.equal(codex.isMemoryWorker({ cwd: memories }, {}, home), true);
   assert.equal(codex.isMemoryWorker({ cwd: memories, transcript_path: "" }, {}, home), true);
+  if (process.platform === "win32") {
+    for (const same of [memories.toUpperCase(), memories.replaceAll("\\", "/"), `\\\\?\\${memories}`]) {
+      assert.equal(codex.isMemoryWorker({ cwd: same }, {}, home), true, same);
+    }
+  }
   // With a log it is a real session.
   assert.equal(codex.isMemoryWorker({ cwd: memories, transcript_path: "/x.jsonl" }, {}, home), false);
   assert.equal(codex.isMemoryWorker({ cwd: "/work/project" }, {}, home), false);

@@ -115,9 +115,12 @@ fn the_file_is_private_and_read_back() {
     let report = json!({ "claudeQuota": { "claudeWeekly": { "usedPercent": 12, "resetAt": now + 3_600_000.0 } } });
     assert!(store.update(None, &report, now).changed);
     store.flush().unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
     let mut again = Store::open(Some(&path), now + 1000.0);
     assert_eq!(
         again.snapshot(now + 1000.0, false),

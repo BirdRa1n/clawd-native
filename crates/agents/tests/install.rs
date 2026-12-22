@@ -191,6 +191,130 @@ fn an_agent_that_is_not_installed_is_left_alone() {
     }
 }
 
+/// The commands for Windows are written, known again and removed as the others.
+#[test]
+fn every_agent_works_with_the_paths_of_windows() {
+    for node in [r"C:\Program Files\nodejs\node.exe", r"D:\node\node.exe"] {
+        for integration in INTEGRATIONS {
+            let home = Home::with_agent(integration);
+            let cmd = Command {
+                node: node.into(),
+                script: format!(
+                    r"C:\Users\it's me\.clawd-native\hooks\{}",
+                    install::SCRIPT_NAME
+                )
+                .into(),
+                agent: integration.agent,
+            };
+            let name = integration.agent;
+            assert_eq!(integration.status(&home.0, &cmd), Status::Missing, "{name}");
+            integration.install(&home.0, &cmd).unwrap();
+            assert_eq!(
+                integration.status(&home.0, &cmd),
+                Status::Installed,
+                "{name}"
+            );
+            integration.install(&home.0, &cmd).unwrap();
+            assert_eq!(
+                integration.status(&home.0, &cmd),
+                Status::Installed,
+                "{name}"
+            );
+            integration.uninstall(&home.0).unwrap();
+            assert_eq!(integration.status(&home.0, &cmd), Status::Missing, "{name}");
+        }
+    }
+}
+
+/// Runs what the installers wrote, with a script in a folder with a space and a quote.
+#[cfg(windows)]
+#[test]
+fn the_commands_run_in_the_shells_of_windows() {
+    use std::os::windows::process::CommandExt;
+    use std::process::Command as Run;
+
+    let folder = Home::new();
+    let scripts = folder.0.join("it's me");
+    fs::create_dir_all(&scripts).unwrap();
+    let plain = scripts.to_string_lossy().replace(r"\\?\", "");
+    let script = PathBuf::from(plain).join(install::SCRIPT_NAME);
+    let echo = "process.stdout.write(JSON.stringify(process.argv.slice(2)))";
+    fs::write(&script, echo).unwrap();
+    let asked = Run::new("node").args(["-p", "process.execPath"]).output();
+    let node = String::from_utf8(asked.unwrap().stdout).unwrap();
+    let said = |run: &mut Run| {
+        let output = run.output().unwrap();
+        let errors = String::from_utf8_lossy(&output.stderr).into_owned();
+        (
+            String::from_utf8(output.stdout).unwrap().trim().to_owned(),
+            errors,
+        )
+    };
+    let in_cmd = |line: &str| said(Run::new("cmd").raw_arg(format!("/d /s /c \"{line}\"")));
+    let in_powershell =
+        |line: &str| said(Run::new("powershell").args(["-NoProfile", "-Command", line]));
+    let command = |agent, node: &str| {
+        let (node, script) = (node.into(), script.clone());
+        Command {
+            node,
+            script,
+            agent,
+        }
+    };
+    for agent in ["codex", "kirocrew", "kimi-cli", "qoder", "qwen-code"] {
+        let line = command(agent, node.trim()).shell("Stop");
+        let wanted = json!([agent, "Stop"]).to_string();
+        if agent != "codex" {
+            assert_eq!(
+                in_cmd(&line).0,
+                wanted,
+                "{agent}: {line} {}",
+                in_cmd(&line).1
+            );
+        }
+        // `"node" "script"` is no command there, and KiroCrew has no shell.
+        if !["kimi-cli", "kirocrew"].contains(&agent) {
+            assert_eq!(in_powershell(&line).0, wanted, "{agent}: {line}");
+        }
+    }
+
+    // Antigravity waits for an answer, also when Node.js is gone.
+    let antigravity = INTEGRATIONS
+        .iter()
+        .find(|it| it.agent == "antigravity-cli")
+        .unwrap();
+    for (node, missing) in [(node.trim(), false), (r"C:\gone\node.exe", true)] {
+        let home = Home::with_agent(antigravity);
+        antigravity
+            .install(&home.0, &command("antigravity-cli", node))
+            .unwrap();
+        let file = home.0.join(recorded("antigravity-cli").0);
+        let text = fs::read_to_string(file).unwrap();
+        let hooks: Value = serde_json::from_str(&text).unwrap();
+        let mut lines = Vec::new();
+        commands(&hooks, &mut lines);
+        assert!(!lines.is_empty());
+        lines.sort();
+        lines.dedup();
+        for line in lines {
+            let answer: Value = serde_json::from_str(&in_cmd(&line).0).unwrap();
+            assert_eq!(answer.is_object(), missing, "{answer}");
+        }
+    }
+}
+
+#[cfg(windows)]
+fn commands(value: &Value, found: &mut Vec<String>) {
+    match value {
+        Value::Object(map) => {
+            found.extend(map.get("command").and_then(Value::as_str).map(String::from));
+            map.values().for_each(|value| commands(value, found));
+        }
+        Value::Array(list) => list.iter().for_each(|value| commands(value, found)),
+        _ => {}
+    }
+}
+
 #[test]
 fn removing_gives_back_a_file_we_made() {
     for integration in INTEGRATIONS.iter().filter(|i| i.agent != "codex") {
@@ -445,8 +569,13 @@ fn codex_feature_rules() {
         with_feature("[features]\r\nx = 1\r\n").unwrap(),
         "[features]\r\nhooks = true\r\nx = 1\r\n"
     );
-    let codex_home = agents::codex::folder(Some("/elsewhere/codex".into()), Path::new("/home/u"));
-    assert_eq!(codex_home, PathBuf::from("/elsewhere/codex"));
+    let elsewhere = if cfg!(windows) {
+        "D:/codex"
+    } else {
+        "/elsewhere/codex"
+    };
+    let codex_home = agents::codex::folder(Some(elsewhere.into()), Path::new("/home/u"));
+    assert_eq!(codex_home, PathBuf::from(elsewhere));
     let relative = agents::codex::folder(Some("codex".into()), Path::new("/home/u"));
     assert_eq!(relative, PathBuf::from("/home/u/.codex"));
 }

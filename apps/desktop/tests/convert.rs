@@ -47,10 +47,10 @@ fn converter(theme: &Path, out: &Path) -> Command {
     command
 }
 
-fn shell(script: &str) -> impl Fn(&Path, &Path) -> Command {
+fn node(script: &str) -> impl Fn(&Path, &Path) -> Command {
     move |_, _| {
-        let mut command = Command::new("/bin/sh");
-        command.args(["-c", script]);
+        let mut command = Command::new("node");
+        command.args(["-e", script]);
         command
     }
 }
@@ -105,7 +105,13 @@ fn slow_conversion_is_stopped() {
     let home = Home::new("slow");
     let start = Instant::now();
     let limit = Duration::from_millis(300);
-    let error = prepare(&home.theme, &home.cache, limit, shell("exec sleep 20")).unwrap_err();
+    let error = prepare(
+        &home.theme,
+        &home.cache,
+        limit,
+        node("setTimeout(() => {}, 20000)"),
+    )
+    .unwrap_err();
     assert!(error.contains("too long"), "{error}");
     assert!(start.elapsed() < Duration::from_secs(5));
     assert_eq!(fs::read_dir(&home.cache).unwrap().count(), 0);
@@ -114,9 +120,15 @@ fn slow_conversion_is_stopped() {
 #[test]
 fn crash_is_reported() {
     let home = Home::new("crash");
-    let error = prepare(&home.theme, &home.cache, LIMIT, shell("kill -SEGV $$")).unwrap_err();
+    // Node.js hides its own crash on Windows, so there it only leaves the code of one.
+    let crash = if cfg!(windows) {
+        "process.reallyExit(0xC0000005 | 0)"
+    } else {
+        "process.abort()"
+    };
+    let error = prepare(&home.theme, &home.cache, LIMIT, node(crash)).unwrap_err();
     assert!(error.contains("crashed"), "{error}");
-    let error = prepare(&home.theme, &home.cache, LIMIT, shell("exit 0")).unwrap_err();
+    let error = prepare(&home.theme, &home.cache, LIMIT, node("")).unwrap_err();
     assert!(error.contains("incomplete"), "{error}");
 }
 
@@ -140,8 +152,11 @@ fn hidden_files_do_not_count_as_changes() {
 fn two_conversions_at_once_both_work() {
     let home = Home::new("twice");
     let slow = |theme: &Path, out: &Path| {
-        let mut command = Command::new("/bin/sh");
-        command.args(["-c", "\"$0\" convert-theme \"$1\" \"$2\" && sleep 1"]);
+        let mut command = Command::new("node");
+        let script = "const [program, ...rest] = process.argv.slice(1); \
+             const { status } = require('child_process').spawnSync(program, ['convert-theme', ...rest]); \
+             setTimeout(() => process.exit(status), 1000)";
+        command.args(["-e", script]);
         command
             .arg(env!("CARGO_BIN_EXE_clawd-native"))
             .arg(theme)

@@ -47,7 +47,7 @@ test("sends the session, the model, the tokens and the limits, and no folder", (
 test("always prints a line, even without the app or with nonsense", () => {
   assert.equal(lineOf(payload), "Gemini 3 Pro · 25% ctx · working");
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "clawd-line-"));
-  const run = (input) => spawnSync(process.execPath, [script], { input, env: { ...process.env, HOME: home }, encoding: "utf8" });
+  const run = (input) => spawnSync(process.execPath, [script], { input, env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: "utf8" });
   assert.equal(run(JSON.stringify(payload)).stdout, "Gemini 3 Pro · 25% ctx · working\n");
   const bad = run("nonsense");
   assert.equal(bad.stdout, "\n");

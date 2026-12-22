@@ -54,7 +54,8 @@ fn a_dropped_connection_is_a_network_failure() {
     assert_eq!(failed, Failure::Network);
     assert_eq!(
         Http::new()
-            .get("http://127.0.0.1:1/x", &[], Duration::from_secs(2))
+            // Windows tries a closed port again for two seconds.
+            .get("http://127.0.0.1:1/x", &[], Duration::from_secs(10))
             .unwrap_err(),
         Failure::Network
     );

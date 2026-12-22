@@ -231,8 +231,12 @@ fn finds_a_broken_agent_and_offers_its_repair() {
 
     // An entry from an older place.
     let file = gemini.file_in(&home.0);
-    let path = node.to_string_lossy().into_owned();
-    let old = path.replace("/node", "/old-node");
+    // As JSON writes them: a path of Windows has `\\`.
+    let written = |path: &std::path::Path| {
+        let text = Value::from(path.to_string_lossy()).to_string();
+        text.trim_matches('"').to_owned()
+    };
+    let (path, old) = (written(&node), written(&home.0.join("old-node")));
     let text = fs::read_to_string(&file).unwrap().replacen(&path, &old, 1);
     fs::write(&file, text).unwrap();
     let report = doctor::run(&input(&home, &settings, Some(node.clone())));

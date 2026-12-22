@@ -9,10 +9,11 @@ const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { after, before, beforeEach, test } = require("node:test");
 
 const HOOKS = path.join(__dirname, "..");
-const opencode = () => import(path.join(HOOKS, "clawd-native-opencode.mjs"));
+const opencode = () => import(pathToFileURL(path.join(HOOKS, "clawd-native-opencode.mjs")));
 const said = (behavior, more = {}) => JSON.stringify({
   hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior, ...more } },
 });
@@ -58,7 +59,7 @@ beforeEach(() => {
 
 function run(program, args, stdin = "", env = {}) {
   return new Promise((resolve) => {
-    const child = spawn(program, args, { cwd: home, env: { PATH: process.env.PATH, HOME: home, ...env } });
+    const child = spawn(program, args, { cwd: home, env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home, ...env } });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
@@ -114,7 +115,7 @@ test("copilot leaves a project's own permission hook alone", async () => {
 
 test("an agent that never closes stdin still gets its answer", async () => {
   const child = spawn(process.execPath, [path.join(HOOKS, "clawd-native-agent-hook.js"), "antigravity-cli", "Stop"],
-    { env: { PATH: process.env.PATH, HOME: home } });
+    { env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home } });
   let stdout = "";
   child.stdout.on("data", (chunk) => { stdout += chunk; });
   await new Promise((resolve) => child.on("close", resolve));
@@ -253,7 +254,7 @@ async function bridge() {
   fs.writeFileSync(path.join(folder, "package.json"), '{"type":"module"}');
   fs.copyFileSync(path.join(HOOKS, "clawd-native-dsh.js"), path.join(folder, "index.js"));
   try {
-    return await import(path.join(folder, "index.js"));
+    return await import(pathToFileURL(path.join(folder, "index.js")));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
@@ -346,7 +347,7 @@ plugin._posts.join()
 `;
 
 async function hermes(t, steps, env) {
-  const result = await run("python3", ["-B", "-c", DRIVER, path.join(HOOKS, "clawd-native-hermes.py")], JSON.stringify(steps), env);
+  const result = await run(process.platform === "win32" ? "python" : "python3", ["-B", "-c", DRIVER, path.join(HOOKS, "clawd-native-hermes.py")], JSON.stringify(steps), env);
   if (result.code === null) return t.skip("python3 is missing");
   assert.equal(result.code, 0, result.stderr);
   return JSON.parse(result.stdout);

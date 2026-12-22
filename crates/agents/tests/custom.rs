@@ -3,8 +3,6 @@
 use agents::custom;
 use serde_json::Value;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
 
 fn cases() -> Value {
     serde_json::from_str(include_str!("custom_cases.json")).unwrap()
@@ -53,8 +51,35 @@ fn keeps_the_saved_entries_the_original_keeps() {
     assert_eq!(kept.len(), custom::MAX);
 }
 
+#[cfg(windows)]
+#[test]
+fn on_windows_the_ending_says_what_a_program_is() {
+    let root = std::env::temp_dir().join(format!("clawd-custom-exe-{}", std::process::id()));
+    let folder = root.join("My Tool");
+    fs::create_dir_all(&folder).unwrap();
+    for file in ["my tool.txt", "Uninstall My Tool.exe", "My Tool.exe"] {
+        fs::write(folder.join(file), "").unwrap();
+    }
+    let found = custom::identify(&folder.to_string_lossy()).unwrap();
+    assert_eq!(found.process_name, "My Tool.exe");
+    assert_eq!(found.name, "My Tool");
+    // Capitals do not make another program.
+    let path = found.executable_path;
+    assert_eq!(
+        custom::id_of(&path, "x"),
+        custom::id_of(&path.to_uppercase(), "x")
+    );
+    let text = folder.join("my tool.txt");
+    assert_eq!(custom::identify(&text.to_string_lossy()), None);
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// The recorded folders are of a Mac.
+#[cfg(unix)]
 #[test]
 fn finds_the_program_a_folder_stands_for() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
     let root = std::env::temp_dir().join(format!("clawd-custom-{}", std::process::id()));
     for (name, tree) in cases()["trees"].as_object().unwrap() {
         let folder: PathBuf = root.join(name);

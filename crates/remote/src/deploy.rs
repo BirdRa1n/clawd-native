@@ -10,7 +10,6 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Read, Write};
-use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -304,7 +303,11 @@ impl Stage {
         let name = format!("clawd-native-remote-{}-{number}", std::process::id());
         let path = std::env::temp_dir().join(name);
         // Fails if someone made it first.
-        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut maker = fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut maker, 0o700);
+        maker.create(&path)?;
         Ok(Self(path))
     }
 }
@@ -505,12 +508,14 @@ fn read_all(root: &Path) -> io::Result<Files> {
 /// A new secret for a profile: 32 hex digits from the system.
 pub fn new_secret() -> io::Result<String> {
     let mut bytes = [0; 16];
-    fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    getrandom::fill(&mut bytes).map_err(|error| io::Error::other(error.to_string()))?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 /// Whether only its owner can read a file. For tests.
+#[cfg(unix)]
 #[doc(hidden)]
 pub fn is_private(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
     fs::metadata(path).is_ok_and(|it| it.permissions().mode() & 0o077 == 0)
 }

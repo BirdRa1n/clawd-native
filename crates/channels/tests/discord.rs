@@ -7,7 +7,6 @@ use channels::discord::{
 };
 use serde_json::{Value, json};
 use std::io::{Read, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -170,6 +169,116 @@ fn frames_survive_split_reads() {
 
 // ── The link ──
 
+#[cfg(unix)]
+use std::os::unix::net::{UnixListener as Listener, UnixStream as Stream};
+
+/// What the tests use of a Unix socket, with named pipes.
+#[cfg(windows)]
+mod pipes {
+    use std::cell::Cell;
+    use std::ffi::OsStr;
+    use std::fs::File;
+    use std::io::{Error, ErrorKind, Read, Result, Write};
+    use std::os::windows::ffi::OsStrExt;
+    use std::os::windows::io::{AsRawHandle, FromRawHandle};
+    use std::path::{Path, PathBuf};
+    use std::ptr::{null, null_mut};
+    use std::time::{Duration, Instant};
+    use windows_sys::Win32::Foundation::{ERROR_PIPE_CONNECTED, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
+    use windows_sys::Win32::System::Pipes::{
+        ConnectNamedPipe, CreateNamedPipeW, PIPE_UNLIMITED_INSTANCES, PeekNamedPipe,
+    };
+
+    /// One end that a client can take.
+    fn free_end(path: &Path) -> Result<File> {
+        let name: Vec<u16> = OsStr::new(path).encode_wide().chain([0]).collect();
+        // SAFETY: the name ends in zero, and the handle is checked before it is owned.
+        unsafe {
+            let (all, size) = (PIPE_UNLIMITED_INSTANCES, 65536);
+            let pipe = CreateNamedPipeW(
+                name.as_ptr(),
+                PIPE_ACCESS_DUPLEX,
+                0,
+                all,
+                size,
+                size,
+                0,
+                null(),
+            );
+            if pipe == INVALID_HANDLE_VALUE {
+                return Err(Error::last_os_error());
+            }
+            Ok(File::from_raw_handle(pipe))
+        }
+    }
+
+    pub struct Listener(PathBuf, Cell<Option<File>>);
+
+    impl Listener {
+        pub fn bind(path: impl AsRef<Path>) -> Result<Self> {
+            let path = path.as_ref().to_owned();
+            let end = free_end(&path)?;
+            Ok(Self(path, Cell::new(Some(end))))
+        }
+
+        pub fn accept(&self) -> Result<(Stream, ())> {
+            let end = self.1.take().unwrap();
+            // SAFETY: the handle is open while `end` lives.
+            let taken = unsafe { ConnectNamedPipe(end.as_raw_handle(), null_mut()) } != 0;
+            let error = Error::last_os_error();
+            if !taken && error.raw_os_error() != Some(ERROR_PIPE_CONNECTED as i32) {
+                return Err(error);
+            }
+            self.1.set(Some(free_end(&self.0)?));
+            Ok((Stream(end, None), ()))
+        }
+    }
+
+    pub struct Stream(File, Option<Duration>);
+
+    impl Stream {
+        pub fn set_read_timeout(&mut self, wait: Option<Duration>) -> Result<()> {
+            self.1 = wait;
+            Ok(())
+        }
+    }
+
+    impl Read for Stream {
+        fn read(&mut self, into: &mut [u8]) -> Result<usize> {
+            let started = Instant::now();
+            loop {
+                let mut count = 0;
+                let pipe = self.0.as_raw_handle();
+                // SAFETY: the handle is open, and what is null is not asked for.
+                let asked = unsafe {
+                    PeekNamedPipe(pipe, null_mut(), 0, null_mut(), &mut count, null_mut())
+                };
+                match (asked, count) {
+                    (0, _) => return Ok(0),
+                    (_, 0) if self.1.is_some_and(|wait| started.elapsed() >= wait) => {
+                        return Err(ErrorKind::TimedOut.into());
+                    }
+                    (_, 0) => std::thread::sleep(Duration::from_millis(5)),
+                    _ => return self.0.read(into),
+                }
+            }
+        }
+    }
+
+    impl Write for Stream {
+        fn write(&mut self, bytes: &[u8]) -> Result<usize> {
+            self.0.write(bytes)
+        }
+
+        fn flush(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+}
+#[cfg(windows)]
+use pipes::{Listener, Stream};
+
 struct Folder(PathBuf);
 
 impl Folder {
@@ -179,6 +288,10 @@ impl Folder {
         let name: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
         // Short: a socket path has a small length limit.
         let path = std::env::temp_dir().join(format!("cd-{name}"));
+        // On Windows only the name of a pipe.
+        #[cfg(windows)]
+        let path = PathBuf::from(r"\\.\pipe").join(path.file_name().unwrap());
+        #[cfg(unix)]
         std::fs::create_dir_all(&path).unwrap();
         Self(path)
     }
@@ -190,7 +303,7 @@ impl Drop for Folder {
     }
 }
 
-struct Peer(UnixStream, Vec<u8>);
+struct Peer(Stream, Vec<u8>);
 
 impl Peer {
     fn frame(&mut self) -> (i32, Value) {
@@ -246,9 +359,9 @@ impl Peer {
     }
 }
 
-fn accept(listener: &UnixListener) -> Peer {
-    listener.set_nonblocking(false).unwrap();
-    let (stream, _) = listener.accept().unwrap();
+fn accept(listener: &Listener) -> Peer {
+    #[cfg_attr(unix, allow(unused_mut))]
+    let (mut stream, _) = listener.accept().unwrap();
     stream
         .set_read_timeout(Some(Duration::from_millis(100)))
         .unwrap();
@@ -285,7 +398,7 @@ fn working(name: &str) -> Seen {
 #[test]
 fn it_finds_the_socket_says_hello_and_shows_the_busiest_session() {
     let folder = Folder::new();
-    let listener = UnixListener::bind(folder.0.join("discord-ipc-1")).unwrap();
+    let listener = Listener::bind(folder.0.join("discord-ipc-1")).unwrap();
     let paths = vec![
         folder.0.join("discord-ipc-0"),
         folder.0.join("discord-ipc-1"),
@@ -347,7 +460,7 @@ fn it_finds_the_socket_says_hello_and_shows_the_busiest_session() {
 fn a_dropped_link_reconnects_and_shows_the_same_presence() {
     let folder = Folder::new();
     let path = folder.0.join("discord-ipc-0");
-    let listener = UnixListener::bind(&path).unwrap();
+    let listener = Listener::bind(&path).unwrap();
     let presence = Presence::start(settings("12345678901234567"), vec![path], timing());
     presence.sessions(vec![working("Codex CLI")]);
     let mut peer = accept(&listener);
@@ -364,7 +477,7 @@ fn a_dropped_link_reconnects_and_shows_the_same_presence() {
 fn no_ready_means_retry_and_a_new_application_id_reconnects() {
     let folder = Folder::new();
     let path = folder.0.join("discord-ipc-0");
-    let listener = UnixListener::bind(&path).unwrap();
+    let listener = Listener::bind(&path).unwrap();
     let presence = Presence::start(settings("12345678901234567"), vec![path], timing());
     let mut silent = accept(&listener);
     assert_eq!(silent.frame().0, OP_HANDSHAKE);
@@ -386,7 +499,7 @@ fn without_discord_it_keeps_trying_quietly() {
     let presence = Presence::start(settings("12345678901234567"), vec![path.clone()], timing());
     presence.sessions(vec![working("Claude Code")]);
     std::thread::sleep(Duration::from_millis(300));
-    let listener = UnixListener::bind(&path).unwrap();
+    let listener = Listener::bind(&path).unwrap();
     let mut peer = accept(&listener);
     peer.ready();
     assert_eq!(peer.activity()["state"], "Working");
@@ -395,6 +508,11 @@ fn without_discord_it_keeps_trying_quietly() {
 #[test]
 fn candidate_paths_cover_ten_sockets_in_each_place() {
     let paths = discord::socket_paths();
+    if cfg!(windows) {
+        assert_eq!(paths.len(), 10);
+        assert_eq!(paths[9], PathBuf::from(r"\\?\pipe\discord-ipc-9"));
+        return;
+    }
     assert_eq!(paths.len(), 30);
     assert!(paths[0].ends_with("discord-ipc-0") && paths[9].ends_with("discord-ipc-9"));
     assert!(

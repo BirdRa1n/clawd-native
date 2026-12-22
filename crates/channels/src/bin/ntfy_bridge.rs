@@ -17,8 +17,8 @@ fn main() {
         eprintln!("{error}");
         std::process::exit(2);
     }
-    let Some(home) = std::env::var_os("HOME").map(std::path::PathBuf::from) else {
-        eprintln!("HOME is not set");
+    let Some(home) = std::env::home_dir() else {
+        eprintln!("no home folder");
         std::process::exit(2);
     };
     let stop = AtomicBool::new(false);

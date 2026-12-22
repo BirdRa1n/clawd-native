@@ -247,13 +247,14 @@ fn the_opencode_plugin_loads() {
     let home = Home::with(plugin);
     plugin.install(&home.0).unwrap();
     let entry = plugin.listed_folder(&home.0).join("index.mjs");
-    let script = "import(process.argv[1]).then((m) => { const keys = Object.keys(m); \
+    let script = "import(URL_HERE).then((m) => { const keys = Object.keys(m); \
          if (keys.join() !== 'default' || typeof m.default !== 'function') process.exit(1); \
          return m.default({ directory: '/x' }, () => {}).event({ event: { type: 'session.idle', properties: {} } }); })\
-         .catch(() => process.exit(2))";
+         .catch(() => process.exit(2))".replace("URL_HERE", TO_URL);
     let Ok(status) = Command::new("node")
-        .args(["-e", script, &entry.to_string_lossy()])
+        .args(["-e", &script, &entry.to_string_lossy()])
         .env("HOME", &home.0)
+        .env("USERPROFILE", &home.0)
         .status()
     else {
         eprintln!("node is missing: skipped");
@@ -321,14 +322,34 @@ fn an_openclaw_file_we_do_not_understand_is_left_alone() {
     }
 }
 
-/// A program of the agent's, in the home's own `.local/bin`.
-fn program(home: &Path, name: &str, script: &str) {
-    use std::os::unix::fs::PermissionsExt;
-    let path = home.join(".local/bin").join(name);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, format!("#!/bin/sh\n{script}")).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+/// Where a program of the agent's is, in the home's own `.local/bin`.
+fn program_path(home: &Path, name: &str) -> PathBuf {
+    let ending = if cfg!(windows) { ".cmd" } else { "" };
+    home.join(".local/bin").join(format!("{name}{ending}"))
 }
+
+/// Writes it. `script` is for Node.js, which every system has; `args` are its arguments.
+fn program(home: &Path, name: &str, script: &str) {
+    let path = program_path(home, name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let code = path.with_file_name(format!("{name}.js"));
+    let script = format!(
+        "const fs = require('fs'), path = require('path');\nconst args = process.argv.slice(2);\n{script}"
+    );
+    fs::write(&code, script).unwrap();
+    #[cfg(windows)]
+    fs::write(&path, format!("@node \"%~dp0{name}.js\" %*\r\n")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let text = format!("#!/bin/sh\nexec node '{}' \"$@\"\n", code.display());
+        fs::write(&path, text).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+/// For `import()`, which takes no path of Windows.
+const TO_URL: &str = "require('url').pathToFileURL(process.argv[1])";
 
 #[test]
 fn opencode_2_gets_a_plugin_of_its_form_in_its_list() {
@@ -337,30 +358,30 @@ fn opencode_2_gets_a_plugin_of_its_form_in_its_list() {
     let config = home.0.join(".config/opencode/opencode.json");
     let original = "{\n  \"plugins\": [\n    \"theirs\"\n  ]\n}\n";
     fs::write(&config, original).unwrap();
-    program(&home.0, "opencode", "echo 'opencode v1.18.32'\n");
+    program(&home.0, "opencode", "console.log('opencode v1.18.32')");
     plugin.install(&home.0).unwrap();
     assert_eq!(read_json(&config)["plugin"].as_array().unwrap().len(), 1);
     assert_eq!(read_json(&config)["plugins"], json!(["theirs"]));
 
     // Brought up to date, it refuses the old list.
-    program(&home.0, "opencode", "echo 'opencode v2.0.26'\n");
+    program(&home.0, "opencode", "console.log('opencode v2.0.26')");
     plugin.install(&home.0).unwrap();
     assert_eq!(plugin.status(&home.0), Status::Installed);
     let now = read_json(&config);
     assert_eq!(now.get("plugin"), None);
     let ours = PathBuf::from(now["plugins"][1].as_str().unwrap());
     assert!(ours.ends_with("clawd-native-opencode-v2"));
-    let script = "import(process.argv[1]).then((m) => { const p = m.default; \
+    let script = "import(URL_HERE).then((m) => { const p = m.default; \
          if (Object.keys(m).join() !== 'default' || typeof p.id !== 'string' || typeof p.setup !== 'function') process.exit(1); })\
-         .catch(() => process.exit(2))";
+         .catch(() => process.exit(2))".replace("URL_HERE", TO_URL);
     let node = Command::new("node")
-        .args(["-e", script, &ours.join("index.mjs").to_string_lossy()])
+        .args(["-e", &script, &ours.join("index.mjs").to_string_lossy()])
         .status();
     if let Ok(status) = node {
         assert!(status.success(), "{status}");
     }
     // Without its program, it stays where it was.
-    fs::remove_file(home.0.join(".local/bin/opencode")).unwrap();
+    fs::remove_file(program_path(&home.0, "opencode")).unwrap();
     plugin.install(&home.0).unwrap();
     assert_eq!(read_json(&config), now);
 
@@ -387,10 +408,9 @@ fn hermes_is_turned_on_by_its_own_command_in_every_profile() {
     program(
         &home.0,
         "hermes",
-        "case \"$2\" in\n\
-         enable) printf 'model: x\\nplugins:\\n  enabled:\\n    - %s\\n' \"$3\" > \"$HERMES_HOME/config.yaml\";;\n\
-         disable) printf 'model: x\\n' > \"$HERMES_HOME/config.yaml\";;\n\
-         *) echo 'no such command' >&2; exit 2;;\nesac\n",
+        "const after = { enable: `model: x\\nplugins:\\n  enabled:\\n    - ${args[2]}\\n`, disable: 'model: x\\n' }[args[1]];\n\
+         if (!after) { console.error('no such command'); process.exit(2); }\n\
+         fs.writeFileSync(path.join(process.env.HERMES_HOME, 'config.yaml'), after);",
     );
     plugin.install(&home.0).unwrap();
     assert_eq!(plugin.status(&home.0), Status::Installed);
@@ -414,14 +434,18 @@ fn hermes_is_turned_on_by_its_own_command_in_every_profile() {
 }
 
 /// Does what `dsh plugin add` and `remove` do to a profile.
-const DSH: &str = r#"[ "$1" = --version ] && { echo "$(cat "$DSH_HOME/version")"; exit; }
-file="$DSH_HOME/profiles/$3/package.json"
-echo "$*" >> "$DSH_HOME/calls"
-mkdir -p "$(dirname "$file")"
-case "$4" in
-add) printf '{"dependencies":{"@dsh-external/clawd-native-bridge":"file:%s"},"dsh":{"profile":{"bundles":["@dsh-external/clawd-native-bridge"]}}}' "$5" > "$file";;
-remove) echo '{}' > "$file";;
-esac
+const DSH: &str = r#"
+const root = process.env.DSH_HOME;
+if (args[0] === '--version') {
+  console.log(fs.readFileSync(path.join(root, 'version'), 'utf8'));
+  process.exit();
+}
+const name = '@dsh-external/clawd-native-bridge';
+const file = path.join(root, 'profiles', args[2], 'package.json');
+fs.appendFileSync(path.join(root, 'calls'), args.join(' ') + '\n');
+fs.mkdirSync(path.dirname(file), { recursive: true });
+const added = { dependencies: { [name]: 'file:' + args[4] }, dsh: { profile: { bundles: [name] } } };
+fs.writeFileSync(file, JSON.stringify(args[3] === 'add' ? added : {}));
 "#;
 
 #[test]

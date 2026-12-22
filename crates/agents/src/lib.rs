@@ -16,6 +16,8 @@ pub mod node;
 pub mod plugins;
 mod program;
 pub mod registry;
+mod system;
 mod toml_hooks;
+mod windows_command;
 
 pub use program::search_folders;

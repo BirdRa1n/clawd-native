@@ -85,7 +85,10 @@ impl Profile {
         let key_file = match &value["identityFile"] {
             Value::Null => None,
             Value::String(path) if path.is_empty() => None,
-            Value::String(path) if path.starts_with('/') && !has_control(path) => {
+            Value::String(path)
+                if (path.starts_with('/') || std::path::Path::new(path).is_absolute())
+                    && !has_control(path) =>
+            {
                 Some(path.clone())
             }
             _ => return Err(Wrong::KeyFile),

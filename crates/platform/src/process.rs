@@ -13,6 +13,32 @@ const TERMINALS: [&str; 9] = [
     "ghostty",
 ];
 
+/// On Windows, as the original. The outermost one counts, so a shell only without a window
+/// around it that is known.
+const WINDOWS_TERMINALS: [&str; 19] = [
+    "windowsterminal",
+    "windowsterminalpreview",
+    "cmd",
+    "powershell",
+    "pwsh",
+    "conhost",
+    "openconsole",
+    "code",
+    "alacritty",
+    "wezterm-gui",
+    "mintty",
+    "conemu64",
+    "conemu",
+    "hyper",
+    "tabby",
+    "antigravity",
+    "warp",
+    "iterm",
+    "ghostty",
+];
+/// What starts everything on Windows and belongs to no session.
+const WINDOWS_ROOTS: [&str; 4] = ["explorer", "services", "winlogon", "svchost"];
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Process {
     pub parent: u32,
@@ -138,8 +164,11 @@ pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
 /// Walks up from `pid` for an agent whose program has one of these names (as the original's
 /// `processNames`, case aside).
 pub fn find_owner_of(pid: u32, names: &[String], read: impl Fn(u32) -> Option<Process>) -> Owner {
-    let is_agent =
-        |name: &str, _: &[String]| names.iter().any(|known| known.to_lowercase() == name);
+    let is_agent = |name: &str, _: &[String]| {
+        names
+            .iter()
+            .any(|known| without_exe(&known.to_lowercase()) == name)
+    };
     walk(pid, &is_agent, read)
 }
 
@@ -155,10 +184,19 @@ fn walk(
             break;
         };
         let name = name(&process.args);
+        let windows = is_exe(&process.args);
+        if windows && WINDOWS_ROOTS.contains(&name.as_str()) {
+            break;
+        }
         if owner.agent.is_none() && is_agent(&name, &process.args) {
             owner.agent = Some(pid);
         }
-        if TERMINALS.contains(&name.as_str()) {
+        let terminals: &[&str] = if windows {
+            &WINDOWS_TERMINALS
+        } else {
+            &TERMINALS
+        };
+        if terminals.contains(&name.as_str()) {
             terminal = Some(pid);
         }
         owner.chain.push(pid);
@@ -173,11 +211,21 @@ fn walk(
 /// The name it was started with. The file can be called otherwise, such as `2.1.280`.
 fn name(args: &[String]) -> String {
     let program = args.first().map_or("", String::as_str);
-    program
-        .rsplit('/')
-        .next()
-        .unwrap_or_default()
-        .to_lowercase()
+    let windows = is_exe(args);
+    let file = program
+        .rsplit(|c| c == '/' || (windows && c == '\\'))
+        .next();
+    without_exe(&file.unwrap_or_default().to_lowercase()).to_owned()
+}
+
+fn without_exe(name: &str) -> &str {
+    name.strip_suffix(".exe").unwrap_or(name)
+}
+
+/// A program of Windows.
+fn is_exe(args: &[String]) -> bool {
+    let program = args.first().map(|program| program.to_lowercase());
+    program.is_some_and(|program| program.ends_with(".exe"))
 }
 
 fn is_claude(name: &str, args: &[String]) -> bool {

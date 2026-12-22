@@ -1,4 +1,6 @@
 //! The tunnel with a made-up `ssh`: a script that does what the test asks.
+// The made-up `ssh` is a script for `sh`.
+#![cfg(unix)]
 
 use remote::profile::Profile;
 use remote::ssh::Reason;

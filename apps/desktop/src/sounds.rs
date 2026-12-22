@@ -256,6 +256,8 @@ mod tests {
         fs::create_dir_all(folder.join("sounds")).unwrap();
         fs::write(root.join("secret.mp3"), "x").unwrap();
         fs::write(folder.join("sounds/done.mp3"), "x").unwrap();
+        // Windows lets few accounts make links: there it is one more that is gone.
+        #[cfg(unix)]
         std::os::unix::fs::symlink(root.join("secret.mp3"), folder.join("sounds/link.mp3"))
             .unwrap();
         let chosen = |sounds: &str| choose(Cue::Complete, &theme(sounds), Some(&folder));

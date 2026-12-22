@@ -56,7 +56,7 @@ function run(command, input = JSON.stringify(payload)) {
       const kept = JSON.stringify({ statusLine: { type: "command", command } });
       fs.writeFileSync(path.join(home, "claude-statusline-before.json"), kept);
     }
-    const env = { ...process.env, HOME: home };
+    const env = { ...process.env, HOME: home, USERPROFILE: home };
     const started = Date.now();
     const { status, stdout } = spawnSync(process.execPath, [script], { input, env, encoding: "utf8" });
     return { status, stdout, took: Date.now() - started };
@@ -77,5 +77,19 @@ test("a stuck line is stopped, and ours never runs itself", () => {
   const stuck = run("sleep 20 | cat");
   assert.equal(stuck.status, 0);
   assert.ok(stuck.took < 6000, `${stuck.took} ms`);
+  // Also a program of the system itself, after a pipe.
+  const beat = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "clawd-beat-")), "beat");
+  try {
+    const script = path.join(path.dirname(beat), "beat.js");
+    fs.writeFileSync(script, `setInterval(() => require("fs").appendFileSync(${JSON.stringify(beat)}, "x"), 50)`);
+    const other = run(`node "${script.replaceAll("\\", "/")}" | cat`);
+    assert.ok(other.took < 6000, `${other.took} ms`);
+    const size = fs.statSync(beat).size;
+    assert.ok(size > 0);
+    spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 500)"]);
+    assert.equal(fs.statSync(beat).size, size, "it still runs");
+  } finally {
+    fs.rmSync(path.dirname(beat), { recursive: true, force: true });
+  }
   assert.equal(run("node /x/clawd-native-statusline.js").stdout, "Opus · 42% ctx · 60% weekly\n");
 });

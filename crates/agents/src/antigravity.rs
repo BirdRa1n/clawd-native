@@ -5,6 +5,7 @@
 
 use crate::file::{Config, quote};
 use crate::install::{parse_object, pretty, script_path};
+use crate::windows_command::{is_windows_path, portable_node};
 use serde_json::{Value, json};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -20,6 +21,20 @@ fn is_ours(line: &Value) -> bool {
     (line["command"].as_str()).is_some_and(|command| command.contains(LINE_NAME))
 }
 
+/// The folder by its short name, when it has spaces. The file keeps its own, which says that the
+/// line is ours.
+fn without_spaces(script: &str) -> String {
+    #[cfg(windows)]
+    if script.contains(char::is_whitespace) {
+        let path = Path::new(script);
+        let folder = path.parent().and_then(crate::system::short_path);
+        if let (Some(folder), Some(name)) = (folder, path.file_name()) {
+            return format!("{folder}/{}", name.to_string_lossy()).replace('\\', "/");
+        }
+    }
+    script.replace('\\', "/")
+}
+
 /// Only where Antigravity already has settings and no other status line.
 pub(crate) fn install_line(home: &Path, node: &Path) -> io::Result<()> {
     let config = Config::read(&settings_path(home))?;
@@ -32,10 +47,16 @@ pub(crate) fn install_line(home: &Path, node: &Path) -> io::Result<()> {
         return Ok(());
     }
     let script = script_path(home).with_file_name(LINE_NAME);
-    let node = node.to_string_lossy();
+    let (node, script) = (node.to_string_lossy(), script.to_string_lossy());
+    // On Windows it takes quotes for part of the names.
+    let command = if is_windows_path(&node) {
+        format!("{} {}", portable_node(&node), without_spaces(&script))
+    } else {
+        format!("{} {}", quote(&node), quote(&script))
+    };
     let line = json!({
         "type": "",
-        "command": format!("{} {}", quote(&node), quote(&script.to_string_lossy())),
+        "command": command,
         "enabled": true,
     });
     if before == Some(&line) {

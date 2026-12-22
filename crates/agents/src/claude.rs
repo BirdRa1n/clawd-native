@@ -5,6 +5,7 @@
 pub use crate::program::Version;
 
 use crate::program;
+use crate::windows_command::{is_windows_path, portable_node, powershell};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use std::fs;
@@ -28,6 +29,8 @@ const PERMISSION_URL: &str = "http://127.0.0.1:23433/permission";
 /// As long as Claude Code waits for the original's hook.
 const PERMISSION_SECONDS: u32 = 600;
 const PERMISSION: &str = "PermissionRequest";
+/// The first that starts a program with `args` and no shell.
+const WITHOUT_SHELL: Version = Version(2, 1, 160);
 
 /// `WorktreeCreate` is missing on purpose: that hook has to create the worktree, so listening
 /// to it breaks `claude -w`.
@@ -199,7 +202,13 @@ pub fn install_status_line_for(
         _ => json!({}),
     };
     ours["type"] = "command".into();
-    ours["command"] = format!("{} {}", quote(node), quote(&shown)).into();
+    ours["command"] = if is_windows_path(&node.to_string_lossy()) {
+        // Claude Code runs it with Git's Bash or, without it, PowerShell.
+        let script = shown.to_string_lossy().replace('\\', "/");
+        format!("{} \"{script}\"", portable_node(&node.to_string_lossy())).into()
+    } else {
+        format!("{} {}", quote(node), quote(&shown)).into()
+    };
     if before.as_ref() == Some(&ours) {
         return Ok(());
     }
@@ -246,13 +255,17 @@ pub fn refresh_status_line(claude_home: &Path, home: &Path) -> io::Result<()> {
 /// Claude Code's version. The terminal's and the desktop app's read the same settings, so the
 /// older one counts.
 pub fn find_version(home: &Path, folders: &[PathBuf]) -> Option<Version> {
-    let builds = home.join("Library/Application Support/Claude/claude-code");
+    let builds = home.join(if cfg!(windows) {
+        "AppData/Roaming/Claude/claude-code"
+    } else {
+        "Library/Application Support/Claude/claude-code"
+    });
     let builds = fs::read_dir(builds).into_iter().flatten().flatten();
     let app = builds
         .filter_map(|folder| Version::find(&folder.file_name().to_string_lossy()))
         .max();
-    let mut programs = folders.iter().map(|folder| folder.join("claude"));
-    match programs.find(|program| program.is_file()) {
+    let mut programs = folders.iter();
+    match programs.find_map(|folder| program::program_in(folder, "claude")) {
         Some(program) => {
             let terminal = program::version(&program, folders)?;
             Some(app.map_or(terminal, |app| app.min(terminal)))
@@ -294,15 +307,41 @@ impl Settings {
         entries.flatten().any(is_ours)
     }
 
+    /// Whether our entries may start Node.js by themselves; see [`run_entry`].
+    fn without_shell(&self, hook: &Hook) -> bool {
+        // Grok reads these hooks, too, and knows no `args`.
+        let home = self.path.parent().and_then(Path::parent);
+        let grok = home.is_some_and(|home| home.join(".grok").exists())
+            || std::env::var_os("GROK_HOME").is_some_and(|folder| Path::new(&folder).is_dir());
+        let has_args = || {
+            let hooks = self.root.get("hooks").and_then(Value::as_object);
+            let groups = hooks.into_iter().flat_map(Map::values);
+            let groups = groups.filter_map(Value::as_array).flatten();
+            let entries = groups
+                .filter_map(|group| group["hooks"].as_array())
+                .flatten();
+            entries
+                .into_iter()
+                .any(|entry| is_ours(entry) && entry["args"].is_array())
+        };
+        // What was there before is known to work.
+        !grok
+            && hook
+                .version
+                .map_or_else(has_args, |version| version >= WITHOUT_SHELL)
+    }
+
     /// Returns whether anything changed.
     fn add(&mut self, hook: &Hook) -> bool {
-        let start = hook.start.as_ref().map(|app| start_entry(hook, app));
+        let without_shell = self.without_shell(hook);
+        let start = hook.start.as_ref();
+        let start = start.map(|app| start_entry(hook, app, without_shell));
         let is_start =
             |event: &str, entry: &Value| event == START_EVENT && start.as_ref() == Some(entry);
         let is_current = |event: &str, entry: &Value| {
             let known = EVENTS.iter().find(|(name, _)| *name == event);
             known.is_some_and(|(_, since)| hook.version.is_none_or(|version| version >= *since))
-                && *entry == entry_for(hook, event)
+                && *entry == entry_for(hook, event, without_shell)
         };
         let mut seen = BTreeSet::new();
         let mut changed = self.remove(|event, entry| {
@@ -330,7 +369,7 @@ impl Settings {
                 None => since == ALWAYS || changed.contains(event),
             };
             if is_wanted && !seen.contains(event) {
-                wanted.push((event, entry_for(hook, event)));
+                wanted.push((event, entry_for(hook, event, without_shell)));
             }
         }
         for (event, entry) in wanted {
@@ -437,30 +476,43 @@ fn parse(bytes: &[u8]) -> io::Result<Map<String, Value>> {
     Ok(root)
 }
 
-fn entry_for(hook: &Hook, event: &str) -> Value {
+fn entry_for(hook: &Hook, event: &str, without_shell: bool) -> Value {
     if event == PERMISSION {
         return json!({ "type": "http", "url": PERMISSION_URL, "timeout": PERMISSION_SECONDS });
     }
-    let [node, script] = [&hook.node, &hook.script].map(|path| quote(path));
-    json!({
-        "type": "command",
-        "command": format!("{node} {script} {event}"),
-        // The agent does not wait for us.
-        "async": true,
-        "timeout": TIMEOUT_SECONDS,
-    })
+    run_entry(hook, &hook.script, event, without_shell)
 }
 
 /// Opens the app; the state hook beside it finds it once it runs.
-fn start_entry(hook: &Hook, app: &Path) -> Value {
+fn start_entry(hook: &Hook, app: &Path, without_shell: bool) -> Value {
     let script = hook.script.with_file_name(START_NAME);
-    let [node, script, app] = [&hook.node, &script, app].map(quote);
-    json!({
-        "type": "command",
-        "command": format!("{node} {script} {app}"),
-        "async": true,
-        "timeout": TIMEOUT_SECONDS,
-    })
+    run_entry(hook, &script, &app.to_string_lossy(), without_shell)
+}
+
+/// `without_shell` counts on Windows only. There Claude Code's usual shell is Git's Bash, which
+/// may be missing and changes paths, so the others get PowerShell, as in the original.
+fn run_entry(hook: &Hook, script: &Path, argument: &str, without_shell: bool) -> Value {
+    let node = hook.node.to_string_lossy();
+    let script_text = script.to_string_lossy();
+    let mut entry = if !is_windows_path(&node) {
+        // Events need no quotes.
+        let argument = if argument.contains('/') {
+            quote(Path::new(argument))
+        } else {
+            argument.into()
+        };
+        let command = format!("{} {} {argument}", quote(&hook.node), quote(script));
+        json!({ "type": "command", "command": command })
+    } else if without_shell && node.to_lowercase().ends_with(".exe") {
+        json!({ "type": "command", "command": node, "args": [script_text, argument] })
+    } else {
+        let parts = [&*node, &*script_text, argument].map(String::from);
+        json!({ "type": "command", "shell": "powershell", "command": powershell(&parts) })
+    };
+    // The agent does not wait for us.
+    entry["async"] = true.into();
+    entry["timeout"] = TIMEOUT_SECONDS.into();
+    entry
 }
 
 /// For `sh`.
@@ -469,11 +521,12 @@ fn quote(path: &Path) -> String {
 }
 
 fn is_ours(entry: &Value) -> bool {
-    let command = entry["command"].as_str();
-    command.is_some_and(|command| {
+    let args = entry["args"].as_array().into_iter().flatten();
+    let mut words = args.chain([&entry["command"]]).filter_map(Value::as_str);
+    words.any(|word| {
         [SCRIPT_NAME, START_NAME]
             .iter()
-            .any(|own| command.contains(own))
+            .any(|own| word.contains(own))
     }) || entry["url"].as_str() == Some(PERMISSION_URL)
 }
 

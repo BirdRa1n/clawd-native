@@ -24,6 +24,7 @@ mod panel;
 mod player;
 mod power;
 mod process;
+mod quota_ring;
 mod rich_text;
 mod settings_window;
 mod status_item;
@@ -54,6 +55,7 @@ pub use panel::{PetPanel, low_power_mode, reduce_motion};
 pub use player::Fade;
 pub use power::{KeepAwake, WakeMonitor};
 pub use process::{ExitMonitor, read_process};
+pub use quota_ring::{QuotaRing, RingArc, RingCoin, RingPaint};
 pub use settings_window::{
     Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
 };

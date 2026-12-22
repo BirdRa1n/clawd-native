@@ -179,6 +179,14 @@ Release build, this Mac, `HOME` in a temporary folder, `tools/measure.sh <pid> 1
 
 Nothing was measured with several pets at once: the extra pet windows are not built (see *Gaps*).
 
+### The quota ring on screen (2026-12-21)
+
+Beside the pet, with the HUD: a click on the pet opens both and the pin keeps both. Up to three coins, each with one or two rings and a number; a click opens the Dashboard. *Show the ring*, *used or remaining* and *merge machines* take effect. Turning Claude's quota off erases what was collected, as in the original.
+
+Different from the original: a letter instead of the provider's logo, no pulse when a limit is nearly used, and no short return to the 5-hour number when the weekly one takes its place. Only Claude's limits arrive for now, and only with the status line installed by hand.
+
+Checked in the app with a temporary home and made-up limits: the window opened beside the pet, 15 MB asleep. Not looked at beside a real pet with the HUD open.
+
 ### Gaps
 
 - **Multiple pet windows (task 7, step 3).** The catalog, its operations, the state each pet shows and the hit margins are done; opening a window per pet, giving it its theme and size and routing each agent's events to it is not. It touches the pet window and needs its own measurements with two and three pets.

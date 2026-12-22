@@ -77,6 +77,10 @@ name = "hud"
 harness = false
 
 [[test]]
+name = "quota_ring"
+harness = false
+
+[[test]]
 name = "hot_keys"
 harness = false
 

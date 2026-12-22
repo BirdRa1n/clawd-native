@@ -383,3 +383,234 @@ pub fn bounds(input: &Value) -> Value {
         },
     })
 }
+
+/// One ring of a coin: a window of time and how much of it is used.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Window {
+    /// The longer, weekly window. Drawn inside, unless it is the coin's only one.
+    pub weekly: bool,
+    /// From 0 to 100.
+    pub used: f64,
+    pub label: String,
+    /// It ended, and nothing was reported since.
+    pub reset: bool,
+    /// Its last report is old.
+    pub stale: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Coin {
+    pub key: &'static str,
+    pub label: &'static str,
+    /// The outer ring first; one or two.
+    pub windows: Vec<Window>,
+    /// The window the number speaks of.
+    pub headline: usize,
+    /// Money left, for the providers that sell it instead of windows.
+    pub amount: Option<String>,
+    pub host: Option<String>,
+    /// More than one machine reports, so each coin says which is its own.
+    pub names_host: bool,
+}
+
+/// Red, green, blue and opacity.
+pub type Paint = ([u8; 3], f64);
+
+/// How a ring is drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Arc {
+    pub bed: Paint,
+    pub dashed: bool,
+    /// The share of the circle, from 0 to 1.
+    pub fill: Option<(f64, Paint)>,
+}
+
+fn stale_after_ms(provider: &str) -> f64 {
+    let minutes = match provider {
+        "kimiQuota" => 7.0,
+        "deepseekQuota" => 12.0,
+        _ => 5.0,
+    };
+    minutes * 60_000.0
+}
+
+/// The window a ring shows among those of its length: one still running before one that
+/// ended, a recent report before an old one, then the most used.
+fn window(source: &Value, provider: &RingProvider, weekly: bool, now_ms: f64) -> Option<Window> {
+    let entry = &source[provider.key];
+    let entry_seen = js::finite(entry.get("lastSeenAt")).or(js::finite(entry.get("updatedAt")));
+    let fields = if weekly {
+        provider.inner
+    } else {
+        provider.outer
+    };
+    let mut best: Option<Window> = None;
+    for (index, field) in fields.iter().enumerate() {
+        let bucket = &entry["group"][*field];
+        if !bucket.is_object() {
+            continue;
+        }
+        let ended = js::finite(bucket.get("resetAt")).is_some_and(|at| at <= now_ms);
+        let reset = ended || bucket["expired"] == true;
+        let used = js::finite(bucket.get("usedPercent")).unwrap_or(0.0);
+        let seen = js::finite(bucket.get("lastSeenAt")).or(entry_seen);
+        let mut label = window_label(
+            &bucket["windowMinutes"],
+            match (provider.balance, weekly) {
+                (true, _) => "",
+                (_, true) => "7d",
+                (_, false) => "5h",
+            },
+        );
+        if fields.len() > 1 {
+            label = format!("{}·{label}", ["G", "C/G"][index.min(1)]);
+        }
+        let found = Window {
+            weekly,
+            used: if reset { 0.0 } else { used.clamp(0.0, 100.0) },
+            label,
+            reset,
+            stale: seen.is_some_and(|at| now_ms - at > stale_after_ms(provider.key)),
+        };
+        let rank = |it: &Window| (!it.reset, !it.stale);
+        let better = best.as_ref().is_none_or(|best| {
+            rank(&found) > rank(best) || (rank(&found) == rank(best) && found.used > best.used)
+        });
+        if better {
+            best = Some(found);
+        }
+    }
+    best
+}
+
+fn money(bucket: &Value) -> Option<String> {
+    let amount = js::finite(bucket.get("amount"))?;
+    let sign = if bucket["currency"] == "USD" {
+        "$"
+    } else {
+        "¥"
+    };
+    Some(if amount >= 100.0 {
+        format!("{sign}{}", js::round(amount))
+    } else {
+        format!("{sign}{amount:.2}")
+    })
+}
+
+/// What each coin shows, as upstream `buildCoinModel`. The number is the short window's,
+/// until another one is close to its end.
+pub fn read(
+    sources: &[Value],
+    hidden: Option<&Value>,
+    shown: Option<&Value>,
+    now_ms: f64,
+) -> Vec<Coin> {
+    let drawn = coins(sources, hidden, shown);
+    let many = drawn
+        .windows(2)
+        .any(|two| !std::ptr::eq(two[0].0, two[1].0));
+    let coin = |(source, provider): (&Value, &'static RingProvider)| {
+        let windows: Vec<Window> = [false, true]
+            .into_iter()
+            .filter_map(|weekly| window(source, provider, weekly, now_ms))
+            .collect();
+        let fresh = windows.iter().position(|it| !it.stale);
+        let resting = fresh.unwrap_or(0);
+        let live = |it: &Window| !it.reset;
+        let any_fresh = windows.iter().any(|it| live(it) && !it.stale);
+        let mut binding: Option<usize> = None;
+        for (index, it) in windows.iter().enumerate() {
+            let counts = live(it) && (!it.stale || !any_fresh);
+            if counts && binding.is_none_or(|best| it.used > windows[best].used) {
+                binding = Some(index);
+            }
+        }
+        let headline = binding
+            .filter(|index| windows[*index].used >= 60.0)
+            .unwrap_or(resting);
+        let of_profile =
+            (source["sourceKey"].as_str()).is_some_and(|key| key.starts_with("codex-profile:"));
+        (!windows.is_empty()).then(|| Coin {
+            key: provider.key,
+            label: provider.label,
+            headline,
+            amount: (provider.balance)
+                .then(|| money(&source[provider.key]["group"][provider.outer[0]]))
+                .flatten(),
+            host: source["host"].as_str().map(str::to_owned),
+            names_host: many || of_profile,
+            windows,
+        })
+    };
+    drawn.into_iter().filter_map(coin).collect()
+}
+
+/// A healthy ring's own colour, so that the two windows are told apart.
+fn hue(provider: &str, weekly: bool) -> [u8; 3] {
+    match (provider, weekly) {
+        ("codexQuota", false) => [0xa7, 0x8b, 0xfa],
+        ("codexQuota", true) => [0x22, 0xd3, 0xee],
+        ("antigravityQuota", false) => [0x38, 0xbd, 0xf8],
+        ("antigravityQuota", true) => [0x63, 0x66, 0xf1],
+        ("kimiQuota", false) => [0x3b, 0x93, 0xf7],
+        ("kimiQuota", true) => [0xe2, 0x7a, 0xeb],
+        ("deepseekQuota", _) => [0x7a, 0xa0, 0xe8],
+        (_, false) => [0x2d, 0xd4, 0xbf],
+        (_, true) => [0x64, 0x89, 0xf7],
+    }
+}
+
+impl Coin {
+    pub fn is_reset(&self) -> bool {
+        self.windows.iter().all(|it| it.reset)
+    }
+
+    /// Every report is old: the whole coin fades.
+    pub fn is_stale(&self) -> bool {
+        !self.is_reset() && self.windows.iter().all(|it| it.stale)
+    }
+
+    /// The number beside the coin.
+    pub fn number(&self, remaining: bool) -> String {
+        if let Some(amount) = &self.amount {
+            return amount.clone();
+        }
+        let used = self.windows[self.headline].used;
+        let shown = if remaining { 100.0 - used } else { used };
+        format!("{}%", js::round(shown))
+    }
+
+    pub fn arc(&self, window: &Window, remaining: bool) -> Arc {
+        const STALE: [u8; 3] = [0xae, 0xb6, 0xc4];
+        let own = hue(self.key, window.weekly);
+        let dashed = window.reset && !remaining;
+        let bed = if window.stale {
+            (STALE, 0.24)
+        } else {
+            (own, if dashed { 0.2 } else { 0.14 })
+        };
+        let share = if window.reset {
+            1.0
+        } else if remaining || self.amount.is_some() {
+            1.0 - window.used / 100.0
+        } else {
+            window.used / 100.0
+        };
+        let paint = if window.stale {
+            (STALE, 0.62)
+        } else if window.reset {
+            ([0x90, 0x96, 0xa1], 0.56)
+        } else {
+            match severity(&window.used.into()) {
+                Severity::Ok => (own, 1.0),
+                Severity::Warn => ([0xfb, 0xbf, 0x24], 1.0),
+                Severity::Hot => ([0xf8, 0x71, 0x71], 1.0),
+            }
+        };
+        Arc {
+            bed,
+            dashed,
+            fill: (!dashed).then_some((share, paint)),
+        }
+    }
+}

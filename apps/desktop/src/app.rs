@@ -121,6 +121,8 @@ pub struct App {
     /// Telegram, Feishu, Slack, the phone and Discord.
     channels: Channels,
     huds: RefCell<Huds>,
+    /// The limits last read, by machine.
+    quota: RefCell<Vec<serde_json::Value>>,
     /// Looks at the cursor while a click keeps the HUD open, and counts the time in it.
     hud_timer: Timer,
     /// The machine's version and whether the pet was there when the HUD was last updated.
@@ -306,6 +308,7 @@ impl App {
                 spaces: OnceCell::new(),
                 permissions: RefCell::default(),
                 huds: RefCell::default(),
+                quota: RefCell::default(),
                 dashboard: dashboard::DashboardState::new(Timer::new(mtm, on_dashboard)),
                 guide: guide::Guide::default(),
                 hud_timer: Timer::new(mtm, on_look),
@@ -1539,6 +1542,8 @@ impl App {
                 badge: settings.attention_badge(),
                 options: settings.hud_options(self.portuguese()),
                 scale: settings.text_scale(),
+                coins: self.quota_coins(&settings),
+                remaining: settings.get("quotaRingDisplayMode") == "remaining",
             }
         };
         let (weak, badge) = (self.this.clone(), self.this.clone());
@@ -1563,6 +1568,21 @@ impl App {
         if next.moved {
             self.place_bubbles();
         }
+    }
+
+    fn quota_coins(&self, settings: &Settings) -> Vec<extras::ring::Coin> {
+        if !settings.flag("sessionHudShowQuota") {
+            return Vec::new();
+        }
+        if let Some(sources) = crate::extras::quota_sources(settings.flag("quotaMergeSources")) {
+            self.quota.replace(sources);
+        }
+        extras::ring::read(
+            &self.quota.borrow(),
+            Some(settings.get("quotaRingHiddenProviders")),
+            Some(settings.get("quotaRingShownProviders")),
+            crate::extras::now_ms(),
+        )
     }
 
     fn hud_clicked(&self, clicked: Clicked) {
@@ -2172,8 +2192,8 @@ fn receive(
     if !tools::is_followed(&event.agent) {
         return;
     }
-    if let Some(quota) = &quota {
-        crate::extras::claude_quota(quota);
+    if quota.as_ref().is_some_and(crate::extras::claude_quota) {
+        with_app(remote.clone(), App::update_hud);
     }
     if metadata_only {
         return;

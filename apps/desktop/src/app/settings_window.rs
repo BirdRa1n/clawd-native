@@ -35,17 +35,7 @@ pub(super) enum Target {
 /// until their task or stage comes.
 pub(super) fn works(control: &Control) -> bool {
     match control {
-        Control::Switch { key, .. } => {
-            !matches!(
-                *key,
-                // The quota ring beside the pet is not drawn yet (stage 10's gaps).
-                "sessionHudShowQuota" | "quotaMergeSources"
-            ) && (*key != "openAtLogin" || bundle_resources().is_some())
-        }
-        Control::Choice { key, .. } => {
-            // The ring again.
-            *key != "quotaRingDisplayMode"
-        }
+        Control::Switch { key, .. } => *key != "openAtLogin" || bundle_resources().is_some(),
         // Codex's own notification sound (stage 7's gaps).
         Control::AgentSwitch { flag, .. } => *flag != "nativeNotificationSoundEnabled",
         _ => true,
@@ -921,7 +911,10 @@ fn effect_of(key: &str) -> Effect {
         | "sessionHudShowStateLabels"
         | "sessionHudStateLabelStyle"
         | "sessionHudShowElapsed"
-        | "sessionHudShowContextUsage" => Effect::Hud,
+        | "sessionHudShowContextUsage"
+        | "sessionHudShowQuota"
+        | "quotaRingDisplayMode"
+        | "quotaMergeSources" => Effect::Hud,
         "sessionStaleMs" | "workingStaleMs" | "detachedIdleStaleMs" => Effect::Limits,
         "shortcuts" => Effect::Shortcuts,
         "agents" => Effect::Agents,
@@ -990,15 +983,7 @@ mod tests {
             .map(|row| row.label)
             .collect();
         waits.sort_unstable();
-        assert_eq!(
-            waits,
-            [
-                "rowOpenAtLogin",
-                "rowQuotaMergeSources",
-                "rowQuotaRingDisplayMode",
-                "rowQuotaRingEnabled",
-            ]
-        );
+        assert_eq!(waits, ["rowOpenAtLogin",]);
     }
 
     /// Every setting that the original applies at once (`tools/record-setting-effects.cjs`)

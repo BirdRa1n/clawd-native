@@ -54,3 +54,11 @@ pub(crate) fn section_rows() -> Section {
         ],
     )
 }
+
+/// What the ring itself says, beside the names of the providers.
+pub const RING_WORDS: [&str; 4] = [
+    "quotaRingBalance",
+    "quotaRingRemainingWord",
+    "quotaRingReset",
+    "dashboardQuotaSourceLocal",
+];

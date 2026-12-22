@@ -66,7 +66,7 @@ static EXTRAS: Mutex<Option<Extras>> = Mutex::new(None);
 const MAX_PENDING_STARTS: usize = 256;
 const RECAP_SAVE_MS: f64 = 30_000.0;
 
-fn now_ms() -> f64 {
+pub fn now_ms() -> f64 {
     let since = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -121,6 +121,14 @@ pub fn set_choices(choices: Choices) {
         }
         extras.pending_starts.clear();
         extras.recap = open_recap(&extras.own, &choices);
+    }
+    // Turned off, what was collected goes too, as in the original.
+    if extras.choices.claude_quota
+        && !choices.claude_quota
+        && extras.quota.clear_provider("claudeQuota") > 0
+        && let Err(error) = extras.quota.flush()
+    {
+        eprintln!("clawd-native: quota not cleared: {error}");
     }
     extras.choices = choices;
 }
@@ -257,20 +265,23 @@ fn record_recap(
 }
 
 /// Claude's limits from its status line: kept, and the reminders that are due shown.
-pub fn claude_quota(group: &Value) {
+/// Says whether the ring has something new to show.
+pub fn claude_quota(group: &Value) -> bool {
     let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
-    let Some(extras) = guard.as_mut() else { return };
+    let Some(extras) = guard.as_mut() else {
+        return false;
+    };
     if !extras.choices.claude_quota {
-        return;
+        return false;
     }
     let Some(group) = quota::normalize_group(group, &quota::CLAUDE_FIELDS) else {
-        return;
+        return false;
     };
     let now = now_ms();
     let quotas = json!({ "claudeQuota": quota::group_value(&group) });
     let outcome = extras.quota.update(None, &quotas, now);
     if !outcome.accepted {
-        return;
+        return false;
     }
     if outcome.changed
         && let Err(error) = extras.quota.flush()
@@ -285,6 +296,15 @@ pub fn claude_quota(group: &Value) {
         .observe(&snapshot, &config, now, &mut |alert| {
             notify(alert, portuguese)
         });
+    true
+}
+
+/// What each machine reported. `None` while another thread writes it: what was there before
+/// is good enough, and the window never waits for the disk.
+pub fn quota_sources(merge: bool) -> Option<Vec<Value>> {
+    let mut guard = EXTRAS.try_lock().ok()?;
+    let extras = guard.as_mut()?;
+    Some(extras.quota.snapshot(now_ms(), merge))
 }
 
 /// The original's words for a reminder.

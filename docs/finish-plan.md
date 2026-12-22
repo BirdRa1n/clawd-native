@@ -16,7 +16,7 @@
 
 Waves B start from the tip of `stage-05`, which already has the `settings` and `ui` crates. Their engines, adapters and rules do not need the Settings window; each adds its own tab once wave A has the window.
 
-**2026-12-21:** B1, B2 and B3 are merged into `stage-05` rather than `main`, so the Settings window of wave A can draw their tabs. `main` gets everything when stage 5 is accepted. Each stage file lists what is still missing.
+**2026-12-21:** B1, B2 and B3 are merged into `stage-05` rather than `main`, so the Settings window of wave A can draw their tabs. `main` got everything on 2026-12-22, when the owner asked for the merge. Each stage file lists what is still missing.
 
 ## How the parallel sessions work
 

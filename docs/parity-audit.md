@@ -59,7 +59,6 @@ It rests on the notes of each stage, on the recordings of the original's code th
 
 - Accept the exceptions above that are not marked *owner* and the *Partly* rows, or ask for them.
 - Accept the memory after closing a window, or ask for the windows in a process of their own.
-- Merge `stage-05` into `main`.
 - Developer ID certificate and notarization; the final name; when to publish, and with it the updates.
 
 ## What only the owner can check

@@ -6,7 +6,7 @@
 
 **Spec:** RSSH in the [parity matrix](../05-parity.md); upstream `src/remote-ssh-*.js` at commit `e911c8b0`.
 
-**In scope:** a Mac here; Linux or macOS there, with `sh` and Node.js 18 or later. **Out of scope:** Windows there, WSL, GitHub Codespaces and the original's *stdio* transport for gateways that refuse forwarding (they come with stage 11 or when the owner asks).
+**In scope:** a Mac here; Linux or macOS there, with `sh` and Node.js 18 or later. **Out of scope:** Windows there, WSL and GitHub Codespaces (they come with stage 11 or when the owner asks).
 
 ## How it works
 
@@ -17,7 +17,7 @@
 
 ## Rules
 
-- **The other computer is not trusted.** Its other users can reach the remote end of the tunnel, so the ingress refuses anything without the profile's secret (32 hex digits, compared in constant time). It takes only `/state` and `/permission/<secret>`: no quota, process ids, folders or tmux names, which would act on this Mac.
+- **The other computer is not trusted.** Its other users can reach the remote end of the tunnel, so the ingress refuses anything without the profile's secret (32 hex digits, compared in constant time). It takes only `/state` and `/permission/<secret>`: no process ids, folders or tmux names, which would act on this Mac. Claude's limits are kept under that computer's name (since 2026-12-22).
 - A remote session's id is `ssh:<profile>:<id>`, so that it can never pass for a local one. Its host is shown.
 - The secret is in the address that Claude Code's settings there call, as in the original, so that file is closed to other users (mode 0600) when we write it.
 - `remote.json` wins over `runtime.json`: a computer followed through SSH is not followed by a pet of its own as well. Two Macs cannot follow the same account at once; the last one that installs does.
@@ -47,9 +47,24 @@
 
 Another computer, Linux, a dropped network, sleep and wake, the tab by hand or with VoiceOver, the secret in the real Keychain, the agents themselves, memory with a tunnel open.
 
+## Added on 2026-12-22
+
+- **Our own program there** (`hooks/clawd-native-relay.js`) runs only while the connection lives. It tells what Codex adds to its session logs, after taking out what was said and run, and the Codex log reader here reads those lines as it reads a local file.
+- **Without port forwarding** (the original's `stdio` mode): the same program carries the connections over SSH's own input and output, for servers that forbid forwarding.
+- **Settings of its own** (the original's `profile-isolated`): Claude Code, Codex and Copilot get folders in `~/.clawd-native/profiles/<id>`, and small programs in its `bin` start them with those. A login made there stays when the hooks go.
+- **Claude Code's status line** there, when Claude's quota is on and there is no other. The limits are kept under that computer's name.
+- **Hermes Agent**, by its own command.
+- On the tab: the name, the key file, the port there, *In the Terminal* and *Details for help* (no secret and no path of this Mac).
+
+Tested: `real_ssh.rs` now goes the whole way twice, with and without forwarding, the Codex lines included; `deploy.rs` covers the status line, the folders of a profile and a made-up `hermes`; `relay.test.js` checks that no text of a conversation leaves that computer.
+
+Not tested: the new rows on screen, *In the Terminal* (macOS asks for permission the first time), the real Codex and Hermes there. The app itself was not driven with a computer, because its secret would go to the owner's real Keychain.
+
+Hooks installed by an earlier version go on working by port forwarding; *Install or repair* brings the rest.
+
 ## Gaps
 
-- Only Claude Code, Codex, Gemini CLI, Cursor, Copilot and Qwen Code. Plugins (Pi, OpenCode, OpenClaw) and the other tools are not installed there.
-- A port or a key file other than SSH's own choice: the port can be typed; the key file comes from `~/.ssh/config`.
-- No *Open Terminal*, diagnostics, per-profile isolated folders, jump host mode, Codex log reading or status line there.
+- Windows computers, and with them DeepSeek Harness, which the original installs only there.
+- GitHub Codespaces, which the original connects to one command at a time.
+- The other tools: the original does not install them there either. Here Gemini CLI, Cursor and Qwen Code are installed as well.
 - When a tunnel falls and does not come back at the first try, its sessions are forgotten; they return with their next event.

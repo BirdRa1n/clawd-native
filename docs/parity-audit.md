@@ -38,7 +38,7 @@ It rests on the notes of each stage, on the recordings of the original's code th
 | TG, FEISHU, SLACK, NTFY | Done | Never met the real services |
 | MOB: phone | Partly | No service worker or lock-screen notice (plain `http` has none) |
 | DISC | Done | The owner brings the application and its art |
-| RSSH | Partly | Six tools of the 27; a key file only through `~/.ssh/config`; no *Open Terminal*, diagnostics, separate folders per profile, jump host mode, or Codex log and status line there |
+| RSSH | Partly | Linux and macOS computers only: no Windows ones, no GitHub Codespaces |
 | WSL | Not for macOS | |
 | QUOTA | Done | |
 | RECAP | Done | How much of each hour was recorded is not told |
@@ -51,10 +51,9 @@ It rests on the notes of each stage, on the recordings of the original's code th
 
 ## What stays open
 
-1. **Remote SSH** is the largest gap: the other tools there and the five items named above.
-2. **An editor extension of our own**, for tabs of VS Code and Cursor.
-3. **Memory after closing a window**: 25 to 32 MB against a limit of 23 ([stage 5](stages/stage-05.md)).
-4. **Intel**: install the target (`rustup target add x86_64-apple-darwin`), build, and try it on such a Mac.
+1. **An editor extension of our own**, for tabs of VS Code and Cursor.
+2. **Memory after closing a window**: 25 to 32 MB against a limit of 23 ([stage 5](stages/stage-05.md)).
+3. **Intel**: install the target (`rustup target add x86_64-apple-darwin`), build, and try it on such a Mac.
 
 ## Decisions of the owner
 
@@ -76,7 +75,7 @@ The steps are in each stage's file; this is the whole list.
 | [4](stages/stage-04.md) | With real Claude Code: allow, deny, a question, a plan, *Go to Terminal*; the menus. Tabs and panes in iTerm2, tmux, Ghostty, cmux, Orca, herdr, Superset, VS Code or Cursor, those in use. A review command of one's own |
 | [5](stages/stage-05.md) | Every tab, the guide and the Dashboard by hand, by keyboard and with VoiceOver; the trust button on a Codex bubble |
 | [8](stages/stage-08.md) | Telegram, Feishu or Lark, Slack, ntfy, Discord and the phone, with real accounts |
-| [9](stages/stage-09.md) | A real computer by SSH, a dropped network, sleep and wake |
+| [9](stages/stage-09.md) | A real computer by SSH: every row of the tab, Codex there, a dropped network, sleep and wake |
 | [10](stages/stage-10.md) | Quotas of Claude, Codex, Kimi and DeepSeek; *Resume*; a theme download; a `clawd://` link from the browser; several pets; that Footprints keeps no prompt text |
 | [12](stages/stage-12.md) | Open at login, the Dock icon, opening the app again, *Disconnect from every tool…*, another Mac |
 | Added on 2026-12-22 | Confetti and shake, edge pinning, the power rules, Antigravity's status line |

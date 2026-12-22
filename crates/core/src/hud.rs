@@ -6,7 +6,7 @@
 //! points; times are the machine's.
 
 use crate::bubble_stack::{Bounds, Edges};
-use crate::{SessionView, State};
+use crate::{Plan, SessionView, State};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const ROW_HEIGHT: f64 = 28.0;
@@ -41,6 +41,44 @@ pub fn visible(sessions: &[SessionView]) -> Vec<&SessionView> {
     let shown = |s: &&SessionView| !s.headless && !s.detached;
     let mut rows: Vec<&SessionView> = sessions.iter().filter(shown).collect();
     rows.sort_by(|a, b| (b.updated_at.cmp(&a.updated_at)).then_with(|| a.id.cmp(&b.id)));
+    rows
+}
+
+/// Which Codex chats without a saved record the owner keeps out of the HUD, as the original's
+/// `sessionHudHide…CodexEphemeral`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Temporary {
+    pub done: bool,
+    pub active: bool,
+}
+
+/// Thinking or working, and its last event asks or tells the owner nothing.
+pub(crate) fn is_only_working(state: State, event: &str) -> bool {
+    matches!(state, State::Thinking | State::Working)
+        && !matches!(
+            event,
+            "PermissionRequest"
+                | crate::machine::CODEX_QUESTION
+                | "Elicitation"
+                | "Notification"
+                | "StopFailure"
+                | "PostToolUseFailure"
+                | "ApiError"
+                | "Interrupt"
+        )
+}
+
+/// The rows without the temporary chats to hide. One that waits for an answer always stays.
+pub fn without_temporary(
+    mut rows: Vec<&SessionView>,
+    hide: Temporary,
+    waits: impl Fn(&str) -> bool,
+) -> Vec<&SessionView> {
+    rows.retain(|row| {
+        let done = hide.done && row.state == State::Idle && row.badge == Badge::Done;
+        let active = hide.active && row.helpers == 0 && is_only_working(row.state, &row.event);
+        !row.temporary || !(done || active) || waits(&row.id)
+    });
     rows
 }
 
@@ -112,6 +150,8 @@ pub struct Row {
     pub state: Option<Label>,
     pub context: Option<Label>,
     pub elapsed: Option<String>,
+    /// How much of the agent's plan is done, in percent.
+    pub plan: Option<u32>,
 }
 
 /// The lines of the HUD. `sessions` come from [`visible`].
@@ -129,7 +169,8 @@ pub fn rows(
             Row {
                 session: Some(session.id.clone()),
                 dot: dot(session.badge, options),
-                tooltip: if title == full { String::new() } else { full },
+                tooltip: tooltip(session, full, &title, options),
+                plan: session.plan.map(Plan::percent),
                 title,
                 bell: session.badge == Badge::Done && unread.contains(&session.id),
                 state: state_label(session, options),
@@ -158,9 +199,21 @@ pub fn rows(
             state: None,
             context: None,
             elapsed: None,
+            plan: None,
         });
     }
     rows
+}
+
+/// The whole title when it is cut, and the plan.
+fn tooltip(session: &SessionView, full: String, shown: &str, options: &Options) -> String {
+    let title = (full != shown).then_some(full);
+    let plan = session.plan.map(|plan| {
+        let name = if options.portuguese { "Plano" } else { "Plan" };
+        format!("{name} {}/{} · {}%", plan.done, plan.steps, plan.percent())
+    });
+    let parts: Vec<String> = title.into_iter().chain(plan).collect();
+    parts.join(" · ")
 }
 
 /// How many of these sessions get a line of their own.
@@ -356,6 +409,16 @@ pub fn height(rows: usize) -> f64 {
     rows as f64 * ROW_HEIGHT + BORDER
 }
 
+/// The HUD for a text scale. As upstream, larger text widens it by less than its height.
+pub fn scaled([width, height]: [f64; 2], scale: f64) -> [f64; 2] {
+    let across = if scale > 1.0 {
+        1.0 + (scale - 1.0) * 0.4
+    } else {
+        scale
+    };
+    [round(width * across), (height * scale).ceil()]
+}
+
 /// Where something goes. Other windows keep clear of `outer`, which has room for the shadow.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placed {
@@ -374,22 +437,25 @@ fn clamp(n: f64, min: f64, max: f64) -> f64 {
 }
 
 /// Below the pet, or above it when there is no room.
-pub fn place(pet: Edges, work: Bounds, [width, height]: [f64; 2]) -> Placed {
+/// `size` is already `scaled`; the gaps grow with the text too.
+pub fn place(pet: Edges, work: Bounds, [width, height]: [f64; 2], scale: f64) -> Placed {
+    let gap = round(PET_GAP * scale);
+    let margin = round(EDGE_MARGIN * scale);
     let middle = round((pet.left + pet.right) / 2.0);
     let x = clamp(
         middle - round(width / 2.0),
         round(work.x),
         round(work.x + work.width - width),
     );
-    let floor = work.y + work.height - EDGE_MARGIN;
-    let below = round(pet.bottom) + PET_GAP;
+    let floor = work.y + work.height - margin;
+    let below = round(pet.bottom) + gap;
     let y = if below + height <= floor {
         below
     } else {
-        let above = round(pet.top) - height - PET_GAP;
-        clamp(above, round(work.y + EDGE_MARGIN), round(floor - height))
+        let above = round(pet.top) - height - gap;
+        clamp(above, round(work.y + margin), round(floor - height))
     };
-    let [top, right, bottom, left] = SHELL;
+    let [top, right, bottom, left] = SHELL.map(|side| round(side * scale));
     Placed {
         content: Bounds {
             x,

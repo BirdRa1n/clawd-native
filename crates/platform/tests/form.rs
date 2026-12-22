@@ -99,6 +99,15 @@ fn main() {
     assert!(form.press("Back"));
     assert_eq!(form.page(), 0);
     assert!(form.press("Next"));
+    // Escape goes back as the button does, and only where there is one.
+    assert!(form.press_key_in_field(false));
+    assert_eq!(form.page(), 0);
+    assert!(!form.press_key_in_field(false));
+    // Up from Other's field picks the option before it.
+    form.pick(2);
+    assert!(!form.press("Next"), "Other is empty");
+    assert!(form.press_key_in_field(true));
+    assert!(form.press("Next"));
     // Other needs words; typing chooses it.
     assert!(!form.press("Submit"));
     form.pick(2);

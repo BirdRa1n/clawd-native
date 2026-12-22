@@ -30,6 +30,8 @@ pub struct Rules {
     pub hints: Vec<String>,
     /// Those of them that also have one for the end of the work.
     pub completion_hints: Vec<String>,
+    /// One-shot states the owner switched off: what the sessions do shows instead.
+    pub off: Vec<State>,
 }
 
 impl Default for Rules {
@@ -67,6 +69,7 @@ impl Default for Rules {
             wake: 1_500,
             hints: Vec::new(),
             completion_hints: Vec::new(),
+            off: Vec::new(),
         }
     }
 }
@@ -240,6 +243,8 @@ impl Display {
             State::Idle => State::Yawning.into(),
             _ => self.base,
         };
+        // Or it would be due again, if the next one is switched off.
+        self.leaves_at = None;
         self.apply(next, due);
     }
 
@@ -271,6 +276,12 @@ impl Display {
     }
 
     fn apply(&mut self, new: Shown, now_ms: u64) {
+        if self.rules.off.contains(&new.state) {
+            if self.base.state != new.state {
+                self.ask(self.base, now_ms);
+            }
+            return;
+        }
         if new.state == State::Idle && self.shown.state != State::Idle {
             self.still_since = now_ms;
         }

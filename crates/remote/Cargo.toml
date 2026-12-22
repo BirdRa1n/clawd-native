@@ -1,0 +1,17 @@
+[package]
+name = "remote"
+description = "Follows agents on other computers through SSH."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+agents = { path = "../agents" }
+serde_json = "=1.0.157"
+
+[dev-dependencies]
+server = { path = "../server" }

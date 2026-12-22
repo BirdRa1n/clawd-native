@@ -5,19 +5,20 @@
 //! keyboard. Only a click in one of its text fields makes it key, and even then the app is not
 //! brought forward.
 
-use super::bubble::{dress, label};
+use super::bubble::{dress, fit_button, label};
 use super::panel::{FLOATING_STYLE, make_floating};
+use super::text_scale::scaled;
 use super::to_appkit;
 use crate::Rect;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject};
+use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSButton, NSColor,
+    NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSButton, NSColor, NSControl,
     NSControlStateValueOff, NSControlStateValueOn, NSControlTextEditingDelegate, NSFont,
     NSLineBreakMode, NSPanel, NSScrollView, NSTextField, NSTextFieldDelegate, NSTextView, NSView,
 };
-use objc2_foundation::{NSNotification, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString};
 use std::cell::{Cell, RefCell};
 
 const WIDTH: f64 = 340.0;
@@ -194,7 +195,9 @@ define_class!(
         #[unsafe(method(pick:))]
         fn pick_choice(&self, sender: Option<&NSButton>) {
             if let Some(sender) = sender {
-                self.picked(sender.tag().max(0) as usize, false);
+                let index = sender.tag().max(0) as usize;
+                self.picked(index, false);
+                self.ready_to_type(index);
             }
         }
     }
@@ -205,6 +208,18 @@ define_class!(
         #[unsafe(method(controlTextDidChange:))]
         fn text_did_change(&self, _notification: &NSNotification) {
             self.typed();
+        }
+
+        #[unsafe(method(control:textView:doCommandBySelector:))]
+        fn does_command(&self, _field: &NSControl, words: &NSTextView, command: Sel) -> bool {
+            let at_start = words.selectedRange() == NSRange::new(0, 0);
+            if command == sel!(moveUp:) && at_start {
+                self.leave_other()
+            } else if command == sel!(cancelOperation:) {
+                self.go_back()
+            } else {
+                false
+            }
         }
     }
 
@@ -285,6 +300,57 @@ impl FormView {
         }
     }
 
+    /// Up from the start of Other's field goes to the last of the options before it.
+    fn leave_other(&self) -> bool {
+        let last = {
+            let pages = self.ivars().pages.borrow();
+            let page = &pages[self.ivars().current.get()];
+            let count = page.choices.len();
+            let last = (page.other.is_some() && count > 1).then(|| (count - 2, page.multi));
+            last.map(|(index, multi)| (index, multi, page.choices[index].clone()))
+        };
+        let Some((index, multi, choice)) = last else {
+            return false;
+        };
+        if let Some(window) = self.window() {
+            window.makeFirstResponder(Some(&choice));
+        }
+        if !multi {
+            choice.setState(NSControlStateValueOn);
+            self.picked(index, false);
+        }
+        true
+    }
+
+    /// Escape in a field goes to the page before, when a button does.
+    fn go_back(&self) -> bool {
+        let here = self.ivars().current.get();
+        let back = {
+            let pages = self.ivars().pages.borrow();
+            let mut buttons = pages[here].buttons.iter().enumerate();
+            buttons.find_map(|(place, (button, _))| match button.action {
+                FormAction::Page(page) if page < here => Some(here * 100 + place),
+                _ => None,
+            })
+        };
+        back.inspect(|tag| self.pressed(*tag)).is_some()
+    }
+
+    /// Other was picked by a click: its field is ready to type in.
+    fn ready_to_type(&self, index: usize) {
+        let field = {
+            let pages = self.ivars().pages.borrow();
+            let page = &pages[self.ivars().current.get()];
+            let is_other = index + 1 == page.choices.len()
+                && page.choices[index].state() == NSControlStateValueOn;
+            page.other.clone().filter(|_| is_other)
+        };
+        if let (Some(field), Some(window)) = (field, self.window()) {
+            window.makeKeyWindow();
+            window.makeFirstResponder(Some(&field));
+        }
+    }
+
     /// `typing` says the owner wrote in Other's field, which picks it.
     fn picked(&self, index: usize, typing: bool) {
         {
@@ -349,7 +415,7 @@ impl FormView {
     /// Lays out one page; returns it and its height.
     fn build(&self, number: usize, items: &[FormItem]) -> (Page, f64) {
         let mtm = self.mtm();
-        let inner = WIDTH - 2.0 * PADDING;
+        let inner = scaled(WIDTH) - 2.0 * scaled(PADDING);
         // SAFETY: the designated initializer of NSView.
         let view: Retained<PageView> =
             unsafe { msg_send![PageView::alloc(mtm), initWithFrame: NSRect::ZERO] };
@@ -363,28 +429,33 @@ impl FormView {
             field: None,
             buttons: Vec::new(),
         };
-        let mut y = PADDING;
+        let mut y = scaled(PADDING);
         let place = |item: &NSView, x: f64, height: f64, y: &mut f64| {
             item.setFrame(NSRect::new(
-                NSPoint::new(PADDING + x, *y),
+                NSPoint::new(scaled(PADDING) + x, *y),
                 NSSize::new(inner - x, height),
             ));
             view.addSubview(item);
-            *y += height + GAP;
+            *y += height + scaled(GAP);
         };
         for item in items {
             match item {
                 FormItem::Caption(text) => {
-                    let caption = label(mtm, text, &NSFont::systemFontOfSize(11.0), false);
+                    let caption = label(mtm, text, &NSFont::systemFontOfSize(scaled(11.0)), false);
                     caption.setTextColor(Some(&NSColor::secondaryLabelColor()));
                     place(&caption, 0.0, caption.fittingSize().height, &mut y);
                 }
                 FormItem::Title(text) => {
-                    let title = label(mtm, text, &NSFont::boldSystemFontOfSize(14.0), false);
+                    let title = label(
+                        mtm,
+                        text,
+                        &NSFont::boldSystemFontOfSize(scaled(14.0)),
+                        false,
+                    );
                     place(&title, 0.0, title.fittingSize().height, &mut y);
                 }
                 FormItem::Text(text) => {
-                    let body = label(mtm, text, &NSFont::systemFontOfSize(12.0), true);
+                    let body = label(mtm, text, &NSFont::systemFontOfSize(scaled(12.0)), true);
                     body.setMaximumNumberOfLines(TEXT_LINES);
                     body.setPreferredMaxLayoutWidth(inner);
                     body.setToolTip(Some(&NSString::from_str(text)));
@@ -395,7 +466,7 @@ impl FormView {
                     max_height,
                     markdown,
                 } => {
-                    let scroll = scroll_text(mtm, text, *markdown, inner, *max_height);
+                    let scroll = scroll_text(mtm, text, *markdown, inner, scaled(*max_height));
                     let height = scroll.frame().size.height;
                     place(&scroll, 0.0, height, &mut y);
                 }
@@ -428,16 +499,19 @@ impl FormView {
                             }
                         };
                         choice.setTag(index as isize);
+                        choice.setFont(Some(&NSFont::systemFontOfSize(scaled(13.0))));
                         choice.setState(NSControlStateValueOff);
                         if !about.is_empty() {
                             choice.setToolTip(Some(&NSString::from_str(about)));
                         }
                         place(&choice, 0.0, choice.fittingSize().height, &mut y);
                         if !about.is_empty() {
-                            let line = label(mtm, about, &NSFont::systemFontOfSize(11.0), false);
+                            let line =
+                                label(mtm, about, &NSFont::systemFontOfSize(scaled(11.0)), false);
                             line.setTextColor(Some(&NSColor::secondaryLabelColor()));
                             line.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
-                            y -= GAP / 2.0;
+                            y -= scaled(GAP) / 2.0;
+                            // The mark of a choice keeps its size, so its words stay where they were.
                             place(&line, INDENT, line.fittingSize().height, &mut y);
                         }
                         page.labels.push(text.clone());
@@ -445,7 +519,7 @@ impl FormView {
                     }
                     if let Some((_, placeholder)) = other {
                         let field = self.field(placeholder, false);
-                        place(&field, INDENT, FIELD_HEIGHT, &mut y);
+                        place(&field, INDENT, scaled(FIELD_HEIGHT), &mut y);
                         page.other = Some(field);
                     }
                 }
@@ -454,13 +528,18 @@ impl FormView {
                     height,
                 } => {
                     let field = self.field(placeholder, true);
-                    place(&field, 0.0, height.max(FIELD_HEIGHT), &mut y);
+                    place(
+                        &field,
+                        0.0,
+                        scaled(*height).max(scaled(FIELD_HEIGHT)),
+                        &mut y,
+                    );
                     page.field = Some(field);
                 }
                 FormItem::Buttons(buttons) => {
-                    y += GAP;
+                    y += scaled(GAP);
                     let count = buttons.len().max(1) as f64;
-                    let width = (inner - GAP * (count - 1.0)) / count;
+                    let width = (inner - scaled(GAP) * (count - 1.0)) / count;
                     for (at, button) in buttons.iter().enumerate() {
                         let place_in_page = page.buttons.len();
                         // SAFETY: the view answers `press:` and outlives its buttons.
@@ -473,28 +552,29 @@ impl FormView {
                             )
                         };
                         view_button.setBezelStyle(NSBezelStyle::Push);
+                        fit_button(&view_button);
                         view_button.setTag((number * 100 + place_in_page) as isize);
                         if button.default {
                             view_button.setKeyEquivalent(&NSString::from_str("\r"));
                         }
                         view_button.setFrame(NSRect::new(
-                            NSPoint::new(PADDING + at as f64 * (width + GAP), y),
-                            NSSize::new(width, BUTTON_HEIGHT),
+                            NSPoint::new(scaled(PADDING) + at as f64 * (width + scaled(GAP)), y),
+                            NSSize::new(width, scaled(BUTTON_HEIGHT)),
                         ));
                         view.addSubview(&view_button);
                         page.buttons.push((button.clone(), view_button));
                     }
-                    y += BUTTON_HEIGHT + GAP;
+                    y += scaled(BUTTON_HEIGHT) + scaled(GAP);
                 }
             }
         }
-        (page, y - GAP + PADDING)
+        (page, y - scaled(GAP) + scaled(PADDING))
     }
 
     fn field(&self, placeholder: &str, wraps: bool) -> Retained<NSTextField> {
         let field = NSTextField::textFieldWithString(&NSString::new(), self.mtm());
         field.setPlaceholderString(Some(&NSString::from_str(placeholder)));
-        field.setFont(Some(&NSFont::systemFontOfSize(12.0)));
+        field.setFont(Some(&NSFont::systemFontOfSize(scaled(12.0))));
         if wraps {
             field.setUsesSingleLineMode(false);
             if let Some(cell) = field.cell() {
@@ -524,7 +604,7 @@ fn scroll_text(
     text_view.setSelectable(true);
     text_view.setDrawsBackground(false);
     text_view.setRichText(false);
-    text_view.setFont(Some(&NSFont::systemFontOfSize(12.0)));
+    text_view.setFont(Some(&NSFont::systemFontOfSize(scaled(12.0))));
     text_view.setTextContainerInset(NSSize::new(0.0, 2.0));
     text_view.setVerticallyResizable(true);
     text_view.setHorizontallyResizable(false);
@@ -547,7 +627,7 @@ fn scroll_text(
         .size
         .height
         .min(max_height)
-        .max(FIELD_HEIGHT)
+        .max(scaled(FIELD_HEIGHT))
         .ceil();
     let scroll = NSScrollView::initWithFrame(
         NSScrollView::alloc(mtm),
@@ -582,7 +662,7 @@ impl Form {
         });
         // SAFETY: the designated initializer of NSView.
         let view: Retained<FormView> = unsafe {
-            msg_send![super(view), initWithFrame: NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(WIDTH, 100.0))]
+            msg_send![super(view), initWithFrame: NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(scaled(WIDTH), 100.0))]
         };
         let built: Vec<(Page, f64)> = (pages.iter().enumerate())
             .map(|(number, page)| view.build(number, &page.items))
@@ -598,12 +678,12 @@ impl Form {
             }
             page.view.setFrame(NSRect::new(
                 NSPoint::new(0.0, 0.0),
-                NSSize::new(WIDTH, height),
+                NSSize::new(scaled(WIDTH), height),
             ));
             view.addSubview(&page.view);
         }
         *view.ivars().pages.borrow_mut() = built.into_iter().map(|(page, _)| page).collect();
-        let size = [WIDTH, height];
+        let size = [scaled(WIDTH), height];
         view.setFrameSize(NSSize::new(size[0], size[1]));
         if view.page_count() > 0 {
             view.show_page(0);
@@ -695,6 +775,16 @@ impl Form {
         if let Some(choice) = choice {
             // SAFETY: the option's target is the view, alive as long as `self`.
             unsafe { choice.performClick(None) };
+        }
+    }
+
+    /// As if the owner pressed Up (or Escape) in the field, with the cursor at its start.
+    /// Returns whether it did anything.
+    pub fn press_key_in_field(&self, up: bool) -> bool {
+        if up {
+            self.view.leave_other()
+        } else {
+            self.view.go_back()
         }
     }
 

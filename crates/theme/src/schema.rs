@@ -40,6 +40,12 @@ pub struct Theme {
     /// By the original's names: `double`, `annoyed`, `clickLeft`, `clickRight` and `drag`.
     pub reactions: BTreeMap<String, Reacting>,
     pub idle_animations: Vec<IdleDrawing>,
+    /// More drawings the owner may choose to rest in.
+    #[serde(skip)]
+    pub idle_visual_options: Vec<String>,
+    /// The one the owner chose, when it is not the theme's own.
+    #[serde(skip)]
+    pub resting: Option<String>,
     /// A drawing to show instead while mirrored, with its text already turned around.
     pub mirrored_files: BTreeMap<String, String>,
     /// The roam drawing faces left, not right.
@@ -83,6 +89,9 @@ pub struct Binding {
 pub struct Tier {
     pub from: f64,
     pub files: Vec<String>,
+    /// The file the owner's changes know it by.
+    #[serde(skip)]
+    pub key: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -194,6 +203,16 @@ pub fn parse(id: &str, json: &str) -> Result<Theme, Vec<String>> {
 
 /// As `parse`, with one of the theme's variants applied: `None` or an unknown one is the default.
 pub fn parse_variant(id: &str, json: &str, variant: Option<&str>) -> Result<Theme, Vec<String>> {
+    parse_look(id, json, variant, None)
+}
+
+/// As `parse_variant`, with the owner's changes to this theme.
+pub fn parse_look(
+    id: &str,
+    json: &str,
+    variant: Option<&str>,
+    overrides: Option<&Value>,
+) -> Result<Theme, Vec<String>> {
     if json.len() > MAX_JSON_BYTES {
         return Err(vec![format!("theme.json exceeds {MAX_JSON_BYTES} bytes")]);
     }
@@ -203,7 +222,10 @@ pub fn parse_variant(id: &str, json: &str, variant: Option<&str>) -> Result<Them
         return Err(vec!["theme.json must be an object".into()]);
     };
     let variants = crate::list_variants(&raw);
-    let (variant, raw) = crate::apply_variant(&raw, variant);
+    let (variant, mut raw) = crate::apply_variant(&raw, variant);
+    if let Some(overrides) = overrides {
+        raw = crate::apply_overrides(&raw, overrides);
+    }
     let errors = check(&raw);
     if !errors.is_empty() {
         return Err(errors);
@@ -236,6 +258,7 @@ impl Theme {
             .chain(mini)
             .chain(self.mirrored_files.values())
             .chain(self.extra_files())
+            .chain(&self.resting)
             .map(String::as_str)
             .collect();
         files.sort_unstable();
@@ -326,6 +349,16 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
                 })
             })
             .collect(),
+        idle_visual_options: (raw.get("idleVisualOptions").and_then(Value::as_array))
+            .into_iter()
+            .flatten()
+            .filter_map(|option| {
+                // One with a folder is refused here, not shortened.
+                let file = option.get("file")?;
+                file_name(file).filter(|name| file == name.as_str())
+            })
+            .collect(),
+        resting: None,
         mirrored_files: entries(raw.get("mirroredFiles"), file_name)
             .into_iter()
             .filter_map(|(from, to)| {
@@ -521,7 +554,11 @@ fn tiers(raw: Option<&Value>) -> Vec<Tier> {
                 many
             };
             let from = finite(tier.get("minSessions")?)?;
-            Some(Tier { from, files })
+            Some(Tier {
+                from,
+                files,
+                key: crate::overrides::tier_key(tier).to_owned(),
+            })
         })
         .collect();
     tiers.sort_by(|a, b| b.from.total_cmp(&a.from));

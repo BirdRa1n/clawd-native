@@ -390,3 +390,48 @@ fn roam_shows_its_own_drawing_or_idle() {
     assert_eq!(walking.roam_files(), ["walk.svg"]);
     assert!(walking.files().contains(&"walk.svg"));
 }
+
+#[test]
+fn the_owner_picks_the_drawing_to_rest_in() {
+    let mut raw = smallest();
+    raw["states"]["idle"] = json!(["i.svg", "j.svg"]);
+    raw["idleAnimations"] =
+        json!([{"file": "k.svg", "duration": 900}, {"file": "l.svg", "duration": 900}]);
+    raw["idleVisualOptions"] = json!([{"file": "m.svg"}, {"file": "k.svg"}, {"file": "../x.svg"}]);
+    let mut theme = theme(raw);
+    assert_eq!(
+        theme.idle_choices(),
+        ["i.svg", "j.svg", "k.svg", "l.svg", "m.svg"]
+    );
+    let idle = |theme: &Theme| theme.files_for(State::Idle.into()).to_vec();
+    let pool = |theme: &Theme| theme.reaction_rules().idle.len();
+    assert!(theme.rests_as_drawn());
+    // The theme's own and one it does not offer count as no choice.
+    for none in ["i.svg", "w.svg", "gone.svg"] {
+        theme.rest_on(Some(none));
+        assert_eq!((idle(&theme), pool(&theme)), (vec!["i.svg".into()], 2));
+    }
+    theme.rest_on(Some("k.svg"));
+    // It is not also one of the things it does now and then.
+    assert_eq!((idle(&theme), pool(&theme)), (vec!["k.svg".into()], 1));
+    assert!(!theme.rests_as_drawn() && !theme.follows_cursor(State::Idle));
+    theme.rest_on(Some("m.svg"));
+    assert!(theme.files().contains(&"m.svg"));
+    theme.rest_on(None);
+    assert_eq!(idle(&theme), ["i.svg"]);
+}
+
+#[test]
+fn an_activity_is_a_state_that_is_no_rest() {
+    let mut json = smallest();
+    json["states"]["mini-idle"] = json!(["m.svg"]);
+    json["timings"] = json!({ "autoReturn": { "thinking": 4000 } });
+    let rules = theme(json).reaction_rules();
+    let files: Vec<_> = rules.activities.iter().flat_map(|a| &a.files).collect();
+    assert!(files.contains(&&"t.svg".to_owned()) && files.contains(&&"w.svg".to_owned()));
+    for file in ["i.svg", "s.svg", "m.svg"] {
+        assert!(!files.contains(&&file.to_owned()), "{file}");
+    }
+    let thinking = rules.activities.iter().find(|a| a.files == ["t.svg"]);
+    assert_eq!(thinking.unwrap().duration, 4000);
+}

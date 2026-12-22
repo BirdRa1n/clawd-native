@@ -189,6 +189,23 @@ fn main() {
     pet.squash(0.25, [10.0, 19.0]);
     assert_eq!(squash(), Some(0.24), "a new one replaces it");
 
+    // Tests that failed and tests that passed. With *Reduce Motion* neither moves anything.
+    if !NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() {
+        let shaking = || {
+            let key = objc2_foundation::NSString::from_str("shake");
+            // SAFETY: only looks.
+            unsafe { flipped().animationForKey(&key) }.is_some()
+        };
+        pet.shake([10.0, 19.0]);
+        assert!(shaking());
+        let before = canvases();
+        pet.confetti();
+        assert!(canvases() > before, "paper in the air");
+        run(2_500);
+        assert_eq!(canvases(), before, "and none left");
+        assert!(!shaking());
+    }
+
     pet.set_on_top(false);
     assert_eq!(window.level(), 0, "the normal level");
     pet.set_on_top(true);

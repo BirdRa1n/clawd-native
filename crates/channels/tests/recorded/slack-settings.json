@@ -1,0 +1,6682 @@
+{
+ "defaults": {
+  "enabled": false,
+  "channelId": "",
+  "notifyOnDone": true,
+  "notifyOnError": true,
+  "notifyOnPermission": true,
+  "outputMode": "off"
+ },
+ "cases": [
+  {
+   "input": null,
+   "absent": true,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": null,
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": [],
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": "x",
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {},
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off",
+    "extra": 1
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": null,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": true,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": true,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": 0,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 1,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": " ",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "x",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "off",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "full",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "tail",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": " FULL ",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "12345",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "1234",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": " 123456789 ",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "0123456",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789012345678901",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "telegram:123456789",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789:42",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "-1001234567890",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "telegram:-100123:1:2",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "C0123ABC",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "C01\n23",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "feishu",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "lark",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "Lark",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "open_id",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "user_id",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "union_id",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "email",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "none",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "lookup",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "manual",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "unknown",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 5,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 10,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 15,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 30,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 60,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 7,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "15",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "cli_a1b2c3d4e5f6a7b8",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "12345678901234567",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789012345678",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "1234567890123456789012",
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": [],
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": {},
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": null,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": true,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": false,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 0,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 1,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": " ",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "x",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "x",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "off",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "off",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "full",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "full",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "tail",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "tail",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": " FULL ",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "FULL",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "12345",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "12345",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "1234",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "1234",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "123456789",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "123456789",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": " 123456789 ",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "123456789",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "0123456",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "0123456",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "123456789012345678901",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "123456789012345678901",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "telegram:123456789",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "telegram:123456789",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "123456789:42",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "123456789:42",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "-1001234567890",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "-1001234567890",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "telegram:-100123:1:2",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "telegram:-100123:1:2",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "C0123ABC",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "C0123ABC",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "C01\n23",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "feishu",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "feishu",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "lark",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "lark",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "Lark",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "Lark",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "open_id",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "open_id",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "user_id",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "user_id",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "union_id",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "union_id",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "email",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "email",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "none",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "none",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "lookup",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "lookup",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "manual",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "manual",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "unknown",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "unknown",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 5,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 10,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 15,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 30,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 60,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": 7,
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "15",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "15",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "cli_a1b2c3d4e5f6a7b8",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "cli_a1b2c3d4e5f6a7b8",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "12345678901234567",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "12345678901234567",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "123456789012345678",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "123456789012345678",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "1234567890123456789012",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "1234567890123456789012",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": [],
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": {},
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": null,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": false,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": false,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 0,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 1,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": " ",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "x",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "off",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "full",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "tail",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": " FULL ",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "12345",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "1234",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "123456789",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": " 123456789 ",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "0123456",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "123456789012345678901",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "telegram:123456789",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "123456789:42",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "-1001234567890",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "telegram:-100123:1:2",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "C0123ABC",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "C01\n23",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "feishu",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "lark",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "Lark",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "open_id",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "user_id",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "union_id",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "email",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "none",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "lookup",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "manual",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "unknown",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 5,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 10,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 15,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 30,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 60,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": 7,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "15",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "cli_a1b2c3d4e5f6a7b8",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "12345678901234567",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "123456789012345678",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": "1234567890123456789012",
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": [],
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": {},
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": null,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": false,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": false,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 0,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 1,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": " ",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "x",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "off",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "full",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "tail",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": " FULL ",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "12345",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "1234",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "123456789",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": " 123456789 ",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "0123456",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "123456789012345678901",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "telegram:123456789",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "123456789:42",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "-1001234567890",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "telegram:-100123:1:2",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "C0123ABC",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "C01\n23",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "feishu",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "lark",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "Lark",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "open_id",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "user_id",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "union_id",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "email",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "none",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "lookup",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "manual",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "unknown",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 5,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 10,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 15,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 30,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 60,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": 7,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "15",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "cli_a1b2c3d4e5f6a7b8",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "12345678901234567",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "123456789012345678",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": "1234567890123456789012",
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": [],
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": {},
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": null,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": false,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": false,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 0,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 1,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": " ",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "x",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "off",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "full",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "tail",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": " FULL ",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "12345",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "1234",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "123456789",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": " 123456789 ",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "0123456",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "123456789012345678901",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "telegram:123456789",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "123456789:42",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "-1001234567890",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "telegram:-100123:1:2",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "C0123ABC",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "C01\n23",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "feishu",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "lark",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "Lark",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "open_id",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "user_id",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "union_id",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "email",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "none",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "lookup",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "manual",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "unknown",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 5,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 10,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 15,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 30,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 60,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": 7,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "15",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "cli_a1b2c3d4e5f6a7b8",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "12345678901234567",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "123456789012345678",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": "1234567890123456789012",
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": [],
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": {},
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": null
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": true
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 0
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 1
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": ""
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": " "
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "x"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "full"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "full"
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "tail"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "full"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": " FULL "
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "12345"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "1234"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "123456789"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": " 123456789 "
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "0123456"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "123456789012345678901"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "telegram:123456789"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "123456789:42"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "-1001234567890"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "telegram:-100123:1:2"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "C0123ABC"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "C01\n23"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "feishu"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "lark"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "Lark"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "open_id"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "user_id"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "union_id"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "email"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "none"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "lookup"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "manual"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "unknown"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 5
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 10
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 15
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 30
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 60
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": 7
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "15"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "cli_a1b2c3d4e5f6a7b8"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "12345678901234567"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "123456789012345678"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "1234567890123456789012"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": []
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": {}
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "channelId": "",
+    "notifyOnDone": true,
+    "notifyOnError": true,
+    "notifyOnPermission": true,
+    "outputMode": "off"
+   },
+   "valid": false
+  }
+ ],
+ "webhooks": [
+  [
+   "",
+   false
+  ],
+  [
+   "https://hooks.slack.com/services/T/B/x",
+   true
+  ],
+  [
+   "http://hooks.slack.com/services/T/B/x",
+   false
+  ],
+  [
+   "https://hooks.slack.com.evil.example/x",
+   false
+  ],
+  [
+   "https://evil-slack.com/x",
+   false
+  ],
+  [
+   "https://hooks.slack.com@evil.example/x",
+   false
+  ],
+  [
+   "https://HOOKS.SLACK.COM/services/x",
+   true
+  ],
+  [
+   " https://hooks.slack.com/services/T/B/x ",
+   true
+  ],
+  [
+   "https://hooks.slack.com/a\nb",
+   false
+  ],
+  [
+   "https://hooks.slack.com:8443/services/x",
+   true
+  ],
+  [
+   "https://user:pw@hooks.slack.com/x",
+   true
+  ],
+  [
+   "hooks.slack.com/services/x",
+   false
+  ],
+  [
+   "nope",
+   false
+  ]
+ ],
+ "botTokens": [
+  [
+   "",
+   false
+  ],
+  [
+   "xoxb-12345678",
+   true
+  ],
+  [
+   "xoxb-1234567",
+   false
+  ],
+  [
+   "xoxp-123456789",
+   false
+  ],
+  [
+   "xoxe-123456789",
+   false
+  ],
+  [
+   " xoxb-123456789 ",
+   true
+  ],
+  [
+   "xoxb-1234_5678",
+   false
+  ],
+  [
+   "xoxb-123\n456789",
+   false
+  ]
+ ],
+ "transports": [
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {},
+   "transport": null,
+   "reason": "missing-secret",
+   "ready": false,
+   "readyReason": "missing-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {},
+   "transport": null,
+   "reason": "missing-secret",
+   "ready": false,
+   "readyReason": "missing-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {},
+   "transport": null,
+   "reason": "missing-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "botToken": "xoxb-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-config",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "botToken": "xoxb-123456789"
+   },
+   "transport": "bot",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "botToken": "xoxb-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-config",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": ""
+   },
+   "transport": null,
+   "reason": "missing-secret",
+   "ready": false,
+   "readyReason": "missing-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": ""
+   },
+   "transport": null,
+   "reason": "missing-secret",
+   "ready": false,
+   "readyReason": "missing-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": ""
+   },
+   "transport": null,
+   "reason": "missing-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-config",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": "bot",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-config",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "https://hooks.slack.com/services/T/B/x",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": "webhook",
+   "reason": null,
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": "bot",
+   "reason": null,
+   "ready": true,
+   "readyReason": null
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x",
+    "botToken": "xoxb-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": ""
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C0123"
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-secret"
+  },
+  {
+   "config": {
+    "enabled": true,
+    "channelId": "C01\n23"
+   },
+   "secrets": {
+    "webhookUrl": "https://evil.example/x",
+    "botToken": "xoxp-123456789"
+   },
+   "transport": null,
+   "reason": "invalid-secret",
+   "ready": false,
+   "readyReason": "invalid-config"
+  }
+ ]
+}

@@ -16,7 +16,42 @@ const MINI_ENTER: u64 = 3_200;
 /// The original lets the eyes go back to the middle before the yawn.
 const EYES_TO_CENTER: u64 = 250;
 
+/// Resting itself, what warns of something, and an answer to the owner: never played on their own.
+const NOT_ACTIVITIES: [&str; 10] = [
+    "idle",
+    "roam",
+    "sleeping",
+    "waking",
+    "yawning",
+    "dozing",
+    "collapsing",
+    "error",
+    "notification",
+    "dizzy",
+];
+const ACTIVITY: u64 = 3_000;
+
 impl Theme {
+    /// The states whose drawings may play now and then while idle, as the original's
+    /// `src/idle-activity.js`.
+    fn activities(&self) -> Vec<Reaction> {
+        let states = self.states.iter().filter(|(name, state)| {
+            let resting = NOT_ACTIVITIES.contains(&name.as_str()) || name.starts_with("mini-");
+            !resting && !state.files.is_empty()
+        });
+        let length = |name: &str| {
+            self.timings
+                .auto_return
+                .get(name)
+                .filter(|time| **time > 0.0)
+        };
+        let activity = |(name, state): (&String, &crate::Binding)| Reaction {
+            files: state.files.clone(),
+            duration: length(name).map_or(ACTIVITY, |time| ms(*time)),
+        };
+        states.map(activity).collect()
+    }
+
     /// The drawings to choose from, never empty.
     pub fn files_for(&self, shown: Shown) -> &[String] {
         let state = shown.state;
@@ -27,7 +62,10 @@ impl Theme {
             || state == State::Executing && self.own_files("executing").is_empty();
         let (name, tiers) = match state {
             // The original only shows the others when the user chooses one.
-            State::Idle => return &self.own_files("idle")[..1],
+            State::Idle => {
+                let own = || &self.own_files("idle")[..1];
+                return (self.resting.as_ref()).map_or_else(own, std::slice::from_ref);
+            }
             _ if working_art => ("working", &self.working_tiers[..]),
             State::Juggling => ("juggling", &self.juggling_tiers[..]),
             _ => (state.name(), &[][..]),
@@ -37,6 +75,34 @@ impl Theme {
             Some(tier) => &tier.files,
             None => self.borrowed_files(name),
         }
+    }
+
+    /// What the owner may choose to rest in, the theme's own first, as the original's
+    /// `src/idle-visual.js`.
+    pub fn idle_choices(&self) -> Vec<&str> {
+        let pool = self.idle_animations.iter().map(|drawing| &drawing.file);
+        let all = (self.own_files("idle").iter()).chain(pool.chain(&self.idle_visual_options));
+        let mut choices: Vec<&str> = Vec::new();
+        for file in all {
+            if !choices.contains(&file.as_str()) {
+                choices.push(file);
+            }
+        }
+        choices
+    }
+
+    /// Rests in this drawing, if it is one of the choices and not the theme's own.
+    pub fn rest_on(&mut self, file: Option<&str>) {
+        let choices = self.idle_choices().into_iter().skip(1);
+        self.resting = (choices
+            .filter(|choice| Some(*choice) == file)
+            .map(String::from))
+        .next();
+    }
+
+    /// No other drawing was chosen: its eyes follow the cursor and it can get dizzy.
+    pub fn rests_as_drawn(&self) -> bool {
+        self.resting.is_none()
     }
 
     /// The drawing for a kind of work, by its position in the rules.
@@ -162,7 +228,9 @@ impl Theme {
             })
         };
         let drag = self.reactions.get("drag");
-        let idle = self.idle_animations.iter().map(|drawing| Reaction {
+        let pool = self.idle_animations.iter();
+        let pool = pool.filter(|drawing| Some(&drawing.file) != self.resting.as_ref());
+        let idle = pool.map(|drawing| Reaction {
             files: vec![drawing.file.clone()],
             duration: ms(drawing.duration),
         });
@@ -178,6 +246,7 @@ impl Theme {
             }),
             idle: idle.collect(),
             idle_after: ms(self.timings.mouse_idle_timeout) + EYES_TO_CENTER,
+            activities: self.activities(),
         }
     }
 }

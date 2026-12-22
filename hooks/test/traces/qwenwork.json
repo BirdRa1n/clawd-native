@@ -1,0 +1,268 @@
+{
+  "upstream": "hooks/qwenwork-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "stdin": {
+        "hook_event_name": "SessionStart",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "SessionStart",
+          "session_id": "qwenwork:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "UserPromptSubmit"
+      ],
+      "stdin": {
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "UserPromptSubmit",
+          "session_id": "qwenwork:s-1",
+          "session_title": "secret words",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreToolUse"
+      ],
+      "stdin": {
+        "hook_event_name": "PreToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "PreToolUse",
+          "session_id": "qwenwork:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "stdin": {
+        "hook_event_name": "PostToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "PostToolUse",
+          "session_id": "qwenwork:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUseFailure"
+      ],
+      "stdin": {
+        "hook_event_name": "PostToolUseFailure",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "PostToolUseFailure",
+          "session_id": "qwenwork:s-1",
+          "state": "error",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "stdin": {
+        "hook_event_name": "Stop",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "Stop",
+          "session_id": "qwenwork:s-1",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Notification"
+      ],
+      "stdin": {
+        "hook_event_name": "Notification",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "Notification",
+          "session_id": "qwenwork:s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PermissionRequest"
+      ],
+      "stdin": {
+        "hook_event_name": "PermissionRequest",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "PreToolUse",
+          "recap_boundary": "permission",
+          "session_id": "qwenwork:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PermissionDenied"
+      ],
+      "stdin": {
+        "hook_event_name": "PermissionDenied",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "PreToolUse",
+          "recap_boundary": "permission",
+          "session_id": "qwenwork:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "SessionEnd"
+      ],
+      "stdin": {
+        "hook_event_name": "SessionEnd",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "qwenwork",
+          "event": "SessionEnd",
+          "session_id": "qwenwork:s-1",
+          "state": "sleeping"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

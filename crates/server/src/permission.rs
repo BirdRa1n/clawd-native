@@ -47,9 +47,14 @@ impl Reply {
     }
 }
 
+/// An id for a bubble that no server request waits for, never used by one.
+pub fn next_id() -> u64 {
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 pub(crate) fn ask(request: Request) -> (Asked, Receiver<Option<String>>) {
     let (send, receive) = channel();
-    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let id = next_id();
     let asked = Asked {
         id,
         request,

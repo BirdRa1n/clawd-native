@@ -86,10 +86,19 @@ pub fn read(folder: &Path) -> Result<Theme, String> {
 
 /// As `read`, with one of its variants: `None` or an unknown one is the default.
 pub fn read_variant(folder: &Path, variant: Option<&str>) -> Result<Theme, String> {
+    read_look(folder, variant, None)
+}
+
+/// As `read_variant`, with the owner's changes to this theme.
+pub fn read_look(
+    folder: &Path,
+    variant: Option<&str>,
+    overrides: Option<&serde_json::Value>,
+) -> Result<Theme, String> {
     let id = folder.file_name().and_then(|name| name.to_str());
     let json = read_inside(folder, Path::new("theme.json"), MAX_JSON_BYTES)
         .map_err(|error| format!("theme.json: {error}"))?;
-    let theme = crate::parse_variant(id.unwrap_or_default(), &json, variant)
+    let theme = crate::parse_look(id.unwrap_or_default(), &json, variant, overrides)
         .map_err(|errors| summary(&errors))?;
     let files = theme.files();
     if files.len() > MAX_DRAWINGS {
@@ -97,9 +106,7 @@ pub fn read_variant(folder: &Path, variant: Option<&str>) -> Result<Theme, Strin
     }
     let problems: Vec<String> = (files.iter())
         .filter_map(|file| {
-            let extension = Path::new(file).extension().and_then(|end| end.to_str());
-            let extension = extension.unwrap_or_default().to_lowercase();
-            let problem = if !EXTENSIONS.contains(&extension.as_str()) {
+            let problem = if !is_drawing(file) {
                 "not an SVG, GIF, APNG, WebP, PNG or JPG".to_string()
             } else {
                 find_inside(folder, &Path::new(DRAWINGS).join(file))
@@ -114,6 +121,26 @@ pub fn read_variant(folder: &Path, variant: Option<&str>) -> Result<Theme, Strin
     } else {
         Err(summary(&problems))
     }
+}
+
+fn is_drawing(file: &str) -> bool {
+    let extension = Path::new(file).extension().and_then(|end| end.to_str());
+    EXTENSIONS.contains(&extension.unwrap_or_default().to_lowercase().as_str())
+}
+
+/// Every drawing in the theme's folder, used or not, by name: the ones the owner can pick.
+pub fn drawings(folder: &Path) -> Vec<String> {
+    let files = fs::read_dir(folder.join(DRAWINGS)).into_iter().flatten();
+    let names = files.flatten().filter_map(|file| {
+        let name = file.file_name().into_string().ok()?;
+        let good = !name.starts_with('.')
+            && is_drawing(&name)
+            && find_inside(folder, &Path::new(DRAWINGS).join(&name)).is_ok();
+        good.then_some(name)
+    });
+    let mut names: Vec<String> = names.take(MAX_FILES).collect();
+    names.sort_unstable();
+    names
 }
 
 /// Short enough for a message on screen.
@@ -168,12 +195,32 @@ pub fn convert_look(folder: &Path, out: &Path, dark: bool) -> Result<Vec<String>
     if files.len() > MAX_DRAWINGS {
         return Err(format!("more than {MAX_DRAWINGS} drawings"));
     }
-    let assets = folder.join(&drawings);
+    convert_files(folder, &drawings, &files, out)
+}
+
+/// Converts these drawings alone, for the owner to use in place of the theme's.
+pub fn convert_only(folder: &Path, out: &Path, dark: bool, only: &[String]) -> Result<(), String> {
+    let drawings = match dark {
+        false => DRAWINGS.to_string(),
+        true => dark_assets(folder)?.ok_or("the theme has no dark look")?,
+    };
+    let theme = read(folder)?;
+    let files: Vec<_> = only.iter().map(|file| (file.clone(), &theme)).collect();
+    convert_files(folder, &drawings, &files, out).map(drop)
+}
+
+fn convert_files(
+    folder: &Path,
+    drawings: &str,
+    files: &[(String, &Theme)],
+    out: &Path,
+) -> Result<Vec<String>, String> {
+    let assets = folder.join(drawings);
     let mut warnings = Vec::new();
-    for (file, theme) in &files {
+    for (file, theme) in files {
         let file = file.as_str();
         let problem = |error: &dyn std::fmt::Display| format!("{file}: {error}");
-        let name = Path::new(&drawings).join(file);
+        let name = Path::new(drawings).join(file);
         let bytes = read_bytes(folder, &name, MAX_PICTURE_BYTES).map_err(|e| problem(&e))?;
         let scale = |view_box| pixels_per_unit(theme, file, view_box);
         // The name of a file can be wrong.
@@ -340,6 +387,37 @@ pub fn prepare(
         let _ = remove(&unfinished);
     }
     result.map(|()| finished)
+}
+
+/// Adds drawings that the theme does not use to `clips`, its converted folder. The process that
+/// `converter` describes gets the folder to write them to.
+pub fn prepare_more(
+    clips: &Path,
+    files: &[String],
+    limit: Duration,
+    converter: impl FnOnce(&Path) -> Command,
+) -> Result<(), String> {
+    let failed = |error: io::Error| error.to_string();
+    let cache = clips.parent().ok_or("the cache has no folder")?;
+    let attempt = ATTEMPTS.fetch_add(1, Ordering::Relaxed);
+    let unfinished = cache.join(format!(".new-{}-{attempt}-more", std::process::id()));
+    remove_abandoned(cache);
+    let run = || -> Result<(), String> {
+        fs::create_dir_all(&unfinished).map_err(failed)?;
+        wait_for(converter(&unfinished), limit)?;
+        let _turn = REPLACING.lock().unwrap_or_else(PoisonError::into_inner);
+        for file in files {
+            let done = clips.join(file);
+            if !done.join("clip.json").is_file() {
+                remove(&done).map_err(failed)?;
+                fs::rename(unfinished.join(file), done).map_err(failed)?;
+            }
+        }
+        Ok(())
+    };
+    let result = run();
+    let _ = remove(&unfinished);
+    result
 }
 
 /// The error is what the process wrote, if it ended by itself.

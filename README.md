@@ -13,6 +13,7 @@ A native, lighter version of [Clawd on Desk](https://github.com/rullerzhou-afk/c
 | [Architecture](docs/03-architecture.md) | Technology, targets and decisions |
 | [Plan](docs/04-plan.md) | Stages 0 to 12 and acceptance criteria |
 | [Parity matrix](docs/05-parity.md) | Every original file mapped to an area and stage |
+| [Parity audit](docs/parity-audit.md) | What each area does here on macOS, what is missing and the owner's checks |
 | [Licensing and art](docs/06-licensing-and-art.md) | What may and may not be reused |
 | [Catalog](docs/catalog/README.md) | Settings, strings, agents, themes, assets, styles and tests |
 | [`reference/`](reference/) | JSON data and original documentation |

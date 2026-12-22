@@ -28,7 +28,8 @@ const post = (ms, fields) => event(ms, "PostToolUse", "working", { tool: "Bash",
 const stop = (ms, fields) => event(ms, "Stop", "attention", { final_text: true, ...fields });
 const end = (ms, fields) => event(ms, "SessionEnd", "sleeping", fields);
 
-// `pids` are the processes alive at the start; `gone` ends one.
+// `pids` are the processes alive at the start; `gone` ends one. `off` are the drawings the
+// owner switched off.
 const SCENARIOS = {
   one_turn: { until: 20_000, steps: [
     start(0), prompt(1_000),
@@ -106,6 +107,15 @@ const SCENARIOS = {
   duplicate_stop: { until: 25_000, steps: [
     prompt(0), stop(3_000), stop(4_000), stop(12_000), prompt(15_000), stop(18_000),
   ] },
+  switched_off: { until: 60_000, off: ["notification", "attention"], steps: [
+    prompt(0), pre(2_000), event(4_000, "Notification", "notification"), pre(6_000),
+    event(6_300, "Notification", "notification"), stop(12_000),
+    prompt(20_000), event(22_000, "PostToolUseFailure", "error", { tool: "Bash" }),
+    event(23_000, "Notification", "notification"), pre(30_000), stop(30_500),
+  ] },
+  switched_off_asleep: { until: 200_000, tolerance_ms: CURSOR_DELAY_MS + 50, off: ["attention", "sweeping"], steps: [
+    prompt(0), stop(5_000), stop(150_000), event(170_000, "PreCompact", "sweeping"),
+  ] },
   design_turn: { until: 60_000, steps: [
     prompt(0), design(100), pre(2_000), post(3_500),
     event(5_000, "PostToolUseFailure", "error", { tool: "Bash" }), pre(12_000),
@@ -157,7 +167,7 @@ function tierOf(theme, state, file) {
   return tier ? tier.minSessions : 1;
 }
 
-function record(source, theme, { until, steps, pids = [] }) {
+function record(source, theme, { until, steps, pids = [], off = [] }) {
   const alive = new Set(pids);
   const shown = [];
   // What the HUD says about each session, latest first, when it changes.
@@ -180,6 +190,7 @@ function record(source, theme, { until, steps, pids = [] }) {
     miniMode: false, mouseOverPet: false, idlePaused: false, forceEyeResend: false,
     eyePauseUntil: 0, mouseStillSince: origin, miniSleepPeeked: false, pendingPermissions: [],
     sessionHudCleanupDetached: true, focusHostPlatform: "darwin",
+    isOneshotDisabled: (state) => off.includes(state),
     playSound: nothing, syncHitWin: nothing, sendToHitWin: nothing, miniPeekIn: nothing,
     miniPeekOut: nothing, buildContextMenu: nothing, buildTrayMenu: nothing,
     resolvePermissionEntry: nothing, dismissPermissionsForDnd: nothing, focusTerminalWindow: nothing,
@@ -265,12 +276,12 @@ function main() {
   const out = path.join(__dirname, "..", "crates", "core", "tests", "traces");
   fs.mkdirSync(out, { recursive: true });
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    const { until, steps, tolerance_ms = 50 } = scenario;
+    const { until, steps, off, tolerance_ms = 50 } = scenario;
     const { shown, listed } = record(source, theme, scenario);
     const line = (entry) => `    ${JSON.stringify(entry)}`;
     const list = (entries) => `[\n${entries.map(line).join(",\n")}\n  ]`;
     fs.writeFileSync(path.join(out, `${name}.json`),
-      `{\n  "until": ${until},\n  "tolerance_ms": ${tolerance_ms},\n  "steps": ${list(steps)},\n  "shown": ${list(shown)},\n  "listed": ${list(listed)}\n}\n`);
+      `{\n  "until": ${until},\n  "tolerance_ms": ${tolerance_ms},\n${off ? `  "off": ${JSON.stringify(off)},\n` : ""}  "steps": ${list(steps)},\n  "shown": ${list(shown)},\n  "listed": ${list(listed)}\n}\n`);
     console.log(name.padEnd(24), shown.map((s) => `${s.at}:${s.state}${s.tier > 1 ? `x${s.tier}` : ""}${s.hint ? "*" : ""}`).join(" "));
   }
 }

@@ -1,0 +1,432 @@
+{
+  "turn_with_tool": [
+    {
+      "step": {
+        "event": "SessionStart",
+        "session": "a",
+        "turn": null
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PostToolUse",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "turn_with_answer_only": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1",
+        "answer": true
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "quiet_stop": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "interrupted": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Interrupt",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "stop_hook_active": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1",
+        "stop_hook_active": true
+      },
+      "state": "codex-turn-end",
+      "drop": true,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "compaction": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreCompact",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "sweeping",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PostCompact",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "sweeping",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1",
+        "answer": true
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "stop_without_turn_id": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": null
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "a",
+        "turn": null
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": null
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": null,
+        "answer": true
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "subagent": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1",
+        "role": "subagent"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": true
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "a",
+        "turn": "t1",
+        "role": "subagent"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": true
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1",
+        "role": "subagent",
+        "answer": true
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": true
+    }
+  ],
+  "two_sessions": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "b",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "b",
+        "turn": "t1"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "b",
+        "turn": "t1"
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "two_turns": [
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "PreToolUse",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t1"
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "UserPromptSubmit",
+        "session": "a",
+        "turn": "t2"
+      },
+      "state": "thinking",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t2"
+      },
+      "state": "idle",
+      "drop": false,
+      "headless": false
+    }
+  ],
+  "tool_before_prompt": [
+    {
+      "step": {
+        "event": "PostToolUse",
+        "session": "a",
+        "turn": "t9"
+      },
+      "state": "working",
+      "drop": false,
+      "headless": false
+    },
+    {
+      "step": {
+        "event": "Stop",
+        "session": "a",
+        "turn": "t9"
+      },
+      "state": "attention",
+      "drop": false,
+      "headless": false
+    }
+  ]
+}

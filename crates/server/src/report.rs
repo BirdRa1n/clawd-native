@@ -1,3 +1,5 @@
+use clawd_core::focus::Pane;
+use clawd_core::turn_ask::TurnAsk;
 use clawd_core::{ContextUsage, Event, Hint, State, focus};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -15,6 +17,19 @@ pub struct Report {
     pub hook_pid: Option<u32>,
     /// The agent runs inside tmux.
     pub tmux: Option<Tmux>,
+    /// The agent's subscription limits from its status line, checked by the app: Claude's
+    /// `{claudeFiveHour, claudeWeekly}` buckets, or Antigravity's four.
+    pub quota: Option<Value>,
+    /// What the owner calls the other computer it comes from.
+    pub computer: Option<String>,
+    /// Only for what it carries, such as `quota`: no session starts or changes.
+    pub metadata_only: bool,
+    /// The command that just ended ran tests, and they passed or failed.
+    pub tests_passed: Option<bool>,
+    /// The question Claude Desktop shows at the end of a turn.
+    pub turn_ask: Option<TurnAsk>,
+    /// What Kimi asks permission for in its terminal.
+    pub asks_for: Option<String>,
 }
 
 /// What the hook knew of tmux, to find the terminal behind its server.
@@ -24,6 +39,18 @@ pub struct Tmux {
     pub server: Option<u32>,
     /// Such as `%7`.
     pub pane: Option<String>,
+}
+
+/// The pane named by the terminal: `{ kind, id, socket }`.
+fn pane(value: &Value) -> Option<Pane> {
+    let id = value["id"].as_str()?;
+    let socket = value["socket"].as_str();
+    match value["kind"].as_str()? {
+        "orca" => Pane::orca(id),
+        "herdr" => Pane::herdr(id, socket),
+        "cmux" => Pane::cmux(id, socket),
+        _ => None,
+    }
 }
 
 impl Tmux {
@@ -70,6 +97,13 @@ struct Body {
     session_crons_count: u32,
     #[serde(default)]
     stop_hook_active: bool,
+    turn_id: Option<String>,
+    #[serde(default)]
+    subagent_session: bool,
+    #[serde(default)]
+    internal_thread: bool,
+    #[serde(default)]
+    temporary_chat: Option<bool>,
     #[serde(default, deserialize_with = "hint")]
     display_hint: Hint,
     // Only shown: a strange value here does not spoil the event.
@@ -78,16 +112,47 @@ struct Body {
     #[serde(default)]
     folder: Value,
     #[serde(default)]
+    cwd: Value,
+    #[serde(default)]
+    model: Value,
+    #[serde(default)]
+    claude_quota: Value,
+    #[serde(default)]
+    antigravity_quota: Value,
+    #[serde(default)]
+    metadata_only: bool,
+    #[serde(default)]
+    test_result: Value,
+    #[serde(default)]
+    claude_turn_ask: Value,
+    #[serde(default)]
+    asks_for: Value,
+    #[serde(default)]
     context_usage: Value,
     #[serde(default)]
     tmux: Value,
     #[serde(default)]
     tmux_pane: Value,
+    #[serde(default)]
+    pane: Value,
 }
 
 fn name(value: &Value) -> Option<String> {
     let text = value.as_str()?.trim();
     (!text.is_empty()).then(|| text.chars().take(MAX_NAME).collect())
+}
+
+fn turn_ask(value: &Value) -> Option<TurnAsk> {
+    let actions = value["actions"].as_array().into_iter().flatten();
+    let labels = actions.filter_map(Value::as_str).map(str::to_owned);
+    TurnAsk::new(value["ask"].as_str()?, labels)
+}
+
+/// An absolute folder, without control characters.
+fn path(value: &Value) -> Option<String> {
+    let text = value.as_str()?;
+    let fine = text.starts_with('/') && text.len() <= 4096 && !text.chars().any(char::is_control);
+    fine.then(|| text.to_string())
 }
 
 fn context(value: &Value) -> Option<ContextUsage> {
@@ -111,7 +176,8 @@ fn hint<'de, D: Deserializer<'de>>(input: D) -> Result<Hint, D::Error> {
 
 impl Report {
     /// `Ok(None)` is a good request from an agent we do not follow.
-    pub(crate) fn parse(body: &[u8]) -> Result<Option<Self>, ()> {
+    /// `is_custom` tells the custom applications the owner registered.
+    pub(crate) fn parse(body: &[u8], is_custom: &dyn Fn(&str) -> bool) -> Result<Option<Self>, ()> {
         let body: Body = serde_json::from_slice(body).map_err(drop)?;
         let state = State::from_name(&body.state).ok_or(())?;
         let ids = [&body.session_id, &body.event, &body.agent_id];
@@ -121,6 +187,7 @@ impl Report {
             &body.tool_use_id,
             &body.subagent_id,
             &body.session_start_source,
+            &body.turn_id,
         ];
         let hint = match &body.display_hint {
             Hint::Set(hint) => Some(hint),
@@ -135,7 +202,7 @@ impl Report {
         if body.tool_use_ids.len() > MAX_BATCH || !fine {
             return Err(());
         }
-        if body.agent_id != "claude-code" {
+        if !is_followed(&body.agent_id, is_custom) {
             return Ok(None);
         }
         let event = Event {
@@ -155,17 +222,50 @@ impl Report {
             hint: body.display_hint,
             title: name(&body.session_title),
             folder: name(&body.folder),
+            cwd: path(&body.cwd),
             context: context(&body.context_usage),
+            model: name(&body.model).filter(|model| !model.chars().any(char::is_control)),
+            turn: body.turn_id,
+            subagent_session: body.subagent_session,
+            internal: body.internal_thread,
+            pane: pane(&body.pane),
+            temporary: body.temporary_chat,
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
         Ok(Some(Self {
             event,
             hook_pid: body.hook_pid,
             tmux: Tmux::read(&body.tmux, &body.tmux_pane),
+            quota: Some(if body.agent_id == "antigravity-cli" {
+                body.antigravity_quota
+            } else {
+                body.claude_quota
+            })
+            .filter(Value::is_object),
+            computer: None,
+            metadata_only: body.metadata_only,
+            turn_ask: turn_ask(&body.claude_turn_ask),
+            asks_for: name(&body.asks_for),
+            tests_passed: match body.test_result.as_str() {
+                Some("pass") => Some(true),
+                Some("fail") => Some(false),
+                _ => None,
+            },
         }))
     }
 }
 
 fn is_id(text: &str) -> bool {
     !text.is_empty() && text.len() <= MAX_ID && !text.chars().any(char::is_control)
+}
+
+/// An agent of the table, or a registered custom application, as the original's
+/// `resolveHookAgentId`.
+fn is_followed(agent: &str, is_custom: &dyn Fn(&str) -> bool) -> bool {
+    agents::registry::find(agent).is_some() || (is_custom_id(agent) && is_custom(agent))
+}
+
+/// `custom-<name>-<12 hex digits>`, as `src/custom-applications.js` makes them.
+pub fn is_custom_id(id: &str) -> bool {
+    agents::custom::is_id(id)
 }

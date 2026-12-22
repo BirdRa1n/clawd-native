@@ -1,0 +1,184 @@
+{
+  "upstream": "hooks/zcode-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "SessionStart",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "zcode",
+          "event": "SessionStart",
+          "session_id": "zcode:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "UserPromptSubmit"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "zcode",
+          "event": "UserPromptSubmit",
+          "session_id": "zcode:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PreToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "zcode",
+          "event": "PreToolUse",
+          "session_id": "zcode:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "zcode",
+          "event": "PostToolUse",
+          "session_id": "zcode:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUseFailure"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostToolUseFailure",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "zcode",
+          "event": "PostToolUseFailure",
+          "session_id": "zcode:s-1",
+          "state": "error"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "Stop",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "zcode",
+          "event": "Stop",
+          "session_id": "zcode:s-1",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PermissionRequest"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PermissionRequest",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [],
+      "asked_permission": true
+    }
+  ]
+}

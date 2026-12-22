@@ -1368,6 +1368,848 @@
    "calls": []
   }
  ],
+ "panes": [
+  {
+   "name": "ghostty by tty",
+   "scene": {
+    "name": "ghostty by tty",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "cwd": "/w/a",
+    "comm": {
+     "9": "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    },
+    "tty": {
+     "2": "ttys003"
+    },
+    "replies": [
+     [
+      "whose tty",
+      "ok-tty"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetTtys to {\"ttys003\", \"/dev/ttys003\"}\n        repeat with ttyLiteral in targetTtys\n          try\n            set matches to every terminal whose tty ends with (contents of ttyLiteral)\n            if (count of matches) > 0 then\n              focus (item 1 of matches)\n              return \"ok-tty\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-tty:\" & errNum\n          end try\n        end repeat\n        return \"miss-tty\"\n      end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "ghostty by pid",
+   "scene": {
+    "name": "ghostty by pid",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "cwd": "/w/a",
+    "comm": {
+     "9": "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    },
+    "tty": {
+     "2": "ttys003"
+    },
+    "replies": [
+     [
+      "whose tty",
+      "unsupported-tty:-1728"
+     ],
+     [
+      "whose pid",
+      "ok-pid"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetTtys to {\"ttys003\", \"/dev/ttys003\"}\n        repeat with ttyLiteral in targetTtys\n          try\n            set matches to every terminal whose tty ends with (contents of ttyLiteral)\n            if (count of matches) > 0 then\n              focus (item 1 of matches)\n              return \"ok-tty\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-tty:\" & errNum\n          end try\n        end repeat\n        return \"miss-tty\"\n      end tell"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetPids to {1, 2}\n        repeat with pidLiteral in targetPids\n          try\n            set matches to every terminal whose pid is (contents of pidLiteral)\n            if (count of matches) > 0 then\n              focus (item 1 of matches)\n              return \"ok-pid\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-pid:\" & errNum\n          end try\n        end repeat\n        return \"miss-pid\"\n      end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "ghostty by folder",
+   "scene": {
+    "name": "ghostty by folder",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "cwd": "/w/a \"b\"",
+    "comm": {
+     "9": "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    },
+    "replies": [
+     [
+      "whose pid",
+      "miss-pid"
+     ],
+     [
+      "set stoneTerminal",
+      "direct:T1"
+     ],
+     [
+      "focus (item 1",
+      "ok-cwd"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetPids to {1, 2}\n        repeat with pidLiteral in targetPids\n          try\n            set matches to every terminal whose pid is (contents of pidLiteral)\n            if (count of matches) > 0 then\n              focus (item 1 of matches)\n              return \"ok-pid\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-pid:\" & errNum\n          end try\n        end repeat\n        return \"miss-pid\"\n      end tell"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetCwds to {\"/w/a \\\"b\\\"\"}\n        repeat with cwdLiteral in targetCwds\n          repeat with w in windows\n            repeat with t in tabs of w\n              try\n                set matches to (every terminal of t whose working directory is (contents of cwdLiteral))\n                if (count of matches) > 0 then\n                  set targetTerm to item 1 of matches\n                  if selected of t is true then return \"direct:\" & ((id of targetTerm) as text)\n                  set stoneTerminal to (focused terminal of (selected tab of w))\n                  focus stoneTerminal\n                  return \"via:\" & ((id of stoneTerminal) as text) & \"|\" & ((id of targetTerm) as text)\n                end if\n              end try\n            end repeat\n          end repeat\n        end repeat\n        return \"miss\"\n      end tell"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetCwds to {\"/w/a \\\"b\\\"\"}\n        repeat with cwdLiteral in targetCwds\n          set matches to every terminal whose working directory is (contents of cwdLiteral)\n          if (count of matches) > 0 then\n            focus (item 1 of matches)\n            return \"ok-cwd\"\n          end if\n        end repeat\n        return \"miss-cwd\"\n      end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "ghostty in another tab",
+   "scene": {
+    "name": "ghostty in another tab",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "cwd": "/w/a",
+    "comm": {
+     "9": "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    },
+    "replies": [
+     [
+      "whose pid",
+      "miss-pid"
+     ],
+     [
+      "set stoneTerminal",
+      "via:S1|T2"
+     ],
+     [
+      "whose id",
+      ""
+     ],
+     [
+      "set targetId",
+      "ok-id"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetPids to {1}\n        repeat with pidLiteral in targetPids\n          try\n            set matches to every terminal whose pid is (contents of pidLiteral)\n            if (count of matches) > 0 then\n              focus (item 1 of matches)\n              return \"ok-pid\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-pid:\" & errNum\n          end try\n        end repeat\n        return \"miss-pid\"\n      end tell"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetCwds to {\"/w/a\"}\n        repeat with cwdLiteral in targetCwds\n          repeat with w in windows\n            repeat with t in tabs of w\n              try\n                set matches to (every terminal of t whose working directory is (contents of cwdLiteral))\n                if (count of matches) > 0 then\n                  set targetTerm to item 1 of matches\n                  if selected of t is true then return \"direct:\" & ((id of targetTerm) as text)\n                  set stoneTerminal to (focused terminal of (selected tab of w))\n                  focus stoneTerminal\n                  return \"via:\" & ((id of stoneTerminal) as text) & \"|\" & ((id of targetTerm) as text)\n                end if\n              end try\n            end repeat\n          end repeat\n        end repeat\n        return \"miss\"\n      end tell"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetId to \"T2\"\n        repeat with terminalRef in terminals\n          try\n            if ((id of terminalRef) as text) is targetId then\n              focus terminalRef\n              return \"ok-id\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-id:\" & errNum\n          end try\n        end repeat\n        return \"miss-id\"\n      end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "ghostty, tab gone meanwhile",
+   "scene": {
+    "name": "ghostty, tab gone meanwhile",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "cwd": "/w/a",
+    "comm": {
+     "9": "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    },
+    "replies": [
+     [
+      "whose pid",
+      "miss-pid"
+     ],
+     [
+      "set stoneTerminal",
+      "via:S1|T2"
+     ],
+     [
+      "set targetId",
+      "miss-id"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetPids to {1}\n        repeat with pidLiteral in targetPids\n          try\n            set matches to every terminal whose pid is (contents of pidLiteral)\n            if (count of matches) > 0 then\n              focus (item 1 of matches)\n              return \"ok-pid\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-pid:\" & errNum\n          end try\n        end repeat\n        return \"miss-pid\"\n      end tell"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetCwds to {\"/w/a\"}\n        repeat with cwdLiteral in targetCwds\n          repeat with w in windows\n            repeat with t in tabs of w\n              try\n                set matches to (every terminal of t whose working directory is (contents of cwdLiteral))\n                if (count of matches) > 0 then\n                  set targetTerm to item 1 of matches\n                  if selected of t is true then return \"direct:\" & ((id of targetTerm) as text)\n                  set stoneTerminal to (focused terminal of (selected tab of w))\n                  focus stoneTerminal\n                  return \"via:\" & ((id of stoneTerminal) as text) & \"|\" & ((id of targetTerm) as text)\n                end if\n              end try\n            end repeat\n          end repeat\n        end repeat\n        return \"miss\"\n      end tell"
+     ],
+     "timeout": 3000
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetId to \"T2\"\n        repeat with terminalRef in terminals\n          try\n            if ((id of terminalRef) as text) is targetId then\n              focus terminalRef\n              return \"ok-id\"\n            end if\n          on error errMsg number errNum\n            return \"unsupported-id:\" & errNum\n          end try\n        end repeat\n        return \"miss-id\"\n      end tell"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "\n      tell application \"Ghostty\"\n        set targetCwds to {\"/w/a\"}\n        repeat with cwdLiteral in targetCwds\n          set matches to every terminal whose working directory is (contents of cwdLiteral)\n          if (count of matches) > 0 then\n            focus (item 1 of matches)\n            return \"ok-cwd\"\n          end if\n        end repeat\n        return \"miss-cwd\"\n      end tell"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "ghostty without a folder",
+   "scene": {
+    "name": "ghostty without a folder",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+    }
+   },
+   "calls": []
+  },
+  {
+   "name": "cmux by panel",
+   "scene": {
+    "name": "cmux by panel",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/cmux.app/Contents/MacOS/cmux"
+    },
+    "tty": {
+     "2": "ttys003"
+    },
+    "cmux": true,
+    "replies": [
+     [
+      "mdfind",
+      "/Apps/cmux.app\n"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "mdfind",
+     "args": [
+      "kMDItemCFBundleIdentifier=com.cmuxterm.app"
+     ],
+     "timeout": 2000
+    },
+    {
+     "cmd": "/Apps/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "focus-panel",
+      "--workspace",
+      "W2",
+      "--panel",
+      "P\"2"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "cmux by workspace",
+   "scene": {
+    "name": "cmux by workspace",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/cmux.app/Contents/MacOS/cmux"
+    },
+    "tty": {
+     "2": "ttys003"
+    },
+    "cmux": true,
+    "fails": [
+     "focus-panel"
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "mdfind",
+     "args": [
+      "kMDItemCFBundleIdentifier=com.cmuxterm.app"
+     ],
+     "timeout": 2000
+    },
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "focus-panel",
+      "--workspace",
+      "W2",
+      "--panel",
+      "P\"2"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "select-workspace",
+      "--workspace",
+      "W2"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "cmux by script",
+   "scene": {
+    "name": "cmux by script",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/cmux.app/Contents/MacOS/cmux"
+    },
+    "tty": {
+     "2": "ttys003"
+    },
+    "cmux": true,
+    "fails": [
+     "focus-panel",
+     "select-workspace"
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "mdfind",
+     "args": [
+      "kMDItemCFBundleIdentifier=com.cmuxterm.app"
+     ],
+     "timeout": 2000
+    },
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "focus-panel",
+      "--workspace",
+      "W2",
+      "--panel",
+      "P\"2"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "select-workspace",
+      "--workspace",
+      "W2"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "osascript",
+     "args": [
+      "-e",
+      "tell application \"cmux\" to focus terminal id \"P\\\"2\""
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "cmux, tty unknown",
+   "scene": {
+    "name": "cmux, tty unknown",
+    "source": 9,
+    "chain": [
+     1,
+     2,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/cmux.app/Contents/MacOS/cmux"
+    },
+    "tty": {
+     "2": "ttys009"
+    },
+    "cmux": true
+   },
+   "calls": [
+    {
+     "cmd": "mdfind",
+     "args": [
+      "kMDItemCFBundleIdentifier=com.cmuxterm.app"
+     ],
+     "timeout": 2000
+    }
+   ]
+  },
+  {
+   "name": "cmux 2",
+   "scene": {
+    "name": "cmux 2",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/cmux.app/Contents/Resources/bin/cmux-tui"
+    },
+    "terminal": "term_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "socket": "/tmp/c.sock",
+    "replies": [
+     [
+      "caller show",
+      "{\"content_kind\":\"terminal\",\"content_id\":\"term_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"id\":\"tab_b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\"}"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "--socket",
+      "/tmp/c.sock",
+      "--json",
+      "tab",
+      "caller",
+      "show"
+     ],
+     "timeout": 6000,
+     "env": {
+      "CMUX_TUI_TERMINAL_ID": "term_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "CMUX_TUI_SOCKET": "/tmp/c.sock"
+     }
+    },
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "--socket",
+      "/tmp/c.sock",
+      "--json",
+      "agents",
+      "terminal",
+      "focus",
+      "tab_b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+     ],
+     "timeout": 6000,
+     "env": {
+      "CMUX_TUI_TERMINAL_ID": "term_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "CMUX_TUI_SOCKET": "/tmp/c.sock"
+     }
+    }
+   ]
+  },
+  {
+   "name": "cmux 2, another terminal",
+   "scene": {
+    "name": "cmux 2, another terminal",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/cmux.app/Contents/Resources/bin/cmux-tui"
+    },
+    "terminal": "term_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "replies": [
+     [
+      "caller show",
+      "{\"content_kind\":\"terminal\",\"content_id\":\"x\",\"id\":\"tab_b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2\"}"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "/Applications/cmux.app/Contents/Resources/bin/cmux",
+     "args": [
+      "--json",
+      "tab",
+      "caller",
+      "show"
+     ],
+     "timeout": 6000,
+     "env": {
+      "CMUX_TUI_TERMINAL_ID": "term_a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "orca",
+   "scene": {
+    "name": "orca",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "launcher"
+    },
+    "orca": "t1:l2",
+    "replies": [
+     [
+      "terminal list",
+      "{\"ok\":true,\"result\":{\"terminals\":[{\"tabId\":\"t1\",\"leafId\":\"l1\",\"handle\":\"h1\"},{\"tabId\":\"t1\",\"leafId\":\"l2\",\"handle\":\"h2\"}]}}"
+     ],
+     [
+      "terminal switch",
+      "{\"ok\":true}"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "list",
+      "--json"
+     ],
+     "timeout": 6000
+    },
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "switch",
+      "--terminal",
+      "h2",
+      "--json"
+     ],
+     "timeout": 6000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/Orca.app"
+     ],
+     "timeout": 3000
+    }
+   ]
+  },
+  {
+   "name": "orca by folder",
+   "scene": {
+    "name": "orca by folder",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {},
+    "orca": "t1:l2",
+    "cwd": "/w/a/sub",
+    "replies": [
+     [
+      "terminal list",
+      "{\"ok\":true,\"result\":{\"terminals\":[{\"tabId\":\"x\",\"leafId\":\"y\",\"handle\":\"h1\",\"worktreePath\":\"/w\"},{\"tabId\":\"x\",\"leafId\":\"z\",\"handle\":\"h2\",\"worktreePath\":\"/w/a/\"}]}}"
+     ],
+     [
+      "terminal switch",
+      "{\"ok\":true}"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "list",
+      "--json"
+     ],
+     "timeout": 6000
+    },
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "switch",
+      "--terminal",
+      "h2",
+      "--json"
+     ],
+     "timeout": 6000
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "/Applications/Orca.app"
+     ],
+     "timeout": 3000
+    }
+   ]
+  },
+  {
+   "name": "orca, two in the folder",
+   "scene": {
+    "name": "orca, two in the folder",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {},
+    "orca": "t1:l2",
+    "cwd": "/w/a",
+    "replies": [
+     [
+      "terminal list",
+      "{\"ok\":true,\"result\":{\"terminals\":[{\"tabId\":\"x\",\"leafId\":\"y\",\"handle\":\"h1\",\"worktreePath\":\"/w/a\"},{\"tabId\":\"x\",\"leafId\":\"z\",\"handle\":\"h2\",\"worktreePath\":\"/w/a\"}]}}"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "list",
+      "--json"
+     ],
+     "timeout": 6000
+    }
+   ]
+  },
+  {
+   "name": "orca, refused",
+   "scene": {
+    "name": "orca, refused",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {},
+    "orca": "t1:l2",
+    "replies": [
+     [
+      "terminal list",
+      "{\"ok\":true,\"result\":{\"terminals\":[{\"tabId\":\"t1\",\"leafId\":\"l2\",\"handle\":\"h2\"}]}}"
+     ],
+     [
+      "terminal switch",
+      "{\"ok\":false,\"error\":{\"code\":\"terminal_handle_stale\"}}"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "list",
+      "--json"
+     ],
+     "timeout": 6000
+    },
+    {
+     "cmd": "orca",
+     "args": [
+      "terminal",
+      "switch",
+      "--terminal",
+      "h2",
+      "--json"
+     ],
+     "timeout": 6000
+    }
+   ]
+  },
+  {
+   "name": "herdr",
+   "scene": {
+    "name": "herdr",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "herdr": "w5:p4",
+    "socket": "/tmp/h.sock"
+   },
+   "calls": [
+    {
+     "cmd": "herdr",
+     "args": [
+      "agent",
+      "focus",
+      "w5:p4"
+     ],
+     "timeout": 3000,
+     "env": {
+      "CMUX_LEFT": "over",
+      "HERDR_SOCKET_PATH": "/tmp/h.sock"
+     }
+    }
+   ]
+  },
+  {
+   "name": "superset",
+   "scene": {
+    "name": "superset",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "/Applications/Superset.app/Contents/MacOS/Superset"
+    },
+    "cwd": "/w/it's",
+    "superset": [
+     ".superset",
+     ".superset-dev",
+     ".supersetx"
+    ],
+    "replies": [
+     [
+      "superset-dev/local.db",
+      "ws-1\n"
+     ]
+    ]
+   },
+   "calls": [
+    {
+     "cmd": "sqlite3",
+     "args": [
+      "-readonly",
+      "~/.superset/local.db",
+      "SELECT ws.id FROM workspaces ws JOIN worktrees w ON w.id = ws.worktree_id WHERE w.path = '/w/it''s' ORDER BY COALESCE(ws.last_opened_at, 0) DESC LIMIT 1;"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "sqlite3",
+     "args": [
+      "-readonly",
+      "~/.superset-dev/local.db",
+      "SELECT ws.id FROM workspaces ws JOIN worktrees w ON w.id = ws.worktree_id WHERE w.path = '/w/it''s' ORDER BY COALESCE(ws.last_opened_at, 0) DESC LIMIT 1;"
+     ],
+     "timeout": 1500
+    },
+    {
+     "cmd": "/usr/bin/open",
+     "args": [
+      "-b",
+      "com.superset.desktop",
+      "superset-dev://workspace/ws-1"
+     ],
+     "timeout": 1500
+    }
+   ]
+  },
+  {
+   "name": "superset, another terminal",
+   "scene": {
+    "name": "superset, another terminal",
+    "source": 9,
+    "chain": [
+     1,
+     9
+    ],
+    "comm": {
+     "9": "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "cwd": "/w/a",
+    "superset": [
+     ".superset"
+    ]
+   },
+   "calls": []
+  }
+ ],
  "throttles": [
   {
    "name": "same session twice",

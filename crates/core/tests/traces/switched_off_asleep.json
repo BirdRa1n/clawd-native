@@ -1,0 +1,23 @@
+{
+  "until": 200000,
+  "tolerance_ms": 450,
+  "off": ["attention","sweeping"],
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":5000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":150000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":170000,"op":"event","event":{"session":"a","name":"PreCompact","state":"sweeping"}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":5000,"state":"idle","tier":1},
+    {"at":65240,"state":"yawning","tier":1},
+    {"at":68240,"state":"dozing","tier":1},
+    {"at":150000,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":5000,"sessions":"a:done:Stop"},
+    {"at":170000,"sessions":"a:idle:PreCompact"}
+  ]
+}

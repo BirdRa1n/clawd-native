@@ -39,6 +39,8 @@ pub struct Event {
     pub tmux_socket: Option<String>,
     /// The tmux client in the terminal, such as its tty.
     pub tmux_client: Option<String>,
+    /// Its pane in a terminal that names them.
+    pub pane: Option<crate::focus::Pane>,
     /// Why a session started: `startup`, `clear`, `resume` or `compact`.
     pub start_source: Option<String>,
     /// The subagent it comes from, if not the main one.
@@ -63,7 +65,21 @@ pub struct Event {
     pub title: Option<String>,
     /// Name of the folder it works in.
     pub folder: Option<String>,
+    /// The folder it works in, for the session history and its resume command.
+    pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
+    /// The language model, as the agent names it.
+    pub model: Option<String>,
+    /// The agent's own turn id, such as Codex's `turn_id`.
+    pub turn: Option<String>,
+    /// The whole session is a subagent's (Codex runs them as sessions of their own).
+    pub subagent_session: bool,
+    /// One of the agent's own helper threads (Codex's title and suggestion workers): never shown.
+    pub internal: bool,
+    /// Whether it is a chat with no saved record. `None` when the agent did not say.
+    pub temporary: Option<bool>,
+    /// The owner turned off this agent's idle alerts: a `Notification` is kept, not shown.
+    pub muted: bool,
 }
 
 impl Event {
@@ -80,6 +96,7 @@ impl Event {
             pid_chain: Vec::new(),
             tmux_socket: None,
             tmux_client: None,
+            pane: None,
             start_source: None,
             subagent: None,
             synthetic_subagent: false,
@@ -95,7 +112,14 @@ impl Event {
             hint: Hint::Keep,
             title: None,
             folder: None,
+            cwd: None,
             context: None,
+            model: None,
+            turn: None,
+            subagent_session: false,
+            internal: false,
+            temporary: None,
+            muted: false,
         }
     }
 

@@ -301,3 +301,12 @@ fn a_hotkey_denies_with_the_originals_words() {
         )
     );
 }
+
+#[test]
+fn a_request_says_which_agent_asks() {
+    assert_eq!(request("Bash").agent, None);
+    let body = json!({"session_id": "codex:s", "tool_name": "shell", "agent_id": "codex"});
+    let codex = Request::parse(body.to_string().as_bytes()).unwrap();
+    assert_eq!(codex.agent.as_deref(), Some("codex"));
+    assert_eq!(codex.session, "codex:s");
+}

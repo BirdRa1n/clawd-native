@@ -48,8 +48,14 @@ fn session(id: &str) -> SessionView {
         updated_at: 0,
         title: None,
         folder: None,
+        cwd: None,
         context: None,
+        model: None,
+        certain: false,
+        plan: None,
+        helpers: 0,
         badge: Badge::Idle,
+        temporary: false,
         event: String::new(),
         event_at: 0,
         detached: false,
@@ -79,7 +85,8 @@ fn places_match_the_original() {
         for hud in list(&case["huds"]) {
             let height = hud::height(hud["rows"].as_u64().unwrap() as usize);
             assert_eq!(height, number(&hud["height"]));
-            let placed = hud::place(pet, work, [356.0, height]);
+            let scale = number(&hud["scale"]);
+            let placed = hud::place(pet, work, hud::scaled([356.0, height], scale), scale);
             assert_eq!(placed.content, bounds(&hud["content"]), "{name}");
             assert_eq!(placed.outer, bounds(&hud["bounds"]), "{name}");
         }
@@ -327,6 +334,7 @@ fn sessions_keep_what_they_said() {
         title: Some("Title".into()),
         folder: Some("project".into()),
         context: Some(usage),
+        model: None,
         ..Event::new("claude-code", "a", "UserPromptSubmit", State::Thinking)
     };
     machine.on_event(start, 0);

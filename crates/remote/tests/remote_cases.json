@@ -1,0 +1,591 @@
+{
+ "profiles": [
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "local",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a b",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": 3,
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "a\nb",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "me@box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "me@box.example.com",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "-oProxyCommand=x",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "me@-x",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "a@b@c",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box;ls",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box ls",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "caixá",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "10.0.0.1",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "::1",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "_x",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "@box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "me@",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": null
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": 1
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": 0
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": 65535
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": 65536
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": 22.5
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "port": "22"
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": null
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": ""
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": "/k/id key"
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": "k/id"
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": "-x"
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": "/k\n"
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23333,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false,
+    "identityFile": 5
+   },
+   "ok": false
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23337,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": true
+  },
+  {
+   "profile": {
+    "id": "a",
+    "label": "Work",
+    "host": "box",
+    "remoteForwardPort": 23338,
+    "autoStartCodexMonitor": false,
+    "connectOnLaunch": false
+   },
+   "ok": false
+  }
+ ],
+ "errors": [
+  {
+   "text": "me@box: Permission denied (publickey,password).",
+   "kind": "permanent",
+   "reason": "auth_denied"
+  },
+  {
+   "text": "Host key verification failed.",
+   "kind": "permanent",
+   "reason": "host_key"
+  },
+  {
+   "text": "Error: remote port forwarding failed for listen port 23333",
+   "kind": "permanent",
+   "reason": "forward_failed"
+  },
+  {
+   "text": "command-line: line 0: Bad configuration option: x",
+   "kind": "permanent",
+   "reason": "bad_config"
+  },
+  {
+   "text": "no such identity: /k: No such file or directory",
+   "kind": "permanent",
+   "reason": "identity_missing"
+  },
+  {
+   "text": "Warning: Identity file /k not accessible: No such file.",
+   "kind": "permanent",
+   "reason": "identity_missing"
+  },
+  {
+   "text": "ssh: Could not resolve hostname box: nodename nor servname provided",
+   "kind": "permanent",
+   "reason": "dns"
+  },
+  {
+   "text": "ssh: connect to host box port 22: Connection refused",
+   "kind": "transient",
+   "reason": "net_timeout"
+  },
+  {
+   "text": "ssh: connect to host box port 22: Connection timed out",
+   "kind": "transient",
+   "reason": "net_timeout"
+  },
+  {
+   "text": "Connection reset by 10.0.0.1 port 22",
+   "kind": "transient",
+   "reason": "net_timeout"
+  },
+  {
+   "text": "ssh: connect to host box port 22: Network is unreachable",
+   "kind": "transient",
+   "reason": "net_unreachable"
+  },
+  {
+   "text": "client_loop: send disconnect: Broken pipe",
+   "kind": "transient",
+   "reason": "broken_pipe"
+  },
+  {
+   "text": "ssh: connect to host box port 22: Operation timed out",
+   "kind": "transient",
+   "reason": "op_timeout"
+  },
+  {
+   "text": "something else",
+   "kind": "unknown"
+  },
+  {
+   "text": "",
+   "kind": "unknown"
+  },
+  {
+   "text": "PERMISSION DENIED",
+   "kind": "permanent",
+   "reason": "auth_denied"
+  }
+ ],
+ "waits": [
+  5000,
+  15000,
+  45000,
+  120000,
+  300000,
+  300000,
+  300000
+ ]
+}

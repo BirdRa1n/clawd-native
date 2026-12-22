@@ -61,6 +61,19 @@ pub fn place(saved: Option<Saved>, size: [f64; 2], body: Rect, work_areas: &[Rec
     }
 }
 
+/// The part of a window of this side that must stay on the display when the pet may go past its
+/// edges: 60% of the window hides above the top, and 25% below the bottom, as in the original's
+/// `src/visible-margins.js`. The sides are as always.
+pub fn pinned_body(body: Rect, side: f64) -> Rect {
+    let round = |n: f64| (n + 0.5).floor();
+    let y = round(side * 0.6);
+    Rect {
+        y,
+        h: side - round(side * 0.25) - y,
+        ..body
+    }
+}
+
 /// The window's top left corners where the body rests against the left, right, top and bottom of
 /// the display closest to it: `[min_x, max_x, min_y, max_y]`. `at` is the window's corner and
 /// `body` is relative to the window.

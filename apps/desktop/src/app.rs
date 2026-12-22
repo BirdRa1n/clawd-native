@@ -3,32 +3,55 @@ use crate::hud::{Clicked, Huds, Scene};
 use crate::menu::{Action, Menu, Moving, Status};
 use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
+use crate::remote::{self as channels, Channels};
 use crate::report;
 use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Look, Skin, Themes};
+use crate::tools;
+use ::channels::remote::Verdict;
+
+mod companions;
+mod dashboard;
+mod doctor_tab;
+mod guide;
+mod hosts;
+mod programs;
+mod quota_rows;
+mod recap_tab;
+mod replies;
+mod settings_window;
+mod theme_downloads;
+mod theme_tabs;
+mod told;
+mod tools_menu;
+
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::automation::Mode;
-use clawd_core::focus::{Gate, Submit, Target};
+use clawd_core::focus::{Gate, Pane, Submit, Target};
 use clawd_core::meeting::{Effects, Meeting, World};
+use clawd_core::permission::{Request, Route};
+use clawd_core::review;
 use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
-    State, fits_area, roam_target, selection_to_area,
+    State, Way, fits_area, roam_target, selection_to_area,
 };
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
-    AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
-    PickerText, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
-    cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
-    read_process, reduce_motion, screens, show_alert, system_is_dark, tmux_clients, tmux_program,
+    AppearanceMonitor, AreaPicker, BubbleChoice, Confirm, CursorMonitor, ExitMonitor, HotKeys,
+    KeepAwake, PickerText, PowerMonitor, ReopenMonitor, Review, SettingsWindow, SpaceMonitor,
+    StatusItem, Timer, WakeMonitor, all_processes, choose_file, command_is_held, confirm,
+    cursor_position, fullscreen_in_front, low_power_mode, on_ac_power, on_main, prefers_portuguese,
+    read_process, reduce_motion, screens, set_text_scale, show_alert, show_in_dock, system_is_dark,
+    tmux_clients, tmux_program,
 };
-use platform::{MenuItem, Rect, Sizing, find_owner};
-use server::{Permission, Report, Server, Tmux};
+use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
+use server::{Asked, Permission, Report, Server, Tmux};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::io;
@@ -64,9 +87,31 @@ pub struct App {
     asleep: Cell<bool>,
     /// `None` until the first check, then what it found.
     hook: RefCell<Option<Option<Hook>>>,
+    /// Until the next look at the Claude Code hooks, while the app keeps them in order.
+    hook_timer: Timer,
+    /// How often it repaired them in this run.
+    repairs: Cell<u32>,
     /// What the open menu does.
     actions: RefCell<Vec<Action>>,
-    status_item: OnceCell<StatusItem>,
+    status_item: RefCell<Option<StatusItem>>,
+    settings_window: RefCell<Option<SettingsWindow>>,
+    /// What the rows of its page stand for, by their numbers.
+    settings_rows: RefCell<Vec<settings_window::Target>>,
+    dashboard: dashboard::DashboardState,
+    guide: guide::Guide,
+    /// Which tab it shows; kept for the next time.
+    settings_tab: Cell<usize>,
+    /// Which tool its AI tools tab shows, once picked.
+    settings_agent: Cell<Option<usize>>,
+    recap_view: RefCell<recap_tab::View>,
+    /// Kimi's and DeepSeek's accounts.
+    accounts: quota_rows::Accounts,
+    /// The themes the Theme tab lists, and what *Animation & sound* shows.
+    theme_choices: RefCell<Vec<String>>,
+    anim_slot: RefCell<Option<theme::Slot>>,
+    anim_files: RefCell<Vec<String>>,
+    /// Until the next tool bubble closes unanswered, when the owner asked for that.
+    bubble_timer: Timer,
     server: RefCell<Option<Server>>,
     /// The theme's rules for it, `None` without mini mode.
     mini_rules: Cell<Option<MiniRules>>,
@@ -87,7 +132,17 @@ pub struct App {
     spaces: OnceCell<SpaceMonitor>,
     /// Requests waiting for the owner, one bubble each.
     permissions: RefCell<Permissions>,
+    /// Requests that wait for the owner's own check, by id.
+    reviews: RefCell<std::collections::HashMap<u64, (Asked, Review)>>,
+    /// Telegram, Feishu, Slack, the phone and Discord.
+    channels: Channels,
+    hosts: hosts::Hosts,
+    doctor: doctor_tab::Doctor,
+    companions: companions::Companions,
+    told: told::TellState,
     huds: RefCell<Huds>,
+    /// The limits last read, by machine.
+    quota: RefCell<Vec<serde_json::Value>>,
     /// Looks at the cursor while a click keeps the HUD open, and counts the time in it.
     hud_timer: Timer,
     /// The machine's version and whether the pet was there when the HUD was last updated.
@@ -103,6 +158,12 @@ pub struct App {
     meeting: Cell<Meeting>,
     meeting_timer: Timer,
     woke: OnceCell<WakeMonitor>,
+    /// Only while the setting that needs it is on, with what it last found.
+    power: RefCell<Option<PowerMonitor>>,
+    on_ac: Cell<bool>,
+    official: RefCell<theme_downloads::Official>,
+    /// The app was opened again while it runs, or one of its links was.
+    reopened: OnceCell<ReopenMonitor>,
     /// Held while an agent works, when the owner asked for it.
     keep_awake: RefCell<Option<KeepAwake>>,
     /// The machine's version when that was last decided.
@@ -148,12 +209,15 @@ impl App {
         let own = home.join(".clawd-native");
         let themes = Themes::new(&own);
         let mut settings = Settings::load(own.join("settings.json"));
+        crate::extras::start(&own, settings.extras_choices());
+        let active = settings.theme().map(str::to_owned);
+        crate::extras::sync_codex_pets(&home, own.join("themes"), active);
         let chosen = settings.theme().map(str::to_owned);
         let ready = (chosen.as_deref()).and_then(|id| themes.ready(id, &look_for(&settings, id)));
         // Waits for the conversion with the built-in theme.
         let later = chosen.filter(|_| ready.is_none());
         let skin = ready.unwrap_or_else(Skin::fallback);
-        let rules = skin.theme.rules();
+        let rules = theme_tabs::rules_for(&settings, &skin.theme);
         let reactions = Reactions::new(skin.theme.reaction_rules(), 0, random);
         let (share, keep, kept) = settings.sizing();
         let mut sizing = Sizing::new(share, keep);
@@ -162,6 +226,7 @@ impl App {
             own.join("pet.json"),
             skin,
             State::Idle.into(),
+            settings.flag("allowEdgePinning"),
             |work| {
                 sizing = Sizing::restore(share, keep, kept, work);
                 sizing.side(work)
@@ -187,6 +252,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_balance = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.check_balance();
+                }
+            };
+            let weak = this.clone();
             let on_meeting = move || {
                 if let Some(app) = weak.upgrade() {
                     app.check_meeting();
@@ -198,9 +269,48 @@ impl App {
                     app.focus_due();
                 }
             };
+            let weak = this.clone();
+            let on_patrol = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.patrol_hooks();
+                }
+            };
+            let weak = this.clone();
+            let on_dashboard = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.dashboard_due();
+                }
+            };
+            let weak = this.clone();
+            let on_reminder = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.reminder_due();
+                }
+            };
+            let weak = this.clone();
+            let on_companion = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.companions_due();
+                }
+            };
+            let weak = this.clone();
+            let on_overdue = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.close_overdue_bubbles();
+                }
+            };
+            let notes: Remote = Arc::new(MainThreadBound::new(this.clone(), mtm));
+            let channels = Channels::new(&own, move |note| {
+                with_app(notes.clone(), move |app| app.channel_note(note));
+            });
             Self {
                 mtm,
                 this: this.clone(),
+                channels,
+                hosts: hosts::Hosts::default(),
+                doctor: doctor_tab::Doctor::default(),
+                told: told::TellState::new(Timer::new(mtm, on_reminder)),
+                companions: companions::Companions::new(&own, Timer::new(mtm, on_companion)),
                 places: places.clone(),
                 wanted: RefCell::new(pet.theme()),
                 pet,
@@ -209,7 +319,7 @@ impl App {
                 machine: RefCell::new(Machine::new(rules, 0)),
                 reactions: RefCell::new(reactions),
                 spin: RefCell::default(),
-                sounds: Sounds::new(own.join("sounds")),
+                sounds: Sounds::new(&own),
                 started: Instant::now(),
                 timer: Timer::new(mtm, on_fire),
                 wakes_at: Cell::default(),
@@ -218,8 +328,20 @@ impl App {
                 cursor: RefCell::default(),
                 asleep: Cell::new(false),
                 hook: RefCell::default(),
+                hook_timer: Timer::new(mtm, on_patrol),
+                repairs: Cell::default(),
                 actions: RefCell::default(),
-                status_item: OnceCell::new(),
+                status_item: RefCell::default(),
+                settings_window: RefCell::default(),
+                settings_rows: RefCell::default(),
+                settings_tab: Cell::default(),
+                settings_agent: Cell::default(),
+                recap_view: RefCell::default(),
+                accounts: quota_rows::Accounts::new(mtm, on_balance),
+                theme_choices: RefCell::default(),
+                anim_slot: RefCell::default(),
+                anim_files: RefCell::default(),
+                bubble_timer: Timer::new(mtm, on_overdue),
                 server: RefCell::default(),
                 mini_rules: Cell::new(None),
                 mini: RefCell::new(Mini::new(NO_MINI)),
@@ -234,7 +356,11 @@ impl App {
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
                 permissions: RefCell::default(),
+                reviews: RefCell::default(),
                 huds: RefCell::default(),
+                quota: RefCell::default(),
+                dashboard: dashboard::DashboardState::new(Timer::new(mtm, on_dashboard)),
+                guide: guide::Guide::default(),
                 hud_timer: Timer::new(mtm, on_look),
                 hud_of: Cell::default(),
                 owner_hid_pet: Cell::new(false),
@@ -244,6 +370,10 @@ impl App {
                 meeting: Cell::default(),
                 meeting_timer: Timer::new(mtm, on_meeting),
                 woke: OnceCell::new(),
+                power: RefCell::default(),
+                on_ac: Cell::new(false),
+                official: RefCell::default(),
+                reopened: OnceCell::new(),
                 keep_awake: RefCell::default(),
                 awake_of: Cell::new(u64::MAX),
                 focus_gate: RefCell::default(),
@@ -311,17 +441,35 @@ impl App {
                 app.touched(touch);
             }
         });
-        let icon = include_bytes!("../../../assets/menu-bar.svg");
-        let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.items(), app.choose())
-            .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
-        app.status_item.get_or_init(|| status_item);
+        app.apply_status_item()?;
         let weak = app.this.clone();
         let woke = WakeMonitor::new(mtm, move || {
             if let Some(app) = weak.upgrade() {
+                app.hosts.try_now();
                 app.check_meeting();
             }
         });
         app.woke.get_or_init(|| woke);
+        app.watch_power();
+        app.accounts_changed();
+        app.set_activities();
+        let weak = app.this.clone();
+        let opened = weak.clone();
+        let on_reopen = move || {
+            if let Some(app) = weak.upgrade() {
+                app.show_pet_by_owner(true);
+                app.open_dashboard();
+            }
+        };
+        let reopened = ReopenMonitor::new(mtm, on_reopen, move |link| {
+            if let Some(app) = opened.upgrade() {
+                app.open_link(&link);
+            }
+        });
+        app.reopened.get_or_init(|| reopened);
+        if app.settings.borrow().flag("showDock") {
+            show_in_dock(mtm, true);
+        }
         let weak = app.this.clone();
         let hot_keys = HotKeys::new(mtm, move |number| {
             if let Some(app) = weak.upgrade() {
@@ -332,7 +480,12 @@ impl App {
         app.shortcuts.replace(app.settings.borrow().shortcuts());
         app.register_shortcuts();
 
+        set_text_scale(app.settings.borrow().text_scale());
+        tools::set_agents(app.settings.borrow().get("agents").clone());
+        let limits = app.settings.borrow().limits();
+        app.update(|machine, now| machine.set_limits(limits, now));
         let (remote, asks) = (app.remote(), app.remote());
+        app.apply_temporary_chats();
         let server = Server::start_with_permissions(
             &home,
             move |report| receive(report, remote.clone()),
@@ -340,20 +493,40 @@ impl App {
             move |event| with_app(asks.clone(), move |app| app.permission(event)),
         )?;
         app.server.replace(Some(server));
+        app.programs_changed();
         app.update(Machine::tick);
+        app.follow_codex_log(&home);
+        app.follow_kiro(&home);
+        app.let_codex_start_us();
+        app.check_codex_hooks();
+        app.configure_channels();
+        app.follow_hosts();
+        app.companions_changed();
 
         if let Some(id) = later {
             app.use_theme(id, false);
         }
 
         let remote = app.remote();
+        let starts = app.settings.borrow().flag("autoStartWithClaude");
         std::thread::spawn(move || {
-            let hook = places.check();
+            let hook = places.check(starts);
             with_app(remote, move |app| {
                 app.hook.replace(Some(hook));
+                app.patrol_hooks();
+                app.show_guide();
             });
         });
         Ok(app)
+    }
+
+    /// Every waiting request goes back to its terminal, and its cards elsewhere close.
+    fn leave_requests(&self) {
+        self.reviews.borrow_mut().clear();
+        let left = self.permissions.borrow_mut().leave_all();
+        for id in left {
+            self.channels.finish(id, false);
+        }
     }
 
     /// Do Not Disturb.
@@ -361,7 +534,7 @@ impl App {
         self.asleep.set(asleep);
         if asleep {
             // Do Not Disturb: the terminal asks instead.
-            self.permissions.borrow_mut().leave_all();
+            self.leave_requests();
             self.update_hud();
         }
         self.sync_permission_hotkeys();
@@ -390,11 +563,37 @@ impl App {
         self.apply_visibility();
     }
 
-    /// Holds the shortcut that is always on, as the original at start.
+    /// Holds the shortcuts that are always on, as the original at start.
     fn register_shortcuts(&self) {
-        // The dashboard's quick select waits for the dashboard (stage 5).
         self.hold_shortcut(Shortcut::TogglePet, true);
+        self.hold_quick_select();
         self.sync_permission_hotkeys();
+    }
+
+    /// Lets go of every combination, while the owner records a new one.
+    fn release_shortcuts(&self) {
+        for action in Shortcut::ALL {
+            self.hold_shortcut(action, false);
+        }
+    }
+
+    /// Closes the tool bubbles that waited as long as the owner allows, unanswered: the
+    /// terminal asks. Never a decision.
+    fn close_overdue_bubbles(&self) {
+        let (tools, notices) = {
+            let settings = self.settings.borrow();
+            (settings.bubble_limit(), settings.notice_limit())
+        };
+        let (due, next) = self.permissions.borrow().overdue(tools, notices);
+        for id in &due {
+            self.permissions.borrow_mut().leave(*id);
+            self.channels.finish(*id, false);
+        }
+        self.bubble_timer.set(next);
+        if !due.is_empty() {
+            self.update_hud();
+            self.place_bubbles();
+        }
     }
 
     /// Allow and Deny are held only while a tool bubble is on screen, as the original, so
@@ -431,7 +630,8 @@ impl App {
             Some(Shortcut::TogglePet) => self.show_pet_by_owner(self.pet.is_hidden()),
             Some(Shortcut::PermissionAllow) => self.answer_by_hotkey(true),
             Some(Shortcut::PermissionDeny) => self.answer_by_hotkey(false),
-            Some(Shortcut::QuickSelectSession) | None => {}
+            Some(Shortcut::QuickSelectSession) => self.quick_select(),
+            None => {}
         }
     }
 
@@ -500,12 +700,12 @@ impl App {
         let after =
             (meeting.wake_at()).map(|at| Duration::from_millis(at.saturating_sub(wall_ms())));
         self.meeting_timer.set(after);
-        let tip = match (meeting.ends_at(), prefers_portuguese()) {
+        let tip = match (meeting.ends_at(), self.portuguese()) {
             (Some(at), false) => format!("Clawd: meeting mode until {}", clock_time(at)),
             (Some(at), true) => format!("Clawd: modo reunião até {}", clock_time(at)),
             (None, _) => "Clawd Native".into(),
         };
-        if let Some(item) = self.status_item.get() {
+        if let Some(item) = &*self.status_item.borrow() {
             item.set_tool_tip(self.mtm, &tip);
         }
     }
@@ -514,7 +714,7 @@ impl App {
     fn hide_bubbles(&self, hidden: bool) {
         report(self.settings.borrow_mut().set_bubbles_hidden(hidden));
         if hidden {
-            self.permissions.borrow_mut().leave_all();
+            self.leave_requests();
             self.update_hud();
         }
         self.place_bubbles();
@@ -531,7 +731,7 @@ impl App {
             return;
         }
         let weak = self.this.clone();
-        let question = automation_warning(mode, prefers_portuguese());
+        let question = automation_warning(mode, self.portuguese());
         confirm(self.mtm, question, move |confirmed, ticked| {
             let Some(app) = weak.upgrade() else { return };
             if !confirmed {
@@ -541,6 +741,7 @@ impl App {
                 report(app.settings.borrow_mut().dismiss_automation_warning(mode));
             }
             app.set_automation(mode);
+            app.refresh_settings();
         });
     }
 
@@ -592,6 +793,7 @@ impl App {
         let version = self.machine.borrow().version();
         if self.awake_of.replace(version) != version {
             self.keep_awake_if_working();
+            self.dashboard.keep_modes(&self.machine.borrow().snapshot());
         }
         match shown {
             Some(shown) => (self.reactions.borrow_mut()).state_changed(shown.state, now),
@@ -618,6 +820,9 @@ impl App {
                 self.leave_mini();
             }
             return;
+        }
+        if matches!(touch, Touch::Click(_)) && command_is_held() {
+            return self.open_dashboard();
         }
         if matches!(touch, Touch::Click(_)) {
             self.huds.borrow_mut().open(now);
@@ -667,9 +872,11 @@ impl App {
         }
         self.reactions.borrow_mut().cursor_moved(now);
         self.update(Machine::on_cursor);
-        self.pet.look(cursor);
+        if self.settings.borrow().flag("eyeTrackingEnabled") {
+            self.pet.look(cursor);
+        }
         let mut spin = self.spin.borrow_mut();
-        if self.pet.shown().state != State::Idle {
+        if self.pet.shown().state != State::Idle || !self.pet.rests_as_drawn() {
             spin.start_over();
         } else if spin.moved(self.pet.distance(cursor), now) {
             drop(spin);
@@ -696,6 +903,9 @@ impl App {
             .filter(|_| !in_mini)
             .map(str::to_owned);
         let appears = shown.filter(|shown| shown.state != self.pet.shown().state);
+        if let Some(shown) = appears {
+            self.channels.visual(shown.state.name());
+        }
         if let Some(cue) = appears.and_then(|shown| Cue::of(shown.state)) {
             self.play(cue, now);
         }
@@ -711,11 +921,12 @@ impl App {
             }
             report(result);
         }
+        let rests = self.pet_rests(&self.pet);
+        self.hold_activities(now);
         let (wake, version) = {
             let machine = self.machine.borrow();
             let reactions = self.reactions.borrow().next_wake();
             // One more, because `now` has no fractions.
-            let rests = self.pet.rest(low_power_mode());
             let rests = rests.map(|left| now + left.as_millis() as u64 + 1);
             let mini = self.mini.borrow().next_wake();
             let roam = self.roam.borrow().next_wake();
@@ -732,16 +943,90 @@ impl App {
         }
         if self.watched_version.replace(version) != version {
             self.watch_processes();
+            self.tell_channels();
+            self.show_dashboard();
         }
         if self.hud_of.get() != (version, self.pet_is_there()) {
             self.update_hud();
         }
+        self.sync_companions();
+    }
+
+    /// Lets a pet stand still where that saves power. Returns how long until then.
+    pub(super) fn pet_rests(&self, pet: &Pet) -> Option<Duration> {
+        let settings = self.settings.borrow();
+        let saves = settings.flag("lowPowerIdleMode") || low_power_mode();
+        let sleep_plays = settings.flag("deepSleepAnimationOnAc") && self.on_ac.get();
+        pet.rest(saves, sleep_plays)
+    }
+
+    /// Deep sleep may go on moving while the Mac is plugged in, if the owner asked for that.
+    pub(super) fn watch_power(&self) {
+        if !self.settings.borrow().flag("deepSleepAnimationOnAc") {
+            self.power.take();
+        } else if self.power.borrow().is_none() {
+            let weak = self.this.clone();
+            let monitor = PowerMonitor::new(self.mtm, move || {
+                if let Some(app) = weak.upgrade() {
+                    app.on_ac.set(on_ac_power());
+                    app.refresh(None, app.now());
+                    app.companions_due();
+                }
+            });
+            self.on_ac.set(monitor.is_some() && on_ac_power());
+            self.power.replace(monitor);
+        }
+        self.refresh(None, self.now());
+    }
+
+    /// Nothing plays on its own over work, a question, the owner's hand, or out of sight.
+    fn hold_activities(&self, now: u64) {
+        let wait = self.pet.rests()
+            || self.pet.is_hidden()
+            || self.dragging.get()
+            || self.pet.is_falling()
+            || self.mini.borrow().is_on()
+            || self.machine.borrow().snapshot().in_progress()
+            || !self.permissions.borrow().is_empty();
+        self.reactions.borrow_mut().hold_activities(wait, now);
+    }
+
+    pub(super) fn set_activities(&self) {
+        let now = self.now();
+        let pace = self.settings.borrow().activities();
+        self.reactions.borrow_mut().set_pace(pace, now);
+        self.refresh(None, now);
+    }
+
+    /// The agent's tests passed or failed. Nobody watches a `headless` session.
+    fn tests_ended(&self, passed: bool, headless: bool) {
+        let in_the_way = headless
+            || self.asleep.get()
+            || self.dragging.get()
+            || self.pet.is_hidden()
+            || self.mini.borrow().is_on();
+        if self.settings.borrow().flag("testReactionsEnabled") && !in_the_way {
+            self.pet.react_to_tests(passed);
+        }
+    }
+
+    fn tell_channels(&self) {
+        let offset = wall_ms().saturating_sub(self.now());
+        (self.channels).sessions(&self.sessions_named().sessions, offset);
+    }
+
+    /// The owner gave a session another name.
+    fn sessions_renamed(&self) {
+        self.tell_channels();
+        self.update_hud();
     }
 
     fn play(&self, cue: Cue, now: u64) {
         if !self.asleep.get() && !self.settings.borrow().is_muted() {
-            let Skin { theme, folder, .. } = self.pet.skin();
-            self.sounds.play(cue, &theme, folder.as_deref(), now);
+            let (skin, settings) = (self.pet.skin(), self.settings.borrow());
+            let picked = settings.picked_sound(&skin.theme.id, cue.name());
+            let picked = picked.map(|(file, _)| file);
+            (self.sounds).play(cue, &skin, picked, settings.volume(), now);
         }
     }
 
@@ -784,7 +1069,7 @@ impl App {
             let bounds: Vec<Rect> = screens.iter().map(|screen| rect(screen.bounds)).collect();
             let frame = rect(app.pet.window());
             let moving = Moving {
-                mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
+                mini: (app.mini_allowed()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
                 gravity: app.gravity.get(),
                 size: app.sizing.get().share(),
@@ -811,13 +1096,15 @@ impl App {
             let status = Status {
                 asleep,
                 muted,
-                portuguese: prefers_portuguese(),
+                portuguese: app.portuguese(),
                 meeting_until: app.meeting.get().ends_at().map(clock_time),
                 bubbles_hidden: app.settings.borrow().bubbles_hidden(),
                 automation: app.automation.get(),
                 pet_hidden: app.owner_hid_pet.get(),
             };
-            let menu = Menu::build(&status, themes, &theme, hooks.as_ref(), moving);
+            let node = app.hook.borrow().clone().flatten().map(|hook| hook.node);
+            let tools = tools::tools(&app.places.home, node.as_deref());
+            let menu = Menu::build(&status, themes, &theme, hooks.as_ref(), &tools, moving);
             app.actions.replace(menu.actions);
             menu.items
         }
@@ -897,9 +1184,16 @@ impl App {
                 Some(Action::InstallHooks) => app.install_hooks(),
                 Some(Action::RemoveHooks) => app.remove_hooks(),
                 Some(Action::ExplainHooks) => app.explain_hooks(),
+                Some(Action::Connect(agent)) => app.connect_tool(agent),
+                Some(Action::Disconnect(agent)) => app.disconnect_tool(agent),
+                Some(Action::ExplainTool(agent)) => app.explain_tool(&agent),
+                Some(Action::Doctor) => app.open_settings_at(Some("doctor")),
+                Some(Action::OpenDashboard) => app.open_dashboard(),
+                Some(Action::OpenSettings) => app.open_settings(),
                 Some(Action::Quit) => app.quit(),
                 None => {}
             }
+            app.refresh_settings();
         }
     }
 
@@ -925,7 +1219,8 @@ impl App {
             return;
         }
         let shown = result.and_then(|skin| {
-            let rules = (skin.theme.rules(), skin.theme.reaction_rules());
+            let rules = theme_tabs::rules_for(&self.settings.borrow(), &skin.theme);
+            let rules = (rules, skin.theme.reaction_rules());
             self.pet.set_skin(skin).map_err(|error| error.to_string())?;
             Ok(rules)
         });
@@ -954,6 +1249,7 @@ impl App {
                 }
             }
         }
+        self.refresh_settings();
     }
 
     fn explain_theme(&self, id: &str) {
@@ -967,6 +1263,7 @@ impl App {
 
     /// The system turned light or dark: a theme that follows it changes drawings.
     fn appearance_changed(&self) {
+        self.dress_companions();
         let skin = self.pet.skin();
         self.update_hud();
         let follows =
@@ -982,7 +1279,7 @@ impl App {
         choose_file(
             self.mtm,
             "Choose a theme package (.zip)",
-            "zip",
+            &["zip"],
             move |zip| {
                 std::thread::spawn(move || {
                     let result = theme::import_zip(&zip, &themes.folder);
@@ -996,21 +1293,14 @@ impl App {
     }
 
     fn open_themes_folder(&self) {
-        let folder = &self.themes.folder;
-        let open = || {
-            std::fs::create_dir_all(folder)?;
-            // Returns at once.
-            std::process::Command::new("/usr/bin/open")
-                .arg(folder)
-                .status()
-        };
-        report(open().map(drop));
+        self.open_folder(&self.themes.folder);
     }
 
     fn install_hooks(&self) {
         let (places, remote) = (self.places.clone(), self.remote());
+        let starts = self.settings.borrow().flag("autoStartWithClaude");
         std::thread::spawn(move || {
-            let result = places.install();
+            let result = places.install(starts);
             with_app(remote, move |app| match result {
                 Ok(hook) => {
                     app.hook.replace(Some(Some(hook)));
@@ -1033,6 +1323,55 @@ impl App {
         }
     }
 
+    /// With the owner's leave, repairs the Claude Code hooks they had installed, when another
+    /// program or a new version left them incomplete. Never installs them.
+    fn patrol_hooks(&self) {
+        const EVERY: std::time::Duration = std::time::Duration::from_secs(300);
+        /// Something keeps changing them back: the owner has to look.
+        const MOST: u32 = 3;
+        if !self.settings.borrow().manages_hooks() || !tools::is_followed("claude-code") {
+            self.hook_timer.set(None);
+            return;
+        }
+        self.hook_timer.set(Some(EVERY));
+        if self.hook_status() != Some(HookStatus::Partial) || self.repairs.get() >= MOST {
+            return;
+        }
+        self.repairs.set(self.repairs.get() + 1);
+        self.repair_hooks(|_, repaired| {
+            if let Err(error) = repaired {
+                eprintln!("clawd-native: the hooks were not repaired: {error}");
+            }
+        });
+    }
+
+    /// Repairs the hooks if they are there, off the main thread; `then` gets whether they were.
+    fn repair_hooks(&self, then: impl FnOnce(&App, io::Result<bool>) + Send + 'static) {
+        let starts = self.settings.borrow().flag("autoStartWithClaude");
+        self.repair_hooks_as(starts, then);
+    }
+
+    fn repair_hooks_as(
+        &self,
+        starts: bool,
+        then: impl FnOnce(&App, io::Result<bool>) + Send + 'static,
+    ) {
+        let (places, remote) = (self.places.clone(), self.remote());
+        std::thread::spawn(move || {
+            let repaired = places.repair(starts);
+            with_app(remote, move |app| {
+                let repaired = repaired.map(|hook| {
+                    let there = hook.is_some();
+                    if there {
+                        app.hook.replace(Some(hook));
+                    }
+                    there
+                });
+                then(app, repaired);
+            });
+        });
+    }
+
     fn explain_hooks(&self) {
         if let Some(HookStatus::Unreadable(reason)) = self.hook_status() {
             let text = format!("{reason}\n\nThe file was not changed.");
@@ -1050,7 +1389,14 @@ impl App {
     }
 
     fn quit(&self) {
+        // Keeps the window's place.
+        if let Some(window) = &*self.settings_window.borrow() {
+            window.close();
+        }
+        self.close_dashboard();
+        self.close_guide();
         // `terminate` ends the process without running `Drop`.
+        self.reviews.borrow_mut().clear();
         self.server.replace(None);
         NSApplication::sharedApplication(self.mtm).terminate(None);
     }
@@ -1142,14 +1488,32 @@ impl App {
         self.read_area();
         let area = self.fence.borrow().status().walk_area();
         let work = self.pet_screen().map(|screen| screen.work);
+        let one_axis = self.settings.borrow().flag("roamConstrainAxis");
         let to = match (work, area) {
             (Some(work), Some(area)) => {
                 // With gravity, along the floor only.
-                let to = roam_target(window, work, self.gravity.get(), area, random);
-                let to = to.map(|to| self.pet.on_screen_place(to));
-                // Keeping it on the display may have moved it out of the area.
+                let way = match (self.gravity.get(), one_axis) {
+                    (true, _) => Way::Floor,
+                    (_, true) => Way::OneAxis,
+                    _ => Way::Free,
+                };
                 let size = window_size(window);
-                to.filter(|to| area.is_none_or(|area| fits_area(*to, size, work, area)))
+                roam_target(window, work, way, area, random).and_then(|to| {
+                    let [mut to_x, mut to_y] = self.pet.on_screen_place(to);
+                    if way == Way::OneAxis {
+                        // The walk stays on its line.
+                        if to[0] == window[0] {
+                            to_x = to[0];
+                        }
+                        if to[1] == window[1] {
+                            to_y = to[1];
+                        }
+                    }
+                    let place = [to_x, to_y];
+                    // Keeping it on the display may have moved it out of the area.
+                    let fits = |area| place == to || fits_area(place, size, work, area);
+                    area.is_none_or(fits).then_some(place)
+                })
             }
             // Before the area is known, no walk.
             _ => None,
@@ -1177,38 +1541,162 @@ impl App {
     fn permission(&self, event: Permission) {
         match event {
             Permission::Asked(asked) => {
-                let asked = *asked;
-                let weak = self.this.clone();
-                let on_choice = move |id: u64, choice: Picked| {
-                    if let Some(app) = weak.upgrade() {
-                        app.permission_chosen(id, choice);
-                    }
-                };
-                let rules = Rules {
-                    asleep: self.asleep.get(),
-                    bubbles: self.settings.borrow().permission_bubbles(),
-                    portuguese: prefers_portuguese(),
-                    automation: self.automation.get(),
-                    reminder: self.settings.borrow().destructive_reminder(),
-                };
-                self.permissions
-                    .borrow_mut()
-                    .ask(self.mtm, asked, &rules, on_choice);
+                tools::note_arrival(asked.request.agent.as_deref().unwrap_or("claude-code"));
+                self.asked(*asked, None);
             }
             Permission::Withdrawn(id) => {
+                self.reviews.borrow_mut().remove(&id);
                 self.permissions.borrow_mut().withdraw(id);
+                self.channels.finish(id, false);
             }
         }
+        self.bubbles_changed();
+    }
+
+    /// Decides a request or shows its bubble. `review` is what the owner's own check said.
+    fn asked(&self, asked: Asked, review: Option<review::Verdict>) {
+        if self.nobody_watches(&asked.request) {
+            return asked.reply.leave();
+        }
+        let weak = self.this.clone();
+        let on_choice = move |id: u64, choice: Picked| {
+            if let Some(app) = weak.upgrade() {
+                app.permission_chosen(id, choice);
+            }
+        };
+        let rules = Rules {
+            // An agent whose bubbles are off is left to its terminal, as while asleep.
+            asleep: self.asleep.get()
+                || !tools::asks_here(asked.request.agent.as_deref().unwrap_or("claude-code")),
+            bubbles: self.settings.borrow().permission_bubbles(),
+            portuguese: self.portuguese(),
+            automation: self.automation_for(&asked.request),
+            reminder: self.settings.borrow().destructive_reminder(),
+            from: crate::permissions::from(
+                asked.request.agent.as_deref(),
+                self.host_of(&asked.request.session).as_deref(),
+            ),
+            trust: self.is_certain(&asked.request),
+            review,
+        };
+        let (id, request) = (asked.id, asked.request.clone());
+        let far = Permissions::may_go_far(&request, &rules) && self.channels.can_decide();
+        if rules.review.is_none()
+            && !far
+            && let Some(command) = self.settings.borrow().review_command()
+            && crate::permissions::wants_review(&request, &rules)
+        {
+            return self.start_review(asked, command);
+        }
+        let route = if far {
+            self.permissions.borrow_mut().wait_far(asked);
+            Route::Ask
+        } else {
+            (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice)
+        };
+        if route == Route::Ask {
+            let snapshot = self.sessions_named();
+            let view = snapshot.sessions.iter().find(|s| s.id == request.session);
+            self.channels.asked(
+                id,
+                &request,
+                view,
+                (
+                    crate::permissions::held(&request, &rules),
+                    crate::permissions::held_by_review(&request, &rules)
+                        .map(|verdict| verdict.note),
+                ),
+                far,
+            );
+        }
+        self.close_overdue_bubbles();
+    }
+
+    /// Its session runs without a window, so a bubble would only make it wait: the agent decides,
+    /// as it does without this app. Codex's helpers ask for the conversation the owner sees.
+    fn nobody_watches(&self, request: &Request) -> bool {
+        request.agent.as_deref() != Some("codex")
+            && (self.machine.borrow().snapshot().sessions.iter())
+                .any(|session| session.id == request.session && session.headless)
+    }
+
+    /// Asks the owner's own check first; the request comes back to [`Self::asked`] with its
+    /// verdict, and is decided by the rules of that moment.
+    fn start_review(&self, asked: Asked, command: review::Command) {
+        let (id, request) = (asked.id, &asked.request);
+        let snapshot = self.machine.borrow().snapshot();
+        let view = snapshot.sessions.iter().find(|s| s.id == request.session);
+        let payload = clawd_core::review::payload(
+            &request.tool,
+            &request.input,
+            request.agent.as_deref().unwrap_or("claude-code"),
+            &request.session,
+            view.and_then(|view| view.cwd.as_deref())
+                .unwrap_or_default(),
+        );
+        let remote = self.remote();
+        let running = platform::macos::review(command, payload, move |verdict| {
+            with_app(remote, move |app| {
+                // Gone when the agent stopped waiting, or on Do Not Disturb.
+                let waited = app.reviews.borrow_mut().remove(&id);
+                if let Some((asked, _)) = waited {
+                    app.asked(asked, Some(verdict));
+                    app.bubbles_changed();
+                }
+            });
+        });
+        self.reviews.borrow_mut().insert(id, (asked, running));
+    }
+
+    /// The bubbles that wait changed: they take their places, and the HUD and pets hear of it.
+    fn bubbles_changed(&self) {
         self.update_hud();
         self.place_bubbles();
+        self.sync_companions();
     }
 
     fn permission_chosen(&self, id: u64, choice: Picked) {
+        let trusts = self.permissions.borrow().trusts(id, &choice);
+        if let Some(session) = trusts {
+            return self.trust_session(session, move |app, trusted| {
+                if !trusted {
+                    app.permissions.borrow().open_again(id);
+                    return;
+                }
+                let allow = Picked::Button(BubbleChoice::Allow);
+                app.permission_chosen(id, allow);
+            });
+        }
+        if !matches!(choice, Picked::Remote(_)) {
+            self.channels.finish(id, true);
+        }
         let terminal = self.permissions.borrow_mut().choose(id, choice);
-        self.update_hud();
-        self.place_bubbles();
+        self.bubbles_changed();
         if let Some(session) = terminal {
             self.focus_session(&session);
+        }
+    }
+
+    /// A channel's note: its first decision answers the bubble.
+    fn channel_note(&self, note: ::channels::hub::Note) {
+        use ::channels::hub::Note;
+        if let Note::Tested { channel, result } = &note {
+            let result = result.as_ref().err().map_or("OK", String::as_str);
+            show_alert(self.mtm, channels::name(*channel), result);
+        }
+        if matches!(note, Note::Status { .. }) {
+            self.refresh_settings();
+        }
+        if let Note::Reply { session, text } = note {
+            return self.reply_to(session, text);
+        }
+        match self.channels.note(note) {
+            Some((id, Verdict::Apply(outcome))) => {
+                self.permission_chosen(id, Picked::Remote(outcome));
+            }
+            // Only the channels had it, and none decided: the terminal asks.
+            Some((id, Verdict::Leave)) => self.permissions.borrow_mut().leave(id),
+            _ => {}
         }
     }
 
@@ -1267,7 +1755,7 @@ impl App {
         let Some(work) = self.pet.work_area() else {
             return;
         };
-        let snapshot = self.machine.borrow().snapshot();
+        let snapshot = self.sessions_named();
         let pet_there = self.pet_is_there();
         self.hud_of.set((snapshot.version, pet_there));
         let (pet, body) = self.pet.standing_on_screen();
@@ -1287,7 +1775,11 @@ impl App {
                 enabled,
                 pinned,
                 badge: settings.attention_badge(),
-                options: settings.hud_options(prefers_portuguese()),
+                hide: settings.hidden_chats(),
+                options: settings.hud_options(self.portuguese()),
+                scale: settings.text_scale(),
+                coins: self.quota_coins(&settings),
+                remaining: settings.get("quotaRingDisplayMode") == "remaining",
             }
         };
         let (weak, badge) = (self.this.clone(), self.this.clone());
@@ -1314,13 +1806,28 @@ impl App {
         }
     }
 
+    fn quota_coins(&self, settings: &Settings) -> Vec<extras::ring::Coin> {
+        if !settings.flag("sessionHudShowQuota") {
+            return Vec::new();
+        }
+        if let Some(sources) = crate::extras::quota_sources(settings.flag("quotaMergeSources")) {
+            self.quota.replace(sources);
+        }
+        extras::ring::read(
+            &self.quota.borrow(),
+            Some(settings.get("quotaRingHiddenProviders")),
+            Some(settings.get("quotaRingShownProviders")),
+            crate::extras::now_ms(),
+        )
+    }
+
     fn hud_clicked(&self, clicked: Clicked) {
         match clicked {
             Clicked::Session(id) => {
                 self.huds.borrow_mut().read(&id);
                 self.focus_session(&id);
             }
-            Clicked::Badge => self.huds.borrow_mut().open(self.now()),
+            Clicked::Badge | Clicked::Others => return self.open_dashboard(),
             Clicked::Pin => {
                 let (_, pinned) = self.settings.borrow().hud();
                 report(self.settings.borrow_mut().set_hud_pinned(!pinned));
@@ -1353,7 +1860,7 @@ impl App {
             pet_work,
             main_work,
             on_top: self.on_top.get(),
-            portuguese: prefers_portuguese(),
+            portuguese: self.portuguese(),
             avoid: self.huds.borrow().covers().to_vec(),
         };
         self.permissions.borrow_mut().place(self.mtm, &placement);
@@ -1385,12 +1892,14 @@ impl App {
         let built_in = skin.folder.is_none();
         self.pet
             .set_tint(&tint.steps(&theme.id, theme.tints, built_in));
+        self.dress_companions();
     }
 
     fn apply_on_top(&self, on_top: bool, hides: bool) {
         self.on_top.set(on_top);
         self.pet.set_on_top(on_top);
         self.huds.borrow().set_on_top(on_top);
+        self.sync_companions();
         let change =
             self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
         self.fullscreen_changed(change);
@@ -1586,7 +2095,7 @@ impl App {
             },
             initial,
             pet,
-            picker_text(),
+            picker_text(self.portuguese()),
             move |selection| {
                 let Some(app) = weak.upgrade() else { return };
                 let area = selection.and_then(|s| selection_to_area(s, [ww, wh], pet));
@@ -1600,8 +2109,14 @@ impl App {
         self.picker.replace(Some(picker));
     }
 
+    /// The theme has mini mode, and the owner did not turn it off.
+    fn mini_allowed(&self) -> Option<MiniRules> {
+        let off = self.settings.borrow().flag("disableMiniMode");
+        self.mini_rules.get().filter(|_| !off)
+    }
+
     fn walk_into_mini(&self) {
-        let Some(rules) = self.mini_rules.get() else {
+        let Some(rules) = self.mini_allowed() else {
             return;
         };
         if self.mini.borrow().is_on() {
@@ -1636,7 +2151,7 @@ impl App {
 
     /// After a drag, if the pet was dropped at the side of a display.
     fn drop_into_mini(&self) {
-        let Some(rules) = self.mini_rules.get() else {
+        let Some(rules) = self.mini_allowed() else {
             return;
         };
         let entry = {
@@ -1780,8 +2295,8 @@ impl App {
 }
 
 /// In the language of the system, English or Brazilian Portuguese.
-fn picker_text() -> PickerText {
-    let [hint, too_small, cancel, apply] = if prefers_portuguese() {
+fn picker_text(portuguese: bool) -> PickerText {
+    let [hint, too_small, cancel, apply] = if portuguese {
         [
             "Arraste para desenhar a área por onde o pet pode passear.",
             "A área precisa ser pelo menos do tamanho do pet.",
@@ -1907,11 +2422,43 @@ fn receive(
         mut event,
         hook_pid,
         tmux,
+        quota,
+        computer,
+        metadata_only,
+        tests_passed,
+        turn_ask,
+        asks_for,
     }: Report,
     remote: Remote,
 ) {
+    tools::note_arrival(&event.agent);
+    if !tools::is_followed(&event.agent) {
+        return;
+    }
+    if (quota.as_ref())
+        .is_some_and(|quota| crate::extras::line_quota(&event.agent, quota, computer.as_deref()))
+    {
+        with_app(remote.clone(), App::update_hud);
+    }
+    if metadata_only {
+        if event.context.is_some() || event.model.is_some() {
+            with_app(remote, move |app| {
+                app.update(|machine, _| {
+                    machine.on_status_line(&event.session, event.context, event.model);
+                    None
+                });
+            });
+        }
+        return;
+    }
+    crate::extras::record(&event);
     if let Some(pid) = hook_pid {
-        let mut owner = find_owner(pid, read_process);
+        let mut owner = match agents::registry::find(&event.agent) {
+            Some(agent) if agent.id != "claude-code" => {
+                find_owner_of(pid, &agent.process_names, read_process)
+            }
+            _ => find_owner(pid, read_process),
+        };
         if let Some(Tmux {
             socket,
             server: Some(server),
@@ -1924,14 +2471,30 @@ fn receive(
             let clients = tmux_clients(&program, socket.as_deref(), pane);
             event.tmux_client = owner.through_tmux(*server, &clients, read_process);
         }
+        if matches!(event.pane, Some(Pane::Herdr { .. })) && !owner.terminal {
+            owner.through_herdr(&all_processes());
+        }
         event.agent_pid = owner.agent;
         event.source_pid = owner.source;
         event.headless |= owner.headless;
         event.pid_chain = owner.chain;
         event.tmux_socket = tmux.and_then(|tmux| tmux.socket);
     }
+    event.muted = !tools::alerts(&event.agent);
+    tools::heard(&event);
     with_app(remote, move |app| {
+        if let Some(passed) = tests_passed {
+            app.tests_ended(passed, event.headless);
+        }
+        // The questions of a session that ended have nobody to answer to.
+        if event.agent == "codex" && event.name == "SessionEnd" {
+            app.told_enough(&event.session, None);
+        }
+        let about = event.clone();
         app.update(|machine, now| machine.on_event(event, now));
+        app.claude_went_on(&about, turn_ask);
+        app.kimi_went_on(&about, asks_for);
+        app.kiro_went_on(&about);
     });
 }
 
@@ -1940,5 +2503,7 @@ fn look_for(settings: &Settings, id: &str) -> Look {
     Look {
         variant: settings.variant(id).map(str::to_owned),
         dark: settings.appearance(id).is_dark(system_is_dark()),
+        overrides: settings.overrides(id).cloned(),
+        resting: settings.resting(id).map(str::to_owned),
     }
 }

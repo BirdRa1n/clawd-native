@@ -1,0 +1,7 @@
+{
+  "upstream": "hooks/kiro-desktop-install.js",
+  "status": 0,
+  "files": {
+    ".kiro/hooks/clawd-on-desk.json": "{\n  \"version\": \"v1\",\n  \"hooks\": [\n    {\n      \"name\": \"Clawd SessionStart\",\n      \"trigger\": \"SessionStart\",\n      \"action\": {\n        \"type\": \"command\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-desktop-hook.js\\\"\"\n      }\n    },\n    {\n      \"name\": \"Clawd UserPromptSubmit\",\n      \"trigger\": \"UserPromptSubmit\",\n      \"action\": {\n        \"type\": \"command\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-desktop-hook.js\\\"\"\n      }\n    },\n    {\n      \"name\": \"Clawd PreToolUse\",\n      \"trigger\": \"PreToolUse\",\n      \"action\": {\n        \"type\": \"command\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-desktop-hook.js\\\"\"\n      }\n    },\n    {\n      \"name\": \"Clawd PostToolUse\",\n      \"trigger\": \"PostToolUse\",\n      \"action\": {\n        \"type\": \"command\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-desktop-hook.js\\\"\"\n      }\n    },\n    {\n      \"name\": \"Clawd Stop\",\n      \"trigger\": \"Stop\",\n      \"action\": {\n        \"type\": \"command\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-desktop-hook.js\\\"\"\n      }\n    }\n  ]\n}"
+  }
+}

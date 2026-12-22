@@ -14,7 +14,8 @@ use block2::RcBlock;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSBitmapFormat, NSBitmapImageRep};
-use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
+use objc2_core_graphics::CGColor;
 use objc2_foundation::{NSArray, NSData, NSNumber, NSString, NSValue};
 use objc2_quartz_core::{
     CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming, CATransaction, CATransform3D,
@@ -260,6 +261,90 @@ impl Player {
             .removeAnimationForKey(&NSString::from_str(SQUASH));
     }
 
+    /// Wobbles the drawing around `pivot`, as for tests that failed.
+    pub fn shake(&self, pivot: [f64; 2]) {
+        // When, how far sideways in points, and how far turned in degrees.
+        const STEPS: [(f64, f64, f64); 7] = [
+            (0.0, 0.0, 0.0),
+            (0.15, -6.0, -3.0),
+            (0.3, 6.0, 3.0),
+            (0.45, -5.0, -2.0),
+            (0.6, 5.0, 2.0),
+            (0.75, -3.0, -1.0),
+            (1.0, 0.0, 0.0),
+        ];
+        let base = self.flipped.transform();
+        let values = STEPS.map(|(_, x, degrees)| {
+            let turn = CATransform3D::new_rotation(-f64::to_radians(degrees), 0.0, 0.0, 1.0);
+            let moved = self
+                .about(pivot, turn)
+                .concat(CATransform3D::new_translation(x, 0.0, 0.0));
+            moved.concat(base)
+        });
+        let times = STEPS.map(|(at, ..)| at);
+        let animation = keyframes("transform", &transforms(&values), &times);
+        animation.setDuration(0.6);
+        self.flipped
+            .addAnimation_forKey(&animation, Some(&NSString::from_str(SHAKE)));
+    }
+
+    /// Throws paper bits up from the middle of the window, as for tests that passed. They take
+    /// themselves away.
+    pub fn confetti(&self) {
+        const BITS: usize = 18;
+        const SIDE: f64 = 7.0;
+        const FALL_S: f64 = 1.2;
+        let size = self.flipped.bounds().size;
+        without_implicit_animation(|| {
+            for bit in 0..BITS {
+                let layer = CALayer::new();
+                layer.setBounds(CGRect::new(CGPoint::ZERO, CGSize::new(SIDE, SIDE)));
+                layer.setCornerRadius(1.0);
+                layer.setOpacity(0.0);
+                let share = bit as f64 / BITS as f64;
+                // Evenly around the colour wheel, neighbours apart.
+                let color = hue((share * 7.0).fract());
+                layer.setBackgroundColor(Some(&color));
+                let from = [size.width * (0.3 + 0.4 * share), size.height * 0.34];
+                layer.setPosition(CGPoint::new(from[0], from[1]));
+                self.flipped.addSublayer(&layer);
+
+                let side = if bit % 2 == 0 { 1.0 } else { -1.0 };
+                let across = side * (10 + (bit * 7) % 60) as f64;
+                let falls = [0.0, 0.25, 0.5, 0.75, 1.0].map(|at: f64| {
+                    let scale = 1.0 - 0.4 * at;
+                    let turn = (540.0 * at).to_radians();
+                    CATransform3D::new_scale(scale, scale, 1.0)
+                        .concat(CATransform3D::new_rotation(turn, 0.0, 0.0, 1.0))
+                        .concat(CATransform3D::new_translation(across * at, 90.0 * at, 0.0))
+                });
+                let path = keyframes(
+                    "transform",
+                    &transforms(&falls),
+                    &[0.0, 0.25, 0.5, 0.75, 1.0],
+                );
+                let fades = [1.0, 0.0].map(NSNumber::new_f64);
+                let fades = NSArray::from_retained_slice(&fades);
+                // SAFETY: numbers are what `opacity` takes; the array only loses its type.
+                let fades = unsafe { Retained::cast_unchecked::<NSArray<AnyObject>>(fades) };
+                let fade = keyframes("opacity", &fades, &[0.0, 1.0]);
+                let begins = CACurrentMediaTime() + (bit % 6) as f64 * 0.04;
+
+                CATransaction::begin();
+                let gone = layer.clone();
+                let finished = RcBlock::new(move || gone.removeFromSuperlayer());
+                // SAFETY: Core Animation calls it once, on the main thread.
+                unsafe { CATransaction::setCompletionBlock(Some(&finished)) };
+                for (animation, key) in [(path, "fall"), (fade, "fade")] {
+                    animation.setDuration(FALL_S);
+                    animation.setBeginTime(begins);
+                    layer.addAnimation_forKey(&animation, Some(&NSString::from_str(key)));
+                }
+                CATransaction::commit();
+            }
+        });
+    }
+
     /// `change` with `pivot`, in points from the window's top left corner, as its fixed point.
     fn about(&self, [x, y]: [f64; 2], change: CATransform3D) -> CATransform3D {
         let size = self.flipped.bounds().size;
@@ -410,6 +495,42 @@ fn play_once(layer: &CALayer, track: &Track, gone: Option<Retained<CALayer>>) {
 }
 
 const SQUASH: &str = "squash";
+const SHAKE: &str = "shake";
+
+fn transforms(values: &[CATransform3D]) -> Retained<NSArray<AnyObject>> {
+    let values: Vec<_> = (values.iter())
+        // SAFETY: a plain struct, copied into the value.
+        .map(|value| unsafe { NSValue::valueWithCATransform3D(*value) })
+        .collect();
+    let values = NSArray::from_retained_slice(&values);
+    // SAFETY: the array only loses the type of what it holds.
+    unsafe { Retained::cast_unchecked(values) }
+}
+
+/// Plays once and goes away. The values must be of the kind the property takes.
+fn keyframes(
+    property: &str,
+    values: &NSArray<AnyObject>,
+    times: &[f64],
+) -> Retained<CAKeyframeAnimation> {
+    let path = NSString::from_str(property);
+    let animation = CAKeyframeAnimation::animationWithKeyPath(Some(&path));
+    let times: Vec<_> = times.iter().map(|at| NSNumber::new_f64(*at)).collect();
+    // SAFETY: the callers pair each property with its own kind of value.
+    unsafe { animation.setValues(Some(values)) };
+    animation.setKeyTimes(Some(&NSArray::from_retained_slice(&times)));
+    animation.setRemovedOnCompletion(true);
+    animation
+}
+
+/// A bright colour, by its place around the colour wheel, 0 to 1.
+fn hue(at: f64) -> CFRetained<CGColor> {
+    let part = |shift: f64| {
+        let from_peak = ((at + shift).fract() * 6.0 - 3.0).abs() - 1.0;
+        0.35 + 0.65 * from_peak.clamp(0.0, 1.0)
+    };
+    CGColor::new_srgb(part(0.0), part(2.0 / 3.0), part(1.0 / 3.0), 1.0)
+}
 
 /// JavaScript's `Math.round`.
 fn js_round(n: f64) -> f64 {

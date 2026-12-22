@@ -1,18 +1,26 @@
 # Continue here
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ## Status
 
 - [x] Stage 0: survey, plan and repository
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
-- [ ] Stage 2b: Codex (**on hold**: the owner does not have Codex to test it)
+- [ ] Stage 2b: Codex (done as part of stage 7; not tested in the real Codex, which the owner does not have)
 - [x] Stage 3: themes and character (parts 1 to 4 merged into `main`; accessories left for later by the owner; the owner's checks of part 4 remain: a second display, the file chooser of *Import Theme…*)
 - [x] Stage 4: permissions, bubbles and notifications (merged into `main`; the owner's check with a real Claude Code session remains)
-- [ ] Stages 5 to 12
+- [ ] **Stage 5: screens** ([plan](docs/stages/stage-05.md); merged into `main` by the owner's decision; the memory after closing a window and the check with the keyboard and VoiceOver stay open)
+- [ ] Stage 7: agents and Doctor ([notes and gaps](docs/stages/stage-07.md); merged into `main`)
+- [ ] Stage 8: channels and phone ([notes and gaps](docs/stages/stage-08.md); merged into `main`)
+- [ ] Stage 10: quotas, history and extras ([notes and gaps](docs/stages/stage-10.md); merged into `main`)
+- [ ] Stage 12 on macOS: app and DMG are made ([notes](docs/stages/stage-12.md)); signing and notarization wait for the owner's Developer ID
+- [ ] Stage 9 on macOS (SSH): built and merged into `main` ([notes and gaps](docs/stages/stage-09.md)); not tried with a real computer
+- [ ] Stages 6 and 11 (Windows, Linux): after macOS is complete
 
-**Next action:** stages 3 and 4 are merged into `main`. In [stage 4](docs/stages/stage-04.md) tasks 1 to 9 are done (permission bubble, questions and plans, stack, automation, HUD and badge, terminal focus, menus with meeting mode and keep-awake, global shortcuts) and tested with `curl` and unit tests. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD, and a click on one of its rows or on *Go to Terminal* brings that session's terminal forward. The menus are now grouped as the original's and in Portuguese; meeting mode follows the original (a timed hide with Do Not Disturb, not camera or microphone detection). Global shortcuts as the original: ⌘⇧⌥C shows or hides the pet, ⌘⇧Y and ⌘⇧N allow or deny the newest tool bubble while one is on screen. Left for the owner (stage 4, task 9, step 3): allow, deny, a question and a plan with a real Claude Code session, and the menus by hand; a Claude Code started from an agent session cannot sign in, so it cannot be done from here. Next is stage 5, the screens ([plan](docs/04-plan.md#5-screens)), whose stage plan is still to be written. The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Do not start [stage 2b](docs/stages/stage-02b.md) until the owner asks for it. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
+**Next action:** the owner's. The [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. With an Intel target installed, `ARCHS="arm64 x86_64" packaging/macos.sh` is to be run to its end. Windows and Linux (stages 6 and 11) start when the owner asks.
+
+Before that: stages 3 and 4 are merged into `main`. In [stage 4](docs/stages/stage-04.md) tasks 1 to 9 are done (permission bubble, questions and plans, stack, automation, HUD and badge, terminal focus, menus with meeting mode and keep-awake, global shortcuts) and tested with `curl` and unit tests. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD, and a click on one of its rows or on *Go to Terminal* brings that session's terminal forward. The menus are now grouped as the original's and in Portuguese; meeting mode follows the original (a timed hide with Do Not Disturb, not camera or microphone detection). Global shortcuts as the original: ⌘⇧⌥C shows or hides the pet, ⌘⇧Y and ⌘⇧N allow or deny the newest tool bubble while one is on screen. Left for the owner (stage 4, task 9, step 3): allow, deny, a question and a plan with a real Claude Code session, and the menus by hand; a Claude Code started from an agent session cannot sign in, so it cannot be done from here. [Stage 5](docs/stages/stage-05.md) (the screens) started on branch `stage-05`: the screens are native AppKit windows described by a new `ui` crate, and a new `settings` crate holds the original's schema. Task 1 (the settings engine) is done: the settings file now uses the original's 124 keys and rules, and a file of an earlier build is renamed once on load. Task 2 is done: the `ui` crate describes the eight tabs of this version with the original's words in English and pt-BR, and gives every other key a reason. On 2026-12-21 the owner asked to finish the project on macOS in one go, with full freedom: the order and the parallel sessions are in the [finishing plan](docs/finish-plan.md). The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
 ## Set up the computer
 
@@ -82,7 +90,7 @@ To try it without touching your own settings, start it with another home folder 
 
 - Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
 - A real `/design` command in Claude Code, and a GIF theme on the owner's screen (not mentioned in their report).
-- Codex: nothing is built yet (stage 2b, on hold).
+- Codex: hooks, approvals and the log reader are built, but nothing was tried with the real Codex.
 - `claude --version` from a terminal install: this Mac only has the version inside the desktop app.
 
 ## Log
@@ -118,9 +126,26 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-21 | Stage 4, task 7: menus grouped and translated as the original's, Hide Bubbles, Permission handling with its warning, Show/Hide Pet, meeting mode (16 recorded stories) and keep-awake while working (checked with `pmset`). Menus not clicked by hand |
 | 2026-12-21 | Stage 4, task 8: global shortcuts (Carbon hot keys), the original's rules checked against 37 written combinations and 13 saved settings; Allow, Deny and the pet shortcut pressed for real on a test copy |
 | 2026-12-21 | Stage 4 accepted and merged: measured with four bubbles open (23 MB, nothing above WindowServer's noise); bubbles close unanswered when the agent hangs up. The owner's real Claude Code check remains |
+| 2026-12-21 | Stage 5 planned (native AppKit screens, `ui` and `settings` crates); task 1: the settings engine follows the original's schema, checked against `prefs.js` (124 keys, 71 probes, 28 normalizations, 7 rules) |
+| 2026-12-21 | Stage 5 task 2: `ui` crate (tabs, controls, rules, 137 recorded words in two languages); every schema key has a control or a reason |
+| 2026-12-21 | Stages 7, 8 and 10 merged into `stage-05`, one at a time. After the last merge: 623 Rust tests and 80 hook tests pass, fmt and clippy clean. The channels now name the agent that asks (stage 8 took a request without a known session for Claude Code's). The merged app ran in a temporary home: 14 MB, 0.03% of a core. Not tried in it: a permission request, any channel, any real agent or account |
+| 2026-12-21 | Stage 5, task 3: the Settings window in AppKit, opened from the menus and applied to the live app; closing it does not free all the memory asked for |
+| 2026-12-21 | Stage 5, task 4: the other settings take effect (one-axis walks, idle alerts per tool, Claude Code hooks kept in order, start with Claude Code, text size in bubbles and HUD), checked against the original's recorded effects; the AI tools tab shows one tool at a time. 633 Rust tests pass |
+| 2026-12-21 | Stage 5, task 5: the Theme tab and *Animation & sound* (`themeOverrides`), checked against the original's recorded rules and driven in a temporary home. 645 Rust tests pass. File panels and the Trash not checked; *Animation & sound* leaves 32 MB after closing |
+| 2026-12-21 | Stage 5, task 6: the Dashboard (rename, hide, terminal or folder) and quick select, checked against the original's recorded lists and names, and driven with key events in a temporary home. 658 Rust tests pass. Not used by hand |
+| 2026-12-21 | Stage 5, tasks 7 and 8: the guide and the import of the original's settings, driven in a temporary home |
+| 2026-12-21 | Stage 12 started: app bundle, DMG, icon, open at login, Dock icon, one copy at a time, *Disconnect from every tool…*. The packaged app ran from another folder. Not signed for other Macs |
+| 2026-12-21 | Quota ring beside the pet, with its three settings. `frame_clock` could not pass: the display was off and locked, and without a display there are no frames; run it again with the display on |
+| 2026-12-21 | Claude Code's status line installed from the settings, keeping the owner's; the Footprints summary per agent |
+| 2026-12-21 | Installers for MiniMax Code, KiroCrew and OpenClaw, tested in temporary folders. Full check: 675 Rust tests pass, Node tests, clippy and fmt pass; `frame_clock` fails while the display is off |
+| 2026-12-21 | Stage 9 built: SSH profiles, tunnel, guarded way in, hooks installed there, Settings tab. Tested against a temporary `sshd` on this Mac; not with another computer. Full check: 697 Rust tests pass, `frame_clock` too with the screen on |
+| 2026-12-22 | Doctor tab with repairs, bubbles that say which tool and computer ask, permissions through Telegram and Feishu with bubbles off, reasons on remote cards, sessions of a lost SSH computer forgotten |
+| 2026-12-22 | Extra pets: a window for each, with its theme, size and tools, and their Settings tab; the main pet leaves their tools alone. 12 MB with none, 14 with two. Full check: 705 Rust tests pass |
+| 2026-12-22 | The Codex log reader follows subagents, questions, plans, context, titles and limits, replayed against the original's and driven with invented logs; not tried with the real Codex. Full check: 713 Rust tests pass |
 
 ## Known small problems
 
+- A hook gives up on a post after 100 ms, as the original, so a very busy computer can lose an event.
 - While the pet moves, WindowServer uses about 22% of a core and our process about 6%, above the 5% target. Moving a window costs that much on macOS; see [measurements](docs/measurements.md).
 
 - A GIF theme that fills the window costs WindowServer about 10% of a core, above the target of 5%. See [measurements](docs/measurements.md).
@@ -130,5 +155,6 @@ To try it without touching your own settings, start it with another home folder 
 - Opening the app from a terminal and from the Finder can find different Node.js versions, and then the menu offers a repair that is not needed.
 - If `settings.json` is a link, only has our hooks and the backup was deleted, removing the hooks deletes the linked file and leaves the link broken.
 - While the hooks are installed, whole numbers beyond 64 bits in `settings.json` lose precision. Removing the hooks restores them if nothing else changed.
-- Starting the app twice gives two pets, and only the last one gets the events. A single instance comes with the settings.
-- The drawings are read from the build folder, so the program only runs on the computer that built it, until packaging (stage 12).
+| 2026-12-22 | Focus of tabs and panes in five more terminals; the owner's own review command, tried in the app; sessions without a window decide by themselves; Doctor in Portuguese; keys in questions; the package can hold both kinds of Mac (the Intel half was not built); [parity audit](docs/parity-audit.md). 794 Rust tests and 110 hook tests pass, fmt and clippy clean |
+| 2026-12-22 | SSH: our own program there while the connection lives (Codex's log without its text, and connections where forwarding is forbidden), settings of their own for a shared account, the status line, Hermes Agent, key file, port, Terminal and details. Tested with this Mac's own `ssh` and `sshd`, not with another computer |
+| 2026-12-22 | The owner ran the release build and asked to merge `stage-05` into `main`: stages 5, 7, 8, 9, 10 and the package of stage 12, as far as macOS goes. The owner's checks of the parity audit are not recorded as done |

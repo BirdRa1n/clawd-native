@@ -1,0 +1,475 @@
+{
+ "now": 1800000000000,
+ "sanitized": [
+  [
+   "",
+   ""
+  ],
+  [
+   "  ",
+   ""
+  ],
+  [
+   " a  b ",
+   "a b"
+  ],
+  [
+   "tab\there",
+   "tab here"
+  ],
+  [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ],
+  [
+   "Área 7",
+   "Área 7"
+  ],
+  [
+   "del\u0000",
+   "del"
+  ],
+  [
+   "new\nline",
+   "new line"
+  ]
+ ],
+ "keys": [
+  {
+   "agent": "claude-code",
+   "id": "abc",
+   "cwd": null,
+   "key": "local|claude-code|abc"
+  },
+  {
+   "agent": "claude-code",
+   "id": "default",
+   "cwd": "/w",
+   "key": "local|claude-code|default"
+  },
+  {
+   "agent": "kiro-cli",
+   "id": "default",
+   "cwd": "/a b/ç",
+   "key": "local|kiro-cli|default|cwd:%2Fa%20b%2F%C3%A7"
+  },
+  {
+   "agent": "kiro-cli",
+   "id": "default",
+   "cwd": null,
+   "key": "local|kiro-cli|default"
+  },
+  {
+   "agent": "kiro-cli",
+   "id": "x",
+   "cwd": "/w",
+   "key": "local|kiro-cli|x"
+  },
+  {
+   "agent": "",
+   "id": " abc ",
+   "cwd": null,
+   "key": "local|unknown|abc"
+  },
+  {
+   "agent": "codex",
+   "id": "",
+   "cwd": null,
+   "key": null
+  }
+ ],
+ "live": [
+  "local|claude-code|old-live",
+  "local|claude-code|here",
+  "local|claude-code|new"
+ ],
+ "edits": [
+  {
+   "id": "new",
+   "title": " New  name ",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    },
+    "local|claude-code|new": {
+     "title": "New name",
+     "updatedAt": 1800000000000
+    }
+   }
+  },
+  {
+   "id": "new",
+   "title": " New  name ",
+   "before": {},
+   "after": {
+    "local|claude-code|new": {
+     "title": "New name",
+     "updatedAt": 1800000000000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "Here",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "Here",
+   "before": {},
+   "after": {
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1800000000000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "Changed",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Changed",
+     "updatedAt": 1800000000000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "Changed",
+   "before": {},
+   "after": {
+    "local|claude-code|here": {
+     "title": "Changed",
+     "updatedAt": 1800000000000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "",
+   "before": {},
+   "after": null
+  },
+  {
+   "id": "here",
+   "title": "   ",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    }
+   }
+  },
+  {
+   "id": "here",
+   "title": "   ",
+   "before": {},
+   "after": null
+  },
+  {
+   "id": "gone",
+   "title": "",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   }
+  },
+  {
+   "id": "gone",
+   "title": "",
+   "before": {},
+   "after": null
+  },
+  {
+   "id": "new",
+   "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "before": {
+    "local|claude-code|old": {
+     "title": "Old",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    }
+   },
+   "after": {
+    "local|claude-code|old-live": {
+     "title": "Old but open",
+     "updatedAt": 1799308800000
+    },
+    "local|claude-code|edge": {
+     "title": "Edge",
+     "updatedAt": 1799395200000
+    },
+    "local|claude-code|here": {
+     "title": "Here",
+     "updatedAt": 1799913600000
+    },
+    "local|claude-code|new": {
+     "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "updatedAt": 1800000000000
+    }
+   }
+  },
+  {
+   "id": "new",
+   "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "before": {},
+   "after": {
+    "local|claude-code|new": {
+     "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "updatedAt": 1800000000000
+    }
+   }
+  }
+ ],
+ "normalized": [
+  [
+   {
+    " spaced ": {
+     "title": " a ",
+     "updatedAt": 5
+    },
+    "": {
+     "title": "x",
+     "updatedAt": 5
+    },
+    "list": [],
+    "text": "x",
+    "no title": {
+     "updatedAt": 5
+    },
+    "blank title": {
+     "title": " ",
+     "updatedAt": 5
+    },
+    "bad time": {
+     "title": "x",
+     "updatedAt": "soon"
+    },
+    "zero time": {
+     "title": "x",
+     "updatedAt": 0
+    },
+    "text time": {
+     "title": "x",
+     "updatedAt": "12"
+    },
+    "extra": {
+     "title": "x",
+     "updatedAt": 5,
+     "more": 1
+    },
+    "no time": {
+     "title": "x"
+    }
+   },
+   {
+    "spaced": {
+     "title": "a",
+     "updatedAt": 5
+    },
+    "text time": {
+     "title": "x",
+     "updatedAt": 12
+    },
+    "extra": {
+     "title": "x",
+     "updatedAt": 5
+    },
+    "no time": {
+     "title": "x",
+     "updatedAt": 1800000000000
+    }
+   }
+  ],
+  [
+   [],
+   {}
+  ],
+  [
+   null,
+   {}
+  ],
+  [
+   "x",
+   {}
+  ]
+ ]
+}

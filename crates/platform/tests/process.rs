@@ -1,4 +1,4 @@
-use platform::{Owner, Process, find_owner};
+use platform::{Owner, Process, find_owner, find_owner_of};
 use std::collections::HashMap;
 
 fn owner(chain: &[(u32, u32, &[&str])]) -> Owner {
@@ -208,4 +208,88 @@ fn reads_real_processes() {
     // Belongs to another user, so its arguments are secret, but not its name.
     assert_eq!(read_process(1).expect("launchd").args, ["launchd"]);
     assert!(read_process(u32::MAX).is_none());
+}
+
+#[test]
+fn finds_another_agent_by_its_names() {
+    let processes: HashMap<u32, Process> = [
+        (50, 40, vec!["/bin/sh", "-c", "node hook"]),
+        (
+            40,
+            35,
+            vec![
+                "node",
+                "/usr/local/lib/node_modules/@google/gemini-cli/gemini",
+            ],
+        ),
+        (35, 30, vec!["/opt/homebrew/bin/Gemini"]),
+        (30, 10, vec!["-zsh"]),
+        (
+            10,
+            1,
+            vec!["/Applications/Ghostty.app/Contents/MacOS/ghostty"],
+        ),
+    ]
+    .into_iter()
+    .map(|(pid, parent, args)| {
+        let args = args.into_iter().map(str::to_owned).collect();
+        (pid, Process { parent, args })
+    })
+    .collect();
+    let read = |pid: u32| processes.get(&pid).cloned();
+    let names = ["gemini".to_owned()];
+    let found = find_owner_of(50, &names, read);
+    // The program itself, not node running a script of another name.
+    assert_eq!(found.agent, Some(35));
+    assert_eq!(found.source, Some(10));
+    assert!(found.terminal);
+    // Claude Code's rule does not take it.
+    assert_eq!(find_owner(50, read).agent, None);
+    assert_eq!(find_owner_of(50, &[], read).agent, None);
+}
+
+#[test]
+fn reaches_the_terminal_through_herdr() {
+    let inside = [
+        (40, 20, &["claude"][..]),
+        (20, 1, &["/opt/homebrew/bin/herdr", "server"]),
+    ];
+    let row = |pid, parent, path: &str| (pid, parent, path.to_owned());
+    let mut all = vec![
+        row(20, 1, "/opt/homebrew/bin/herdr"),
+        row(70, 60, "herdr"),
+        row(60, 10, "-zsh"),
+        row(10, 1, "/Applications/iTerm.app/Contents/MacOS/iTerm2"),
+        row(90, 1, "herdr"),
+    ];
+    let mut found = owner(&inside);
+    assert!(found.through_herdr(&all));
+    assert_eq!((found.source, found.terminal), (Some(10), true));
+    assert_eq!(found.chain, [40, 20, 70, 60, 10]);
+    // Two windows of one terminal: only the terminal is known.
+    all.push(row(71, 10, "herdr"));
+    let mut found = owner(&inside);
+    assert!(found.through_herdr(&all));
+    assert_eq!(found.chain, [40, 20, 10]);
+    // In two terminals, neither.
+    all.push(row(72, 11, "herdr"));
+    all.push(row(11, 1, "/x/ghostty"));
+    let mut found = owner(&inside);
+    assert!(!found.through_herdr(&all));
+    assert_eq!(found.source, Some(20));
+    // A session outside herdr stays as it is.
+    let mut found = owner(&[(40, 1, &["claude"])]);
+    assert!(!found.through_herdr(&all));
+}
+
+#[test]
+fn another_agents_profile_is_not_print() {
+    let read = |pid| {
+        (pid == 40).then(|| Process {
+            parent: 1,
+            args: ["codex", "-p", "work"].map(str::to_owned).to_vec(),
+        })
+    };
+    let found = find_owner_of(40, &["codex".into()], read);
+    assert_eq!((found.agent, found.headless), (Some(40), false));
 }

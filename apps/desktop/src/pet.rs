@@ -6,10 +6,12 @@ use clawd_core::{
 };
 use objc2::MainThreadMarker;
 use platform::macos::{
-    DisplayMonitor, Fade, FrameClock, HitPanel, PetPanel, cursor_position, reduce_motion,
+    DisplayMonitor, Fade, FrameClock, HitPanel, PetPanel, cursor_position, reduce_motion, screens,
     work_areas,
 };
-use platform::{MenuItem, PetInput, Rect, Saved, load_saved, place, rest_range, store_saved};
+use platform::{
+    MenuItem, PetInput, Rect, Saved, load_saved, pinned_body, place, rest_range, store_saved,
+};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::cmp::Ordering;
 use std::hash::{BuildHasher, RandomState};
@@ -127,25 +129,28 @@ pub struct Pet {
     turns: Cell<bool>,
     /// Out of the way of a fullscreen app.
     hidden: Cell<bool>,
+    /// May go past the edges of the display, and over the Dock and the menu bar.
+    pins: Cell<bool>,
 }
 
 impl Pet {
     /// `saved_at` remembers the position. `side` gives the window's side for the work area the
-    /// pet starts on.
+    /// pet starts on. `pins` is as in `set_pins`.
     pub fn new(
         mtm: MainThreadMarker,
         saved_at: PathBuf,
         skin: Skin,
         shown: Shown,
+        pins: bool,
         side: impl FnOnce(Rect) -> f64,
     ) -> io::Result<Rc<Self>> {
-        let areas = work_areas(mtm);
+        let areas = areas(mtm, pins);
         let saved = load_saved(&saved_at);
         // Placed once at its old size, to know which display it starts on.
         let old = saved.map_or(theme::WINDOW, |saved| saved.side);
-        let first = place(saved, [old, old], body(&skin, old), &areas);
-        let side = nearest(first, &areas).map_or(theme::WINDOW, side);
-        let frame = place(saved, [side, side], body(&skin, side), &areas);
+        let first = place(saved, [old, old], held_body(&skin, old, pins), &areas);
+        let side = nearest(first, &work_areas(mtm)).map_or(theme::WINDOW, side);
+        let frame = place(saved, [side, side], held_body(&skin, side, pins), &areas);
         let on_screen = OnScreen {
             shown,
             resting: pick(skin.theme.files_for(shown)),
@@ -184,6 +189,7 @@ impl Pet {
             on_land: RefCell::default(),
             turns: Cell::new(false),
             hidden: Cell::new(false),
+            pins: Cell::new(pins),
         });
 
         let weak = Rc::downgrade(&pet);
@@ -351,14 +357,20 @@ impl Pet {
         Ok(())
     }
 
+    /// Whether it stands still to save power.
+    pub fn rests(&self) -> bool {
+        self.rest.get().1
+    }
+
     /// Stands still where that saves power, when it is time. Returns how long until then.
-    pub fn rest(&self, low_power: bool) -> Option<Duration> {
+    /// `saves` is for the idle drawings, and `sleep_plays` lets the deep sleep go on.
+    pub fn rest(&self, saves: bool, sleep_plays: bool) -> Option<Duration> {
         let (after, resting) = self.rest.get();
         let on_screen = self.on_screen.borrow();
         let may_rest = on_screen.over.is_none()
             && match on_screen.state() {
-                State::Sleeping | State::Collapsing => true,
-                State::Idle | State::Dozing => low_power,
+                State::Sleeping | State::Collapsing => !sleep_plays,
+                State::Idle | State::Dozing => saves,
                 _ => false,
             };
         let Some(after) = after.filter(|_| may_rest) else {
@@ -573,9 +585,8 @@ impl Pet {
     /// Where the pet lands on the display it is closest to, and the walls and the top a throw
     /// bounces off, in whole points.
     pub fn fall_room(&self) -> Option<(f64, Walls)> {
-        let body = body(&self.skin.borrow(), self.side());
-        let [min_x, max_x, min_y, max_y] =
-            rest_range(self.window_at(), body, &work_areas(self.mtm))?;
+        let body = self.held_body(self.side());
+        let [min_x, max_x, min_y, max_y] = rest_range(self.window_at(), body, &self.areas())?;
         let round = |n: f64| (n + 0.5).floor();
         let walls = Walls {
             min_x: round(min_x),
@@ -747,6 +758,36 @@ impl Pet {
         self.started.elapsed().as_secs_f64() * 1000.0
     }
 
+    /// Whether the pet may go past the edges of the display, and over the Dock and the menu bar.
+    pub fn set_pins(&self, pins: bool) {
+        if self.pins.replace(pins) != pins && self.mini_edge.get().is_none() {
+            self.stop_moving();
+            self.keep_on_screen();
+            self.save_place();
+        }
+    }
+
+    /// Where the pet may be.
+    fn areas(&self) -> Vec<Rect> {
+        areas(self.mtm, self.pins.get())
+    }
+
+    /// The part of the window that stays there.
+    fn held_body(&self, side: f64) -> Rect {
+        held_body(&self.skin.borrow(), side, self.pins.get())
+    }
+
+    /// The tests the agent ran passed or failed.
+    pub fn react_to_tests(&self, passed: bool) {
+        if passed {
+            self.panel.confetti();
+        } else {
+            let body = self.body_in_window();
+            let middle = [body.x + body.w / 2.0, body.y + body.h / 2.0];
+            self.panel.shake(middle);
+        }
+    }
+
     /// Moves to the closest place with the body fully on a display.
     pub fn keep_on_screen(&self) {
         let [x, y] = self.on_screen_place(self.window_at());
@@ -760,8 +801,8 @@ impl Pet {
     /// The closest place to this one with the body fully on a display.
     pub fn on_screen_place(&self, [x, y]: [f64; 2]) -> [f64; 2] {
         let side = self.side();
-        let body = body(&self.skin.borrow(), side);
-        let areas = work_areas(self.mtm);
+        let body = self.held_body(side);
+        let areas = self.areas();
         let frame = Rect {
             x,
             y,
@@ -788,12 +829,11 @@ impl Pet {
             return;
         }
         self.stop_moving();
-        let body = body(&self.skin.borrow(), side);
         let frame = place(
             Some(saved(self.frame.get())),
             [side, side],
-            body,
-            &work_areas(self.mtm),
+            self.held_body(side),
+            &self.areas(),
         );
         self.set_frame(frame);
         // The drawing's place in the window follows the size.
@@ -964,6 +1004,19 @@ impl Pet {
     }
 
     /// Turns the eyes, where the theme lets them follow the cursor.
+    pub fn look_ahead(&self) {
+        if self.looking.replace([0.0; 2]) != [0.0; 2] {
+            self.panel.set_layer_offset("eyes-js", 0.0, 0.0);
+            self.panel.set_layer_offset("body-js", 0.0, 0.0);
+            self.panel.set_layer_stretch("shadow-js", 1.0, 0.0);
+        }
+    }
+
+    /// No other idle drawing was chosen: the eyes follow the cursor, and it can get dizzy.
+    pub fn rests_as_drawn(&self) -> bool {
+        self.skin.borrow().theme.rests_as_drawn()
+    }
+
     pub fn look(&self, cursor: [f64; 2]) {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;
@@ -985,6 +1038,19 @@ impl Pet {
 }
 
 /// The part that stays on a display, the same for every state, in a window of this side.
+fn held_body(skin: &Skin, side: f64, pins: bool) -> Rect {
+    let body = body(skin, side);
+    if pins { pinned_body(body, side) } else { body }
+}
+
+fn areas(mtm: MainThreadMarker, pins: bool) -> Vec<Rect> {
+    if pins {
+        screens(mtm).into_iter().map(|(bounds, _)| bounds).collect()
+    } else {
+        work_areas(mtm)
+    }
+}
+
 fn body(skin: &Skin, side: f64) -> Rect {
     let idle = &skin.theme.files_for(State::Idle.into())[0];
     rect(skin.theme.hit_rect(State::Idle, idle, side))

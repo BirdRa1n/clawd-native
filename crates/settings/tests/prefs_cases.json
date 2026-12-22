@@ -1,0 +1,2752 @@
+{
+  "upstream": "src/prefs.js",
+  "version": 21,
+  "schema": [
+    {
+      "key": "version",
+      "type": "number",
+      "default": 21,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "x",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "y",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "positionSaved",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "positionThemeId",
+      "type": "string",
+      "default": "",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "positionVariantId",
+      "type": "string",
+      "default": "",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "positionDisplay",
+      "type": "object",
+      "default": null,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "savedPixelWidth",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "savedPixelHeight",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "savedPixelWorkArea",
+      "type": "object",
+      "default": null,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "settingsWindowBounds",
+      "type": "object",
+      "default": null,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "dashboardWindowBounds",
+      "type": "object",
+      "default": null,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "size",
+      "type": "string",
+      "default": "P:9",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "miniMode",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "miniEdge",
+      "type": "string",
+      "default": "right",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "preMiniX",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "preMiniY",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "lang",
+      "type": "string",
+      "default": "en",
+      "enum": [
+        "en",
+        "zh",
+        "zh-TW",
+        "ko",
+        "ja",
+        "pt-BR",
+        "es"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "showTray",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "recapEnabled",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "showDock",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "manageClaudeHooksAutomatically",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "autoStartWithClaude",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "autoStartWithCodex",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "codexHookHealthNotifyEnabled",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "codexHookHealthLastNotified",
+      "type": "string",
+      "default": "",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "telegramMigrationLastNotified",
+      "type": "string",
+      "default": "",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "feishuApprovalMigrationLastNotified",
+      "type": "string",
+      "default": "",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "openAtLogin",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "openAtLoginHydrated",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "bubbleFollowPet",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "bubbleFollowPreference",
+      "type": "string",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "left",
+        "right"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "bubbleFixedCorner",
+      "type": "string",
+      "default": "bottom-right",
+      "enum": [
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudEnabled",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionStatusBadgeEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudShowStateLabels",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudStateLabelStyle",
+      "type": "string",
+      "default": "classic",
+      "enum": [
+        "classic",
+        "text",
+        "dot-text"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudShowElapsed",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudShowContextUsage",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudHideCompletedCodexEphemeral",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudHideActiveCodexEphemeral",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudShowQuota",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "quotaRingDisplayMode",
+      "type": "string",
+      "default": "used",
+      "enum": [
+        "used",
+        "remaining"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "quotaAlertsEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "quotaAlertThresholds",
+      "type": "array",
+      "default": [
+        20,
+        10
+      ],
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "quotaRecoveryAlertsEnabled",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "quotaRingShownProviders",
+      "type": "array",
+      "default": null,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "quotaRingHiddenProviders",
+      "type": "array",
+      "default": [],
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "claudeQuotaCollectionEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "kimiQuotaCollectionEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "deepseekBalanceCollectionEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "quotaMergeSources",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudCleanupDetached",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionHudPinned",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "sessionStaleMs",
+      "type": "number",
+      "default": 600000,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "workingStaleMs",
+      "type": "number",
+      "default": 300000,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "codexWorkingStaleMs",
+      "type": "number",
+      "default": 1200000,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "detachedIdleStaleMs",
+      "type": "number",
+      "default": 30000,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "hideBubbles",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "permissionBubblesEnabled",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "permissionAutomationMode",
+      "type": "string",
+      "default": "off",
+      "enum": [
+        "off",
+        "auto-tools",
+        "unattended"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "permissionAutomationAutoToolsWarningDismissed",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "permissionAutomationUnattendedWarningDismissed",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "destructiveActionReminder",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "permissionReviewCommand",
+      "type": "array",
+      "default": [],
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "permissionReviewTimeoutMs",
+      "type": "number",
+      "default": 5000,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "autoApproveAllPermissions",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": true,
+      "normalized": false
+    },
+    {
+      "key": "notificationBubbleAutoCloseSeconds",
+      "type": "number",
+      "default": 6,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "permissionBubbleAutoCloseSeconds",
+      "type": "number",
+      "default": 0,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "updateBubbleAutoCloseSeconds",
+      "type": "number",
+      "default": 9,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "soundMuted",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "soundVolume",
+      "type": "number",
+      "default": 1,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "flashTaskbarOnComplete",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "flashIntervalMs",
+      "type": "number",
+      "default": 500,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "flashDurationMs",
+      "type": "number",
+      "default": 5000,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "claudeTurnAskReminder",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "claudeTurnAskReminderMinutes",
+      "type": "number",
+      "default": 5,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "testReactionsEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "lowPowerIdleMode",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "deepSleepAnimationOnAc",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "mobilePreviewEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "mobilePermissionPreviewEnabled",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "keepAwakeWhileWorking",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "allowEdgePinning",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "disableMiniMode",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "eyeTrackingEnabled",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "keepSizeAcrossDisplays",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "freeRoam",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "roamConstrainAxis",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "gravity",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "idleActivities",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "idleActivityFrequency",
+      "type": "string",
+      "default": "medium",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "fullscreenOverlay",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "fullscreenAutoHide",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "petAlwaysOnTop",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "disableHardwareAcceleration",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "textScale",
+      "type": "number",
+      "default": 1,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "textScaleByDisplay",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "shortcuts",
+      "type": "object",
+      "default": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "quickSelectSession": null,
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N"
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "theme",
+      "type": "string",
+      "default": "clawd",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "petTint",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "themeAppearance",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "petAccessory",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "petMouthAccessory",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "holidayAccessoryEnabled",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "agents",
+      "type": "object",
+      "default": {
+        "claude-code": {
+          "integrationInstalled": true,
+          "enabled": true,
+          "permissionsEnabled": true,
+          "subagentPermissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "deepseek-harness": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "codex": {
+          "integrationInstalled": true,
+          "enabled": true,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true,
+          "permissionMode": "auto",
+          "nativeNotificationSoundEnabled": false
+        },
+        "copilot-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "cursor-agent": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "gemini-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "antigravity-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false
+        },
+        "codebuddy": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true,
+          "customPermissionUrl": ""
+        },
+        "workbuddy": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "traecode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "minimax": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": false
+        },
+        "kiro-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "kimi-cli": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "qwen-code": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "zcode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "codewhale": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "opencode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "mimocode": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "pi": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "omp": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "openclaw": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "hermes": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true,
+          "notificationHookEnabled": true
+        },
+        "qoder": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "reasonix": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "qoderwork": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "qwenwork": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "grok-build": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": true
+        },
+        "kirocrew": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": false,
+          "notificationHookEnabled": false
+        },
+        "kiro-desktop": {
+          "integrationInstalled": false,
+          "enabled": false,
+          "permissionsEnabled": true
+        }
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "customToolDiscoveryPaths",
+      "type": "array",
+      "default": [],
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "customApplications",
+      "type": "array",
+      "default": [],
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "dismissedAgentInstallHints",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "dismissedAgentCleanupHints",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "themeOverrides",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "themeVariant",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "idleVisual",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "sessionAliases",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "remoteSsh",
+      "type": "object",
+      "default": {
+        "profiles": []
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "tgApproval",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "allowedTgUserId": "",
+        "targetSessionKey": "",
+        "notifyOnComplete": false,
+        "completionOutputMode": "off",
+        "r3DirectSendEnabled": false
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "discordPresence",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "applicationId": "",
+        "privacyShowProject": false,
+        "mirrorPetAnimation": false
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "feishuApproval",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "platform": "feishu",
+        "idType": "open_id",
+        "approverId": "",
+        "approverSource": "none",
+        "approverBoundPlatform": "",
+        "approverBoundAppId": "",
+        "connectionTimeoutSeconds": 15
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "slackNotify",
+      "type": "object",
+      "default": {
+        "enabled": false,
+        "channelId": "",
+        "notifyOnDone": true,
+        "notifyOnError": true,
+        "notifyOnPermission": true,
+        "outputMode": "off"
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "tgMigration",
+      "type": "object",
+      "default": {
+        "transport": null,
+        "nativeVerifiedAt": null,
+        "legacyEnabled": null,
+        "migration": {
+          "importedAt": null,
+          "importError": null
+        }
+      },
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "autoUpdateCheck",
+      "type": "boolean",
+      "default": true,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "pendingUpdateVersion",
+      "type": "string",
+      "default": "",
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    },
+    {
+      "key": "dismissedUpdateVersions",
+      "type": "object",
+      "default": {},
+      "enum": null,
+      "ephemeral": false,
+      "normalized": true
+    },
+    {
+      "key": "tutorialSeen",
+      "type": "boolean",
+      "default": false,
+      "enum": null,
+      "ephemeral": false,
+      "normalized": false
+    }
+  ],
+  "probes": [
+    true,
+    false,
+    0,
+    1,
+    -1,
+    0.5,
+    1.5,
+    2,
+    5,
+    6,
+    9,
+    59,
+    120,
+    121,
+    199,
+    200,
+    250,
+    2000,
+    2001,
+    3600,
+    3601,
+    4999,
+    5000,
+    29999,
+    30000,
+    59999,
+    60000,
+    60001,
+    299999,
+    300000,
+    300001,
+    600000,
+    1200000,
+    86400000,
+    86400001,
+    100000000000000000000,
+    "",
+    "x",
+    "P:9",
+    "P:12.5",
+    "P:",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "left",
+    "right",
+    "top-left",
+    "bottom-right",
+    "auto",
+    "classic",
+    "text",
+    "dot-text",
+    "used",
+    "remaining",
+    "off",
+    "auto-tools",
+    "unattended",
+    "low",
+    "medium",
+    "high",
+    "en",
+    "pt-BR",
+    "fr",
+    "zh-TW",
+    null,
+    [],
+    {},
+    [
+      1
+    ],
+    {
+      "a": 1
+    }
+  ],
+  "accepts": {
+    "version": [
+      0,
+      1,
+      -1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "x": [
+      0,
+      1,
+      -1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "y": [
+      0,
+      1,
+      -1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "positionSaved": [
+      true,
+      false
+    ],
+    "positionThemeId": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "positionVariantId": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "savedPixelWidth": [
+      0,
+      1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "savedPixelHeight": [
+      0,
+      1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "size": [
+      "P:9",
+      "P:12.5",
+      "S",
+      "M",
+      "L"
+    ],
+    "miniMode": [
+      true,
+      false
+    ],
+    "miniEdge": [
+      "left",
+      "right"
+    ],
+    "preMiniX": [
+      0,
+      1,
+      -1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "preMiniY": [
+      0,
+      1,
+      -1,
+      0.5,
+      1.5,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000,
+      86400001,
+      100000000000000000000
+    ],
+    "lang": [
+      "en",
+      "pt-BR",
+      "zh-TW"
+    ],
+    "showTray": [
+      true,
+      false
+    ],
+    "recapEnabled": [
+      true,
+      false
+    ],
+    "showDock": [
+      true,
+      false
+    ],
+    "manageClaudeHooksAutomatically": [
+      true,
+      false
+    ],
+    "autoStartWithClaude": [
+      true,
+      false
+    ],
+    "autoStartWithCodex": [
+      true,
+      false
+    ],
+    "codexHookHealthNotifyEnabled": [
+      true,
+      false
+    ],
+    "codexHookHealthLastNotified": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "telegramMigrationLastNotified": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "feishuApprovalMigrationLastNotified": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "openAtLogin": [
+      true,
+      false
+    ],
+    "openAtLoginHydrated": [
+      true,
+      false
+    ],
+    "bubbleFollowPet": [
+      true,
+      false
+    ],
+    "bubbleFollowPreference": [
+      "left",
+      "right",
+      "auto"
+    ],
+    "bubbleFixedCorner": [
+      "top-left",
+      "bottom-right"
+    ],
+    "sessionHudEnabled": [
+      true,
+      false
+    ],
+    "sessionStatusBadgeEnabled": [
+      true,
+      false
+    ],
+    "sessionHudShowStateLabels": [
+      true,
+      false
+    ],
+    "sessionHudStateLabelStyle": [
+      "classic",
+      "text",
+      "dot-text"
+    ],
+    "sessionHudShowElapsed": [
+      true,
+      false
+    ],
+    "sessionHudShowContextUsage": [
+      true,
+      false
+    ],
+    "sessionHudHideCompletedCodexEphemeral": [
+      true,
+      false
+    ],
+    "sessionHudHideActiveCodexEphemeral": [
+      true,
+      false
+    ],
+    "sessionHudShowQuota": [
+      true,
+      false
+    ],
+    "quotaRingDisplayMode": [
+      "used",
+      "remaining"
+    ],
+    "quotaAlertsEnabled": [
+      true,
+      false
+    ],
+    "quotaRecoveryAlertsEnabled": [
+      true,
+      false
+    ],
+    "claudeQuotaCollectionEnabled": [
+      true,
+      false
+    ],
+    "kimiQuotaCollectionEnabled": [
+      true,
+      false
+    ],
+    "deepseekBalanceCollectionEnabled": [
+      true,
+      false
+    ],
+    "quotaMergeSources": [
+      true,
+      false
+    ],
+    "sessionHudCleanupDetached": [
+      true,
+      false
+    ],
+    "sessionHudPinned": [
+      true,
+      false
+    ],
+    "sessionStaleMs": [
+      0,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000
+    ],
+    "workingStaleMs": [
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000
+    ],
+    "codexWorkingStaleMs": [
+      0,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000,
+      300001,
+      600000,
+      1200000,
+      86400000
+    ],
+    "detachedIdleStaleMs": [
+      5000,
+      29999,
+      30000,
+      59999,
+      60000,
+      60001,
+      299999,
+      300000
+    ],
+    "hideBubbles": [
+      true,
+      false
+    ],
+    "permissionBubblesEnabled": [
+      true,
+      false
+    ],
+    "permissionAutomationMode": [
+      "off",
+      "auto-tools"
+    ],
+    "permissionAutomationAutoToolsWarningDismissed": [
+      true,
+      false
+    ],
+    "permissionAutomationUnattendedWarningDismissed": [
+      true,
+      false
+    ],
+    "destructiveActionReminder": [
+      true,
+      false
+    ],
+    "permissionReviewTimeoutMs": [
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000
+    ],
+    "autoApproveAllPermissions": [
+      false
+    ],
+    "notificationBubbleAutoCloseSeconds": [
+      0,
+      1,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600
+    ],
+    "permissionBubbleAutoCloseSeconds": [
+      0,
+      1,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600
+    ],
+    "updateBubbleAutoCloseSeconds": [
+      0,
+      1,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600
+    ],
+    "soundMuted": [
+      true,
+      false
+    ],
+    "soundVolume": [
+      0,
+      1,
+      0.5
+    ],
+    "flashTaskbarOnComplete": [
+      true,
+      false
+    ],
+    "flashIntervalMs": [
+      200,
+      250,
+      2000
+    ],
+    "flashDurationMs": [
+      0,
+      1,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120,
+      121,
+      199,
+      200,
+      250,
+      2000,
+      2001,
+      3600,
+      3601,
+      4999,
+      5000,
+      29999,
+      30000,
+      59999,
+      60000
+    ],
+    "claudeTurnAskReminder": [
+      true,
+      false
+    ],
+    "claudeTurnAskReminderMinutes": [
+      1,
+      2,
+      5,
+      6,
+      9,
+      59,
+      120
+    ],
+    "testReactionsEnabled": [
+      true,
+      false
+    ],
+    "lowPowerIdleMode": [
+      true,
+      false
+    ],
+    "deepSleepAnimationOnAc": [
+      true,
+      false
+    ],
+    "mobilePreviewEnabled": [
+      true,
+      false
+    ],
+    "mobilePermissionPreviewEnabled": [
+      true,
+      false
+    ],
+    "keepAwakeWhileWorking": [
+      true,
+      false
+    ],
+    "allowEdgePinning": [
+      true,
+      false
+    ],
+    "disableMiniMode": [
+      true,
+      false
+    ],
+    "eyeTrackingEnabled": [
+      true,
+      false
+    ],
+    "keepSizeAcrossDisplays": [
+      true,
+      false
+    ],
+    "freeRoam": [
+      true,
+      false
+    ],
+    "roamConstrainAxis": [
+      true,
+      false
+    ],
+    "gravity": [
+      true,
+      false
+    ],
+    "idleActivities": [
+      true,
+      false
+    ],
+    "idleActivityFrequency": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "fullscreenOverlay": [
+      true,
+      false
+    ],
+    "fullscreenAutoHide": [
+      true,
+      false
+    ],
+    "petAlwaysOnTop": [
+      true,
+      false
+    ],
+    "disableHardwareAcceleration": [
+      true,
+      false
+    ],
+    "textScale": [
+      1,
+      1.5
+    ],
+    "theme": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "autoUpdateCheck": [
+      true,
+      false
+    ],
+    "pendingUpdateVersion": [
+      "",
+      "x",
+      "P:9",
+      "P:12.5",
+      "P:",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "left",
+      "right",
+      "top-left",
+      "bottom-right",
+      "auto",
+      "classic",
+      "text",
+      "dot-text",
+      "used",
+      "remaining",
+      "off",
+      "auto-tools",
+      "unattended",
+      "low",
+      "medium",
+      "high",
+      "en",
+      "pt-BR",
+      "fr",
+      "zh-TW"
+    ],
+    "tutorialSeen": [
+      true,
+      false
+    ]
+  },
+  "normalized": [
+    {
+      "key": "shortcuts",
+      "input": {
+        "togglePet": "cmd+alt+p"
+      },
+      "output": {
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "togglePet": "CommandOrControl+Alt+P",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "key": "shortcuts",
+      "input": "x",
+      "output": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "key": "shortcuts",
+      "input": null,
+      "output": {
+        "togglePet": "CommandOrControl+Shift+Alt+C",
+        "permissionAllow": "CommandOrControl+Shift+Y",
+        "permissionDeny": "CommandOrControl+Shift+N",
+        "quickSelectSession": null
+      }
+    },
+    {
+      "key": "petTint",
+      "input": "gold",
+      "output": {
+        "clawd": "gold",
+        "cloudling": "gold"
+      }
+    },
+    {
+      "key": "petTint",
+      "input": "none",
+      "output": {}
+    },
+    {
+      "key": "petTint",
+      "input": "bogus",
+      "output": {}
+    },
+    {
+      "key": "petTint",
+      "input": {
+        "clawd": "gold",
+        "pebble": "none",
+        "bad id!": "gold",
+        "x": "bogus"
+      },
+      "output": {
+        "clawd": "gold"
+      }
+    },
+    {
+      "key": "petTint",
+      "input": [],
+      "output": {}
+    },
+    {
+      "key": "petTint",
+      "input": null,
+      "output": {}
+    },
+    {
+      "key": "petTint",
+      "input": 3,
+      "output": {}
+    },
+    {
+      "key": "themeAppearance",
+      "input": {
+        "clawd": "dark",
+        "pebble": "light",
+        "x": "dim",
+        "": "dark",
+        ".x": "dark"
+      },
+      "output": {
+        "clawd": "dark",
+        "pebble": "light"
+      }
+    },
+    {
+      "key": "themeAppearance",
+      "input": "dark",
+      "output": {}
+    },
+    {
+      "key": "themeAppearance",
+      "input": [],
+      "output": {}
+    },
+    {
+      "key": "themeVariant",
+      "input": {
+        "clawd": "chill",
+        "x": "",
+        "y": 3
+      },
+      "output": {
+        "clawd": "chill"
+      }
+    },
+    {
+      "key": "themeVariant",
+      "input": [],
+      "output": {}
+    },
+    {
+      "key": "themeVariant",
+      "input": "a",
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": {
+        "clawd": {
+          "error": {
+            "disabled": true
+          },
+          "attention": {
+            "disabled": false
+          },
+          "sweeping": {
+            "disabled": true,
+            "file": "a.svg"
+          },
+          "states": {
+            "sweeping": {
+              "file": "b.svg",
+              "junk": 1
+            },
+            "": {
+              "file": "c.svg"
+            },
+            "carrying": "x",
+            "thinking": {
+              "transition": {
+                "in": 1,
+                "out": "2"
+              },
+              "durationMs": 5
+            }
+          },
+          "tiers": {
+            "workingTiers": {
+              "a.svg": {
+                "file": "b.svg",
+                "disabled": true
+              },
+              "c.svg": {}
+            },
+            "jugglingTiers": [],
+            "other": {
+              "a.svg": {
+                "file": "b.svg"
+              }
+            }
+          },
+          "timings": {
+            "autoReturn": {
+              "error": 500,
+              "attention": "x"
+            },
+            "minDisplay": {
+              "error": 1
+            }
+          },
+          "idleAnimations": {
+            "a.svg": {
+              "durationMs": 900,
+              "transition": {}
+            }
+          },
+          "reactions": {
+            "drag": {
+              "file": "a.svg",
+              "durationMs": 900
+            },
+            "double": {
+              "durationMs": 900
+            },
+            "other": {
+              "file": "a.svg"
+            }
+          },
+          "hitbox": {
+            "wide": {
+              "a.svg": true,
+              "b.svg": 1,
+              "c.svg": false
+            },
+            "tall": {
+              "a.svg": true
+            }
+          },
+          "sounds": {
+            "complete": {
+              "file": "../x/complete.mp3",
+              "originalName": "C:\\music\\Ding.mp3"
+            },
+            "bad name": {
+              "file": "a.mp3"
+            },
+            "confirm": {
+              "file": ".."
+            },
+            "long": {
+              "file": "a.mp3",
+              "originalName": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+            },
+            "plain": {
+              "file": "a.mp3",
+              "originalName": ""
+            }
+          }
+        },
+        "empty": {},
+        "list": [],
+        "drag": {
+          "reactions": {
+            "drag": {
+              "durationMs": 900
+            }
+          }
+        }
+      },
+      "output": {
+        "clawd": {
+          "states": {
+            "error": {
+              "disabled": true
+            },
+            "sweeping": {
+              "file": "b.svg"
+            },
+            "thinking": {
+              "durationMs": 5,
+              "transition": {
+                "in": 1
+              }
+            }
+          },
+          "tiers": {
+            "workingTiers": {
+              "a.svg": {
+                "file": "b.svg"
+              }
+            }
+          },
+          "timings": {
+            "autoReturn": {
+              "error": 500
+            }
+          },
+          "idleAnimations": {
+            "a.svg": {
+              "durationMs": 900
+            }
+          },
+          "reactions": {
+            "drag": {
+              "file": "a.svg"
+            },
+            "double": {
+              "durationMs": 900
+            }
+          },
+          "hitbox": {
+            "wide": {
+              "a.svg": true,
+              "c.svg": false
+            }
+          },
+          "sounds": {
+            "complete": {
+              "file": "complete.mp3",
+              "originalName": "Ding.mp3"
+            },
+            "long": {
+              "file": "a.mp3",
+              "originalName": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+            },
+            "plain": {
+              "file": "a.mp3"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "themeOverrides",
+      "input": [],
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": "x",
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": null,
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": {},
+      "output": {}
+    },
+    {
+      "key": "textScaleByDisplay",
+      "input": {
+        "1": 1.2,
+        "2": 0.5,
+        "3": 1.6,
+        "4": "1",
+        " ": 1
+      },
+      "output": {
+        "1": 1.2,
+        "3": 1.6
+      }
+    },
+    {
+      "key": "textScaleByDisplay",
+      "input": [],
+      "output": {}
+    },
+    {
+      "key": "textScaleByDisplay",
+      "input": 2,
+      "output": {}
+    },
+    {
+      "key": "textScaleByDisplay",
+      "input": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1,
+        "17": 1,
+        "18": 1,
+        "19": 1
+      },
+      "output": {
+        "0": 1,
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "12": 1,
+        "13": 1,
+        "14": 1,
+        "15": 1
+      }
+    },
+    {
+      "key": "settingsWindowBounds",
+      "input": {
+        "x": 10.4,
+        "y": -20.6,
+        "width": 800,
+        "height": 600
+      },
+      "output": {
+        "x": 10,
+        "y": -21,
+        "width": 800,
+        "height": 600
+      }
+    },
+    {
+      "key": "settingsWindowBounds",
+      "input": {
+        "x": 1,
+        "y": 1,
+        "width": 0,
+        "height": 5
+      },
+      "output": null
+    },
+    {
+      "key": "settingsWindowBounds",
+      "input": {
+        "x": 1,
+        "y": 1,
+        "width": 5
+      },
+      "output": null
+    },
+    {
+      "key": "settingsWindowBounds",
+      "input": null,
+      "output": null
+    },
+    {
+      "key": "settingsWindowBounds",
+      "input": [],
+      "output": null
+    },
+    {
+      "key": "settingsWindowBounds",
+      "input": {
+        "x": "1",
+        "y": 1,
+        "width": 5,
+        "height": 5
+      },
+      "output": null
+    },
+    {
+      "key": "dashboardWindowBounds",
+      "input": {
+        "x": 0,
+        "y": 0,
+        "width": 1.6,
+        "height": 2.4
+      },
+      "output": {
+        "x": 0,
+        "y": 0,
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "key": "dashboardWindowBounds",
+      "input": {},
+      "output": null
+    }
+  ],
+  "rules": [
+    {
+      "name": "unattended is not kept",
+      "input": {
+        "permissionAutomationMode": "unattended"
+      },
+      "changed": {
+        "permissionAutomationMode": "auto-tools"
+      }
+    },
+    {
+      "name": "working never outlasts the session",
+      "input": {
+        "sessionStaleMs": 120000,
+        "workingStaleMs": 600000
+      },
+      "changed": {
+        "sessionStaleMs": 120000,
+        "workingStaleMs": 120000
+      }
+    },
+    {
+      "name": "a session that never goes stale",
+      "input": {
+        "sessionStaleMs": 0,
+        "workingStaleMs": 600000
+      },
+      "changed": {
+        "sessionStaleMs": 0,
+        "workingStaleMs": 600000
+      }
+    },
+    {
+      "name": "free roam wins over idle activities",
+      "input": {
+        "freeRoam": true,
+        "idleActivities": true
+      },
+      "changed": {
+        "freeRoam": true
+      }
+    },
+    {
+      "name": "idle activities alone",
+      "input": {
+        "idleActivities": true
+      },
+      "changed": {
+        "idleActivities": true
+      }
+    },
+    {
+      "name": "ephemeral is dropped",
+      "input": {
+        "autoApproveAllPermissions": true
+      },
+      "changed": {}
+    },
+    {
+      "name": "not an object",
+      "input": "settings",
+      "changed": {}
+    }
+  ]
+}

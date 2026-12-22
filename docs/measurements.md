@@ -231,3 +231,40 @@ Release build, a test copy, four requests sent by `curl` and left waiting: two t
 | App closed | | | 36.6 to 42.5% |
 
 WindowServer was busy with other apps the whole time; the app adds nothing that shows above that. When the requests gave up, every bubble closed and no answer was sent.
+
+### Other agents and Codex's log (2026-12-21)
+
+Release build of `909a067`, started as `clawd-native asleep` in a temporary home that holds an empty `~/.codex/sessions` folder, so the Codex log reader runs (its thread was seen with `sample`). `tools/measure.sh <pid> 10`, one round each. Then a script appended a rollout line about 9 times a second (a turn of four records, again and again).
+
+| | Memory | Our process | WindowServer, total |
+|---|---|---|---|
+| Idle, log reader looking every 1.5 s | 13 MB | 0.10% | 37.0% |
+| Codex log growing about 9 lines a second | 13 MB | 0.10% | 28.0% |
+
+The reader looks at the two newest day folders every 1.5 s, as the original, and reads only what was added. WindowServer varied with other apps on screen.
+
+## Stages 7, 8 and 10 together
+
+2026-12-21, release build, temporary home, default settings (channels off), 30 s without events: 14 MB, 0.03% of a core for our process. WindowServer was not measured.
+
+## The fuller Codex log reader
+
+2026-12-22, release builds, each in its own temporary home, `tools/measure.sh <pid> 9`, two rounds each in turn. A script appended about 9 tool calls and 2 token counts with limits a second.
+
+| | Memory | Our process |
+|---|---|---|
+| Before (states only) | 13 MB | 0.33% and 0.22% |
+| After (plans, context, limits, questions, subagents) | 13 MB | 0.33% and 0.33% |
+
+A first version used 1.0 to 1.9%; now only the newest counts of each look are passed on.
+
+## The windows after the last gaps
+
+2026-12-22, release build of `077769a`, a temporary home with six sessions, `tools/measure.sh`, 8 s open and 5 s about 6 s after closing, one round.
+
+| | Open | After closing |
+|---|---|---|
+| Dashboard | 27 MB, 1.50% | 25 MB, 0.00% |
+| Settings, first tab | 29 MB, 0.13% | 28 MB, 0.00% |
+
+The limit of 23 MB after closing is still not met. At rest, with a review command set: 18 MB, 0.10% (debug build).

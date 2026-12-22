@@ -1,4 +1,4 @@
-use platform::{Rect, Saved, load_saved, place, rest_range, store_saved};
+use platform::{Rect, Saved, load_saved, pinned_body, place, rest_range, store_saved};
 
 const fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
     Rect { x, y, w, h }
@@ -21,6 +21,20 @@ fn default_corner() {
         place(None, SIZE, ALL, &[PRIMARY]),
         rect(1292.0, 752.0, 128.0, 128.0)
     );
+}
+
+#[test]
+fn a_pinned_pet_goes_past_the_top_and_the_bottom() {
+    let body = pinned_body(rect(20.0, 30.0, 88.0, 90.0), 128.0);
+    let at = |x, y| {
+        let saved = Saved { x, y, side: 128.0 };
+        let there = place(Some(saved), SIZE, body, &[PRIMARY]);
+        [there.x, there.y]
+    };
+    // 60% of the window above, 25% below, and the sides as always.
+    assert_eq!(at(500.0, -500.0), [500.0, -77.0]);
+    assert_eq!(at(500.0, 2_000.0), [500.0, 900.0 - 128.0 + 32.0]);
+    assert_eq!(at(-300.0, 400.0), [-20.0, 400.0]);
 }
 
 #[test]

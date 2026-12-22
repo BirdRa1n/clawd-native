@@ -109,8 +109,8 @@ permission request → server → permissions → bubble and remote channels →
 
 | Question | How to decide | Stage |
 |---|---|---|
-| Screens in the same process as the pet? | Owner, see the stage 1 result | before 4 |
-| Text input with dead keys and IME in GPUI | Prototype a real field before building the screens | 4 |
+| Screens in the same process as the pet? | **Decided in stage 5:** native AppKit windows in the same process; see [stage 5](stages/stage-05.md) | before 4 |
+| Text input with dead keys and IME in GPUI | **Retired in stage 5:** the screens use the system's text fields | 4 |
 | GPUI is not at version 1.0 | Pin the exact version and isolate it in `ui` | 1 |
 | Pet layers on Windows | Prototype with Windows Composition | 6 |
 | Wayland: position and click-through | Test per environment; XWayland as fallback | 11 |

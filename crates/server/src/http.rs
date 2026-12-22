@@ -77,10 +77,11 @@ impl From<io::Error> for Failure {
 /// `respond` may wait, watching the connection; `None` closes it without an answer.
 pub(crate) fn serve(
     mut stream: TcpStream,
+    secret: Option<&str>,
     respond: impl FnOnce(&Request, &TcpStream) -> Option<(Status, String)>,
 ) {
     let deadline = Instant::now() + TIME_LIMIT;
-    let (status, body) = match read(&mut stream, deadline) {
+    let (status, body) = match read(&mut stream, secret, deadline) {
         Ok(request) => match respond(&request, &stream) {
             Some(answer) => answer,
             None => {
@@ -113,7 +114,11 @@ pub(crate) fn serve(
     }
 }
 
-fn read(stream: &mut TcpStream, deadline: Instant) -> Result<Request, Failure> {
+fn read(
+    stream: &mut TcpStream,
+    secret: Option<&str>,
+    deadline: Instant,
+) -> Result<Request, Failure> {
     let mut data = Vec::new();
     let mut chunk = [0; 4096];
     let end = loop {
@@ -130,7 +135,7 @@ fn read(stream: &mut TcpStream, deadline: Instant) -> Result<Request, Failure> {
     };
     let head =
         std::str::from_utf8(&data[..end]).map_err(|_| Failure::Answer(Status::BadRequest))?;
-    let (method, route, length) = check(head).map_err(Failure::Answer)?;
+    let (method, route, length) = check(head, secret).map_err(Failure::Answer)?;
     let method = method.to_owned();
     let Some(length) = length else {
         return Ok(Request {
@@ -169,7 +174,10 @@ fn read_some(stream: &mut TcpStream, chunk: &mut [u8], deadline: Instant) -> io:
 ///
 /// These requests come from hooks, never from a web page: a page can send one to localhost, but
 /// its browser adds `Origin` or a foreign `Host`.
-fn check(head: &str) -> Result<(&str, Route, Option<usize>), Status> {
+fn check<'a>(
+    head: &'a str,
+    secret: Option<&str>,
+) -> Result<(&'a str, Route, Option<usize>), Status> {
     let mut lines = head.split("\r\n");
     let mut first = lines.next().unwrap_or_default().split(' ');
     let (Some(method), Some(path), Some("HTTP/1.1" | "HTTP/1.0"), None) =
@@ -203,6 +211,14 @@ fn check(head: &str) -> Result<(&str, Route, Option<usize>), Status> {
     if has_origin || !host.is_some_and(is_local) {
         return Err(Status::Forbidden);
     }
+    let path = match secret {
+        None => path,
+        // Whoever does not know it learns nothing, not even which addresses exist.
+        Some(secret) => match path.rsplit_once('/') {
+            Some((path, given)) if same(given, secret) => path,
+            _ => return Err(Status::NotFound),
+        },
+    };
     let route = match path {
         "/state" => Route::State,
         "/permission" => Route::Permission,
@@ -228,6 +244,12 @@ fn check(head: &str) -> Result<(&str, Route, Option<usize>), Status> {
         }
         _ => Err(Status::MethodNotAllowed),
     }
+}
+
+/// Takes the same time wherever they differ.
+fn same(given: &str, secret: &str) -> bool {
+    let differences = (given.bytes().zip(secret.bytes())).fold(0, |all, (a, b)| all | (a ^ b));
+    !secret.is_empty() && given.len() == secret.len() && std::hint::black_box(differences) == 0
 }
 
 fn is_local(host: &str) -> bool {

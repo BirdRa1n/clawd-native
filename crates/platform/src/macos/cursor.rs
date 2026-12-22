@@ -53,6 +53,11 @@ impl Drop for CursorMonitor {
     }
 }
 
+/// Whether Command is down now.
+pub fn command_is_held() -> bool {
+    NSEvent::modifierFlags_class().contains(objc2_app_kit::NSEventModifierFlags::Command)
+}
+
 pub fn cursor_position(mtm: MainThreadMarker) -> [f64; 2] {
     let point = NSEvent::mouseLocation();
     [point.x, primary_height(mtm) - point.y]

@@ -48,13 +48,13 @@ const PLACES = [
   { name: "whole display", rect: rect(0, 25, 1440, 900), work },
 ];
 const places = PLACES.map((place) => {
-  const huds = [1, 3, 6].map((rows) => {
+  const huds = [0.8, 1, 1.25, 1.6].flatMap((scale) => [1, 3, 6].map((rows) => {
     const height = hud.computeHudHeight(rows);
     const { bounds, contentBounds, flippedAbove } = hud.computeSessionHudBounds({
-      hitRect: place.rect, workArea: place.work, width: 356, height,
+      hitRect: place.rect, workArea: place.work, width: 356, height, scale, widthScale: hud.getHudWidthScale(scale),
     });
-    return { rows, height, bounds, content: contentBounds, above: flippedAbove };
-  });
+    return { rows, scale, height, bounds, content: contentBounds, above: flippedAbove };
+  }));
   const { bounds, contentBounds } = badge.computeStatusBadgeBounds({ hitRect: place.rect, workArea: place.work });
   return { ...place, huds, badge: { bounds, content: contentBounds } };
 });

@@ -320,3 +320,27 @@ fn work_in_progress_keeps_the_mac_awake() {
         busy.iter().any(|(_, headless)| !headless)
     );
 }
+
+#[test]
+fn an_agent_shown_by_another_pet_does_not_move_this_one() {
+    let mut machine = machine();
+    let codex = |name: &str, state| Event::new("gemini-cli", "g", name, state);
+    machine.on_event(codex("BeforeTool", State::Working), 0);
+    assert_eq!(machine.shown().state, State::Working);
+    // Given away while it works: this pet has nothing more to show.
+    machine.set_elsewhere(vec!["gemini-cli".into()], 5_000);
+    machine.tick(10_000);
+    assert_eq!(machine.shown().state, State::Idle);
+    machine.on_event(codex("AfterAgent", State::Attention), 11_000);
+    machine.tick(12_000);
+    assert_eq!(machine.shown().state, State::Idle, "no celebration here");
+    assert_eq!(machine.snapshot().sessions.len(), 1, "still followed");
+    // The others still move it, and it comes back when returned.
+    machine.on_event(event("a", "UserPromptSubmit", State::Thinking), 13_000);
+    assert_eq!(machine.shown().state, State::Thinking);
+    machine.on_event(event("a", "SessionEnd", State::Sleeping), 20_000);
+    machine.on_event(codex("BeforeTool", State::Working), 25_000);
+    machine.set_elsewhere(Vec::new(), 30_000);
+    machine.tick(35_000);
+    assert_eq!(machine.shown().state, State::Working);
+}

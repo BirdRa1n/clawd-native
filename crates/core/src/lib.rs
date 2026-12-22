@@ -5,6 +5,8 @@
 
 pub mod automation;
 pub mod bubble_stack;
+pub mod codex;
+pub mod dashboard;
 mod display;
 mod event;
 mod fence;
@@ -20,10 +22,12 @@ mod movement;
 pub mod permission;
 mod reactions;
 pub mod reminder;
+pub mod review;
 mod roam;
 mod sessions;
 pub mod shortcuts;
 mod state;
+pub mod turn_ask;
 mod turns;
 
 pub use display::{Display, Rules};
@@ -37,11 +41,12 @@ pub use gravity::{
     DragSamples, Fall, FallStep, Motion, Wall, Walls, advance_throw, measure_release_velocity,
     spin_rotation, spin_turn_ms, throw_velocity,
 };
-pub use machine::{Machine, SessionView, Snapshot};
+pub use machine::{CODEX_QUESTION, HelperPhase, Machine, SessionView, Snapshot};
 pub use mini::{
     Edge, Entry, Mini, MiniRules, MiniState, Peek, PeekMove, Saved as MiniSaved, Screen, Walk,
 };
 pub use movement::{JUMP_HEIGHT, JUMP_MS, Mover, Path};
-pub use reactions::{Drag, Reaction, ReactionRules, Reactions, Side, Spin};
-pub use roam::{Hold, POINTS_PER_S as ROAM_POINTS_PER_S, Roam, SHORTEST_WALK_MS, roam_target};
+pub use reactions::{Drag, Pace, Reaction, ReactionRules, Reactions, Side, Spin};
+pub use roam::{Hold, POINTS_PER_S as ROAM_POINTS_PER_S, Roam, SHORTEST_WALK_MS, Way, roam_target};
+pub use sessions::{Limits, Plan};
 pub use state::{Shown, State};

@@ -4,14 +4,16 @@
 //! keyboard: a click on a button answers without bringing the app forward.
 
 use super::panel::floating_panel;
+use super::text_scale::{scaled, text_scale};
 use super::to_appkit;
 use crate::Rect;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSBezelStyle, NSButton, NSColor, NSFont, NSLineBreakMode, NSPanel, NSTextField, NSView,
-    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
+    NSBezelStyle, NSButton, NSColor, NSControlSize, NSFont, NSLineBreakMode, NSPanel, NSTextField,
+    NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState,
+    NSVisualEffectView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::cell::{Cell, RefCell};
@@ -93,6 +95,13 @@ define_class!(
 );
 
 impl BubbleView {
+    fn open_again(&self) {
+        self.ivars().chosen.set(false);
+        for (_, button) in self.ivars().buttons.borrow().iter() {
+            button.setEnabled(true);
+        }
+    }
+
     fn choose(&self, choice: BubbleChoice) {
         if self.ivars().chosen.replace(true) {
             return;
@@ -115,6 +124,7 @@ impl BubbleView {
             )
         };
         button.setBezelStyle(NSBezelStyle::Push);
+        fit_button(&button);
         if let BubbleChoice::Suggestion(index) = choice {
             button.setTag(index as isize);
         }
@@ -124,6 +134,17 @@ impl BubbleView {
             .borrow_mut()
             .push((choice, button.clone()));
         button
+    }
+}
+
+/// Its words at the chosen size, in a taller button when they need one.
+pub(super) fn fit_button(button: &NSButton) {
+    if text_scale() == 1.0 {
+        return;
+    }
+    button.setFont(Some(&NSFont::systemFontOfSize(scaled(13.0))));
+    if text_scale() > 1.1 {
+        button.setControlSize(NSControlSize::Large);
     }
 }
 
@@ -140,7 +161,15 @@ pub(super) fn label(
         NSTextField::labelWithString(&text, mtm)
     };
     label.setFont(Some(font));
-    label.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
+    if wraps {
+        // The mode that truncates keeps everything on one line; the cell ends the last one in "…".
+        label.setLineBreakMode(NSLineBreakMode::ByWordWrapping);
+        if let Some(cell) = label.cell() {
+            cell.setTruncatesLastVisibleLine(true);
+        }
+    } else {
+        label.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
+    }
     label
 }
 
@@ -151,6 +180,11 @@ pub struct Bubble {
 }
 
 impl Bubble {
+    /// Its buttons work again after a choice that was given up.
+    pub fn open_again(&self) {
+        self.view.open_again();
+    }
+
     /// Made hidden; [`Bubble::show`] puts it on screen.
     pub fn new(
         mtm: MainThreadMarker,
@@ -164,27 +198,42 @@ impl Bubble {
         });
         // SAFETY: the designated initializer of NSView.
         let view: Retained<BubbleView> = unsafe {
-            msg_send![super(view), initWithFrame: NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(WIDTH, 100.0))]
+            msg_send![super(view), initWithFrame: NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(scaled(WIDTH), 100.0))]
         };
-        let inner = WIDTH - 2.0 * PADDING;
-        let mut y = PADDING;
+        let inner = scaled(WIDTH) - 2.0 * scaled(PADDING);
+        let mut y = scaled(PADDING);
         let place = |item: &NSView, height: f64, y: &mut f64| {
             item.setFrame(NSRect::new(
-                NSPoint::new(PADDING, *y),
+                NSPoint::new(scaled(PADDING), *y),
                 NSSize::new(inner, height),
             ));
-            *y += height + GAP;
+            *y += height + scaled(GAP);
         };
 
-        let caption = label(mtm, &text.caption, &NSFont::systemFontOfSize(11.0), false);
+        let caption = label(
+            mtm,
+            &text.caption,
+            &NSFont::systemFontOfSize(scaled(11.0)),
+            false,
+        );
         caption.setTextColor(Some(&NSColor::secondaryLabelColor()));
         view.addSubview(&caption);
         place(&caption, caption.fittingSize().height, &mut y);
-        let title = label(mtm, &text.title, &NSFont::boldSystemFontOfSize(14.0), false);
+        let title = label(
+            mtm,
+            &text.title,
+            &NSFont::boldSystemFontOfSize(scaled(14.0)),
+            false,
+        );
         view.addSubview(&title);
         place(&title, title.fittingSize().height, &mut y);
         if !text.summary.is_empty() {
-            let summary = label(mtm, &text.summary, &NSFont::systemFontOfSize(12.0), true);
+            let summary = label(
+                mtm,
+                &text.summary,
+                &NSFont::systemFontOfSize(scaled(12.0)),
+                true,
+            );
             summary.setMaximumNumberOfLines(SUMMARY_LINES);
             summary.setPreferredMaxLayoutWidth(inner);
             summary.setSelectable(false);
@@ -199,7 +248,7 @@ impl Bubble {
             let warning = label(
                 mtm,
                 &text.warning,
-                &NSFont::boldSystemFontOfSize(11.0),
+                &NSFont::boldSystemFontOfSize(scaled(11.0)),
                 true,
             );
             warning.setLineBreakMode(NSLineBreakMode::ByWordWrapping);
@@ -209,27 +258,27 @@ impl Bubble {
             view.addSubview(&warning);
             place(&warning, warning.fittingSize().height, &mut y);
         }
-        y += GAP;
+        y += scaled(GAP);
         // Deny and Allow on one row, Allow at the right as macOS puts the default.
-        let half = (inner - GAP) / 2.0;
+        let half = (inner - scaled(GAP)) / 2.0;
         let deny = view.button(&text.deny, sel!(chooseDeny:), BubbleChoice::Deny);
         deny.setFrame(NSRect::new(
-            NSPoint::new(PADDING, y),
-            NSSize::new(half, BUTTON_HEIGHT),
+            NSPoint::new(scaled(PADDING), y),
+            NSSize::new(half, scaled(BUTTON_HEIGHT)),
         ));
         let allow = view.button(&text.allow, sel!(chooseAllow:), BubbleChoice::Allow);
         allow.setFrame(NSRect::new(
-            NSPoint::new(PADDING + half + GAP, y),
-            NSSize::new(half, BUTTON_HEIGHT),
+            NSPoint::new(scaled(PADDING) + half + scaled(GAP), y),
+            NSSize::new(half, scaled(BUTTON_HEIGHT)),
         ));
         allow.setKeyEquivalent(&NSString::from_str("\r"));
-        y += BUTTON_HEIGHT + GAP;
+        y += scaled(BUTTON_HEIGHT) + scaled(GAP);
         for (index, suggestion) in text.suggestions.iter().enumerate() {
             let choice = BubbleChoice::Suggestion(index);
             let button = view.button(suggestion, sel!(chooseSuggestion:), choice);
-            place(&button, BUTTON_HEIGHT, &mut y);
+            place(&button, scaled(BUTTON_HEIGHT), &mut y);
         }
-        let size = [WIDTH, (y - GAP + PADDING).ceil()];
+        let size = [scaled(WIDTH), (y - scaled(GAP) + scaled(PADDING)).ceil()];
         view.setFrameSize(NSSize::new(size[0], size[1]));
 
         let panel = floating_panel(

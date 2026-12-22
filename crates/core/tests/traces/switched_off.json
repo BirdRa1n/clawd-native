@@ -1,0 +1,43 @@
+{
+  "until": 60000,
+  "tolerance_ms": 50,
+  "off": ["notification","attention"],
+  "steps": [
+    {"at":0,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":2000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":4000,"op":"event","event":{"session":"a","name":"Notification","state":"notification"}},
+    {"at":6000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":6300,"op":"event","event":{"session":"a","name":"Notification","state":"notification"}},
+    {"at":12000,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}},
+    {"at":20000,"op":"event","event":{"session":"a","name":"UserPromptSubmit","state":"thinking"}},
+    {"at":22000,"op":"event","event":{"session":"a","name":"PostToolUseFailure","state":"error","tool":"Bash"}},
+    {"at":23000,"op":"event","event":{"session":"a","name":"Notification","state":"notification"}},
+    {"at":30000,"op":"event","event":{"session":"a","name":"PreToolUse","state":"working","tool":"Bash"}},
+    {"at":30500,"op":"event","event":{"session":"a","name":"Stop","state":"attention","final_text":true}}
+  ],
+  "shown": [
+    {"at":0,"state":"thinking","tier":1},
+    {"at":2000,"state":"working","tier":1},
+    {"at":4000,"state":"idle","tier":1},
+    {"at":6000,"state":"working","tier":1},
+    {"at":6990,"state":"idle","tier":1},
+    {"at":20000,"state":"thinking","tier":1},
+    {"at":22000,"state":"error","tier":1},
+    {"at":26990,"state":"idle","tier":1},
+    {"at":30000,"state":"working","tier":1},
+    {"at":30990,"state":"idle","tier":1}
+  ],
+  "listed": [
+    {"at":0,"sessions":"a:running:UserPromptSubmit"},
+    {"at":2000,"sessions":"a:running:PreToolUse"},
+    {"at":4000,"sessions":"a:idle:Notification"},
+    {"at":6000,"sessions":"a:running:PreToolUse"},
+    {"at":6300,"sessions":"a:idle:Notification"},
+    {"at":12000,"sessions":"a:done:Stop"},
+    {"at":20000,"sessions":"a:running:UserPromptSubmit"},
+    {"at":22000,"sessions":"a:interrupted:PostToolUseFailure"},
+    {"at":23000,"sessions":"a:idle:Notification"},
+    {"at":30000,"sessions":"a:running:PreToolUse"},
+    {"at":30500,"sessions":"a:done:Stop"}
+  ]
+}

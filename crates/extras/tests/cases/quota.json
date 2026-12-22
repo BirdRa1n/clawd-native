@@ -1,0 +1,8892 @@
+{
+ "buckets": [
+  {
+   "input": null,
+   "output": null
+  },
+  {
+   "input": 5,
+   "output": null
+  },
+  {
+   "input": "x",
+   "output": null
+  },
+  {
+   "input": {},
+   "output": null
+  },
+  {
+   "input": {
+    "usedPercent": "12"
+   },
+   "output": {
+    "usedPercent": 12
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 12.4
+   },
+   "output": {
+    "usedPercent": 12
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 12.5
+   },
+   "output": {
+    "usedPercent": 13
+   }
+  },
+  {
+   "input": {
+    "usedPercent": -3
+   },
+   "output": {
+    "usedPercent": 0
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 130
+   },
+   "output": {
+    "usedPercent": 100
+   }
+  },
+  {
+   "input": {
+    "usedPercent": "NaN"
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "windowMinutes": 300
+   },
+   "output": {
+    "usedPercent": 40,
+    "windowMinutes": 300
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "windowMinutes": 0
+   },
+   "output": {
+    "usedPercent": 40
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "windowMinutes": -5
+   },
+   "output": {
+    "usedPercent": 40
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "windowMinutes": 299.6
+   },
+   "output": {
+    "usedPercent": 40,
+    "windowMinutes": 300
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "resetAt": 1700000000123.6
+   },
+   "output": {
+    "usedPercent": 40,
+    "resetAt": 1700000000124
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "resetAt": "1700000000000"
+   },
+   "output": {
+    "usedPercent": 40,
+    "resetAt": 1700000000000
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "capturedAt": 99.5
+   },
+   "output": {
+    "usedPercent": 40,
+    "capturedAt": 100
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "amount": 12.345,
+    "baseline": 50
+   },
+   "output": {
+    "usedPercent": 40,
+    "amount": 12.35,
+    "baseline": 50
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "amount": -1,
+    "baseline": "5"
+   },
+   "output": {
+    "usedPercent": 40
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "amount": 3,
+    "currency": "CNY"
+   },
+   "output": {
+    "usedPercent": 40,
+    "amount": 3,
+    "currency": "CNY"
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "currency": "EUR"
+   },
+   "output": {
+    "usedPercent": 40
+   }
+  },
+  {
+   "input": {
+    "usedPercent": 40,
+    "currency": "USD",
+    "amount": 0,
+    "baseline": 0
+   },
+   "output": {
+    "usedPercent": 40,
+    "amount": 0,
+    "baseline": 0,
+    "currency": "USD"
+   }
+  },
+  {
+   "input": {
+    "usedPercent": null
+   },
+   "output": {
+    "usedPercent": 0
+   }
+  },
+  {
+   "input": {
+    "usedPercent": true
+   },
+   "output": {
+    "usedPercent": 1
+   }
+  },
+  {
+   "input": {
+    "usedPercent": [
+     50
+    ]
+   },
+   "output": {
+    "usedPercent": 50
+   }
+  }
+ ],
+ "groups": [
+  {
+   "input": {
+    "claudeFiveHour": {
+     "usedPercent": 3
+    },
+    "claudeWeekly": {
+     "usedPercent": 99.6
+    },
+    "other": {
+     "usedPercent": 1
+    }
+   },
+   "fields": [
+    "claudeFiveHour",
+    "claudeWeekly"
+   ],
+   "output": {
+    "claudeFiveHour": {
+     "usedPercent": 3
+    },
+    "claudeWeekly": {
+     "usedPercent": 100
+    }
+   }
+  },
+  {
+   "input": {
+    "claudeFiveHour": {
+     "usedPercent": "x"
+    }
+   },
+   "fields": [
+    "claudeFiveHour",
+    "claudeWeekly"
+   ],
+   "output": null
+  },
+  {
+   "input": null,
+   "fields": [
+    "claudeFiveHour"
+   ],
+   "output": null
+  },
+  {
+   "input": {
+    "kimiWeekly": {
+     "usedPercent": 50,
+     "windowMinutes": 10080
+    }
+   },
+   "fields": [
+    "kimiFiveHour",
+    "kimiWeekly"
+   ],
+   "output": {
+    "kimiWeekly": {
+     "usedPercent": 50,
+     "windowMinutes": 10080
+    }
+   }
+  }
+ ],
+ "anchors": [
+  {
+   "seconds": 30,
+   "now": 1700000000000,
+   "output": 1700000040000
+  },
+  {
+   "seconds": 29.6,
+   "now": 1700000012345,
+   "output": 1700000040000
+  },
+  {
+   "seconds": -30,
+   "now": 1700000000000,
+   "output": 1699999980000
+  },
+  {
+   "seconds": "x",
+   "now": 5,
+   "output": null
+  },
+  {
+   "seconds": 3600.4,
+   "now": 1700000029999,
+   "output": 1700003640000
+  }
+ ],
+ "balances": [
+  {
+   "input": null,
+   "output": false
+  },
+  {
+   "input": {
+    "amount": 1,
+    "baseline": 2,
+    "currency": "USD"
+   },
+   "output": true
+  },
+  {
+   "input": {
+    "amount": 1,
+    "baseline": 2
+   },
+   "output": false
+  },
+  {
+   "input": {
+    "amount": -1,
+    "baseline": 2,
+    "currency": "CNY"
+   },
+   "output": false
+  },
+  {
+   "input": {
+    "amount": 1,
+    "baseline": null,
+    "currency": "CNY"
+   },
+   "output": false
+  },
+  {
+   "input": {
+    "amount": 0,
+    "baseline": 0,
+    "currency": "CNY"
+   },
+   "output": true
+  }
+ ],
+ "codexLimits": [
+  {
+   "limits": null,
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": "x",
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {},
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    },
+    "secondary": {
+     "used_percent": 40.6,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 41,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 40.6,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexWeekly": {
+      "usedPercent": 41,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    },
+    "secondary": {
+     "used_percent": 90,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 90,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 40.6,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    },
+    "secondary": {
+     "used_percent": 90,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 90,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 41,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 5
+    },
+    "secondary": {
+     "used_percent": 6
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 5,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 6,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 5,
+     "resets_in_seconds": 90
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 5,
+      "resetAt": 1700000100000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": "x"
+    },
+    "secondary": 5
+   },
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "limit_id": "codex_bengalfox",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": " Codex ",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": true,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": "another",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "limit_id": 5,
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "limit_name": "gpt-5.3-codex-spark",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": true,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  }
+ ],
+ "statuslines": [
+  {
+   "input": null,
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {},
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": null
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": "x"
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": {}
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": {
+     "five_hour": {
+      "used_percentage": 23.5,
+      "resets_at": 1750000000
+     }
+    }
+   },
+   "quota": {
+    "claudeFiveHour": {
+     "usedPercent": 24,
+     "resetAt": 1750000000000
+    }
+   },
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": {
+     "five_hour": {
+      "used_percentage": 23.5
+     },
+     "seven_day": {
+      "used_percentage": 61,
+      "resets_at": 1750500000
+     }
+    }
+   },
+   "quota": {
+    "claudeFiveHour": {
+     "usedPercent": 24
+    },
+    "claudeWeekly": {
+     "usedPercent": 61,
+     "resetAt": 1750500000000
+    }
+   },
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": {
+     "five_hour": {
+      "used_percentage": "n/a",
+      "resets_at": 1
+     },
+     "seven_day": {
+      "used_percentage": 101,
+      "resets_at": "1750500000"
+     }
+    }
+   },
+   "quota": {
+    "claudeWeekly": {
+     "usedPercent": 100,
+     "resetAt": 1750500000000
+    }
+   },
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": {
+     "five_hour": 5,
+     "seven_day": []
+    }
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "rate_limits": {
+     "seven_day_opus": {
+      "used_percentage": 10
+     }
+    }
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "model": {
+     "display_name": "  Opus 4.1  ",
+     "id": "claude-opus-4-1"
+    }
+   },
+   "quota": null,
+   "label": "Opus 4.1",
+   "modelId": "claude-opus-4-1"
+  },
+  {
+   "input": {
+    "model": {
+     "display_name": " ",
+     "id": " claude-x "
+    }
+   },
+   "quota": null,
+   "label": "claude-x",
+   "modelId": "claude-x"
+  },
+  {
+   "input": {
+    "model": {
+     "id": "a\nb"
+    }
+   },
+   "quota": null,
+   "label": "a\nb",
+   "modelId": null
+  },
+  {
+   "input": {
+    "model": {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   },
+   "quota": null,
+   "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "modelId": null
+  },
+  {
+   "input": {
+    "model": "opus"
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  },
+  {
+   "input": {
+    "model": {
+     "display_name": 5,
+     "id": 7
+    }
+   },
+   "quota": null,
+   "label": null,
+   "modelId": null
+  }
+ ],
+ "stories": [
+  {
+   "name": "local updates and snapshot",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 10,
+         "resetAt": 1750010800000
+        },
+        "claudeWeekly": {
+         "usedPercent": 40,
+         "resetAt": 1750360000000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "now": 1750000000000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 10,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         },
+         "claudeWeekly": {
+          "usedPercent": 40,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    },
+    {
+     "advance": 30000,
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 10,
+         "resetAt": 1750010800000
+        },
+        "claudeWeekly": {
+         "usedPercent": 40,
+         "resetAt": 1750360000000
+        }
+       }
+      }
+     ],
+     "now": 1750000030000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 60000,
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 12,
+         "resetAt": 1750010800000
+        },
+        "claudeWeekly": {
+         "usedPercent": 40,
+         "resetAt": 1750360000000
+        }
+       }
+      }
+     ],
+     "now": 1750000090000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "now": 1750000090000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 12,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1750000080000
+         },
+         "claudeWeekly": {
+          "usedPercent": 40,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000090000,
+        "lastSeenAt": 1750000080000
+       }
+      }
+     ]
+    },
+    {
+     "flush": true,
+     "now": 1750000090000,
+     "result": {
+      "version": 6,
+      "sources": [
+       {
+        "sourceKey": "",
+        "host": null,
+        "claudeQuota": {
+         "group": {
+          "claudeFiveHour": {
+           "usedPercent": 12,
+           "resetAt": 1750010800000,
+           "seenAt": 1750000090000
+          },
+          "claudeWeekly": {
+           "usedPercent": 40,
+           "resetAt": 1750360000000,
+           "seenAt": 1750000090000
+          }
+         },
+         "updatedAt": 1750000090000,
+         "lastSeenAt": 1750000090000
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "older capture is refused",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 10,
+         "resetAt": 1750010800000,
+         "capturedAt": 1750000005000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 1000,
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 30,
+         "resetAt": 1750010800000,
+         "capturedAt": 1750000001000
+        }
+       }
+      }
+     ],
+     "now": 1750000001000,
+     "result": {
+      "accepted": false,
+      "changed": false
+     }
+    },
+    {
+     "now": 1750000001000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 10,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "reset in the past or too far ahead is refused",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 5,
+         "resetAt": 1749999999999
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": false,
+      "changed": false
+     }
+    },
+    {
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 5,
+         "resetAt": 1753974400000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": false,
+      "changed": false
+     }
+    },
+    {
+     "now": 1750000000000,
+     "result": []
+    }
+   ]
+  },
+  {
+   "name": "expiry, drop after 48h and 14 days",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 70,
+         "resetAt": 1750010800000
+        },
+        "claudeWeekly": {
+         "usedPercent": 20,
+         "resetAt": 1750360000000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 14400000,
+     "now": 1750014400000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 70,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000,
+          "expired": true
+         },
+         "claudeWeekly": {
+          "usedPercent": 20,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    },
+    {
+     "advance": 172800000,
+     "now": 1750187200000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeWeekly": {
+          "usedPercent": 20,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    },
+    {
+     "advance": 1296000000,
+     "now": 1751483200000,
+     "result": []
+    }
+   ]
+  },
+  {
+   "name": "remote sources sorted and merged",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      "zeta",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 10,
+         "resetAt": 1750010800000
+        },
+        "claudeWeekly": {
+         "usedPercent": 20,
+         "resetAt": 1750360000000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 60000,
+     "update": [
+      "alpha",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 50,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000060000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 60000,
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeWeekly": {
+         "usedPercent": 90,
+         "resetAt": 1750360000000
+        }
+       }
+      }
+     ],
+     "now": 1750000120000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "now": 1750000120000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeWeekly": {
+          "usedPercent": 90,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000120000,
+        "lastSeenAt": 1750000080000
+       }
+      },
+      {
+       "sourceKey": "alpha",
+       "host": "alpha",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 50,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000060000,
+        "lastSeenAt": 1750000020000
+       }
+      },
+      {
+       "sourceKey": "zeta",
+       "host": "zeta",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 10,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         },
+         "claudeWeekly": {
+          "usedPercent": 20,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    },
+    {
+     "merge": true,
+     "now": 1750000120000,
+     "result": [
+      {
+       "sourceKey": null,
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 50,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1750000020000
+         },
+         "claudeWeekly": {
+          "usedPercent": 90,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000120000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ]
+    },
+    {
+     "advance": 14400000,
+     "merge": true,
+     "now": 1750014520000,
+     "result": [
+      {
+       "sourceKey": null,
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 10,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000,
+          "expired": true
+         },
+         "claudeWeekly": {
+          "usedPercent": 90,
+          "resetAt": 1750360000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000120000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "source cap and host cleaning",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      "host-0\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 0,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-1\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 1,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-2\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 2,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-3\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 3,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-4\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 4,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-5\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 5,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-6\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 6,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-7\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 7,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-8\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 8,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-9\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 9,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-10\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 10,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-11\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 11,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "update": [
+      "host-12\u0001",
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 12,
+         "resetAt": 1750010800000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": false,
+      "changed": false
+     }
+    },
+    {
+     "now": 1750000000000,
+     "result": [
+      {
+       "sourceKey": "host-0",
+       "host": "host-0",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 0,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-1",
+       "host": "host-1",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 1,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-10",
+       "host": "host-10",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 10,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-11",
+       "host": "host-11",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 11,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-2",
+       "host": "host-2",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 2,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-3",
+       "host": "host-3",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 3,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-4",
+       "host": "host-4",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 4,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-5",
+       "host": "host-5",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 5,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-6",
+       "host": "host-6",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 6,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-7",
+       "host": "host-7",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 7,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-8",
+       "host": "host-8",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 8,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "host-9",
+       "host": "host-9",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 9,
+          "resetAt": 1750010800000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clear a provider",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      null,
+      {
+       "claudeQuota": {
+        "claudeFiveHour": {
+         "usedPercent": 10,
+         "resetAt": 1750010800000
+        },
+        "claudeWeekly": {
+         "usedPercent": 20,
+         "resetAt": 1750360000000
+        }
+       },
+       "kimiQuota": {
+        "kimiWeekly": {
+         "usedPercent": 5,
+         "resetAt": 1750003600000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "clear": "claudeQuota",
+     "now": 1750000000000,
+     "result": 1
+    },
+    {
+     "now": 1750000000000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "kimiQuota": {
+        "group": {
+         "kimiWeekly": {
+          "usedPercent": 5,
+          "resetAt": 1750003600000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    },
+    {
+     "clear": "kimiQuota",
+     "now": 1750000000000,
+     "result": 1
+    },
+    {
+     "now": 1750000000000,
+     "result": []
+    }
+   ]
+  },
+  {
+   "name": "codex window-aware replaces the group",
+   "startAt": 1750000000000,
+   "steps": [
+    {
+     "update": [
+      null,
+      {
+       "codexQuota": {
+        "codexFiveHour": {
+         "usedPercent": 10,
+         "windowMinutes": 300,
+         "resetAt": 1750003600000,
+         "capturedAt": 1750000000000
+        }
+       }
+      }
+     ],
+     "now": 1750000000000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 1000,
+     "update": [
+      null,
+      {
+       "codexQuota": {
+        "codexWeekly": {
+         "usedPercent": 3,
+         "windowMinutes": 10080,
+         "resetAt": 1750180000000,
+         "capturedAt": 1750000000900
+        }
+       }
+      }
+     ],
+     "now": 1750000001000,
+     "result": {
+      "accepted": true,
+      "changed": true
+     }
+    },
+    {
+     "advance": 1000,
+     "update": [
+      null,
+      {
+       "codexQuota": {
+        "codexWeekly": {
+         "usedPercent": 9,
+         "windowMinutes": 10080,
+         "resetAt": 1750180000000,
+         "capturedAt": 1750000000100
+        }
+       }
+      }
+     ],
+     "now": 1750000002000,
+     "result": {
+      "accepted": false,
+      "changed": false
+     }
+    },
+    {
+     "now": 1750000002000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "codexQuota": {
+        "group": {
+         "codexWeekly": {
+          "usedPercent": 3,
+          "windowMinutes": 10080,
+          "resetAt": 1750180000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000001000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "load a saved file",
+   "startAt": 1750000060000,
+   "file": {
+    "version": 6,
+    "sources": [
+     {
+      "sourceKey": "",
+      "host": null,
+      "claudeQuota": {
+       "group": {
+        "claudeFiveHour": {
+         "usedPercent": 33,
+         "resetAt": 1750003600000,
+         "seenAt": 1749999880000
+        }
+       },
+       "updatedAt": 1749999800000,
+       "lastSeenAt": 1749999880000
+      }
+     },
+     {
+      "sourceKey": "box",
+      "host": "box",
+      "claudeQuota": {
+       "group": {
+        "claudeWeekly": {
+         "usedPercent": 3,
+         "resetAt": 1750180000000
+        }
+       },
+       "updatedAt": 1749999995000
+      }
+     },
+     {
+      "host": "old-style",
+      "kimiQuota": {
+       "group": {
+        "kimiWeekly": {
+         "usedPercent": 300
+        }
+       }
+      }
+     },
+     null,
+     5
+    ]
+   },
+   "steps": [
+    {
+     "now": 1750000060000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 33,
+          "resetAt": 1750003600000,
+          "lastSeenAt": 1749999840000
+         }
+        },
+        "updatedAt": 1749999800000,
+        "lastSeenAt": 1749999840000
+       }
+      },
+      {
+       "sourceKey": "box",
+       "host": "box",
+       "claudeQuota": {
+        "group": {
+         "claudeWeekly": {
+          "usedPercent": 3,
+          "resetAt": 1750180000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1749999995000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "old-style",
+       "host": "old-style",
+       "kimiQuota": {
+        "group": {
+         "kimiWeekly": {
+          "usedPercent": 100,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000060000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ]
+    },
+    {
+     "advance": 60000,
+     "now": 1750000120000,
+     "result": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 33,
+          "resetAt": 1750003600000,
+          "lastSeenAt": 1749999840000
+         }
+        },
+        "updatedAt": 1749999800000,
+        "lastSeenAt": 1749999840000
+       }
+      },
+      {
+       "sourceKey": "box",
+       "host": "box",
+       "claudeQuota": {
+        "group": {
+         "claudeWeekly": {
+          "usedPercent": 3,
+          "resetAt": 1750180000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1749999995000,
+        "lastSeenAt": 1749999960000
+       }
+      },
+      {
+       "sourceKey": "old-style",
+       "host": "old-style",
+       "kimiQuota": {
+        "group": {
+         "kimiWeekly": {
+          "usedPercent": 100,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000060000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "old file drops codex",
+   "startAt": 1750000000000,
+   "file": {
+    "version": 5,
+    "sources": [
+     {
+      "sourceKey": "",
+      "codexQuota": {
+       "group": {
+        "codexWeekly": {
+         "usedPercent": 1,
+         "resetAt": 1750003600000
+        }
+       },
+       "updatedAt": 1750000000000
+      }
+     }
+    ]
+   },
+   "steps": [
+    {
+     "now": 1750000000000,
+     "result": []
+    }
+   ]
+  },
+  {
+   "name": "corrupt file",
+   "startAt": 1750000000000,
+   "file": "{nope",
+   "steps": [
+    {
+     "now": 1750000000000,
+     "result": []
+    }
+   ]
+  }
+ ],
+ "alerts": [
+  {
+   "name": "falls through 20 then 10",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 70,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 81,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000121000,
+        "lastSeenAt": 1750000080000
+       }
+      }
+     ],
+     "now": 1750000121000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 19,
+       "observedAt": 1750000080000,
+       "threshold": 20
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 19,
+       "observedAt": 1750000080000,
+       "threshold": 20
+      }
+     ]
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 85,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000140000
+         }
+        },
+        "updatedAt": 1750000181000,
+        "lastSeenAt": 1750000140000
+       }
+      }
+     ],
+     "now": 1750000181000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 91,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000200000
+         }
+        },
+        "updatedAt": 1750000241000,
+        "lastSeenAt": 1750000200000
+       }
+      }
+     ],
+     "now": 1750000241000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 9,
+       "observedAt": 1750000200000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 9,
+       "observedAt": 1750000200000,
+       "threshold": 10
+      }
+     ]
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000260000
+         }
+        },
+        "updatedAt": 1750000301000,
+        "lastSeenAt": 1750000260000
+       }
+      }
+     ],
+     "now": 1750000301000,
+     "delivered": [],
+     "asked": []
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000260000,
+      "remainingPercent": 5,
+      "notified": [
+       20,
+       10
+      ],
+      "lowObservedAt": 1750000260000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "jump straight to 5 takes both",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 96,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000121000,
+        "lastSeenAt": 1750000080000
+       }
+      }
+     ],
+     "now": 1750000121000,
+     "delivered": [],
+     "asked": []
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000080000,
+      "remainingPercent": 4,
+      "notified": [
+       20,
+       10
+      ],
+      "lowObservedAt": 1750000080000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "seen before the start is ignored",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 10000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1749999960000
+         }
+        },
+        "updatedAt": 1750000000000,
+        "lastSeenAt": 1749999960000
+       }
+      }
+     ],
+     "now": 1750000010000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000070000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000070000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000020000,
+      "remainingPercent": 5,
+      "notified": [
+       20,
+       10
+      ],
+      "lowObservedAt": 1750000020000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "cached, expired and stale are ignored",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000,
+          "cached": true
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 0,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000,
+          "expired": true
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 660000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000721000,
+     "delivered": [],
+     "asked": []
+    }
+   ],
+   "saved": null
+  },
+  {
+   "name": "disabled, suppressed and odd thresholds",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "config": {
+      "enabled": false
+     },
+     "now": 1750000061000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 0,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "config": {
+      "suppressed": true
+     },
+     "now": 1750000061000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 60,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000080000
+         }
+        },
+        "updatedAt": 1750000121000,
+        "lastSeenAt": 1750000080000
+       }
+      }
+     ],
+     "config": {
+      "thresholds": [
+       50,
+       50,
+       0,
+       100,
+       45.5,
+       30
+      ]
+     },
+     "now": 1750000121000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 40,
+       "observedAt": 1750000080000,
+       "threshold": 50
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 40,
+       "observedAt": 1750000080000,
+       "threshold": 50
+      }
+     ]
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000080000,
+      "remainingPercent": 40,
+      "notified": [
+       50
+      ],
+      "lowObservedAt": 1750000080000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "recovery after the window resets",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    },
+    {
+     "advance": 18000000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 2,
+          "resetAt": 1750036000000,
+          "lastSeenAt": 1750018020000
+         }
+        }
+       }
+      }
+     ],
+     "now": 1750018061000,
+     "delivered": [
+      {
+       "type": "recovered",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750036000000,
+       "remainingPercent": 98,
+       "observedAt": 1750018020000
+      }
+     ],
+     "asked": [
+      {
+       "type": "recovered",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750036000000,
+       "remainingPercent": 98,
+       "observedAt": 1750018020000
+      }
+     ]
+    },
+    {
+     "advance": 60000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 3,
+          "resetAt": 1750036000000,
+          "lastSeenAt": 1750018080000
+         }
+        }
+       }
+      }
+     ],
+     "now": 1750018121000,
+     "delivered": [],
+     "asked": []
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750036000000,
+      "observedAt": 1750018080000,
+      "remainingPercent": 97,
+      "notified": [],
+      "lowObservedAt": 1750000020000,
+      "recoveryPending": false,
+      "recovered": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "no recovery when turned off",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": false
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    },
+    {
+     "advance": 18000000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 2,
+          "resetAt": 1750036000000,
+          "lastSeenAt": 1750018020000
+         }
+        }
+       }
+      }
+     ],
+     "now": 1750018061000,
+     "delivered": [],
+     "asked": []
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750036000000,
+      "observedAt": 1750018020000,
+      "remainingPercent": 98,
+      "notified": [],
+      "lowObservedAt": 1750000020000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "failed notice backs off",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "answer": false,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    },
+    {
+     "advance": 10000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000071000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 25000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000096000,
+     "delivered": [],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    },
+    {
+     "advance": 59000,
+     "answer": false,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000140000
+         }
+        },
+        "updatedAt": 1750000155000,
+        "lastSeenAt": 1750000140000
+       }
+      }
+     ],
+     "now": 1750000155000,
+     "delivered": [],
+     "asked": []
+    },
+    {
+     "advance": 61000,
+     "answer": true,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000200000
+         }
+        },
+        "updatedAt": 1750000216000,
+        "lastSeenAt": 1750000200000
+       }
+      }
+     ],
+     "now": 1750000216000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000200000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000200000,
+       "threshold": 10
+      }
+     ]
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000200000,
+      "remainingPercent": 5,
+      "notified": [
+       20,
+       10
+      ],
+      "lowObservedAt": 1750000200000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "remote source names the host",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "remote:box",
+       "host": "box\u0007name",
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "remote:box",
+       "host": "boxname",
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "remote:box",
+       "host": "boxname",
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "878a0483cdda719f38564a3b1d64727523d1e531d84ddeef00b762cedf1aef96",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000020000,
+      "remainingPercent": 5,
+      "notified": [
+       20,
+       10
+      ],
+      "lowObservedAt": 1750000020000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "history file remembers a notice",
+   "config": {
+    "enabled": true,
+    "thresholds": [
+     20,
+     10
+    ],
+    "recoveryEnabled": true
+   },
+   "history": "{\"version\":1,\"records\":[]}",
+   "steps": [
+    {
+     "advance": 61000,
+     "snapshot": [
+      {
+       "sourceKey": "",
+       "host": null,
+       "claudeQuota": {
+        "group": {
+         "claudeFiveHour": {
+          "usedPercent": 95,
+          "resetAt": 1750018000000,
+          "lastSeenAt": 1750000020000
+         }
+        },
+        "updatedAt": 1750000061000,
+        "lastSeenAt": 1750000020000
+       }
+      }
+     ],
+     "now": 1750000061000,
+     "delivered": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ],
+     "asked": [
+      {
+       "type": "low",
+       "sourceKey": "",
+       "host": null,
+       "providerKey": "claudeQuota",
+       "windowKey": "claudeFiveHour",
+       "windowMinutes": null,
+       "resetAt": 1750018000000,
+       "remainingPercent": 5,
+       "observedAt": 1750000020000,
+       "threshold": 10
+      }
+     ]
+    }
+   ],
+   "saved": {
+    "version": 1,
+    "records": [
+     {
+      "key": "5095be9652395db3cf39ec2a0ca5d710a3ae113c9d7eead2826ab607cc00c33a",
+      "resetAt": 1750018000000,
+      "observedAt": 1750000020000,
+      "remainingPercent": 5,
+      "notified": [
+       20,
+       10
+      ],
+      "lowObservedAt": 1750000020000,
+      "recoveryPending": true,
+      "recovered": false
+     }
+    ]
+   }
+  }
+ ],
+ "thresholds": [
+  {
+   "input": null,
+   "output": [
+    20,
+    10
+   ]
+  },
+  {
+   "input": [],
+   "output": [
+    20,
+    10
+   ]
+  },
+  {
+   "input": [
+    10,
+    20
+   ],
+   "output": [
+    20,
+    10
+   ]
+  },
+  {
+   "input": [
+    20,
+    20,
+    10
+   ],
+   "output": [
+    20,
+    10
+   ]
+  },
+  {
+   "input": [
+    0,
+    100,
+    50.5,
+    99,
+    1
+   ],
+   "output": [
+    99,
+    1
+   ]
+  },
+  {
+   "input": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "output": [
+    7,
+    6,
+    5,
+    4,
+    3
+   ]
+  },
+  {
+   "input": "20",
+   "output": [
+    20,
+    10
+   ]
+  },
+  {
+   "input": [
+    -5
+   ],
+   "output": [
+    20,
+    10
+   ]
+  }
+ ],
+ "coins": [
+  {
+   "hidden": null,
+   "shown": null,
+   "coins": [
+    [
+     "",
+     "claudeQuota"
+    ],
+    [
+     "remote:a",
+     "claudeQuota"
+    ],
+    [
+     "",
+     "kimiQuota"
+    ]
+   ],
+   "count": 3,
+   "list": [
+    {
+     "key": "claudeQuota",
+     "label": "Claude",
+     "selected": false,
+     "shown": true,
+     "coinCount": 2,
+     "shownCoinCount": 2
+    },
+    {
+     "key": "kimiQuota",
+     "label": "Kimi",
+     "selected": false,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    },
+    {
+     "key": "deepseekQuota",
+     "label": "DeepSeek",
+     "selected": false,
+     "shown": false,
+     "coinCount": 1,
+     "shownCoinCount": 0
+    }
+   ]
+  },
+  {
+   "hidden": [
+    "claudeQuota"
+   ],
+   "shown": null,
+   "coins": [
+    [
+     "",
+     "kimiQuota"
+    ],
+    [
+     "remote:a",
+     "deepseekQuota"
+    ]
+   ],
+   "count": 2,
+   "list": [
+    {
+     "key": "claudeQuota",
+     "label": "Claude",
+     "selected": false,
+     "shown": false,
+     "coinCount": 2,
+     "shownCoinCount": 0
+    },
+    {
+     "key": "kimiQuota",
+     "label": "Kimi",
+     "selected": false,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    },
+    {
+     "key": "deepseekQuota",
+     "label": "DeepSeek",
+     "selected": false,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    }
+   ]
+  },
+  {
+   "hidden": [],
+   "shown": [
+    "kimiQuota"
+   ],
+   "coins": [
+    [
+     "",
+     "kimiQuota"
+    ]
+   ],
+   "count": 1,
+   "list": [
+    {
+     "key": "claudeQuota",
+     "label": "Claude",
+     "selected": false,
+     "shown": false,
+     "coinCount": 2,
+     "shownCoinCount": 0
+    },
+    {
+     "key": "kimiQuota",
+     "label": "Kimi",
+     "selected": true,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    },
+    {
+     "key": "deepseekQuota",
+     "label": "DeepSeek",
+     "selected": false,
+     "shown": false,
+     "coinCount": 1,
+     "shownCoinCount": 0
+    }
+   ]
+  },
+  {
+   "hidden": [
+    "deepseekQuota"
+   ],
+   "shown": [
+    "kimiQuota"
+   ],
+   "coins": [
+    [
+     "",
+     "kimiQuota"
+    ]
+   ],
+   "count": 1,
+   "list": [
+    {
+     "key": "claudeQuota",
+     "label": "Claude",
+     "selected": false,
+     "shown": false,
+     "coinCount": 2,
+     "shownCoinCount": 0
+    },
+    {
+     "key": "kimiQuota",
+     "label": "Kimi",
+     "selected": true,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    },
+    {
+     "key": "deepseekQuota",
+     "label": "DeepSeek",
+     "selected": false,
+     "shown": false,
+     "coinCount": 1,
+     "shownCoinCount": 0
+    }
+   ]
+  },
+  {
+   "hidden": [
+    "unknownProvider",
+    "claudeQuota"
+   ],
+   "shown": null,
+   "coins": [
+    [
+     "",
+     "kimiQuota"
+    ],
+    [
+     "remote:a",
+     "deepseekQuota"
+    ]
+   ],
+   "count": 2,
+   "list": [
+    {
+     "key": "claudeQuota",
+     "label": "Claude",
+     "selected": false,
+     "shown": false,
+     "coinCount": 2,
+     "shownCoinCount": 0
+    },
+    {
+     "key": "kimiQuota",
+     "label": "Kimi",
+     "selected": false,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    },
+    {
+     "key": "deepseekQuota",
+     "label": "DeepSeek",
+     "selected": false,
+     "shown": true,
+     "coinCount": 1,
+     "shownCoinCount": 1
+    }
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "minutes": 300,
+   "fallback": "5h",
+   "output": "5h"
+  },
+  {
+   "minutes": 10080,
+   "fallback": "7d",
+   "output": "7d"
+  },
+  {
+   "minutes": 90,
+   "fallback": "x",
+   "output": "90m"
+  },
+  {
+   "minutes": 0,
+   "fallback": "fb",
+   "output": "fb"
+  },
+  {
+   "minutes": null,
+   "fallback": "fb",
+   "output": "fb"
+  },
+  {
+   "minutes": 59.6,
+   "fallback": "fb",
+   "output": "60m"
+  },
+  {
+   "minutes": 1440,
+   "fallback": "fb",
+   "output": "1d"
+  }
+ ],
+ "severities": [
+  {
+   "input": null,
+   "output": "ok"
+  },
+  {
+   "input": 0,
+   "output": "ok"
+  },
+  {
+   "input": 59,
+   "output": "ok"
+  },
+  {
+   "input": 59.9,
+   "output": "ok"
+  },
+  {
+   "input": 60,
+   "output": "warn"
+  },
+  {
+   "input": 85,
+   "output": "warn"
+  },
+  {
+   "input": 85.1,
+   "output": "hot"
+  },
+  {
+   "input": 100,
+   "output": "hot"
+  },
+  {
+   "input": "70",
+   "output": "warn"
+  }
+ ],
+ "bounds": [
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 985,
+     "top": 596,
+     "right": 1095,
+     "bottom": 706
+    },
+    "workArea": {
+     "x": 60,
+     "y": 15,
+     "width": 1451,
+     "height": 1192
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "avoidRects": [
+     {
+      "x": 875,
+      "y": 606,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 233,
+     "top": 238,
+     "right": 392,
+     "bottom": 304
+    },
+    "anchorRect": {
+     "left": 223,
+     "top": 228,
+     "right": 333,
+     "bottom": 338
+    },
+    "workArea": {
+     "x": 87,
+     "y": 46,
+     "width": 889,
+     "height": 1198
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 113,
+     "y": 247,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 105,
+     "y": 239,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 817,
+     "top": 775,
+     "right": 951,
+     "bottom": 841
+    },
+    "anchorRect": {
+     "left": 807,
+     "top": 765,
+     "right": 917,
+     "bottom": 875
+    },
+    "workArea": {
+     "x": 38,
+     "y": 2,
+     "width": 886,
+     "height": 1004
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 732,
+     "y": 734,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 720,
+     "y": 722,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 94,
+     "top": 896,
+     "right": 169,
+     "bottom": 959
+    },
+    "anchorRect": {
+     "left": 84,
+     "top": 886,
+     "right": 194,
+     "bottom": 996
+    },
+    "workArea": {
+     "x": 62,
+     "y": 25,
+     "width": 1045,
+     "height": 1135
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": -26,
+      "y": 896,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 177,
+     "y": 873,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 171,
+     "y": 867,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1567,
+     "top": 807,
+     "right": 1631,
+     "bottom": 901
+    },
+    "anchorRect": {
+     "left": 1557,
+     "top": 797,
+     "right": 1667,
+     "bottom": 907
+    },
+    "workArea": {
+     "x": 72,
+     "y": 37,
+     "width": 1836,
+     "height": 1091
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 1471,
+     "y": 799,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 1465,
+     "y": 793,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 971,
+     "top": 237,
+     "right": 1118,
+     "bottom": 353
+    },
+    "anchorRect": {
+     "left": 961,
+     "top": 227,
+     "right": 1071,
+     "bottom": 337
+    },
+    "workArea": {
+     "x": 15,
+     "y": 33,
+     "width": 1260,
+     "height": 780
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 424,
+     "top": 696,
+     "right": 544,
+     "bottom": 791
+    },
+    "anchorRect": {
+     "left": 414,
+     "top": 686,
+     "right": 524,
+     "bottom": 796
+    },
+    "workArea": {
+     "x": 20,
+     "y": 23,
+     "width": 1489,
+     "height": 849
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 304,
+      "y": 696,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 554,
+     "y": 720,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 546,
+     "y": 712,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 336,
+     "top": 70,
+     "right": 455,
+     "bottom": 183
+    },
+    "anchorRect": {
+     "left": 326,
+     "top": 60,
+     "right": 436,
+     "bottom": 170
+    },
+    "workArea": {
+     "x": 72,
+     "y": 29,
+     "width": 1279,
+     "height": 944
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 144,
+     "y": 53,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 132,
+     "y": 41,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1040,
+     "top": 106,
+     "right": 1112,
+     "bottom": 251
+    },
+    "anchorRect": {
+     "left": 1030,
+     "top": 96,
+     "right": 1140,
+     "bottom": 206
+    },
+    "workArea": {
+     "x": 45,
+     "y": 15,
+     "width": 1342,
+     "height": 648
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 944,
+     "y": 124,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 938,
+     "y": 118,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 942,
+     "top": 286,
+     "right": 1065,
+     "bottom": 414
+    },
+    "anchorRect": {
+     "left": 932,
+     "top": 276,
+     "right": 1042,
+     "bottom": 386
+    },
+    "workArea": {
+     "x": 60,
+     "y": 31,
+     "width": 1919,
+     "height": 749
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 822,
+      "y": 286,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 846,
+     "y": 372,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 840,
+     "y": 366,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 419,
+     "top": 436,
+     "right": 556,
+     "bottom": 539
+    },
+    "anchorRect": {
+     "left": 409,
+     "top": 426,
+     "right": 519,
+     "bottom": 536
+    },
+    "workArea": {
+     "x": 23,
+     "y": 10,
+     "width": 1541,
+     "height": 600
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 929,
+     "top": 204,
+     "right": 1048,
+     "bottom": 270
+    },
+    "anchorRect": {
+     "left": 919,
+     "top": 194,
+     "right": 1029,
+     "bottom": 304
+    },
+    "workArea": {
+     "x": 37,
+     "y": 25,
+     "width": 1105,
+     "height": 775
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 809,
+     "y": 213,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 801,
+     "y": 205,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1155,
+     "top": 197,
+     "right": 1237,
+     "bottom": 303
+    },
+    "anchorRect": {
+     "left": 1145,
+     "top": 187,
+     "right": 1255,
+     "bottom": 297
+    },
+    "workArea": {
+     "x": 88,
+     "y": 34,
+     "width": 1338,
+     "height": 704
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "avoidRects": [
+     {
+      "x": 1035,
+      "y": 197,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 963,
+     "y": 289,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 951,
+     "y": 277,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 124,
+     "top": 823,
+     "right": 212,
+     "bottom": 941
+    },
+    "anchorRect": {
+     "left": 114,
+     "top": 813,
+     "right": 224,
+     "bottom": 923
+    },
+    "workArea": {
+     "x": 77,
+     "y": 18,
+     "width": 801,
+     "height": 853
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 85,
+     "y": 753,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 79,
+     "y": 747,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 446,
+     "top": 274,
+     "right": 556,
+     "bottom": 373
+    },
+    "anchorRect": {
+     "left": 436,
+     "top": 264,
+     "right": 546,
+     "bottom": 374
+    },
+    "workArea": {
+     "x": 59,
+     "y": 45,
+     "width": 1665,
+     "height": 1185
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 564,
+     "y": 269,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 558,
+     "y": 263,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1013,
+     "top": 961,
+     "right": 1112,
+     "bottom": 1079
+    },
+    "anchorRect": {
+     "left": 1003,
+     "top": 951,
+     "right": 1113,
+     "bottom": 1061
+    },
+    "workArea": {
+     "x": 79,
+     "y": 25,
+     "width": 1933,
+     "height": 1067
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 893,
+      "y": 961,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1132,
+     "top": 897,
+     "right": 1210,
+     "bottom": 982
+    },
+    "anchorRect": {
+     "left": 1122,
+     "top": 887,
+     "right": 1232,
+     "bottom": 997
+    },
+    "workArea": {
+     "x": 89,
+     "y": 23,
+     "width": 1205,
+     "height": 1046
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 1012,
+     "y": 916,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 1004,
+     "y": 908,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 769,
+     "top": 187,
+     "right": 879,
+     "bottom": 297
+    },
+    "workArea": {
+     "x": 34,
+     "y": 2,
+     "width": 963,
+     "height": 997
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 577,
+     "y": 168,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 565,
+     "y": 156,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 673,
+     "top": 855,
+     "right": 824,
+     "bottom": 940
+    },
+    "anchorRect": {
+     "left": 663,
+     "top": 845,
+     "right": 773,
+     "bottom": 955
+    },
+    "workArea": {
+     "x": 55,
+     "y": 14,
+     "width": 1023,
+     "height": 961
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 553,
+      "y": 855,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 832,
+     "y": 843,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 826,
+     "y": 837,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 586,
+     "top": 521,
+     "right": 657,
+     "bottom": 665
+    },
+    "anchorRect": {
+     "left": 576,
+     "top": 511,
+     "right": 686,
+     "bottom": 621
+    },
+    "workArea": {
+     "x": 68,
+     "y": 6,
+     "width": 1788,
+     "height": 801
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 490,
+     "y": 538,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 484,
+     "y": 532,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 849,
+     "top": 798,
+     "right": 954,
+     "bottom": 956
+    },
+    "anchorRect": {
+     "left": 839,
+     "top": 788,
+     "right": 949,
+     "bottom": 898
+    },
+    "workArea": {
+     "x": 36,
+     "y": 14,
+     "width": 1534,
+     "height": 884
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 927,
+     "top": 524,
+     "right": 1046,
+     "bottom": 589
+    },
+    "anchorRect": {
+     "left": 917,
+     "top": 514,
+     "right": 1027,
+     "bottom": 624
+    },
+    "workArea": {
+     "x": 7,
+     "y": 29,
+     "width": 1580,
+     "height": 698
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 807,
+      "y": 524,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 807,
+     "y": 468,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 799,
+     "y": 460,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1048,
+     "top": 156,
+     "right": 1198,
+     "bottom": 248
+    },
+    "anchorRect": {
+     "left": 1038,
+     "top": 146,
+     "right": 1148,
+     "bottom": 256
+    },
+    "workArea": {
+     "x": 90,
+     "y": 24,
+     "width": 1320,
+     "height": 1095
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 1214,
+     "y": 128,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 1202,
+     "y": 116,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 642,
+     "top": 583,
+     "right": 703,
+     "bottom": 684
+    },
+    "anchorRect": {
+     "left": 632,
+     "top": 573,
+     "right": 742,
+     "bottom": 683
+    },
+    "workArea": {
+     "x": 10,
+     "y": 11,
+     "width": 877,
+     "height": 1058
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 546,
+     "y": 579,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 540,
+     "y": 573,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 205,
+     "top": 420,
+     "right": 323,
+     "bottom": 511
+    },
+    "anchorRect": {
+     "left": 195,
+     "top": 410,
+     "right": 305,
+     "bottom": 520
+    },
+    "workArea": {
+     "x": 82,
+     "y": 22,
+     "width": 1020,
+     "height": 732
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "avoidRects": [
+     {
+      "x": 85,
+      "y": 420,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 109,
+     "y": 506,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 103,
+     "y": 500,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1833,
+     "top": 59,
+     "right": 1919,
+     "bottom": 128
+    },
+    "anchorRect": {
+     "left": 1823,
+     "top": 49,
+     "right": 1933,
+     "bottom": 159
+    },
+    "workArea": {
+     "x": 66,
+     "y": 6,
+     "width": 1825,
+     "height": 666
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 128,
+     "top": -18,
+     "right": 200,
+     "bottom": 91
+    },
+    "anchorRect": {
+     "left": 118,
+     "top": -28,
+     "right": 228,
+     "bottom": 82
+    },
+    "workArea": {
+     "x": 69,
+     "y": 22,
+     "width": 1614,
+     "height": 619
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 210,
+     "y": 32,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 202,
+     "y": 24,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 216,
+     "top": 233,
+     "right": 323,
+     "bottom": 344
+    },
+    "anchorRect": {
+     "left": 206,
+     "top": 223,
+     "right": 316,
+     "bottom": 333
+    },
+    "workArea": {
+     "x": 6,
+     "y": 49,
+     "width": 1176,
+     "height": 692
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 96,
+      "y": 233,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 24,
+     "y": 325,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 12,
+     "y": 313,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 487,
+     "top": 546,
+     "right": 622,
+     "bottom": 656
+    },
+    "anchorRect": {
+     "left": 477,
+     "top": 536,
+     "right": 587,
+     "bottom": 646
+    },
+    "workArea": {
+     "x": 98,
+     "y": 35,
+     "width": 1516,
+     "height": 695
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 391,
+     "y": 546,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 385,
+     "y": 540,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 160,
+     "top": 199,
+     "right": 242,
+     "bottom": 285
+    },
+    "anchorRect": {
+     "left": 150,
+     "top": 189,
+     "right": 260,
+     "bottom": 299
+    },
+    "workArea": {
+     "x": 9,
+     "y": 36,
+     "width": 1692,
+     "height": 636
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 64,
+     "y": 187,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 58,
+     "y": 181,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1595,
+     "top": 457,
+     "right": 1668,
+     "bottom": 581
+    },
+    "anchorRect": {
+     "left": 1585,
+     "top": 447,
+     "right": 1695,
+     "bottom": 557
+    },
+    "workArea": {
+     "x": 64,
+     "y": 28,
+     "width": 1826,
+     "height": 924
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 1475,
+      "y": 457,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1084,
+     "top": 807,
+     "right": 1232,
+     "bottom": 900
+    },
+    "anchorRect": {
+     "left": 1074,
+     "top": 797,
+     "right": 1184,
+     "bottom": 907
+    },
+    "workArea": {
+     "x": 51,
+     "y": 26,
+     "width": 1730,
+     "height": 1192
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 964,
+     "y": 830,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 956,
+     "y": 822,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1784,
+     "top": 1003,
+     "right": 1899,
+     "bottom": 1067
+    },
+    "anchorRect": {
+     "left": 1774,
+     "top": 993,
+     "right": 1884,
+     "bottom": 1103
+    },
+    "workArea": {
+     "x": 92,
+     "y": 25,
+     "width": 1852,
+     "height": 1175
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 1592,
+     "y": 961,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 1580,
+     "y": 949,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1486,
+     "top": -28,
+     "right": 1631,
+     "bottom": 116
+    },
+    "anchorRect": {
+     "left": 1476,
+     "top": -38,
+     "right": 1586,
+     "bottom": 72
+    },
+    "workArea": {
+     "x": 70,
+     "y": 4,
+     "width": 1525,
+     "height": 621
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 1366,
+      "y": -28,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 1390,
+     "y": 58,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 1384,
+     "y": 52,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 1,
+     "top": 283,
+     "right": 111,
+     "bottom": 393
+    },
+    "workArea": {
+     "x": 4,
+     "y": 22,
+     "width": 926,
+     "height": 910
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 119,
+     "y": 283,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 113,
+     "y": 277,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1590,
+     "top": 368,
+     "right": 1732,
+     "bottom": 482
+    },
+    "anchorRect": {
+     "left": 1580,
+     "top": 358,
+     "right": 1690,
+     "bottom": 468
+    },
+    "workArea": {
+     "x": 21,
+     "y": 21,
+     "width": 1739,
+     "height": 1067
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 152,
+     "top": 213,
+     "right": 213,
+     "bottom": 290
+    },
+    "anchorRect": {
+     "left": 142,
+     "top": 203,
+     "right": 252,
+     "bottom": 313
+    },
+    "workArea": {
+     "x": 51,
+     "y": 6,
+     "width": 1489,
+     "height": 916
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "avoidRects": [
+     {
+      "x": 32,
+      "y": 213,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 223,
+     "y": 228,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 215,
+     "y": 220,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 754,
+     "top": 666,
+     "right": 905,
+     "bottom": 819
+    },
+    "anchorRect": {
+     "left": 744,
+     "top": 656,
+     "right": 854,
+     "bottom": 766
+    },
+    "workArea": {
+     "x": 32,
+     "y": 15,
+     "width": 1437,
+     "height": 1191
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 562,
+     "y": 669,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 550,
+     "y": 657,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 310,
+     "top": 297,
+     "right": 463,
+     "bottom": 422
+    },
+    "anchorRect": {
+     "left": 300,
+     "top": 287,
+     "right": 410,
+     "bottom": 397
+    },
+    "workArea": {
+     "x": 93,
+     "y": 28,
+     "width": 1691,
+     "height": 653
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 471,
+     "y": 305,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 465,
+     "y": 299,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1196,
+     "top": 817,
+     "right": 1297,
+     "bottom": 881
+    },
+    "anchorRect": {
+     "left": 1186,
+     "top": 807,
+     "right": 1296,
+     "bottom": 917
+    },
+    "workArea": {
+     "x": 2,
+     "y": 10,
+     "width": 1701,
+     "height": 1071
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 1076,
+      "y": 817,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 1100,
+     "y": 701,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 1094,
+     "y": 695,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 987,
+     "top": 195,
+     "right": 1076,
+     "bottom": 256
+    },
+    "anchorRect": {
+     "left": 977,
+     "top": 185,
+     "right": 1087,
+     "bottom": 295
+    },
+    "workArea": {
+     "x": 22,
+     "y": 34,
+     "width": 1628,
+     "height": 868
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 354,
+     "top": 651,
+     "right": 502,
+     "bottom": 722
+    },
+    "anchorRect": {
+     "left": 344,
+     "top": 641,
+     "right": 454,
+     "bottom": 751
+    },
+    "workArea": {
+     "x": 88,
+     "y": 47,
+     "width": 918,
+     "height": 836
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 234,
+     "y": 663,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 226,
+     "y": 655,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 802,
+     "top": 741,
+     "right": 887,
+     "bottom": 869
+    },
+    "anchorRect": {
+     "left": 792,
+     "top": 731,
+     "right": 902,
+     "bottom": 841
+    },
+    "workArea": {
+     "x": 21,
+     "y": 6,
+     "width": 1612,
+     "height": 790
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 682,
+      "y": 741,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 903,
+     "y": 632,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 891,
+     "y": 620,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 977,
+     "top": 853,
+     "right": 1101,
+     "bottom": 968
+    },
+    "anchorRect": {
+     "left": 967,
+     "top": 843,
+     "right": 1077,
+     "bottom": 953
+    },
+    "workArea": {
+     "x": 99,
+     "y": 48,
+     "width": 1578,
+     "height": 1011
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 881,
+     "y": 856,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 875,
+     "y": 850,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 964,
+     "top": 649,
+     "right": 1124,
+     "bottom": 775
+    },
+    "anchorRect": {
+     "left": 954,
+     "top": 639,
+     "right": 1064,
+     "bottom": 749
+    },
+    "workArea": {
+     "x": 79,
+     "y": 26,
+     "width": 928,
+     "height": 769
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 868,
+     "y": 657,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 862,
+     "y": 651,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 689,
+     "top": 231,
+     "right": 844,
+     "bottom": 343
+    },
+    "anchorRect": {
+     "left": 679,
+     "top": 221,
+     "right": 789,
+     "bottom": 331
+    },
+    "workArea": {
+     "x": 15,
+     "y": 33,
+     "width": 1125,
+     "height": 1197
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 569,
+      "y": 231,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 282,
+     "top": 428,
+     "right": 423,
+     "bottom": 501
+    },
+    "anchorRect": {
+     "left": 272,
+     "top": 418,
+     "right": 382,
+     "bottom": 528
+    },
+    "workArea": {
+     "x": 17,
+     "y": 38,
+     "width": 849,
+     "height": 625
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 433,
+     "y": 441,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 425,
+     "y": 433,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 739,
+     "top": 249,
+     "right": 814,
+     "bottom": 375
+    },
+    "anchorRect": {
+     "left": 729,
+     "top": 239,
+     "right": 839,
+     "bottom": 349
+    },
+    "workArea": {
+     "x": 58,
+     "y": 30,
+     "width": 1458,
+     "height": 695
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 547,
+     "y": 238,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 535,
+     "y": 226,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 465,
+     "top": 903,
+     "right": 613,
+     "bottom": 1057
+    },
+    "anchorRect": {
+     "left": 455,
+     "top": 893,
+     "right": 565,
+     "bottom": 1003
+    },
+    "workArea": {
+     "x": 30,
+     "y": 7,
+     "width": 929,
+     "height": 1106
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "avoidRects": [
+     {
+      "x": 345,
+      "y": 903,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 369,
+     "y": 989,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 363,
+     "y": 983,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 290,
+     "top": 527,
+     "right": 360,
+     "bottom": 596
+    },
+    "anchorRect": {
+     "left": 280,
+     "top": 517,
+     "right": 390,
+     "bottom": 627
+    },
+    "workArea": {
+     "x": 19,
+     "y": 48,
+     "width": 1030,
+     "height": 875
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 194,
+     "y": 507,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 188,
+     "y": 501,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1333,
+     "top": 27,
+     "right": 1453,
+     "bottom": 133
+    },
+    "anchorRect": {
+     "left": 1323,
+     "top": 17,
+     "right": 1433,
+     "bottom": 127
+    },
+    "workArea": {
+     "x": 44,
+     "y": 8,
+     "width": 1947,
+     "height": 995
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 920,
+     "top": 504,
+     "right": 1030,
+     "bottom": 614
+    },
+    "workArea": {
+     "x": 19,
+     "y": 7,
+     "width": 1569,
+     "height": 639
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 810,
+      "y": 514,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 800,
+     "y": 458,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 792,
+     "y": 450,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 125,
+     "top": 66,
+     "right": 185,
+     "bottom": 129
+    },
+    "anchorRect": {
+     "left": 115,
+     "top": 56,
+     "right": 225,
+     "bottom": 166
+    },
+    "workArea": {
+     "x": 66,
+     "y": 28,
+     "width": 956,
+     "height": 736
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 201,
+     "y": 44,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 189,
+     "y": 32,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1238,
+     "top": 61,
+     "right": 1331,
+     "bottom": 132
+    },
+    "anchorRect": {
+     "left": 1228,
+     "top": 51,
+     "right": 1338,
+     "bottom": 161
+    },
+    "workArea": {
+     "x": 57,
+     "y": 6,
+     "width": 1347,
+     "height": 622
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 1142,
+     "y": 42,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 1136,
+     "y": 36,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 738,
+     "top": 159,
+     "right": 818,
+     "bottom": 312
+    },
+    "anchorRect": {
+     "left": 728,
+     "top": 149,
+     "right": 838,
+     "bottom": 259
+    },
+    "workArea": {
+     "x": 100,
+     "y": 38,
+     "width": 812,
+     "height": 865
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 618,
+      "y": 159,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 816,
+     "y": 181,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 810,
+     "y": 175,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1479,
+     "top": 628,
+     "right": 1606,
+     "bottom": 724
+    },
+    "anchorRect": {
+     "left": 1469,
+     "top": 618,
+     "right": 1579,
+     "bottom": 728
+    },
+    "workArea": {
+     "x": 97,
+     "y": 24,
+     "width": 1710,
+     "height": 965
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1191,
+     "top": 310,
+     "right": 1267,
+     "bottom": 402
+    },
+    "anchorRect": {
+     "left": 1181,
+     "top": 300,
+     "right": 1291,
+     "bottom": 410
+    },
+    "workArea": {
+     "x": 79,
+     "y": 7,
+     "width": 1238,
+     "height": 1189
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 1071,
+     "y": 332,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 1063,
+     "y": 324,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1145,
+     "top": 602,
+     "right": 1293,
+     "bottom": 730
+    },
+    "anchorRect": {
+     "left": 1135,
+     "top": 592,
+     "right": 1245,
+     "bottom": 702
+    },
+    "workArea": {
+     "x": 57,
+     "y": 35,
+     "width": 1260,
+     "height": 1003
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 1025,
+      "y": 602,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 953,
+     "y": 694,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 941,
+     "y": 682,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 608,
+     "top": 75,
+     "right": 696,
+     "bottom": 211
+    },
+    "anchorRect": {
+     "left": 598,
+     "top": 65,
+     "right": 708,
+     "bottom": 175
+    },
+    "workArea": {
+     "x": 47,
+     "y": 7,
+     "width": 1886,
+     "height": 841
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 704,
+     "y": 88,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 698,
+     "y": 82,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 463,
+     "top": 937,
+     "right": 578,
+     "bottom": 1038
+    },
+    "anchorRect": {
+     "left": 453,
+     "top": 927,
+     "right": 563,
+     "bottom": 1037
+    },
+    "workArea": {
+     "x": 90,
+     "y": 30,
+     "width": 1576,
+     "height": 1070
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 367,
+     "y": 933,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 361,
+     "y": 927,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 915,
+     "top": 747,
+     "right": 1005,
+     "bottom": 809
+    },
+    "anchorRect": {
+     "left": 905,
+     "top": 737,
+     "right": 1015,
+     "bottom": 847
+    },
+    "workArea": {
+     "x": 0,
+     "y": 12,
+     "width": 1410,
+     "height": 819
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "avoidRects": [
+     {
+      "x": 795,
+      "y": 747,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 169,
+     "top": 430,
+     "right": 245,
+     "bottom": 506
+    },
+    "anchorRect": {
+     "left": 159,
+     "top": 420,
+     "right": 269,
+     "bottom": 530
+    },
+    "workArea": {
+     "x": 40,
+     "y": 1,
+     "width": 1146,
+     "height": 636
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 50,
+     "y": 444,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 42,
+     "y": 436,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1445,
+     "top": 840,
+     "right": 1542,
+     "bottom": 962
+    },
+    "anchorRect": {
+     "left": 1435,
+     "top": 830,
+     "right": 1545,
+     "bottom": 940
+    },
+    "workArea": {
+     "x": 60,
+     "y": 8,
+     "width": 1554,
+     "height": 1189
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 1422,
+     "y": 827,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 1410,
+     "y": 815,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 71,
+     "top": 43,
+     "right": 134,
+     "bottom": 142
+    },
+    "anchorRect": {
+     "left": 61,
+     "top": 33,
+     "right": 171,
+     "bottom": 143
+    },
+    "workArea": {
+     "x": 69,
+     "y": 33,
+     "width": 1627,
+     "height": 1036
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": -49,
+      "y": 43,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 142,
+     "y": 41,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 136,
+     "y": 35,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1008,
+     "top": 433,
+     "right": 1134,
+     "bottom": 512
+    },
+    "anchorRect": {
+     "left": 998,
+     "top": 423,
+     "right": 1108,
+     "bottom": 533
+    },
+    "workArea": {
+     "x": 26,
+     "y": 47,
+     "width": 1145,
+     "height": 1150
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 912,
+     "y": 418,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 906,
+     "y": 412,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1033,
+     "top": 490,
+     "right": 1132,
+     "bottom": 579
+    },
+    "anchorRect": {
+     "left": 1023,
+     "top": 480,
+     "right": 1133,
+     "bottom": 590
+    },
+    "workArea": {
+     "x": 32,
+     "y": 46,
+     "width": 1669,
+     "height": 934
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 645,
+     "top": 35,
+     "right": 798,
+     "bottom": 168
+    },
+    "anchorRect": {
+     "left": 635,
+     "top": 25,
+     "right": 745,
+     "bottom": 135
+    },
+    "workArea": {
+     "x": 35,
+     "y": 50,
+     "width": 850,
+     "height": 845
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 525,
+      "y": 35,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 765,
+     "y": 78,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 757,
+     "y": 70,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 431,
+     "top": 101,
+     "right": 539,
+     "bottom": 176
+    },
+    "anchorRect": {
+     "left": 421,
+     "top": 91,
+     "right": 531,
+     "bottom": 201
+    },
+    "workArea": {
+     "x": 73,
+     "y": 20,
+     "width": 887,
+     "height": 968
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 239,
+     "y": 65,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 227,
+     "y": 53,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 287,
+     "top": 164,
+     "right": 397,
+     "bottom": 274
+    },
+    "workArea": {
+     "x": 26,
+     "y": 42,
+     "width": 1908,
+     "height": 779
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 191,
+     "y": 164,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 185,
+     "y": 158,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 471,
+     "top": 549,
+     "right": 535,
+     "bottom": 657
+    },
+    "anchorRect": {
+     "left": 461,
+     "top": 539,
+     "right": 571,
+     "bottom": 649
+    },
+    "workArea": {
+     "x": 7,
+     "y": 36,
+     "width": 1506,
+     "height": 1004
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 351,
+      "y": 549,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 375,
+     "y": 635,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 369,
+     "y": 629,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 342,
+     "top": 136,
+     "right": 440,
+     "bottom": 246
+    },
+    "anchorRect": {
+     "left": 332,
+     "top": 126,
+     "right": 442,
+     "bottom": 236
+    },
+    "workArea": {
+     "x": 56,
+     "y": 18,
+     "width": 808,
+     "height": 1040
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 874,
+     "top": 689,
+     "right": 1001,
+     "bottom": 794
+    },
+    "anchorRect": {
+     "left": 864,
+     "top": 679,
+     "right": 974,
+     "bottom": 789
+    },
+    "workArea": {
+     "x": 33,
+     "y": 8,
+     "width": 1203,
+     "height": 822
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 754,
+     "y": 718,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 746,
+     "y": 710,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 708,
+     "top": 392,
+     "right": 837,
+     "bottom": 453
+    },
+    "anchorRect": {
+     "left": 698,
+     "top": 382,
+     "right": 808,
+     "bottom": 492
+    },
+    "workArea": {
+     "x": 31,
+     "y": 47,
+     "width": 937,
+     "height": 697
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "avoidRects": [
+     {
+      "x": 588,
+      "y": 392,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 516,
+     "y": 232,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 504,
+     "y": 220,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 698,
+     "top": 858,
+     "right": 783,
+     "bottom": 969
+    },
+    "anchorRect": {
+     "left": 688,
+     "top": 848,
+     "right": 798,
+     "bottom": 958
+    },
+    "workArea": {
+     "x": 23,
+     "y": 34,
+     "width": 1169,
+     "height": 1066
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 602,
+     "y": 859,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 596,
+     "y": 853,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1651,
+     "top": 376,
+     "right": 1773,
+     "bottom": 479
+    },
+    "anchorRect": {
+     "left": 1641,
+     "top": 366,
+     "right": 1751,
+     "bottom": 476
+    },
+    "workArea": {
+     "x": 33,
+     "y": 46,
+     "width": 1771,
+     "height": 1007
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 1708,
+     "y": 373,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 1702,
+     "y": 367,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 587,
+     "top": 528,
+     "right": 678,
+     "bottom": 681
+    },
+    "anchorRect": {
+     "left": 577,
+     "top": 518,
+     "right": 687,
+     "bottom": 628
+    },
+    "workArea": {
+     "x": 6,
+     "y": 8,
+     "width": 842,
+     "height": 845
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 467,
+      "y": 528,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 706,
+     "top": 523,
+     "right": 766,
+     "bottom": 659
+    },
+    "anchorRect": {
+     "left": 696,
+     "top": 513,
+     "right": 806,
+     "bottom": 623
+    },
+    "workArea": {
+     "x": 78,
+     "y": 40,
+     "width": 1108,
+     "height": 829
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 586,
+     "y": 567,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 578,
+     "y": 559,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 188,
+     "top": 7,
+     "right": 280,
+     "bottom": 109
+    },
+    "anchorRect": {
+     "left": 178,
+     "top": -3,
+     "right": 288,
+     "bottom": 107
+    },
+    "workArea": {
+     "x": 42,
+     "y": 14,
+     "width": 1464,
+     "height": 778
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 58,
+     "y": 30,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 46,
+     "y": 18,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 115,
+     "top": 254,
+     "right": 214,
+     "bottom": 352
+    },
+    "anchorRect": {
+     "left": 105,
+     "top": 244,
+     "right": 215,
+     "bottom": 354
+    },
+    "workArea": {
+     "x": 38,
+     "y": 8,
+     "width": 926,
+     "height": 892
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": -5,
+      "y": 254,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 222,
+     "y": 248,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 216,
+     "y": 242,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 937,
+     "top": 712,
+     "right": 1074,
+     "bottom": 793
+    },
+    "anchorRect": {
+     "left": 927,
+     "top": 702,
+     "right": 1037,
+     "bottom": 812
+    },
+    "workArea": {
+     "x": 41,
+     "y": 34,
+     "width": 1294,
+     "height": 748
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 841,
+     "y": 664,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 835,
+     "y": 658,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1476,
+     "top": 13,
+     "right": 1555,
+     "bottom": 80
+    },
+    "anchorRect": {
+     "left": 1466,
+     "top": 3,
+     "right": 1576,
+     "bottom": 113
+    },
+    "workArea": {
+     "x": 55,
+     "y": 20,
+     "width": 1818,
+     "height": 982
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1200,
+     "top": 386,
+     "right": 1310,
+     "bottom": 495
+    },
+    "anchorRect": {
+     "left": 1190,
+     "top": 376,
+     "right": 1300,
+     "bottom": 486
+    },
+    "workArea": {
+     "x": 10,
+     "y": 23,
+     "width": 1567,
+     "height": 1074
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 1080,
+      "y": 386,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 1080,
+     "y": 474,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 1072,
+     "y": 466,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 177,
+     "top": 441,
+     "right": 285,
+     "bottom": 581
+    },
+    "anchorRect": {
+     "left": 167,
+     "top": 431,
+     "right": 277,
+     "bottom": 541
+    },
+    "workArea": {
+     "x": 61,
+     "y": 3,
+     "width": 1035,
+     "height": 633
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 301,
+     "y": 437,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 289,
+     "y": 425,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 867,
+     "top": 158,
+     "right": 962,
+     "bottom": 239
+    },
+    "anchorRect": {
+     "left": 857,
+     "top": 148,
+     "right": 967,
+     "bottom": 258
+    },
+    "workArea": {
+     "x": 68,
+     "y": 26,
+     "width": 1097,
+     "height": 630
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 771,
+     "y": 144,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 765,
+     "y": 138,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 657,
+     "top": -4,
+     "right": 718,
+     "bottom": 101
+    },
+    "anchorRect": {
+     "left": 647,
+     "top": -14,
+     "right": 757,
+     "bottom": 96
+    },
+    "workArea": {
+     "x": 48,
+     "y": 19,
+     "width": 1594,
+     "height": 816
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "avoidRects": [
+     {
+      "x": 537,
+      "y": -4,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 561,
+     "y": 82,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 555,
+     "y": 76,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 975,
+     "top": 516,
+     "right": 1085,
+     "bottom": 626
+    },
+    "workArea": {
+     "x": 19,
+     "y": 27,
+     "width": 1426,
+     "height": 842
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 830,
+     "top": 173,
+     "right": 947,
+     "bottom": 324
+    },
+    "anchorRect": {
+     "left": 820,
+     "top": 163,
+     "right": 930,
+     "bottom": 273
+    },
+    "workArea": {
+     "x": 40,
+     "y": 41,
+     "width": 1403,
+     "height": 688
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 957,
+     "y": 225,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 949,
+     "y": 217,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 643,
+     "top": 469,
+     "right": 764,
+     "bottom": 543
+    },
+    "anchorRect": {
+     "left": 633,
+     "top": 459,
+     "right": 743,
+     "bottom": 569
+    },
+    "workArea": {
+     "x": 53,
+     "y": 18,
+     "width": 1557,
+     "height": 964
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 523,
+      "y": 469,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 451,
+     "y": 309,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 439,
+     "y": 297,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 771,
+     "top": 761,
+     "right": 922,
+     "bottom": 869
+    },
+    "anchorRect": {
+     "left": 761,
+     "top": 751,
+     "right": 871,
+     "bottom": 861
+    },
+    "workArea": {
+     "x": 85,
+     "y": 2,
+     "width": 1842,
+     "height": 1117
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 675,
+     "y": 760,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 669,
+     "y": 754,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 746,
+     "top": 510,
+     "right": 896,
+     "bottom": 662
+    },
+    "anchorRect": {
+     "left": 736,
+     "top": 500,
+     "right": 846,
+     "bottom": 610
+    },
+    "workArea": {
+     "x": 37,
+     "y": 0,
+     "width": 895,
+     "height": 860
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 650,
+     "y": 531,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 644,
+     "y": 525,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1900,
+     "top": 81,
+     "right": 2041,
+     "bottom": 222
+    },
+    "anchorRect": {
+     "left": 1890,
+     "top": 71,
+     "right": 2000,
+     "bottom": 181
+    },
+    "workArea": {
+     "x": 92,
+     "y": 30,
+     "width": 1948,
+     "height": 724
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 1780,
+      "y": 81,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 658,
+     "top": 604,
+     "right": 783,
+     "bottom": 703
+    },
+    "anchorRect": {
+     "left": 648,
+     "top": 594,
+     "right": 758,
+     "bottom": 704
+    },
+    "workArea": {
+     "x": 57,
+     "y": 43,
+     "width": 1684,
+     "height": 728
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 538,
+     "y": 630,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 530,
+     "y": 622,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 696,
+     "top": 313,
+     "right": 775,
+     "bottom": 453
+    },
+    "anchorRect": {
+     "left": 686,
+     "top": 303,
+     "right": 796,
+     "bottom": 413
+    },
+    "workArea": {
+     "x": 94,
+     "y": 31,
+     "width": 967,
+     "height": 704
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 504,
+     "y": 309,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 492,
+     "y": 297,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 169,
+     "top": 308,
+     "right": 260,
+     "bottom": 457
+    },
+    "anchorRect": {
+     "left": 159,
+     "top": 298,
+     "right": 269,
+     "bottom": 408
+    },
+    "workArea": {
+     "x": 30,
+     "y": 5,
+     "width": 1766,
+     "height": 1022
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 49,
+      "y": 308,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 73,
+     "y": 394,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 67,
+     "y": 388,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 129,
+     "top": 418,
+     "right": 262,
+     "bottom": 516
+    },
+    "anchorRect": {
+     "left": 119,
+     "top": 408,
+     "right": 229,
+     "bottom": 518
+    },
+    "workArea": {
+     "x": 25,
+     "y": 15,
+     "width": 910,
+     "height": 659
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 270,
+     "y": 412,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 264,
+     "y": 406,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 227,
+     "top": 62,
+     "right": 293,
+     "bottom": 154
+    },
+    "anchorRect": {
+     "left": 217,
+     "top": 52,
+     "right": 327,
+     "bottom": 162
+    },
+    "workArea": {
+     "x": 61,
+     "y": 43,
+     "width": 1387,
+     "height": 1079
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 442,
+     "top": 254,
+     "right": 581,
+     "bottom": 403
+    },
+    "anchorRect": {
+     "left": 432,
+     "top": 244,
+     "right": 542,
+     "bottom": 354
+    },
+    "workArea": {
+     "x": 4,
+     "y": 46,
+     "width": 1888,
+     "height": 723
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "avoidRects": [
+     {
+      "x": 322,
+      "y": 254,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 322,
+     "y": 342,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 314,
+     "y": 334,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 717,
+     "top": 180,
+     "right": 798,
+     "bottom": 334
+    },
+    "anchorRect": {
+     "left": 707,
+     "top": 170,
+     "right": 817,
+     "bottom": 280
+    },
+    "workArea": {
+     "x": 63,
+     "y": 4,
+     "width": 1296,
+     "height": 1056
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 525,
+     "y": 183,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 513,
+     "y": 171,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 330,
+     "top": 335,
+     "right": 464,
+     "bottom": 431
+    },
+    "anchorRect": {
+     "left": 320,
+     "top": 325,
+     "right": 430,
+     "bottom": 435
+    },
+    "workArea": {
+     "x": 81,
+     "y": 43,
+     "width": 1824,
+     "height": 1144
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 472,
+     "y": 328,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 466,
+     "y": 322,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 859,
+     "top": 741,
+     "right": 989,
+     "bottom": 885
+    },
+    "anchorRect": {
+     "left": 849,
+     "top": 731,
+     "right": 959,
+     "bottom": 841
+    },
+    "workArea": {
+     "x": 3,
+     "y": 42,
+     "width": 1741,
+     "height": 967
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 739,
+      "y": 741,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 763,
+     "y": 827,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 757,
+     "y": 821,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 672,
+     "top": 620,
+     "right": 770,
+     "bottom": 693
+    },
+    "anchorRect": {
+     "left": 662,
+     "top": 610,
+     "right": 772,
+     "bottom": 720
+    },
+    "workArea": {
+     "x": 70,
+     "y": 12,
+     "width": 895,
+     "height": 708
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 567,
+     "top": 650,
+     "right": 656,
+     "bottom": 752
+    },
+    "anchorRect": {
+     "left": 557,
+     "top": 640,
+     "right": 667,
+     "bottom": 750
+    },
+    "workArea": {
+     "x": 89,
+     "y": 25,
+     "width": 1014,
+     "height": 963
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 447,
+     "y": 677,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 439,
+     "y": 669,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 553,
+     "top": 41,
+     "right": 663,
+     "bottom": 151
+    },
+    "workArea": {
+     "x": 44,
+     "y": 10,
+     "width": 802,
+     "height": 1066
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": 443,
+      "y": 51,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 654,
+     "y": 26,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 642,
+     "y": 14,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 43,
+     "top": 507,
+     "right": 125,
+     "bottom": 661
+    },
+    "anchorRect": {
+     "left": 33,
+     "top": 497,
+     "right": 143,
+     "bottom": 607
+    },
+    "workArea": {
+     "x": 30,
+     "y": 0,
+     "width": 1240,
+     "height": 695
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 133,
+     "y": 529,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 127,
+     "y": 523,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 990,
+     "top": 515,
+     "right": 1081,
+     "bottom": 611
+    },
+    "anchorRect": {
+     "left": 980,
+     "top": 505,
+     "right": 1090,
+     "bottom": 615
+    },
+    "workArea": {
+     "x": 17,
+     "y": 36,
+     "width": 1234,
+     "height": 899
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 894,
+     "y": 508,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 888,
+     "y": 502,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 139,
+     "top": 1134,
+     "right": 258,
+     "bottom": 1264
+    },
+    "anchorRect": {
+     "left": 129,
+     "top": 1124,
+     "right": 239,
+     "bottom": 1234
+    },
+    "workArea": {
+     "x": 78,
+     "y": 45,
+     "width": 899,
+     "height": 1179
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 19,
+      "y": 1134,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 339,
+     "top": 668,
+     "right": 418,
+     "bottom": 800
+    },
+    "anchorRect": {
+     "left": 329,
+     "top": 658,
+     "right": 439,
+     "bottom": 768
+    },
+    "workArea": {
+     "x": 73,
+     "y": 23,
+     "width": 1547,
+     "height": 1102
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 428,
+     "y": 710,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 420,
+     "y": 702,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 89,
+     "top": 322,
+     "right": 217,
+     "bottom": 421
+    },
+    "anchorRect": {
+     "left": 79,
+     "top": 312,
+     "right": 189,
+     "bottom": 422
+    },
+    "workArea": {
+     "x": 59,
+     "y": 36,
+     "width": 1282,
+     "height": 750
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 233,
+     "y": 298,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 221,
+     "y": 286,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1654,
+     "top": 835,
+     "right": 1797,
+     "bottom": 944
+    },
+    "anchorRect": {
+     "left": 1644,
+     "top": 825,
+     "right": 1754,
+     "bottom": 935
+    },
+    "workArea": {
+     "x": 12,
+     "y": 39,
+     "width": 1693,
+     "height": 920
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "avoidRects": [
+     {
+      "x": 1534,
+      "y": 835,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 1558,
+     "y": 719,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 1552,
+     "y": 713,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 1067,
+     "top": 416,
+     "right": 1150,
+     "bottom": 567
+    },
+    "anchorRect": {
+     "left": 1057,
+     "top": 406,
+     "right": 1167,
+     "bottom": 516
+    },
+    "workArea": {
+     "x": 46,
+     "y": 11,
+     "width": 1414,
+     "height": 808
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 971,
+     "y": 437,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 965,
+     "y": 431,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 959,
+     "top": 860,
+     "right": 1047,
+     "bottom": 999
+    },
+    "anchorRect": {
+     "left": 949,
+     "top": 850,
+     "right": 1059,
+     "bottom": 960
+    },
+    "workArea": {
+     "x": 53,
+     "y": 27,
+     "width": 1308,
+     "height": 880
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 716,
+     "top": 445,
+     "right": 797,
+     "bottom": 553
+    },
+    "anchorRect": {
+     "left": 706,
+     "top": 435,
+     "right": 816,
+     "bottom": 545
+    },
+    "workArea": {
+     "x": 24,
+     "y": 32,
+     "width": 1646,
+     "height": 1113
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "sidePreference": "up",
+    "avoidRects": [
+     {
+      "x": 596,
+      "y": 445,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 596,
+     "y": 533,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 588,
+     "y": 525,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 867,
+     "top": 160,
+     "right": 957,
+     "bottom": 265
+    },
+    "anchorRect": {
+     "left": 857,
+     "top": 150,
+     "right": 967,
+     "bottom": 260
+    },
+    "workArea": {
+     "x": 96,
+     "y": 11,
+     "width": 1106,
+     "height": 1105
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 675,
+     "y": 139,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 663,
+     "y": 127,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 421,
+     "top": 471,
+     "right": 522,
+     "bottom": 561
+    },
+    "anchorRect": {
+     "left": 411,
+     "top": 461,
+     "right": 521,
+     "bottom": 571
+    },
+    "workArea": {
+     "x": 61,
+     "y": 50,
+     "width": 886,
+     "height": 1177
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "left",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 325,
+     "y": 461,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 319,
+     "y": 455,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 32,
+     "top": 463,
+     "right": 170,
+     "bottom": 612
+    },
+    "anchorRect": {
+     "left": 22,
+     "top": 453,
+     "right": 132,
+     "bottom": 563
+    },
+    "workArea": {
+     "x": 29,
+     "y": 43,
+     "width": 1313,
+     "height": 943
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "right",
+    "avoidRects": [
+     {
+      "x": -88,
+      "y": 463,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 178,
+     "y": 483,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 172,
+     "y": 477,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 784,
+     "top": 760,
+     "right": 854,
+     "bottom": 885
+    },
+    "anchorRect": {
+     "left": 774,
+     "top": 750,
+     "right": 884,
+     "bottom": 860
+    },
+    "workArea": {
+     "x": 70,
+     "y": 22,
+     "width": 966,
+     "height": 875
+    },
+    "coinCount": 0,
+    "scale": 1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 521,
+     "top": 652,
+     "right": 655,
+     "bottom": 728
+    },
+    "anchorRect": {
+     "left": 511,
+     "top": 642,
+     "right": 621,
+     "bottom": 752
+    },
+    "workArea": {
+     "x": 13,
+     "y": 20,
+     "width": 1202,
+     "height": 1128
+    },
+    "coinCount": 1,
+    "scale": 1.25,
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 1,
+    "contentBounds": {
+     "x": 401,
+     "y": 666,
+     "width": 110,
+     "height": 48
+    },
+    "bounds": {
+     "x": 393,
+     "y": 658,
+     "width": 126,
+     "height": 66
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 524,
+     "top": 249,
+     "right": 655,
+     "bottom": 373
+    },
+    "anchorRect": {
+     "left": 514,
+     "top": 239,
+     "right": 624,
+     "bottom": 349
+    },
+    "workArea": {
+     "x": 11,
+     "y": 27,
+     "width": 1948,
+     "height": 772
+    },
+    "coinCount": 2,
+    "scale": 2,
+    "sidePreference": "left",
+    "avoidRects": [
+     {
+      "x": 404,
+      "y": 249,
+      "width": 100,
+      "height": 80
+     },
+     {
+      "left": 0,
+      "top": 0,
+      "right": 10,
+      "bottom": 10
+     }
+    ]
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 2,
+    "contentBounds": {
+     "x": 332,
+     "y": 341,
+     "width": 176,
+     "height": 148
+    },
+    "bounds": {
+     "x": 320,
+     "y": 329,
+     "width": 200,
+     "height": 176
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": {
+     "left": 192,
+     "top": 88,
+     "right": 288,
+     "bottom": 206
+    },
+    "anchorRect": {
+     "left": 182,
+     "top": 78,
+     "right": 292,
+     "bottom": 188
+    },
+    "workArea": {
+     "x": 69,
+     "y": 22,
+     "width": 953,
+     "height": 676
+    },
+    "coinCount": 3,
+    "scale": 0,
+    "sidePreference": "right",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "right",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 296,
+     "y": 92,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 290,
+     "y": 86,
+     "width": 100,
+     "height": 124
+    }
+   }
+  },
+  {
+   "input": {
+    "hitRect": null,
+    "anchorRect": {
+     "left": 729,
+     "top": 83,
+     "right": 839,
+     "bottom": 193
+    },
+    "workArea": {
+     "x": 7,
+     "y": 1,
+     "width": 877,
+     "height": 691
+    },
+    "coinCount": 4,
+    "scale": -1,
+    "sidePreference": "up",
+    "avoidRects": []
+   },
+   "output": {
+    "side": "left",
+    "visibleCoins": 3,
+    "contentBounds": {
+     "x": 633,
+     "y": 83,
+     "width": 88,
+     "height": 110
+    },
+    "bounds": {
+     "x": 627,
+     "y": 77,
+     "width": 100,
+     "height": 124
+    }
+   }
+  }
+ ]
+}

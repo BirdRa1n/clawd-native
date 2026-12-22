@@ -1,0 +1,7 @@
+{
+  "upstream": "hooks/kiro-install.js",
+  "status": 0,
+  "files": {
+    ".kiro/agents/clawd.json": "{\n  \"name\": \"clawd\",\n  \"description\": \"Clawd desktop pet hook integration\",\n  \"hooks\": {\n    \"agentSpawn\": [\n      {\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-hook.js\\\"\"\n      }\n    ],\n    \"userPromptSubmit\": [\n      {\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-hook.js\\\"\"\n      }\n    ],\n    \"preToolUse\": [\n      {\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-hook.js\\\"\"\n      }\n    ],\n    \"postToolUse\": [\n      {\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-hook.js\\\"\"\n      }\n    ],\n    \"stop\": [\n      {\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/kiro-hook.js\\\"\"\n      }\n    ]\n  }\n}"
+  }
+}

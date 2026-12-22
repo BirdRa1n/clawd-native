@@ -5,6 +5,7 @@
 
 use super::bubble::label;
 use super::panel::{floating_panel, set_on_top};
+use super::text_scale::{scaled, text_scale};
 use super::{system_is_dark, to_appkit};
 use crate::Rect;
 use clawd_core::hud::{Attention, Badge, Label, ROW_HEIGHT, Row, Tone};
@@ -28,6 +29,7 @@ const LABEL_GAP: f64 = 5.0;
 const LABEL_PADDING: [f64; 2] = [5.0, 2.0];
 const DOT: f64 = 8.0;
 const ICON: f64 = 11.0;
+const LEAST_TIME: f64 = 20.0;
 const PIN: f64 = 16.0;
 /// The most of a row the labels take, unless they need more to be whole.
 const LABELS_SHARE: f64 = 0.58;
@@ -59,7 +61,7 @@ fn muted_colour(dark: bool) -> Retained<NSColor> {
     pick(dark, (107, 107, 112, 1.0), (161, 161, 170, 1.0))
 }
 
-fn dot_colour(badge: Badge, dark: bool) -> Retained<NSColor> {
+pub(super) fn dot_colour(badge: Badge, dark: bool) -> Retained<NSColor> {
     match badge {
         Badge::Running => colour((22, 163, 74, 1.0)),
         Badge::Done => pick(dark, (37, 99, 235, 1.0), (96, 165, 250, 1.0)),
@@ -90,7 +92,7 @@ fn tone_colours(tone: Tone, dark: bool) -> [Retained<NSColor>; 2] {
 
 fn font(size: f64, weight: NSFontWeight) -> Retained<NSFont> {
     // The digits do not jump as they count.
-    NSFont::monospacedDigitSystemFontOfSize_weight(size, weight)
+    NSFont::monospacedDigitSystemFontOfSize_weight(scaled(size), weight)
 }
 
 fn weights() -> [NSFontWeight; 4] {
@@ -226,10 +228,10 @@ impl HudView {
         if point.x < 0.0 || point.x >= size.width || point.y < 0.0 {
             return None;
         }
-        if point.x >= size.width - RIGHT && point.y < ROW_HEIGHT {
+        if point.x >= size.width - scaled(RIGHT) && point.y < scaled(ROW_HEIGHT) {
             return Some(HudClick::Pin);
         }
-        let row = (point.y / ROW_HEIGHT) as usize;
+        let row = (point.y / scaled(ROW_HEIGHT)) as usize;
         (row < self.ivars().rows.get()).then_some(HudClick::Row(row))
     }
 
@@ -244,21 +246,25 @@ impl HudView {
         let size = self.frame().size;
         // The border is half outside its path.
         let edge = area(0.5, 0.5, size.width - 1.0, size.height - 1.0);
-        let shape = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(edge, RADIUS, RADIUS);
+        let shape = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(
+            edge,
+            scaled(RADIUS),
+            scaled(RADIUS),
+        );
         pick(dark, (255, 255, 255, 0.94), (32, 32, 36, 0.94)).setFill();
         shape.fill();
         if let Some(row) = self.ivars().over.get() {
             let row = area(
                 1.0,
-                1.0 + row as f64 * ROW_HEIGHT,
+                1.0 + row as f64 * scaled(ROW_HEIGHT),
                 size.width - 2.0,
-                ROW_HEIGHT,
+                scaled(ROW_HEIGHT),
             );
             pick(dark, (0, 0, 0, 0.06), (255, 255, 255, 0.08)).setFill();
             NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(
                 row,
-                RADIUS - 1.0,
-                RADIUS - 1.0,
+                scaled(RADIUS) - 1.0,
+                scaled(RADIUS) - 1.0,
             )
             .fill();
         }
@@ -288,7 +294,7 @@ impl HudView {
         let height = text.fittingSize().height;
         text.setFrame(area(
             x,
-            row_top + (ROW_HEIGHT - height) / 2.0,
+            row_top + (scaled(ROW_HEIGHT) - height) / 2.0,
             width,
             height,
         ));
@@ -301,7 +307,7 @@ impl HudView {
         let icon = NSImageView::imageViewWithImage(&image, self.mtm());
         icon.setContentTintColor(Some(colour));
         icon.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
-        icon.setFrame(area(x, y, ICON, ICON));
+        icon.setFrame(area(x, y, scaled(ICON), scaled(ICON)));
         self.addSubview(&icon);
     }
 
@@ -323,7 +329,7 @@ impl HudView {
         }
         self.removeAllToolTips();
         for (index, row) in rows.iter().enumerate() {
-            self.fill_row(row, 1.0 + index as f64 * ROW_HEIGHT, width, dark);
+            self.fill_row(row, 1.0 + index as f64 * scaled(ROW_HEIGHT), width, dark);
         }
         let colour = if pinned {
             colour((245, 158, 11, 1.0))
@@ -331,20 +337,39 @@ impl HudView {
             muted_colour(dark)
         };
         let name = if pinned { "pin.fill" } else { "pin" };
-        let inset = (PIN - ICON) / 2.0;
-        let (x, y) = (width - 5.0 - PIN, 1.0 + (ROW_HEIGHT - PIN) / 2.0);
+        let inset = (scaled(PIN) - scaled(ICON)) / 2.0;
+        let (x, y) = (
+            width - 5.0 - scaled(PIN),
+            1.0 + (scaled(ROW_HEIGHT) - scaled(PIN)) / 2.0,
+        );
         self.icon(name, &colour, x + inset, y + inset);
-        self.tooltip(area(x, y, PIN, PIN), pin_tooltip);
+        self.tooltip(area(x, y, scaled(PIN), scaled(PIN)), pin_tooltip);
         self.setNeedsDisplay(true);
     }
 
     fn fill_row(&self, row: &Row, top: f64, width: f64, dark: bool) {
         let [regular, medium, semibold, _] = weights();
-        let mut left = LEFT;
+        let mut left = scaled(LEFT);
         if let Some(badge) = row.dot {
-            let dot = area(left, top + (ROW_HEIGHT - DOT) / 2.0, DOT, DOT);
-            self.patch(dot, DOT / 2.0, dot_colour(badge, dark));
-            left += DOT + GAP;
+            let dot = area(
+                left,
+                top + (scaled(ROW_HEIGHT) - scaled(DOT)) / 2.0,
+                scaled(DOT),
+                scaled(DOT),
+            );
+            self.patch(dot, scaled(DOT) / 2.0, dot_colour(badge, dark));
+            left += scaled(DOT) + scaled(GAP);
+        }
+
+        if let Some(percent) = row.plan {
+            // A thin line under the row, over a fainter one of its whole length.
+            let whole = width - left - scaled(RIGHT);
+            let y = top + scaled(ROW_HEIGHT) - 2.0;
+            let colour = dot_colour(Badge::Running, dark);
+            let faint = colour.colorWithAlphaComponent(0.2);
+            self.patch(area(left, y, whole, 2.0), 1.0, faint);
+            let done = whole * f64::from(percent.min(100)) / 100.0;
+            self.patch(area(left, y, done, 2.0), 1.0, colour);
         }
 
         // From the right: the time gives way first, the labels never.
@@ -359,41 +384,53 @@ impl HudView {
             .collect();
         let time = (row.elapsed.as_deref())
             .map(|time| self.text(time, &font(12.0, regular), &muted_colour(dark)));
-        let mut fixed = if row.bell { ICON + LABEL_GAP } else { 0.0 };
+        let mut fixed = if row.bell {
+            scaled(ICON) + scaled(LABEL_GAP)
+        } else {
+            0.0
+        };
         for (_, _, w, _) in &labels {
-            fixed += w + 2.0 * LABEL_PADDING[0] + LABEL_GAP;
+            fixed += w + 2.0 * scaled(LABEL_PADDING[0]) + scaled(LABEL_GAP);
         }
-        let end = width - RIGHT;
+        let end = width - scaled(RIGHT);
         let whole = time.as_ref().map_or(0.0, |(_, w)| *w);
-        let for_time = whole.min((width * LABELS_SHARE - fixed).max(0.0));
+        let mut for_time = whole.min((width * LABELS_SHARE - fixed).max(0.0));
+        // Too little of it to read.
+        if for_time < whole && for_time < scaled(LEAST_TIME) {
+            for_time = 0.0;
+        }
         let mut x = if time.is_some() {
             end - fixed - for_time
         } else {
-            end - (fixed - LABEL_GAP).max(0.0)
+            end - (fixed - scaled(LABEL_GAP)).max(0.0)
         };
-        let room = (x - GAP - left).max(0.0);
+        let room = (x - scaled(GAP) - left).max(0.0);
 
         if row.bell {
-            let y = top + (ROW_HEIGHT - ICON) / 2.0;
+            let y = top + (scaled(ROW_HEIGHT) - scaled(ICON)) / 2.0;
             self.icon("bell.fill", &dot_colour(Badge::Done, dark), x, y);
-            x += ICON + LABEL_GAP;
+            x += scaled(ICON) + scaled(LABEL_GAP);
         }
         for (label, text, w, behind) in labels {
-            let [across, down] = LABEL_PADDING;
+            let [across, down] = LABEL_PADDING.map(scaled);
             let height = text.fittingSize().height + 2.0 * down - 2.0;
             let chip = area(
                 x,
-                top + (ROW_HEIGHT - height) / 2.0,
+                top + (scaled(ROW_HEIGHT) - height) / 2.0,
                 w + 2.0 * across,
                 height,
             );
             self.patch(chip, 3.0, behind);
             self.put(&text, x + across, top, w);
             self.tooltip(chip, &label.tooltip);
-            x += w + 2.0 * across + LABEL_GAP;
+            x += w + 2.0 * across + scaled(LABEL_GAP);
         }
         if let Some((time, _)) = time {
-            self.put(&time, x, top, for_time);
+            if for_time > 0.0 {
+                self.put(&time, x, top, for_time);
+            } else {
+                time.removeFromSuperview();
+            }
         }
 
         let (weight, colour) = match row.session {
@@ -402,7 +439,7 @@ impl HudView {
         };
         let (title, _) = self.text(&row.title, &font(12.0, weight), &colour);
         self.put(&title, left, top, room);
-        self.tooltip(area(left, top, room, ROW_HEIGHT), &row.tooltip);
+        self.tooltip(area(left, top, room, scaled(ROW_HEIGHT)), &row.tooltip);
     }
 
     fn tooltip(&self, area: NSRect, text: &str) {
@@ -424,6 +461,7 @@ struct Content {
     pinned: bool,
     pin_tooltip: String,
     dark: bool,
+    scale: f64,
 }
 
 pub struct Hud {
@@ -457,6 +495,7 @@ impl Hud {
             pinned,
             pin_tooltip: pin_tooltip.into(),
             dark: system_is_dark(),
+            scale: text_scale(),
         };
         let changed = self.content.borrow().as_ref() != Some(&content);
         self.move_to(frame);
@@ -570,7 +609,12 @@ impl AttentionBadge {
         let view: Retained<BadgeView> =
             unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
         let [.., heavy] = weights();
-        let mark = label(mtm, "", &font(13.0, heavy), false);
+        let mark = label(
+            mtm,
+            "",
+            &NSFont::systemFontOfSize_weight(13.0, heavy),
+            false,
+        );
         view.addSubview(&mark);
         panel.setContentView(Some(&view));
         Self { panel, view, mark }

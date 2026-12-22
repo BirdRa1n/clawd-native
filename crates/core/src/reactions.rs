@@ -41,13 +41,53 @@ pub struct ReactionRules {
     /// One of them plays once after `idle_after` with a still cursor.
     pub idle: Vec<Reaction>,
     pub idle_after: u64,
+    /// What the pet does when it works, celebrates and so on, to be played now and then while it
+    /// has nothing to do. `duration` is before `Reactions` varies it.
+    pub activities: Vec<Reaction>,
 }
+
+/// How often the drawings of other states play while idle. Off without one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pace {
+    Low,
+    Medium,
+    High,
+}
+
+impl Pace {
+    /// An unknown name is the original's default.
+    pub fn from_name(name: &str) -> Self {
+        match name {
+            "low" => Self::Low,
+            "high" => Self::High,
+            _ => Self::Medium,
+        }
+    }
+
+    /// The shortest and the longest wait: for the first one since the pet is idle, and for the
+    /// others.
+    fn wait(self, is_first: bool) -> [u64; 2] {
+        match (self, is_first) {
+            (Self::Low, true) => [30_000, 45_000],
+            (Self::Low, false) => [120_000, 180_000],
+            (Self::Medium, true) => [20_000, 30_000],
+            (Self::Medium, false) => [60_000, 100_000],
+            (Self::High, true) => [12_000, 18_000],
+            (Self::High, false) => [30_000, 50_000],
+        }
+    }
+}
+
+/// How long until another try, once nothing is in the way of an activity.
+const ACTIVITY_RETRY: u64 = 4_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Click,
     Drag,
     Idle,
+    /// Of another state, on its own.
+    Activity,
 }
 
 struct Playing {
@@ -76,6 +116,11 @@ pub struct Reactions {
     idle_played: bool,
     /// The pet walks: nothing plays over the walk.
     held: bool,
+    pace: Option<Pace>,
+    /// When the next activity is due.
+    activity_at: Option<u64>,
+    /// Something the pet should not play over: work, a question, or that nobody can see it.
+    activities_wait: bool,
 }
 
 impl Reactions {
@@ -90,7 +135,58 @@ impl Reactions {
             still_since: now_ms,
             idle_played: false,
             held: false,
+            pace: None,
+            activity_at: None,
+            activities_wait: false,
         }
+    }
+
+    /// Whether the drawings of other states play now and then while idle.
+    pub fn set_pace(&mut self, pace: Option<Pace>, now_ms: u64) {
+        if self.pace == pace {
+            return;
+        }
+        self.pace = pace;
+        if pace.is_none() {
+            self.end_activity();
+        }
+        // One that plays is not cut short, and plans the next when it ends.
+        if !self.plays_activity() {
+            self.plan_activity(true, now_ms);
+        }
+    }
+
+    /// While on, no activity starts. One that was due waits a little more after.
+    pub fn hold_activities(&mut self, on: bool, now_ms: u64) {
+        if self.activities_wait == on {
+            return;
+        }
+        self.activities_wait = on;
+        if !on && let Some(at) = &mut self.activity_at {
+            *at = (*at).max(now_ms + ACTIVITY_RETRY);
+        }
+    }
+
+    fn plays_activity(&self) -> bool {
+        (self.playing.as_ref()).is_some_and(|playing| playing.kind == Kind::Activity)
+    }
+
+    fn end_activity(&mut self) {
+        self.playing
+            .take_if(|playing| playing.kind == Kind::Activity);
+    }
+
+    fn plan_activity(&mut self, is_first: bool, now_ms: u64) {
+        let pace = self.pace.filter(|_| self.state == State::Idle);
+        self.activity_at = pace.map(|pace| {
+            let [min, max] = pace.wait(is_first);
+            now_ms + min + ((self.random)() * (max - min) as f64) as u64
+        });
+    }
+
+    fn activity_due(&self) -> Option<u64> {
+        let waits = self.activities_wait || self.rules.activities.is_empty() || !self.can_play();
+        self.activity_at.filter(|_| !waits)
     }
 
     pub fn rules(&self) -> &ReactionRules {
@@ -126,6 +222,7 @@ impl Reactions {
     pub fn state_changed(&mut self, state: State, now_ms: u64) {
         self.state = state;
         self.start_over(now_ms);
+        self.plan_activity(true, now_ms);
     }
 
     fn start_over(&mut self, now_ms: u64) {
@@ -182,6 +279,19 @@ impl Reactions {
         }
     }
 
+    /// The owner wants to see this drawing, whatever the pet is doing.
+    pub fn preview(&mut self, file: String, duration: u64, now_ms: u64) {
+        self.tick(now_ms);
+        self.clicks = None;
+        if !self.do_not_disturb {
+            self.playing = Some(Playing {
+                file,
+                kind: Kind::Click,
+                ends_at: Some(now_ms + duration),
+            });
+        }
+    }
+
     pub fn drag_end(&mut self, now_ms: u64) {
         self.tick(now_ms);
         self.playing.take_if(|playing| playing.kind == Kind::Drag);
@@ -205,7 +315,8 @@ impl Reactions {
     pub fn next_wake(&self) -> Option<u64> {
         let ends = self.playing.as_ref().and_then(|playing| playing.ends_at);
         let decides = self.clicks.as_ref().map(|clicks| clicks.until);
-        [ends, decides, self.idle_at()].into_iter().flatten().min()
+        let wakes = [ends, decides, self.idle_at(), self.activity_due()];
+        wakes.into_iter().flatten().min()
     }
 
     fn idle_at(&self) -> Option<u64> {
@@ -233,6 +344,16 @@ impl Reactions {
             }
             return;
         }
+        if self.activity_due().is_some_and(|at| at <= due) {
+            let mut activity =
+                self.rules.activities[self.pick(self.rules.activities.len())].clone();
+            // Never quite the same, and never as long as the minutes some states last.
+            let varied = activity.duration as f64 * (0.85 + (self.random)() * 0.3);
+            activity.duration = (varied.round() as u64).clamp(2_000, 8_000);
+            self.play(&activity, Kind::Activity, due);
+            self.plan_activity(false, due + activity.duration);
+            return;
+        }
         let idle = self.rules.idle[self.pick(self.rules.idle.len())].clone();
         self.play(&idle, Kind::Idle, due);
         self.idle_played = true;
@@ -253,9 +374,8 @@ impl Reactions {
     }
 
     fn play(&mut self, reaction: &Reaction, kind: Kind, now_ms: u64) {
-        let idle_drawing = |playing: &mut Playing| playing.kind == Kind::Idle;
         if kind == Kind::Click {
-            self.playing.take_if(idle_drawing);
+            (self.playing).take_if(|playing| matches!(playing.kind, Kind::Idle | Kind::Activity));
         }
         if self.can_play() {
             self.playing = Some(Playing {

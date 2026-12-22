@@ -1,5 +1,5 @@
 use clawd_core::{
-    Drag, Event, Machine, Reaction, ReactionRules, Reactions, Rules, Side, Spin, State,
+    Drag, Event, Machine, Pace, Reaction, ReactionRules, Reactions, Rules, Side, Spin, State,
 };
 
 const IDLE_AFTER: u64 = 20_250;
@@ -24,6 +24,7 @@ fn rules() -> ReactionRules {
         },
         idle: one("look", 6_500).into_iter().collect(),
         idle_after: IDLE_AFTER,
+        activities: Vec::new(),
     }
 }
 
@@ -281,4 +282,92 @@ fn no_idle_drawing_while_walking() {
     // The wait starts when the walk ends.
     pet.hold(false, 30_000);
     assert_eq!(pet.next_wake(), Some(30_000 + IDLE_AFTER));
+}
+
+#[test]
+fn a_preview_plays_over_any_state() {
+    let mut pet = reactions(0.0);
+    pet.state_changed(State::Working, 1_000);
+    pet.preview("happy".into(), 3_000, 2_000);
+    assert_eq!(pet.file(), Some("happy"));
+    assert_eq!(pet.next_wake(), Some(5_000));
+    pet.tick(5_000);
+    assert_eq!(pet.file(), None);
+    // What the pet has to say comes first, and a sleeping pet is left alone.
+    pet.preview("happy".into(), 3_000, 6_000);
+    pet.state_changed(State::Notification, 6_500);
+    assert_eq!(pet.file(), None);
+    pet.set_do_not_disturb(true, 7_000);
+    pet.preview("happy".into(), 3_000, 8_000);
+    assert_eq!(pet.file(), None);
+}
+
+/// Nothing else plays on its own, so only activities are seen.
+fn busy_pet(random: f64) -> Reactions {
+    let rules = ReactionRules {
+        idle: Vec::new(),
+        activities: one("dance", 4_000).into_iter().collect(),
+        ..rules()
+    };
+    let mut pet = Reactions::new(rules, 0, move || random);
+    pet.set_pace(Some(Pace::Medium), 0);
+    pet
+}
+
+#[test]
+fn an_activity_plays_now_and_then_while_idle() {
+    let mut pet = busy_pet(0.5);
+    assert_eq!(pet.next_wake(), Some(25_000));
+    pet.tick(25_000);
+    assert_eq!(pet.file(), Some("dance"));
+    // The cursor does not end it.
+    pet.cursor_moved(26_000);
+    assert_eq!(pet.file(), Some("dance"));
+    pet.tick(29_000);
+    assert_eq!(pet.file(), None);
+    assert_eq!(pet.next_wake(), Some(29_000 + 80_000));
+}
+
+#[test]
+fn activities_last_between_two_and_eight_seconds() {
+    for (length, shown) in [(300_000, 8_000), (500, 2_000)] {
+        let mut pet = busy_pet(0.5);
+        let rules = ReactionRules {
+            idle: Vec::new(),
+            activities: one("dance", length).into_iter().collect(),
+            ..rules()
+        };
+        pet.set_rules(rules, 0);
+        pet.tick(25_000);
+        assert_eq!(pet.next_wake(), Some(25_000 + shown));
+    }
+}
+
+#[test]
+fn an_activity_waits_for_what_is_in_its_way() {
+    let mut pet = busy_pet(0.5);
+    pet.hold_activities(true, 1_000);
+    assert_eq!(pet.next_wake(), None);
+    pet.hold_activities(false, 60_000);
+    assert_eq!(pet.next_wake(), Some(64_000));
+    // Work starts the wait over.
+    pet.state_changed(State::Working, 61_000);
+    assert_eq!(pet.next_wake(), None);
+    pet.state_changed(State::Idle, 70_000);
+    assert_eq!(pet.next_wake(), Some(95_000));
+}
+
+#[test]
+fn activities_come_back_after_a_drag_and_end_when_turned_off() {
+    let mut pet = busy_pet(0.5);
+    pet.tick(25_000);
+    pet.drag(None, 26_000);
+    assert_eq!(pet.file(), Some("drag"));
+    pet.drag_end(27_000);
+    assert_eq!(pet.next_wake(), Some(29_000 + 80_000));
+    pet.tick(109_000);
+    assert_eq!(pet.file(), Some("dance"));
+    pet.set_pace(None, 109_500);
+    assert_eq!(pet.file(), None);
+    assert_eq!(pet.next_wake(), None);
 }

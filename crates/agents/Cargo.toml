@@ -11,3 +11,9 @@ workspace = true
 
 [dependencies]
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.191"
+
+[dev-dependencies]
+clawd-core = { path = "../core" }

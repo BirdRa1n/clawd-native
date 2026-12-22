@@ -1,0 +1,733 @@
+{
+  "ids": [
+    {
+      "path": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "name": "my tool",
+      "id": "custom-my-tool-4012c4f92460"
+    },
+    {
+      "path": "/usr/local/bin/super_agent",
+      "name": "super agent",
+      "id": "custom-super-agent-db7d6840253d"
+    },
+    {
+      "path": "/opt/x/Ünïcode Tööl",
+      "name": "Ünïcode Tööl",
+      "id": "custom-n-code-t-l-33251b4dd912"
+    },
+    {
+      "path": "/opt/x/.hidden",
+      "name": ".hidden",
+      "id": "custom-hidden-8b279ba45ee2"
+    },
+    {
+      "path": "/opt/x/---",
+      "name": "Custom application",
+      "id": "custom-custom-application-7417bad53edc"
+    },
+    {
+      "path": "/opt/x/a-very-long-name-for-a-program-that-goes-on-and-on-forever",
+      "name": "a very long name for a program that goes on and on forever",
+      "id": "custom-a-very-long-name-for-a-program-t-6651c1f26039"
+    }
+  ],
+  "trees": {
+    "Tool.app": {
+      "files": [
+        [
+          "Contents/MacOS/Tool",
+          true
+        ],
+        [
+          "Contents/MacOS/Tool Helper",
+          true
+        ],
+        [
+          "Contents/Info.plist",
+          false
+        ]
+      ],
+      "picked": "Contents/MacOS/Tool",
+      "name": "Tool",
+      "process_name": "Tool"
+    },
+    "mytool": {
+      "files": [
+        [
+          "mytool-updater",
+          true
+        ],
+        [
+          "mytool",
+          true
+        ],
+        [
+          "README",
+          false
+        ]
+      ],
+      "picked": "mytool",
+      "name": "mytool",
+      "process_name": "mytool"
+    },
+    "agent": {
+      "files": [
+        [
+          "run",
+          true
+        ],
+        [
+          "uninstall",
+          true
+        ]
+      ],
+      "picked": "run",
+      "name": "run",
+      "process_name": "run"
+    },
+    "only-helpers": {
+      "files": [
+        [
+          "crash-reporter",
+          true
+        ],
+        [
+          "setup",
+          true
+        ]
+      ],
+      "picked": null,
+      "name": null,
+      "process_name": null
+    },
+    "nothing": {
+      "files": [
+        [
+          "notes.txt",
+          false
+        ]
+      ],
+      "picked": null,
+      "name": null,
+      "process_name": null
+    },
+    "close": {
+      "files": [
+        [
+          "close-cli",
+          true
+        ],
+        [
+          "zz",
+          true
+        ]
+      ],
+      "picked": "close-cli",
+      "name": "close cli",
+      "process_name": "close-cli"
+    }
+  },
+  "saved": [
+    {
+      "id": "custom-my-tool-4012c4f92460",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-my-tool-4012c4f92460",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-UPPER-0123456789ab",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-super-agent-db7d6840253d",
+      "name": "",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-super-agent-db7d6840253d",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "work"
+    },
+    "not an object",
+    {
+      "id": "custom-tool0-e75c6185a974",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool1-deac89aeb3ec",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool2-20fbd0206fca",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool3-f5aaa1fd2859",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool4-c2f2f929e310",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool5-7d3e80d860b9",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool6-a46a76cde804",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool7-df935a4fbcd0",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool8-1566695ce7be",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool9-5e00f0237ac7",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool10-ec56442780e5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool11-e44829a775b5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool12-621ea6de2544",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool13-3a17e4e7589a",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool14-8d2887d2c482",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool15-af991be438a0",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool16-4cfd5e930ff7",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool17-6b95e0d0109d",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool18-ab423d2d33a5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool19-abb163020c8a",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool20-ed818bcf81e5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool21-2914705800a8",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool22-1fa7496b03b6",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool23-4cae023777a6",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool24-6f8aa3e0f88f",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool25-7492591717a7",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool26-7f16a5b3a553",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool27-7447978be382",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool28-48b767b46df8",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool29-67d0337878ca",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool30-28350b7574aa",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool31-bb414d3c3821",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool32-653026a2e9d0",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool33-da753ca80e6a",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool34-c4ab277d0a7c",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool35-7a575b0ee629",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool36-7e74668a52df",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool37-a9bc5e544d04",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool38-8625717e410c",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    },
+    {
+      "id": "custom-tool39-1efb3e3176ff",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool"
+    }
+  ],
+  "kept": [
+    {
+      "id": "custom-my-tool-4012c4f92460",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-super-agent-db7d6840253d",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "work"
+    },
+    {
+      "id": "custom-tool0-e75c6185a974",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool1-deac89aeb3ec",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool2-20fbd0206fca",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool3-f5aaa1fd2859",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool4-c2f2f929e310",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool5-7d3e80d860b9",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool6-a46a76cde804",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool7-df935a4fbcd0",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool8-1566695ce7be",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool9-5e00f0237ac7",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool10-ec56442780e5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool11-e44829a775b5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool12-621ea6de2544",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool13-3a17e4e7589a",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool14-8d2887d2c482",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool15-af991be438a0",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool16-4cfd5e930ff7",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool17-6b95e0d0109d",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool18-ab423d2d33a5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool19-abb163020c8a",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool20-ed818bcf81e5",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool21-2914705800a8",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool22-1fa7496b03b6",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool23-4cae023777a6",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool24-6f8aa3e0f88f",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool25-7492591717a7",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool26-7f16a5b3a553",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool27-7447978be382",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool28-48b767b46df8",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    },
+    {
+      "id": "custom-tool29-67d0337878ca",
+      "name": "My Tool",
+      "sourcePath": "/Applications/My Tool.app",
+      "executablePath": "/Applications/My Tool.app/Contents/MacOS/my-tool",
+      "processName": "my-tool",
+      "category": "code"
+    }
+  ],
+  "is_id": [
+    [
+      "custom-a-0123456789ab",
+      true
+    ],
+    [
+      "custom-a-0123456789AB",
+      false
+    ],
+    [
+      "custom--0123456789ab",
+      false
+    ],
+    [
+      "custom-a-b-0123456789ab",
+      true
+    ],
+    [
+      "codex",
+      false
+    ],
+    [
+      "custom-a-0123456789a",
+      false
+    ]
+  ]
+}

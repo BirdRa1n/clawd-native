@@ -36,6 +36,8 @@ pub struct Owner {
 
 /// How far up from a tmux client the original looks for its terminal.
 const CLIENT_DEPTH: usize = 4;
+/// The same from one of herdr's windows.
+const HERDR_DEPTH: usize = 6;
 
 impl Owner {
     /// Inside tmux the walk ends at its server. Given the server's pid and the clients attached
@@ -70,10 +72,82 @@ impl Owner {
         }
         None
     }
+
+    /// Inside herdr the walk ends at its server, too. Goes on from herdr's own windows, found
+    /// among all processes (pid, parent and program). Two windows in different terminals say
+    /// nothing about which one shows the pane, so then nothing changes.
+    pub fn through_herdr(&mut self, processes: &[(u32, u32, String)]) -> bool {
+        let find = |pid: u32| processes.iter().find(|(known, ..)| *known == pid);
+        let program = |path: &str| name(&[path.to_owned()]);
+        let is_herdr = |pid: &u32| find(*pid).is_some_and(|(_, _, path)| program(path) == "herdr");
+        let Some(server) = self.chain.iter().copied().find(is_herdr) else {
+            return false;
+        };
+        if self.terminal {
+            return false;
+        }
+        let mut hosts: Vec<Vec<u32>> = Vec::new();
+        for (window, parent, path) in processes {
+            if *window == server || *parent <= 1 || program(path) != "herdr" {
+                continue;
+            }
+            let (mut pid, mut passed) = (*window, Vec::new());
+            for _ in 0..HERDR_DEPTH {
+                let Some((_, parent, path)) = find(pid) else {
+                    break;
+                };
+                passed.push(pid);
+                if TERMINALS.contains(&program(path).as_str()) {
+                    hosts.push(passed);
+                    break;
+                }
+                if *parent <= 1 || *parent == pid {
+                    break;
+                }
+                pid = *parent;
+            }
+        }
+        let Some(terminal) = hosts.first().and_then(|host| host.last()).copied() else {
+            return false;
+        };
+        if hosts.iter().any(|host| host.last() != Some(&terminal)) {
+            return false;
+        }
+        match hosts.as_slice() {
+            [host] => self.chain.extend(host),
+            _ => self.chain.push(terminal),
+        }
+        self.source = Some(terminal);
+        self.terminal = true;
+        true
+    }
 }
 
-/// Walks up from `pid`. `read` returns `None` for a process that is gone.
+/// Walks up from `pid` for Claude Code. `read` returns `None` for a process that is gone.
 pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
+    let mut owner = walk(pid, &is_claude, &read);
+    let agent = owner.agent.and_then(read);
+    // Only Claude Code's: `-p` is a profile for Codex.
+    owner.headless = agent.is_some_and(|agent| {
+        let mut args = agent.args.iter();
+        args.any(|arg| arg == "-p" || arg == "--print")
+    });
+    owner
+}
+
+/// Walks up from `pid` for an agent whose program has one of these names (as the original's
+/// `processNames`, case aside).
+pub fn find_owner_of(pid: u32, names: &[String], read: impl Fn(u32) -> Option<Process>) -> Owner {
+    let is_agent =
+        |name: &str, _: &[String]| names.iter().any(|known| known.to_lowercase() == name);
+    walk(pid, &is_agent, read)
+}
+
+fn walk(
+    pid: u32,
+    is_agent: &dyn Fn(&str, &[String]) -> bool,
+    read: impl Fn(u32) -> Option<Process>,
+) -> Owner {
     let mut owner = Owner::default();
     let (mut pid, mut outermost, mut terminal) = (pid, None, None);
     for _ in 0..MAX_DEPTH {
@@ -81,10 +155,8 @@ pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
             break;
         };
         let name = name(&process.args);
-        if owner.agent.is_none() && is_claude(&name, &process.args) {
+        if owner.agent.is_none() && is_agent(&name, &process.args) {
             owner.agent = Some(pid);
-            let mut args = process.args.iter();
-            owner.headless = args.any(|arg| arg == "-p" || arg == "--print");
         }
         if TERMINALS.contains(&name.as_str()) {
             terminal = Some(pid);
@@ -109,6 +181,9 @@ fn name(args: &[String]) -> String {
 }
 
 fn is_claude(name: &str, args: &[String]) -> bool {
+    if name != "claude" && name != "node" {
+        return false;
+    }
     let is_script = |arg: &String| arg.contains("@anthropic-ai") || arg.contains("claude-code");
     name == "claude" || (name == "node" && args.iter().any(is_script))
 }

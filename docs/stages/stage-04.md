@@ -45,7 +45,7 @@ Notes:
 - The hook is installed as part of the Claude Code hooks: for an owner who already has them, the menu shows *Repair Claude Code Hooks* until they choose it.
 - Do Not Disturb sends every waiting request back to the terminal.
 - Bubbles follow the pet when it is dropped or changes display; following it while it walks is task 3.
-- Not ported yet: the original's headless-session deny, the per-agent and subagent switches (stage 5 settings); the reminder on destructive commands came in task 4.
+- Since 2026-12-22 a session without a window (`claude -p`) gets no bubble and no answer, so the agent decides; the original denies. The per-agent and subagent switches came with stage 5; the reminder on destructive commands came in task 4.
 
 ### Task 2: questions and plans
 
@@ -84,7 +84,7 @@ Notes:
 - The reminder (`crates/core/src/reminder.rs`) is the original's destructive-command reader: quote-aware splitting, `$( … )` and backticks, `sh -c`, wrappers, the same tags. `tools/record-reminder.cjs` records 186 verdicts, mostly from the original's own tests; the port holds every one the original holds. It leaves out the original's exceptions (`--dry-run`, `--force-with-lease`, disposable paths) and its reading of heredoc commit messages, so it can hold where the original would not, never the reverse.
 - As in the original, the reminder pauses automation only when `destructiveActionReminder` is on (off by default). The plan's "always asked about" was not the original's behaviour; parity wins, and stage 5 exposes the switch.
 - The bubble shows the original's badge: "Destructive action — may not be recoverable", or why automation paused. Checked live with a test copy: `ls` allowed with no bubble, `rm -rf` held with the badge.
-- Session trust is not ported: the original never offers it for Claude Code (its identity table marks Claude Code sessions `identity-verification-required`; only local Codex qualifies). It returns with Codex permissions. The external review command (`permissionReviewCommand`) is not ported either.
+- Session trust is not ported: the original never offers it for Claude Code (its identity table marks Claude Code sessions `identity-verification-required`; only local Codex qualifies). It came with stage 5's Dashboard on 2026-12-22, for Codex in the terminal. The external review command (`permissionReviewCommand`) came the same day (`crates/core/src/review.rs`): a program of the owner's that gets each request automation would allow. Only exit code 0 lets the allow through; anything else, a timeout included, leaves the bubble to the owner. It is stopped when the request goes away or on Do Not Disturb. Tried in the app in a temporary home with a script that allowed, refused and hung.
 
 ### Task 5: HUD and badge
 
@@ -114,7 +114,7 @@ Notes:
 - The hook sends `$TMUX` and `$TMUX_PANE`. Inside tmux the walk ends at the tmux server, so the app asks `tmux list-clients` for the client and walks on from it to the terminal (`Owner::through_tmux`), as the original's hook does. It is asked on each event while inside tmux; no cache yet.
 - Different on purpose: a tty that is not a plain device name never goes into the iTerm2 script (the original puts in whatever `ps` printed).
 - As in the original, a click on the pet opens the HUD and does not focus; a row of the HUD and *Go to Terminal* do.
-- Not ported: the VS Code/Cursor extension's tab switch (needs the extension), Ghostty, cmux, Superset, Orca and herdr. Their sessions still get the app raised.
+- Since 2026-12-22 the tab or pane is also reached in Ghostty, cmux, Superset, Orca and herdr (`crates/core/src/focus/panes.rs`, 19 more recorded scenes), and in VS Code and Cursor when the original's extension is installed; this app ships none. Not here: Ghostty's terminal id kept from the session's start, and Orca's pane over SSH. None of these programs was tried on screen.
 - Not checked: a real click on a HUD row or on *Go to Terminal* (the test build cannot be clicked from here), iTerm2 and tmux on screen (neither is installed on this Mac), and the Automation consent dialog of the System Events fallback. No cost while idle: nothing runs until a click.
 
 ### Task 7: menus, tray, meeting mode and power
@@ -130,7 +130,7 @@ Notes:
 - *Hide Bubbles* (`hideBubbles`) and `permissionBubblesEnabled` decide whether permission bubbles show, as the original; turning it on lets go of the waiting ones without an answer. Questions and plans still show.
 - *Hide Pet* is not saved, as the original. The pet is hidden while the owner, meeting mode or a fullscreen app hides it.
 - Power: `keepAwakeWhileWorking` (off until chosen) holds a `PreventUserIdleSystemSleep` assertion while a session with a window is not idle or sleeping, as the original's `prevent-app-suspension`. It has no menu item in the original either; it waits for the settings window (stage 5).
-- Not ported yet: *Start on Login* and *Show in Menu Bar/Dock* (they need the app bundle, stage 12), *Dashboard* and *Settings…* (stage 5).
+- *Start on Login* and *Show in Dock* came with stage 12, *Dashboard* and *Settings…* with stage 5.
 - Not checked: the menus and the warning dialog on screen, by hand (the test build cannot be clicked from here), and a meeting that ends while the Mac sleeps.
 
 ### Task 8: shortcuts
@@ -146,7 +146,7 @@ Notes:
 - Carbon hot keys, which need no Accessibility permission. Keys are read at their place on a US keyboard, as Electron does; F21 to F24 do not exist on a Mac and stay off.
 - *Show Pet* from the menu or the shortcut now also shows the pet over a fullscreen app until that app leaves, as the original.
 - Different: in the original, while some bubbles wait behind the count, the shortcuts answer the bubble lowest on screen; here, the newest on screen.
-- Not ported: *Quick select session* (unbound by default; it needs the dashboard, stage 5), and the original's bubble keys for questions (next option, submit), which come with keyboard focus in the bubbles.
+- *Quick select session* came with stage 5. In a question, since 2026-12-22: picking *Other* puts the cursor in its field, Up from the start of the field goes back to the last option, and Escape goes to the page before; Return already pressed the main button. The keys are tested through the form's own code, not with a real keyboard.
 
 ### Task 9: accept
 

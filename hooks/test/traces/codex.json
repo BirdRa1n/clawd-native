@@ -1,0 +1,323 @@
+{
+  "upstream": "hooks/codex-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "SessionStart",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "SessionStart",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "idle",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "UserPromptSubmit"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "UserPromptSubmit",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "thinking",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PreToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "PreToolUse",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PermissionRequest"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PermissionRequest",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "{}",
+      "posts": [],
+      "asked_permission": true
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "PostToolUse",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "working",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreCompact"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PreCompact",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "PreCompact",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "sweeping",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostCompact"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostCompact",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "PostCompact",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "sweeping",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Interrupt"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "Interrupt",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "Interrupt",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "idle",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "Stop",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "Stop",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "idle",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "SessionEnd"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "SessionEnd",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words",
+        "turn_id": "t-1",
+        "model": "gpt-5"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codex",
+          "event": "SessionEnd",
+          "hook_source": "codex-official",
+          "model": "gpt-5",
+          "session_id": "codex:s-1",
+          "state": "sleeping",
+          "tool_input_fingerprint": "9f4a782f4da5f0d6a70f86634c2113e6a7b52331",
+          "tool_name": "Bash",
+          "turn_id": "t-1"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

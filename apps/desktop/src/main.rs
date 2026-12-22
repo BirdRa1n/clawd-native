@@ -5,7 +5,12 @@
 //! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme.
 
 #[cfg(target_os = "macos")]
+mod accounts;
 mod app;
+#[cfg(target_os = "macos")]
+mod downloads;
+#[cfg(target_os = "macos")]
+mod extras;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod hooks;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -15,6 +20,8 @@ mod menu;
 #[cfg(target_os = "macos")]
 mod permissions;
 mod pet;
+#[cfg(target_os = "macos")]
+mod remote;
 mod roam_area;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod settings;
@@ -22,6 +29,8 @@ mod settings;
 mod sounds;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod themes;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod tools;
 
 #[cfg(target_os = "macos")]
 use std::time::{Duration, Instant};
@@ -40,20 +49,37 @@ fn main() -> std::io::Result<()> {
     let mut arguments = std::env::args_os().skip(1);
     if arguments.next().is_some_and(|mode| mode == "convert-theme") {
         let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
-            let usage = "usage: convert-theme <folder> <out> [seconds] [--dark]";
+            let usage = "usage: convert-theme <folder> <out> [seconds] [--dark] [--only <file>]...";
             return Err(std::io::Error::other(usage));
         };
         let rest: Vec<_> = arguments.collect();
         let dark = rest.iter().any(|argument| argument == "--dark");
-        let seconds = (rest.iter()).find_map(|text| text.to_str()?.parse().ok());
+        let only: Vec<String> = (rest.windows(2).filter(|pair| pair[0] == "--only"))
+            .filter_map(|pair| pair[1].to_str().map(String::from))
+            .collect();
+        // Not the name of a drawing.
+        let first = rest.first().and_then(|text| text.to_str());
+        let seconds = first.and_then(|text| text.parse().ok());
         limit_conversion(seconds.map_or(themes::CONVERSION_LIMIT, Duration::from_secs));
-        match theme::convert_look(folder.as_ref(), out.as_ref(), dark) {
-            Ok(_) => return Ok(()),
+        let (folder, out) = (folder.as_ref(), out.as_ref());
+        let converted = if only.is_empty() {
+            theme::convert_look(folder, out, dark).map(drop)
+        } else {
+            theme::convert_only(folder, out, dark, &only)
+        };
+        match converted {
+            Ok(()) => return Ok(()),
             Err(problem) => {
                 eprintln!("{problem}");
                 std::process::exit(1);
             }
         }
+    }
+
+    // For `packaging/macos.sh`.
+    if std::env::args().nth(1).as_deref() == Some("drawings-folder") {
+        println!("{}", themes::drawings_folder().display());
+        return Ok(());
     }
 
     let mtm = MainThreadMarker::new().expect("main thread");
@@ -73,16 +99,61 @@ fn main() -> std::io::Result<()> {
         let id = std::env::var("CLAWD_THEME").unwrap_or_default();
         let skin = themes::Skin::built_in(&id).unwrap_or_else(themes::Skin::fallback);
         let side = |work| platform::pet_side(platform::DEFAULT_SHARE, work);
-        let _pet = pet::Pet::new(mtm, saved_at, skin, shown, side)?;
+        let _pet = pet::Pet::new(mtm, saved_at, skin, shown, false, side)?;
         application.run();
         return Ok(());
     }
-    let app = app::App::start(mtm)?;
+    // One pet at a time: two would both answer to the same agents. Held until the end.
+    let _only = match only_one()? {
+        Some(lock) => lock,
+        None => {
+            eprintln!("clawd-native is already running");
+            return Ok(());
+        }
+    };
+    // What starting leaves behind goes now, not when the app ends.
+    let app = objc2::rc::autoreleasepool(|_| app::App::start(mtm))?;
     if arguments == ["asleep"] {
         app.set_asleep(true);
     }
+    // For measuring and looking at the window without the menu; it closes after
+    // these seconds, if given, and shows this tab, such as `agents`.
+    if let ["settings", seconds @ ..] = &arguments[..] {
+        objc2::rc::autoreleasepool(|_| app.open_settings_at(seconds.get(1).copied()));
+        if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
+            app.close_settings_after(std::time::Duration::from_secs(seconds));
+        }
+    }
+    // The same for the Dashboard.
+    if let ["dashboard", seconds @ ..] = &arguments[..] {
+        objc2::rc::autoreleasepool(|_| app.open_dashboard());
+        if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
+            app.close_dashboard_after(std::time::Duration::from_secs(seconds));
+        }
+    }
+    if arguments.is_empty() {
+        app.offer_guide();
+    }
+    if arguments == ["guide"] {
+        app.open_guide();
+    }
     application.run();
     Ok(())
+}
+
+/// `None` when another copy runs with the same home folder. The system frees the lock when
+/// the process ends, however it ends.
+#[cfg(target_os = "macos")]
+fn only_one() -> std::io::Result<Option<std::fs::File>> {
+    let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
+    let folder = home.join(".clawd-native");
+    std::fs::create_dir_all(&folder)?;
+    let lock = std::fs::File::create(folder.join("running.lock"))?;
+    match lock.try_lock() {
+        Ok(()) => Ok(Some(lock)),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(error)) => Err(error),
+    }
 }
 
 /// Ends this process when the conversion takes too long or too much memory. The app may be gone by

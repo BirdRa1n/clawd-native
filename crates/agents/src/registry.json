@@ -1,0 +1,990 @@
+{
+  "upstream": "agents/registry.js",
+  "agents": [
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "category": null,
+      "process_names": [
+        "claude"
+      ],
+      "recovery_process_names": [
+        "claude"
+      ],
+      "event_source": "hook",
+      "config_format": null,
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolBatch": "thinking",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "SubagentStart": "juggling",
+        "SubagentStop": "working",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention",
+        "Notification": "notification",
+        "Elicitation": "notification",
+        "WorktreeCreate": "carrying"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": true,
+        "permissionApproval": true,
+        "mobilePermissionObservation": true,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "deepseek-harness",
+      "name": "DeepSeek Harness (experimental)",
+      "category": null,
+      "process_names": [],
+      "recovery_process_names": [],
+      "event_source": "plugin-event",
+      "config_format": "dsh-plugin",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": true,
+        "permissionApproval": true,
+        "mobilePermissionObservation": false,
+        "notificationHook": false,
+        "interactiveBubble": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "category": null,
+      "process_names": [
+        "codex"
+      ],
+      "recovery_process_names": [
+        "codex"
+      ],
+      "event_source": "hook+log-poll",
+      "config_format": "codex-hooks-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PermissionRequest": "notification",
+        "PostToolUse": "working",
+        "PreCompact": "sweeping",
+        "PostCompact": "sweeping",
+        "Interrupt": "idle",
+        "Stop": "codex-turn-end",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {
+        "session_meta": "idle",
+        "event_msg:task_started": "thinking",
+        "event_msg:user_message": "thinking",
+        "event_msg:agent_message": null,
+        "event_msg:guardian_assessment": "working",
+        "event_msg:exec_command_end": "working",
+        "event_msg:patch_apply_end": "working",
+        "event_msg:custom_tool_call_output": "working",
+        "response_item:function_call": "working",
+        "response_item:custom_tool_call": "working",
+        "response_item:web_search_call": "working",
+        "event_msg:task_complete": "codex-turn-end",
+        "event_msg:context_compacted": "sweeping",
+        "event_msg:turn_aborted": "idle"
+      },
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": true,
+        "interactiveBubble": true,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "copilot-cli",
+      "name": "Copilot CLI",
+      "category": null,
+      "process_names": [
+        "copilot"
+      ],
+      "recovery_process_names": [
+        "copilot"
+      ],
+      "event_source": "hook",
+      "config_format": "user-global-hooks-json",
+      "event_map": {
+        "sessionStart": "idle",
+        "sessionEnd": "sleeping",
+        "userPromptSubmitted": "thinking",
+        "preToolUse": "working",
+        "postToolUse": "working",
+        "postToolUseFailure": "working",
+        "errorOccurred": "error",
+        "agentStop": "attention",
+        "subagentStart": "juggling",
+        "subagentStop": "working",
+        "preCompact": "sweeping",
+        "notification": "notification"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": true,
+        "notificationHook": true,
+        "terminalWaitReminder": true,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI",
+      "category": null,
+      "process_names": [
+        "gemini"
+      ],
+      "recovery_process_names": [
+        "gemini"
+      ],
+      "event_source": "hook",
+      "config_format": "gemini-settings-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "BeforeAgent": "thinking",
+        "BeforeTool": "working",
+        "AfterTool": "working",
+        "AfterAgent": "idle",
+        "Notification": "notification",
+        "PreCompress": "idle"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "antigravity-cli",
+      "name": "Antigravity CLI",
+      "category": null,
+      "process_names": [
+        "agy"
+      ],
+      "recovery_process_names": [
+        "agy"
+      ],
+      "event_source": "hook",
+      "config_format": "antigravity-hooks-json",
+      "event_map": {
+        "PreInvocation": "thinking",
+        "PostToolUse": "working",
+        "PostInvocation": "idle",
+        "Stop": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": false,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "cursor-agent",
+      "name": "Cursor Agent",
+      "category": null,
+      "process_names": [
+        "Cursor"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "cursor-hooks-json",
+      "event_map": {
+        "sessionStart": "idle",
+        "sessionEnd": "sleeping",
+        "beforeSubmitPrompt": "thinking",
+        "preToolUse": "working",
+        "postToolUse": "working",
+        "postToolUseFailure": "working",
+        "stop": "attention",
+        "subagentStart": "juggling",
+        "subagentStop": "working",
+        "preCompact": "sweeping",
+        "afterAgentThought": "thinking"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "codebuddy",
+      "name": "CodeBuddy",
+      "category": null,
+      "process_names": [
+        "CodeBuddy"
+      ],
+      "recovery_process_names": [
+        "CodeBuddy"
+      ],
+      "event_source": "hook",
+      "config_format": "claude-code-compatible",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention",
+        "PermissionRequest": "notification",
+        "Notification": "notification",
+        "PreCompact": "sweeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": true,
+        "customPermissionUrl": true,
+        "permissionApproval": true,
+        "mobilePermissionObservation": true,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "kiro-cli",
+      "name": "Kiro CLI",
+      "category": null,
+      "process_names": [
+        "kiro-cli"
+      ],
+      "recovery_process_names": [
+        "kiro-cli"
+      ],
+      "event_source": "hook",
+      "config_format": "kiro-agent-json",
+      "event_map": {
+        "agentSpawn": "idle",
+        "userPromptSubmit": "thinking",
+        "preToolUse": "working",
+        "postToolUse": "working",
+        "stop": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "sessionEnd": false,
+        "subagent": false
+      }
+    },
+    {
+      "id": "kirocrew",
+      "name": "KiroCrew",
+      "category": null,
+      "process_names": [],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "kirocrew-hooks-json",
+      "event_map": {
+        "AgentSpawn": "idle",
+        "UserPromptSubmit": "thinking",
+        "PostToolUse": "working",
+        "Stop": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "sessionEnd": false,
+        "subagent": false
+      }
+    },
+    {
+      "id": "kiro-desktop",
+      "name": "Kiro IDE",
+      "category": null,
+      "process_names": [
+        "Kiro"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "kiro-ide-hooks-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": false,
+        "sessionEnd": false,
+        "subagent": false,
+        "approvalReminder": true
+      }
+    },
+    {
+      "id": "kimi-cli",
+      "name": "Kimi Code",
+      "category": null,
+      "process_names": [
+        "kimi",
+        "kimi-",
+        "kimi-c",
+        "kimi-co",
+        "kimi-cod",
+        "kimi-code",
+        "kimi code"
+      ],
+      "recovery_process_names": [
+        "kimi",
+        "kimi-",
+        "kimi-c",
+        "kimi-co",
+        "kimi-cod",
+        "kimi-code"
+      ],
+      "event_source": "hook",
+      "config_format": "kimi-toml",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "SubagentStart": "juggling",
+        "SubagentStop": "working",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention",
+        "Notification": "notification",
+        "PermissionRequest": "notification",
+        "PermissionResult": "working",
+        "Interrupt": "idle"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": true,
+        "permissionApproval": true,
+        "mobilePermissionObservation": false,
+        "notificationHook": true,
+        "interactiveBubble": false,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "qwen-code",
+      "name": "Qwen Code",
+      "category": null,
+      "process_names": [
+        "qwen"
+      ],
+      "recovery_process_names": [
+        "qwen"
+      ],
+      "event_source": "hook",
+      "config_format": "qwen-settings-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention",
+        "PermissionRequest": "notification"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": true,
+        "notificationHook": true,
+        "interactiveBubble": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "zcode",
+      "name": "ZCode",
+      "category": null,
+      "process_names": [
+        "zcode-cli"
+      ],
+      "recovery_process_names": [
+        "zcode-cli"
+      ],
+      "event_source": "hook",
+      "config_format": "zcode-config-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "PermissionRequest": "notification"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": false,
+        "notificationHook": false,
+        "interactiveBubble": true,
+        "sessionEnd": false,
+        "subagent": false
+      }
+    },
+    {
+      "id": "codewhale",
+      "name": "CodeWhale",
+      "category": null,
+      "process_names": [
+        "codewhale"
+      ],
+      "recovery_process_names": [
+        "codewhale"
+      ],
+      "event_source": "hook",
+      "config_format": null,
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Notification": "attention",
+        "StopFailure": "error",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "notificationHook": true,
+        "interactiveBubble": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "category": null,
+      "process_names": [
+        "opencode"
+      ],
+      "recovery_process_names": [
+        "opencode"
+      ],
+      "event_source": "plugin-event",
+      "config_format": null,
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "mimocode",
+      "name": "MiMo Code",
+      "category": null,
+      "process_names": [
+        "mimo"
+      ],
+      "recovery_process_names": [
+        "mimo"
+      ],
+      "event_source": "plugin-event",
+      "config_format": null,
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "pi",
+      "name": "Pi",
+      "category": null,
+      "process_names": [
+        "pi"
+      ],
+      "recovery_process_names": [],
+      "event_source": "extension",
+      "config_format": "pi-extension",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "notificationHook": false,
+        "interactiveBubble": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "omp",
+      "name": "OMP",
+      "category": null,
+      "process_names": [
+        "omp"
+      ],
+      "recovery_process_names": [],
+      "event_source": "extension",
+      "config_format": "omp-extension",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "notificationHook": false,
+        "interactiveBubble": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw",
+      "category": null,
+      "process_names": [],
+      "recovery_process_names": [],
+      "event_source": "plugin-event",
+      "config_format": "openclaw-plugin",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "PreCompact": "sweeping",
+        "PostCompact": "attention",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "notificationHook": false,
+        "interactiveBubble": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent",
+      "category": null,
+      "process_names": [
+        "hermes"
+      ],
+      "recovery_process_names": [
+        "hermes"
+      ],
+      "event_source": "plugin-event",
+      "config_format": null,
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": true,
+        "mobilePermissionObservation": true,
+        "interactiveBubble": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "qoder",
+      "name": "Qoder",
+      "category": null,
+      "process_names": [
+        "qoder",
+        "qodercli",
+        "qoder-cli",
+        "qoder cn",
+        "qodercn",
+        "qoderclicn"
+      ],
+      "recovery_process_names": [
+        "qodercli",
+        "qoder-cli",
+        "qoderclicn"
+      ],
+      "event_source": "hook",
+      "config_format": "qoder-settings-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "working",
+        "Stop": "attention",
+        "Notification": "notification",
+        "PermissionRequest": "notification",
+        "PermissionDenied": "notification",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "reasonix",
+      "name": "Reasonix",
+      "category": null,
+      "process_names": [
+        "reasonix",
+        "reasonix-desktop"
+      ],
+      "recovery_process_names": [
+        "reasonix"
+      ],
+      "event_source": "hook",
+      "config_format": "reasonix-settings-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention",
+        "SubagentStop": "working",
+        "Notification": "notification",
+        "PreCompact": "sweeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": true
+      }
+    },
+    {
+      "id": "qoderwork",
+      "name": "QoderWork",
+      "category": "work",
+      "process_names": [
+        "QoderWork"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "qoderwork-settings-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "Notification": "notification",
+        "PermissionRequest": "working",
+        "PermissionDenied": "working",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "qwenwork",
+      "name": "QwenWork",
+      "category": "work",
+      "process_names": [
+        "QwenWorkCN",
+        "千问办公"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "qwenwork-settings-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "Notification": "notification",
+        "PermissionRequest": "working",
+        "PermissionDenied": "working",
+        "SessionEnd": "sleeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy",
+      "category": null,
+      "process_names": [
+        "WorkBuddy AI Helper",
+        "WorkBuddy AI Helper (Renderer)",
+        "WorkBuddy Helper",
+        "WorkBuddy Helper (Renderer)"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "claude-code-compatible",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention",
+        "Notification": "notification",
+        "PreCompact": "sweeping"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "traecode",
+      "name": "TraeCode",
+      "category": null,
+      "process_names": [
+        "Trae",
+        "trae"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "traecode-hooks-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention",
+        "Notification": "notification"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": false,
+        "subagent": false
+      }
+    },
+    {
+      "id": "grok-build",
+      "name": "Grok Build",
+      "category": null,
+      "process_names": [
+        "grok"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "grok-hooks-json",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "PostToolUseFailure": "error",
+        "Stop": "attention",
+        "StopFailure": "error",
+        "StopCancelled": "idle",
+        "Notification": "notification",
+        "PreCompact": "sweeping",
+        "PostCompact": "thinking",
+        "PermissionDenied": "notification"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": true,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax Code",
+      "category": null,
+      "process_names": [
+        "MiniMax Code",
+        "mcode"
+      ],
+      "recovery_process_names": [],
+      "event_source": "hook",
+      "config_format": "minimax-plugin-hooks",
+      "event_map": {
+        "SessionStart": "idle",
+        "SessionEnd": "sleeping",
+        "UserPromptSubmit": "thinking",
+        "PreToolUse": "working",
+        "PostToolUse": "working",
+        "Stop": "attention",
+        "SubagentStart": "juggling",
+        "SubagentStop": "working",
+        "PreCompact": "sweeping",
+        "PostCompact": "thinking"
+      },
+      "log_event_map": {},
+      "capabilities": {
+        "httpHook": false,
+        "permissionApproval": false,
+        "mobilePermissionObservation": false,
+        "interactiveBubble": false,
+        "notificationHook": false,
+        "sessionEnd": true,
+        "subagent": false
+      }
+    }
+  ]
+}

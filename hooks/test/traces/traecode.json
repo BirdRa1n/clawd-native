@@ -1,0 +1,155 @@
+{
+  "upstream": "hooks/traecode-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "stdin": {
+        "hook_event_name": "SessionStart",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "traecode",
+          "event": "SessionStart",
+          "session_id": "traecode:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "UserPromptSubmit"
+      ],
+      "stdin": {
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "traecode",
+          "event": "UserPromptSubmit",
+          "session_id": "traecode:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreToolUse"
+      ],
+      "stdin": {
+        "hook_event_name": "PreToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "traecode",
+          "event": "PreToolUse",
+          "session_id": "traecode:s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "stdin": {
+        "hook_event_name": "PostToolUse",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "traecode",
+          "event": "PostToolUse",
+          "session_id": "traecode:s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "stdin": {
+        "hook_event_name": "Stop",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "traecode",
+          "event": "Stop",
+          "session_id": "traecode:s-1",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Notification"
+      ],
+      "stdin": {
+        "hook_event_name": "Notification",
+        "session_id": "s-1",
+        "cwd": "/work/demo-project",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "ls"
+        },
+        "prompt": "secret words"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "traecode",
+          "event": "Notification",
+          "session_id": "traecode:s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

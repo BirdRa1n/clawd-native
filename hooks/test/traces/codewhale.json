@@ -1,0 +1,180 @@
+{
+  "upstream": "hooks/codewhale-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "session_start"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "SessionStart",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "idle",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "message_submit"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "UserPromptSubmit",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "thinking",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "tool_call_before"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "PreToolUse",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "working",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "tool_call_after"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "PostToolUse",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "working",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "mode_change"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "PreCompact",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "sweeping",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "on_error"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "StopFailure",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "error",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "session_end"
+      ],
+      "env": {
+        "DEEPSEEK_SESSION_ID": "s-1",
+        "DEEPSEEK_WORKSPACE": "/work/demo-project",
+        "DEEPSEEK_TOOL_NAME": "Bash",
+        "DEEPSEEK_MODE": "compact"
+      },
+      "stdin": {},
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "codewhale",
+          "event": "SessionEnd",
+          "hook_source": "codewhale-hook",
+          "session_id": "codewhale:s-1",
+          "session_title": "CodeWhale",
+          "state": "sleeping",
+          "tool_name": "Bash"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

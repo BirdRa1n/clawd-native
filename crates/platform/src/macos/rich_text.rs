@@ -1,5 +1,6 @@
 //! Markdown read by [`clawd_core::markdown`], styled for a text view.
 
+use super::text_scale::scaled;
 use clawd_core::markdown::{Block, Span, parse};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -34,7 +35,7 @@ pub(super) fn markdown(mtm: MainThreadMarker, text: &str) -> Retained<NSAttribut
         let paragraph = NSMutableParagraphStyle::new();
         paragraph.setParagraphSpacing(4.0);
         let mut look = Look {
-            size: SIZE,
+            size: scaled(SIZE),
             bold: false,
             italic: false,
             colour: NSColor::labelColor(),
@@ -44,9 +45,9 @@ pub(super) fn markdown(mtm: MainThreadMarker, text: &str) -> Retained<NSAttribut
         match block {
             Block::Heading { level, spans } => {
                 look.size = match level {
-                    1 => 15.0,
-                    2 => 13.5,
-                    _ => 12.5,
+                    1 => scaled(15.0),
+                    2 => scaled(13.5),
+                    _ => scaled(12.5),
                 };
                 look.bold = true;
                 if at > 0 {
@@ -60,8 +61,9 @@ pub(super) fn markdown(mtm: MainThreadMarker, text: &str) -> Retained<NSAttribut
                 depth,
                 spans,
             } => {
-                let start = *depth as f64 * NEST_INDENT;
-                let text_at = start + LIST_INDENT + if marker.len() > 2 { 8.0 } else { 0.0 };
+                let start = *depth as f64 * scaled(NEST_INDENT);
+                let text_at =
+                    start + scaled(LIST_INDENT) + if marker.len() > 2 { 8.0 } else { 0.0 };
                 look.paragraph.setFirstLineHeadIndent(start);
                 look.paragraph.setHeadIndent(text_at);
                 // SAFETY: a tab stop with no options.
@@ -88,15 +90,17 @@ pub(super) fn markdown(mtm: MainThreadMarker, text: &str) -> Retained<NSAttribut
             Block::Quote(spans) => {
                 look.italic = true;
                 look.colour = NSColor::secondaryLabelColor();
-                look.paragraph.setFirstLineHeadIndent(QUOTE_INDENT);
-                look.paragraph.setHeadIndent(QUOTE_INDENT);
+                look.paragraph.setFirstLineHeadIndent(scaled(QUOTE_INDENT));
+                look.paragraph.setHeadIndent(scaled(QUOTE_INDENT));
                 append_spans(&out, mtm, newline, spans, &look);
             }
             Block::Code(code) => {
                 // Under a list item, with the item's text.
                 let indent = match at.checked_sub(1).map(|before| &blocks[before]) {
-                    Some(Block::Item { depth, .. }) => *depth as f64 * NEST_INDENT + LIST_INDENT,
-                    _ => QUOTE_INDENT,
+                    Some(Block::Item { depth, .. }) => {
+                        *depth as f64 * scaled(NEST_INDENT) + scaled(LIST_INDENT)
+                    }
+                    _ => scaled(QUOTE_INDENT),
                 };
                 look.paragraph.setFirstLineHeadIndent(indent);
                 look.paragraph.setHeadIndent(indent);

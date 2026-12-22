@@ -1,12 +1,13 @@
 //! The permission requests waiting for the owner, one bubble each.
 
-use clawd_core::automation::{self, Action, Mode};
+use clawd_core::automation::{self, Action, Intent, Mode};
 use clawd_core::bubble_stack::{self, Bounds, Corner, Follow, Layout};
 use clawd_core::permission::{
     Choice, Kind, Question, Request, Route, claude_answer, detail, mcp_label, questions,
     suggestion_label, summary,
 };
 use clawd_core::reminder;
+use clawd_core::review::Verdict;
 use clawd_core::shortcuts::hotkey_target;
 use objc2::MainThreadMarker;
 use platform::Rect;
@@ -15,6 +16,7 @@ use platform::macos::{
     FormResult,
 };
 use server::{Asked, Reply};
+use std::time::{Duration, Instant};
 
 const MARGIN: f64 = 8.0;
 const GAP: f64 = 6.0;
@@ -29,6 +31,8 @@ mod code {
     pub const ANSWER: usize = 1;
     pub const APPROVE: usize = 2;
     pub const FEEDBACK: usize = 3;
+    /// Seen; nothing is sent.
+    pub const SEEN: usize = 4;
 }
 
 /// What the owner did in a bubble.
@@ -38,6 +42,8 @@ pub enum Picked {
     Form(FormResult),
     /// A global shortcut: allow, or deny.
     Hotkey(bool),
+    /// The first decision of a remote channel.
+    Remote(channels::remote::Outcome),
 }
 
 /// A tool's bubble, or the pages of a question or a plan.
@@ -77,18 +83,40 @@ impl Shown {
 
 struct Waiting {
     id: u64,
+    since: Instant,
     request: Request,
-    /// `None` once answered.
+    /// `None` once answered, and for what is only told (see [`Permissions::tell`]).
     reply: Option<Reply>,
+    /// It closes by itself: see [`Told::passes`].
+    passes: bool,
     bubble: Shown,
     /// Its bubble is on screen now.
     on_screen: bool,
+}
+
+/// What only the agent's own window can answer.
+pub struct Told<'a> {
+    pub agent: &'a str,
+    pub session: &'a str,
+    /// Which of its questions this is.
+    pub call: String,
+    pub questions: &'a [agents::codex_log::Question],
+    pub title: String,
+    /// Where to answer.
+    pub hint: String,
+    /// The button that leads there, when the window is known.
+    pub go: Option<String>,
+    /// A notice, which closes by itself after a while.
+    pub passes: bool,
+    pub portuguese: bool,
 }
 
 /// Oldest first.
 #[derive(Default)]
 pub struct Permissions {
     waiting: Vec<Waiting>,
+    /// Without a bubble, as bubbles are off: only a channel can answer them.
+    far: Vec<(u64, Request, Reply)>,
     /// Shown while some bubbles wait off screen: how many, and its bubble.
     queue: Option<(usize, Form)>,
     /// Whether some bubbles wait off screen; leaving that takes a little more room.
@@ -107,12 +135,83 @@ pub struct Rules {
     pub automation: Mode,
     /// The original's opt-in `destructiveActionReminder`.
     pub reminder: bool,
+    /// Who asks, when it is not Claude Code on this Mac.
+    pub from: String,
+    /// Its session is certain, so the owner may stop being asked in it.
+    pub trust: bool,
+    /// What the owner's own check said of it.
+    pub review: Option<Verdict>,
+}
+
+/// Whether the owner's own check has something to say: automation would allow this, and nothing
+/// else holds it.
+pub fn wants_review(request: &Request, rules: &Rules) -> bool {
+    let route = clawd_core::permission::route(request, rules.asleep, rules.bubbles);
+    let is_tool = matches!(
+        automation::classify(&request.tool).intent,
+        Intent::Tool | Intent::Unknown
+    );
+    route == Route::Ask && is_tool && matches!(automatic(request, rules), Some(Choice::Allow))
+}
+
+/// The last thing the owner's own check said, when it is why the request waits.
+pub fn held_by_review(request: &Request, rules: &Rules) -> Option<Verdict> {
+    let verdict = rules.review.as_ref().filter(|verdict| verdict.holds)?;
+    let without = Rules {
+        from: String::new(),
+        review: None,
+        reminder: false,
+        ..*rules
+    };
+    wants_review(request, &without).then(|| verdict.clone())
+}
+
+/// The last button of a bubble, when automation could answer this kind of request.
+fn offers_trust(request: &Request, rules: &Rules) -> bool {
+    let automation = Mode::AutoTools;
+    let trusted = Rules {
+        automation,
+        from: String::new(),
+        review: None,
+        ..*rules
+    };
+    rules.trust && matches!(automatic(request, &trusted), Some(Choice::Allow))
+}
+
+/// The agent, and the computer it runs on when followed through SSH. Empty for Claude Code here.
+pub fn from(agent: Option<&str>, computer: Option<&str>) -> String {
+    let agent = agent.unwrap_or("claude-code");
+    let name = crate::remote::agent_name(agent);
+    match computer {
+        Some(computer) => format!("{name} · {computer}"),
+        None if agent == "claude-code" => String::new(),
+        None => name,
+    }
+}
+
+fn caption(what: String, from: &str) -> String {
+    if from.is_empty() {
+        what
+    } else {
+        format!("{what} · {from}")
+    }
+}
+
+/// The reason for the channels' cards, by the same rules as the bubble's badge.
+pub fn held(request: &Request, rules: &Rules) -> Option<channels::remote::Held> {
+    let hold = reminder::evaluate(&request.tool, &request.input)?;
+    let paused = rules.reminder && rules.automation != Mode::Off;
+    (paused || hold.tag != reminder::SCAN_ERROR).then(|| channels::remote::Held {
+        paused,
+        reason: reminder_reason(hold.tag, rules.portuguese).into(),
+    })
 }
 
 /// The answer automation gives, when it gives one.
 fn automatic(request: &Request, rules: &Rules) -> Option<Choice> {
     let interaction = automation::classify(&request.tool);
-    let hold = rules.reminder && reminder::evaluate(&request.tool, &request.input).is_some();
+    let hold = rules.reminder && reminder::evaluate(&request.tool, &request.input).is_some()
+        || rules.review.as_ref().is_some_and(|verdict| verdict.holds);
     match automation::evaluate(rules.automation, &interaction, hold) {
         Action::Defer => None,
         Action::Allow => Some(Choice::Allow),
@@ -148,6 +247,15 @@ impl Permissions {
         self.waiting.is_empty()
     }
 
+    /// The agent of each request that waits.
+    pub fn agents(&self) -> Vec<String> {
+        let far = self.far.iter().map(|(_, request, _)| request);
+        let near = self.waiting.iter().map(|waiting| &waiting.request);
+        near.chain(far)
+            .map(|request| request.agent.as_deref().unwrap_or("claude-code").to_owned())
+            .collect()
+    }
+
     /// The newest request of this session that waits for the owner.
     pub fn waiting_in(&self, session: &str) -> Option<u64> {
         let own = (self.waiting.iter()).filter(|waiting| waiting.request.session == session);
@@ -163,7 +271,6 @@ impl Permissions {
         rules: &Rules,
         on_choice: impl Fn(u64, Picked) + 'static,
     ) -> Route {
-        let portuguese = rules.portuguese;
         let route = clawd_core::permission::route(&request, rules.asleep, rules.bubbles);
         let automatic = match route {
             Route::Ask => automatic(&request, rules),
@@ -181,8 +288,8 @@ impl Permissions {
                     Kind::Tool => None,
                     Kind::Question => questions(&request.input)
                         .ok()
-                        .map(|asked| question_pages(&asked, portuguese)),
-                    Kind::Plan => Some(plan_pages(&request, portuguese)),
+                        .map(|asked| question_pages(&asked, rules)),
+                    Kind::Plan => Some(plan_pages(&request, rules)),
                 };
                 let bubble = match pages {
                     Some(pages) => Shown::Form(Form::new(mtm, &pages, move |result| {
@@ -196,8 +303,10 @@ impl Permissions {
                 };
                 self.waiting.push(Waiting {
                     id,
+                    since: Instant::now(),
                     request,
                     reply: Some(reply),
+                    passes: false,
                     bubble,
                     on_screen: false,
                 });
@@ -206,13 +315,118 @@ impl Permissions {
         route
     }
 
+    /// Shows what only the agent's own window can answer: it has no way back, so nothing done here
+    /// is an answer. The same question again takes the place of its bubble.
+    pub fn tell(
+        &mut self,
+        mtm: MainThreadMarker,
+        told: Told,
+        on_choice: impl Fn(u64, Picked) + 'static,
+    ) {
+        self.told_enough(told.session, Some(&told.call));
+        let id = server::next_id();
+        let pages = told_pages(&told);
+        self.waiting.push(Waiting {
+            id,
+            since: Instant::now(),
+            request: Request {
+                event: None,
+                agent: Some(told.agent.into()),
+                session: told.session.into(),
+                // Neither the shortcuts nor the time limit of tools are for these.
+                tool: "AskUserQuestion".into(),
+                input: serde_json::Value::Object(serde_json::Map::new()),
+                exact_input: false,
+                tool_use: Some(told.call),
+                suggestions: Vec::new(),
+            },
+            reply: None,
+            passes: told.passes,
+            bubble: Shown::Form(Form::new(mtm, &pages, move |result| {
+                on_choice(id, Picked::Form(result))
+            })),
+            on_screen: false,
+        });
+    }
+
+    /// Closes every bubble of [`Self::tell`].
+    pub fn told_all(&mut self) {
+        self.waiting.retain(|waiting| {
+            let told = waiting.reply.is_none();
+            if told {
+                waiting.bubble.close();
+            }
+            !told
+        });
+    }
+
+    /// Closes the bubbles of [`Self::tell`] for this question, or for all of the session.
+    pub fn told_enough(&mut self, session: &str, call: Option<&str>) -> bool {
+        let before = self.waiting.len();
+        self.waiting.retain(|waiting| {
+            let told = waiting.reply.is_none() && waiting.request.session == session;
+            let same = call.is_none_or(|call| waiting.request.tool_use.as_deref() == Some(call));
+            let goes = told && same;
+            if goes {
+                waiting.bubble.close();
+            }
+            !goes
+        });
+        before != self.waiting.len()
+    }
+
+    /// Whether a request that gets no bubble may still go to the channels: only bubbles are off,
+    /// not the owner. Automation does not answer it.
+    pub fn may_go_far(request: &Request, rules: &Rules) -> bool {
+        !rules.asleep
+            && !rules.bubbles
+            && Kind::of(&request.tool) == Kind::Tool
+            && clawd_core::permission::route(request, false, true) == Route::Ask
+    }
+
+    /// Waits for a channel's answer, with no bubble.
+    pub fn wait_far(&mut self, Asked { id, request, reply }: Asked) {
+        self.far.push((id, request, reply));
+    }
+
+    /// The session that this choice stops asking for, instead of answering the request.
+    pub fn trusts(&self, id: u64, picked: &Picked) -> Option<String> {
+        let Picked::Button(BubbleChoice::Suggestion(index)) = picked else {
+            return None;
+        };
+        let request = &self.waiting.iter().find(|it| it.id == id)?.request;
+        (*index == request.suggestions.len()).then(|| request.session.clone())
+    }
+
+    /// The owner thought better of it: the bubble's buttons work again.
+    pub fn open_again(&self, id: u64) {
+        if let Some(Waiting {
+            bubble: Shown::Bubble(bubble),
+            ..
+        }) = self.waiting.iter().find(|it| it.id == id)
+        {
+            bubble.open_again();
+        }
+    }
+
     /// Sends the owner's choice and closes the bubble. Returns the session whose terminal the
     /// owner asked to go to.
     pub fn choose(&mut self, id: u64, picked: Picked) -> Option<String> {
+        if let Some(at) = self.far.iter().position(|(far, ..)| *far == id) {
+            let (_, request, reply) = self.far.remove(at);
+            match picked {
+                Picked::Remote(channels::remote::Outcome::Choose(choice)) => {
+                    answer(reply, &request, &choice);
+                }
+                _ => reply.leave(),
+            }
+            return None;
+        }
         let at = self.waiting.iter().position(|waiting| waiting.id == id)?;
         let mut waiting = self.waiting.remove(at);
         waiting.bubble.close();
-        let to_terminal = matches!(&picked, Picked::Form(result) if result.code == code::TERMINAL);
+        let to_terminal = matches!(&picked, Picked::Form(result) if result.code == code::TERMINAL)
+            || matches!(&picked, Picked::Remote(channels::remote::Outcome::Terminal));
         let session = to_terminal.then(|| waiting.request.session.clone());
         let Some(reply) = waiting.reply.take() else {
             return session;
@@ -232,6 +446,8 @@ impl Permissions {
                 code::FEEDBACK => Some(Choice::Feedback(result.text)),
                 _ => None,
             },
+            Picked::Remote(channels::remote::Outcome::Choose(choice)) => Some(choice),
+            Picked::Remote(channels::remote::Outcome::Terminal) => None,
         };
         match choice {
             Some(choice) => answer(reply, &waiting.request, &choice),
@@ -242,18 +458,88 @@ impl Permissions {
 
     /// The agent stopped waiting: the bubble goes away. Returns whether it was there.
     pub fn withdraw(&mut self, id: u64) -> bool {
-        let before = self.waiting.len();
+        let before = self.waiting.len() + self.far.len();
         self.waiting.retain(|waiting| waiting.id != id);
-        before != self.waiting.len()
+        self.far.retain(|(far, ..)| *far != id);
+        before != self.waiting.len() + self.far.len()
     }
 
-    /// Every request goes back to the terminal, unanswered.
-    pub fn leave_all(&mut self) {
+    /// The bubbles that waited for as long as they may, tools with one limit and notices with
+    /// another, and how long until the next one has. Questions and plans wait for as long as it
+    /// takes, as in the original.
+    pub fn overdue(
+        &self,
+        tools: Option<Duration>,
+        notices: Option<Duration>,
+    ) -> (Vec<u64>, Option<Duration>) {
+        let (mut due, mut next) = (Vec::new(), None);
+        for waiting in &self.waiting {
+            let limit = match Kind::of(&waiting.request.tool) {
+                _ if waiting.passes => notices,
+                Kind::Tool => tools,
+                Kind::Question | Kind::Plan => None,
+            };
+            let Some(limit) = limit else { continue };
+            match limit.checked_sub(waiting.since.elapsed()) {
+                None | Some(Duration::ZERO) => due.push(waiting.id),
+                Some(left) => next = Some(next.map_or(left, |next: Duration| next.min(left))),
+            }
+        }
+        (due, next)
+    }
+
+    /// The text size changed: the queue's bubble is made again. The others keep theirs.
+    pub fn forget_sizes(&mut self) {
+        self.queue_size = None;
+        if let Some((_, form)) = self.queue.take() {
+            form.close();
+        }
+    }
+
+    /// The requests of this agent go back to its terminal, unanswered. Returns which.
+    pub fn leave_agent(&mut self, agent: &str) -> Vec<u64> {
+        let own =
+            |waiting: &Waiting| waiting.request.agent.as_deref().unwrap_or("claude-code") == agent;
+        let far = (self.far.iter())
+            .filter(|(_, request, _)| request.agent.as_deref().unwrap_or("claude-code") == agent)
+            .map(|(id, ..)| *id);
+        let ids: Vec<u64> = (self.waiting.iter().filter(|waiting| own(waiting)))
+            .map(|waiting| waiting.id)
+            .chain(far)
+            .collect();
+        for id in &ids {
+            self.leave(*id);
+        }
+        ids
+    }
+
+    /// Closes the bubble without an answer: the terminal asks.
+    pub fn leave(&mut self, id: u64) {
+        if let Some(at) = self.far.iter().position(|(far, ..)| *far == id) {
+            self.far.remove(at).2.leave();
+        }
+        if let Some(at) = self.waiting.iter().position(|waiting| waiting.id == id) {
+            let mut waiting = self.waiting.remove(at);
+            waiting.bubble.close();
+            if let Some(reply) = waiting.reply.take() {
+                reply.leave();
+            }
+        }
+    }
+
+    /// Every request goes back to the terminal, unanswered. Returns which.
+    pub fn leave_all(&mut self) -> Vec<u64> {
+        let mut ids: Vec<u64> = self.waiting.iter().map(|waiting| waiting.id).collect();
+        for (id, _, reply) in self.far.drain(..) {
+            ids.push(id);
+            reply.leave();
+        }
         for mut waiting in self.waiting.drain(..) {
             if let Some(reply) = waiting.reply.take() {
                 reply.leave();
             }
         }
+        ids
     }
 
     /// Puts the bubbles where the settings say, as the original does. When they do not all
@@ -356,6 +642,33 @@ fn answer(reply: Reply, request: &Request, choice: &Choice) {
 
 /// The original's badge: why automation stopped, or that the command may not be undone.
 fn warning(request: &Request, rules: &Rules) -> String {
+    let reminder = reminder_warning(request, rules);
+    let Some(verdict) = held_by_review(request, rules) else {
+        return reminder;
+    };
+    let pick =
+        |english: &str, other: &str| if rules.portuguese { other } else { english }.to_string();
+    let mut text = pick(
+        "Automatic approval paused: external review",
+        "A aprovação automática foi pausada: revisão externa",
+    );
+    if let Some(note) = &verdict.note {
+        text = format!("{text} — {note}");
+    }
+    if verdict.warning {
+        let flagged = pick(
+            "External review flagged a warning",
+            "A revisão externa sinalizou um aviso",
+        );
+        text = format!("{text} ({flagged})");
+    }
+    if rules.reminder && !reminder.is_empty() {
+        return format!("{reminder} · {text}");
+    }
+    format!("⚠ {text}")
+}
+
+fn reminder_warning(request: &Request, rules: &Rules) -> String {
     let Some(hold) = reminder::evaluate(&request.tool, &request.input) else {
         return String::new();
     };
@@ -411,7 +724,10 @@ fn text(request: &Request, rules: &Rules) -> BubbleText {
     let portuguese = rules.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
     BubbleText {
-        caption: pick("Permission Request", "Pedido de permissão"),
+        caption: caption(
+            pick("Permission Request", "Pedido de permissão"),
+            &rules.from,
+        ),
         title: mcp_label(&request.tool).unwrap_or_else(|| request.tool.clone()),
         summary: summary(&request.tool, &request.input),
         detail: detail(&request.tool, &request.input),
@@ -420,6 +736,12 @@ fn text(request: &Request, rules: &Rules) -> BubbleText {
         deny: pick("Deny", "Negar"),
         suggestions: (request.suggestions.iter())
             .map(|suggestion| suggestion_label(suggestion, portuguese))
+            .chain(offers_trust(request, rules).then(|| {
+                pick(
+                    "Don’t ask again in this session",
+                    "Não perguntar de novo nesta sessão",
+                )
+            }))
             .collect(),
     }
 }
@@ -435,7 +757,8 @@ fn button(title: String, action: FormAction, needs: FormNeeds, default: bool) ->
 
 /// One page per question, as the original asks them: one at a time, with Other, and the
 /// terminal always a click away.
-fn question_pages(asked: &[Question], portuguese: bool) -> Vec<FormPage> {
+fn question_pages(asked: &[Question], rules: &Rules) -> Vec<FormPage> {
+    let portuguese = rules.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
     let count = asked.len();
     let terminal = || {
@@ -449,7 +772,7 @@ fn question_pages(asked: &[Question], portuguese: bool) -> Vec<FormPage> {
     };
     (asked.iter().enumerate())
         .map(|(at, question)| {
-            let mut caption = pick("Needs Input", "Precisa de resposta");
+            let mut caption = caption(pick("Needs Input", "Precisa de resposta"), &rules.from);
             if count > 1 {
                 caption = format!("{caption} · {} / {count}", at + 1);
             }
@@ -504,10 +827,74 @@ fn question_pages(asked: &[Question], portuguese: bool) -> Vec<FormPage> {
         .collect()
 }
 
-/// The plan with Approve, and a second page to say what should change.
-fn plan_pages(request: &Request, portuguese: bool) -> Vec<FormPage> {
+/// One page per question, to read: the options are not buttons.
+fn told_pages(told: &Told) -> Vec<FormPage> {
+    let portuguese = told.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
-    let caption = pick("Plan Review", "Revisão do plano");
+    let count = told.questions.len();
+    (told.questions.iter().enumerate())
+        .map(|(at, question)| {
+            let mut caption = told.title.clone();
+            if count > 1 {
+                caption = format!("{caption} · {} / {count}", at + 1);
+            }
+            let mut items = vec![FormItem::Caption(caption)];
+            if !question.header.is_empty() {
+                items.push(FormItem::Title(question.header.clone()));
+            }
+            if !question.question.is_empty() {
+                items.push(FormItem::Text(question.question.clone()));
+            }
+            let options = (question.options.iter()).map(|(label, description)| {
+                if description.is_empty() {
+                    format!("• {label}")
+                } else {
+                    format!("• {label}: {description}")
+                }
+            });
+            let other = (question.other).then(|| pick("• Other", "• Outra"));
+            let options: Vec<String> = options.chain(other).collect();
+            if !options.is_empty() {
+                items.push(FormItem::Text(options.join("\n")));
+            }
+            items.push(FormItem::Caption(told.hint.clone()));
+            let plain = |title, action| button(title, action, FormNeeds::Nothing, false);
+            let mut steps = Vec::new();
+            if at > 0 {
+                steps.push(plain(pick("Back", "Voltar"), FormAction::Page(at - 1)));
+            }
+            if at + 1 < count {
+                steps.push(plain(pick("Next", "Avançar"), FormAction::Page(at + 1)));
+            }
+            if !steps.is_empty() {
+                items.push(FormItem::Buttons(steps));
+            }
+            let seen = FormAction::Finish(code::SEEN);
+            let mut last = vec![button(
+                pick("Got it", "Entendi"),
+                seen,
+                FormNeeds::Nothing,
+                told.go.is_none(),
+            )];
+            if let Some(go) = &told.go {
+                last.push(button(
+                    go.clone(),
+                    FormAction::Finish(code::TERMINAL),
+                    FormNeeds::Nothing,
+                    true,
+                ));
+            }
+            items.push(FormItem::Buttons(last));
+            FormPage { items }
+        })
+        .collect()
+}
+
+/// The plan with Approve, and a second page to say what should change.
+fn plan_pages(request: &Request, rules: &Rules) -> Vec<FormPage> {
+    let portuguese = rules.portuguese;
+    let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
+    let caption = caption(pick("Plan Review", "Revisão do plano"), &rules.from);
     let terminal = pick("Go to Terminal", "Ir para o terminal");
     let review = FormPage {
         items: vec![
@@ -609,4 +996,196 @@ fn queue_pages(count: usize, portuguese: bool) -> Vec<FormPage> {
 
 fn queue_form(mtm: MainThreadMarker, count: usize, portuguese: bool) -> Form {
     Form::new(mtm, &queue_pages(count, portuguese), |_| {})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules(automation: Mode, reminder: bool, from: String) -> Rules {
+        Rules {
+            asleep: false,
+            bubbles: true,
+            portuguese: false,
+            automation,
+            reminder,
+            from,
+            trust: false,
+            review: None,
+        }
+    }
+
+    #[test]
+    fn a_certain_session_can_be_trusted_from_the_bubble() {
+        let parse = |tool: &str, command: &str| {
+            let body = serde_json::json!({
+                "session_id": "s", "tool_name": tool, "tool_input": { "command": command },
+            });
+            Request::parse(body.to_string().as_bytes()).unwrap()
+        };
+        let labels = |request: &Request, trust: bool, reminder: bool| {
+            let mut rules = rules(Mode::Off, reminder, String::new());
+            rules.trust = trust;
+            text(request, &rules).suggestions
+        };
+        let bash = parse("Bash", "ls");
+        assert!(labels(&bash, false, false).is_empty());
+        let offered = labels(&bash, true, false);
+        assert_eq!(offered, ["Don’t ask again in this session"]);
+        // Not where trust would still ask.
+        assert!(labels(&parse("Bash", "rm -rf /x"), true, true).is_empty());
+        assert!(labels(&parse("NeverSeen", "ls"), true, false).is_empty());
+    }
+
+    #[test]
+    fn the_bubble_says_who_asks_and_where() {
+        assert_eq!(from(None, None), "");
+        assert_eq!(from(Some("codex"), None), "Codex CLI");
+        let far = from(None, Some("Work"));
+        assert_eq!(far, "Claude Code · Work");
+        let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+        let request = Request::parse(body).unwrap();
+        let shown = text(&request, &rules(Mode::Off, false, far));
+        assert_eq!(shown.caption, "Permission Request · Claude Code · Work");
+        let shown = text(&request, &rules(Mode::Off, false, String::new()));
+        assert_eq!(shown.caption, "Permission Request");
+    }
+
+    #[test]
+    fn the_cards_say_why_an_action_is_held() {
+        let body =
+            br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"git push --force"}}"#;
+        let request = Request::parse(body).unwrap();
+        let reason = |rules| held(&request, &rules).map(|held| (held.paused, held.reason));
+        assert_eq!(
+            reason(rules(Mode::Off, true, String::new())),
+            Some((false, "force push".into()))
+        );
+        assert!(
+            !text(&request, &rules(Mode::Off, true, String::new()))
+                .warning
+                .is_empty()
+        );
+        let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+        let request = Request::parse(body).unwrap();
+        assert!(held(&request, &rules(Mode::Off, true, String::new())).is_none());
+    }
+
+    #[test]
+    fn the_owners_check_only_holds() {
+        use clawd_core::review::Ended;
+        let parse = |tool: &str, input: serde_json::Value| {
+            let body =
+                serde_json::json!({"session_id": "s", "tool_name": tool, "tool_input": input});
+            Request::parse(body.to_string().as_bytes()).unwrap()
+        };
+        let bash = |command: &str| parse("Bash", serde_json::json!({ "command": command }));
+        let with = |mode, reminder, review: Option<(i32, &str)>| Rules {
+            review: review.map(|(code, said)| Verdict::new(Ended::Exit(code), said)),
+            ..rules(mode, reminder, String::new())
+        };
+        let ls = bash("ls");
+        let push = bash("git push --force");
+        // Asked only where an automatic allow would come.
+        assert!(wants_review(&ls, &with(Mode::AutoTools, true, None)));
+        assert!(!wants_review(&ls, &with(Mode::Off, true, None)));
+        assert!(!wants_review(&push, &with(Mode::AutoTools, true, None)));
+        assert!(wants_review(&push, &with(Mode::AutoTools, false, None)));
+        let mut asleep = with(Mode::AutoTools, false, None);
+        asleep.asleep = true;
+        assert!(!wants_review(&ls, &asleep));
+        let plan = parse("ExitPlanMode", serde_json::json!({ "plan": "x" }));
+        assert!(!wants_review(&plan, &with(Mode::Unattended, false, None)));
+
+        let allows = |request: &Request, rules: &Rules| {
+            matches!(automatic(request, rules), Some(Choice::Allow))
+        };
+        assert!(allows(
+            &ls,
+            &with(Mode::AutoTools, false, Some((0, "fine")))
+        ));
+        assert!(!allows(&ls, &with(Mode::AutoTools, false, Some((1, "")))));
+        // Zero is not an allow of its own.
+        assert!(!allows(&ls, &with(Mode::Off, false, Some((0, "")))));
+        assert!(!allows(&push, &with(Mode::AutoTools, true, Some((0, "")))));
+
+        let badge = |request: &Request, rules: &Rules| text(request, rules).warning;
+        assert_eq!(
+            badge(
+                &ls,
+                &with(Mode::AutoTools, false, Some((2, "touches prod")))
+            ),
+            "⚠ Automatic approval paused: external review — touches prod \
+             (External review flagged a warning)"
+        );
+        // Not the reason once automation is off.
+        assert_eq!(badge(&ls, &with(Mode::Off, false, Some((1, "no")))), "");
+    }
+
+    #[test]
+    fn a_codex_question_is_only_told() {
+        let question = |options: Vec<(String, String)>| agents::codex_log::Question {
+            header: "Colour".into(),
+            question: "Which one?".into(),
+            options,
+            other: true,
+        };
+        let options = vec![
+            ("Red".into(), "warm".into()),
+            ("Blue".into(), String::new()),
+        ];
+        let told = |questions: &[agents::codex_log::Question], go: Option<&str>| {
+            told_pages(&Told {
+                agent: "codex",
+                session: "s",
+                call: "c".into(),
+                questions,
+                title: "Codex Needs Input".into(),
+                hint: "Answer in Codex.".into(),
+                go: go.map(str::to_owned),
+                passes: false,
+                portuguese: false,
+            })
+        };
+        let pages = told(
+            &[question(options), question(Vec::new())],
+            Some("Go to Codex"),
+        );
+        assert_eq!(pages.len(), 2);
+        let nowhere = told(&[question(Vec::new())], None);
+        assert!(!format!("{nowhere:?}").contains("Go to Codex"));
+        let text = format!("{:?}", pages[0].items);
+        assert!(text.contains("• Red: warm\\n• Blue\\n• Other"), "{text}");
+        for page in &pages {
+            for item in &page.items {
+                assert!(!matches!(
+                    item,
+                    FormItem::Options { .. } | FormItem::Field { .. }
+                ));
+                let FormItem::Buttons(buttons) = item else {
+                    continue;
+                };
+                assert!(buttons.iter().all(|button| matches!(
+                    button.action,
+                    FormAction::Page(_) | FormAction::Finish(code::SEEN | code::TERMINAL)
+                )));
+            }
+        }
+    }
+
+    #[test]
+    fn with_bubbles_off_only_a_channel_answers() {
+        let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+        let request = Request::parse(body).unwrap();
+        let mut off = rules(Mode::Off, false, String::new());
+        assert!(!Permissions::may_go_far(&request, &off), "it gets a bubble");
+        off.bubbles = false;
+        assert!(Permissions::may_go_far(&request, &off));
+        off.asleep = true;
+        assert!(!Permissions::may_go_far(&request, &off), "Do Not Disturb");
+        off.asleep = false;
+        let body = br#"{"session_id":"s","tool_name":"ExitPlanMode","tool_input":{"plan":"x"}}"#;
+        let plan = Request::parse(body).unwrap();
+        assert!(!Permissions::may_go_far(&plan, &off), "it gets its form");
+    }
 }

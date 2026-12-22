@@ -1,0 +1,352 @@
+{
+ "renamed": "My name",
+ "lists": [
+  {
+   "name": "latest first, then by id",
+   "sessions": [
+    {
+     "id": "b",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "a",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "c",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000005,
+     "sourcePid": 10
+    },
+    {
+     "id": "d",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999999995,
+     "sourcePid": 10
+    }
+   ],
+   "order": [
+    "c",
+    "a",
+    "b",
+    "d"
+   ],
+   "titles": {
+    "b": "b",
+    "a": "a",
+    "c": "c",
+    "d": "d"
+   },
+   "focusable": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "digits": [
+    "c",
+    "a",
+    "b",
+    "d"
+   ]
+  },
+  {
+   "name": "only nine digits",
+   "sessions": [
+    {
+     "id": "s00",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s01",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999999000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s02",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999998000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s03",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999997000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s04",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999996000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s05",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999995000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s06",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999994000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s07",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999993000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s08",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999992000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s09",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999991000,
+     "sourcePid": 10
+    },
+    {
+     "id": "s10",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1799999990000,
+     "sourcePid": 10
+    }
+   ],
+   "order": [
+    "s00",
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08",
+    "s09",
+    "s10"
+   ],
+   "titles": {
+    "s00": "s00",
+    "s01": "s01",
+    "s02": "s02",
+    "s03": "s03",
+    "s04": "s04",
+    "s05": "s05",
+    "s06": "s06",
+    "s07": "s07",
+    "s08": "s08",
+    "s09": "s09",
+    "s10": "s10"
+   },
+   "focusable": [
+    "s00",
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08",
+    "s09",
+    "s10"
+   ],
+   "digits": [
+    "s00",
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08"
+   ]
+  },
+  {
+   "name": "who can be jumped to",
+   "sessions": [
+    {
+     "id": "window",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "headless",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10,
+     "headless": true
+    },
+    {
+     "id": "asleep",
+     "agentId": "claude-code",
+     "state": "sleeping",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "no-terminal",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": null
+    },
+    {
+     "id": "busy",
+     "agentId": "claude-code",
+     "state": "working",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "other",
+     "agentId": "codex",
+     "state": "thinking",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    }
+   ],
+   "order": [
+    "asleep",
+    "busy",
+    "headless",
+    "no-terminal",
+    "other",
+    "window"
+   ],
+   "titles": {
+    "window": "window",
+    "headless": "headle..",
+    "asleep": "asleep",
+    "no-terminal": "no-ter..",
+    "busy": "busy",
+    "other": "other"
+   },
+   "focusable": [
+    "busy",
+    "other",
+    "window"
+   ],
+   "digits": [
+    "busy",
+    "other",
+    "window"
+   ]
+  },
+  {
+   "name": "names",
+   "sessions": [
+    {
+     "id": "titled-one",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10,
+     "sessionTitle": "  Fix \u0007 the\nbug "
+    },
+    {
+     "id": "folder-one",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10,
+     "cwd": "/work/project"
+    },
+    {
+     "id": "0123456789",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "abc",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10
+    },
+    {
+     "id": "renamed",
+     "agentId": "claude-code",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10,
+     "sessionTitle": "Its own title",
+     "cwd": "/work/x"
+    },
+    {
+     "id": "renamed-other",
+     "agentId": "codex",
+     "state": "idle",
+     "updatedAt": 1800000000000,
+     "sourcePid": 10,
+     "sessionTitle": "Not renamed"
+    }
+   ],
+   "order": [
+    "0123456789",
+    "abc",
+    "folder-one",
+    "renamed",
+    "renamed-other",
+    "titled-one"
+   ],
+   "titles": {
+    "titled-one": "Fix the bug",
+    "folder-one": "project",
+    "0123456789": "012345..",
+    "abc": "abc",
+    "renamed": "My name",
+    "renamed-other": "Not renamed"
+   },
+   "focusable": [
+    "0123456789",
+    "abc",
+    "folder-one",
+    "renamed",
+    "renamed-other",
+    "titled-one"
+   ],
+   "digits": [
+    "0123456789",
+    "abc",
+    "folder-one",
+    "renamed",
+    "renamed-other",
+    "titled-one"
+   ]
+  }
+ ]
+}

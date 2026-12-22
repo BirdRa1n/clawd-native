@@ -1,0 +1,917 @@
+{
+ "T": 1750000000000,
+ "uptime": 3600,
+ "stories": [
+  {
+   "name": "a turn and its end",
+   "steps": [
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "SessionStart",
+      "state": "idle"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": null,
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000000000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000001000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking",
+      "session_title": "  Fix\tthe build  "
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Fix the build",
+      "lastState": "thinking",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000001000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000002000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "PreToolUse",
+      "state": "working"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Fix the build",
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000002000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000040000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "PostToolUse",
+      "state": "working"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Fix the build",
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000040000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000050000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "Stop",
+      "state": "attention"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Fix the build",
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000050000.5,
+      "endedAt": 1750000050000,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000060000,
+     "load": true,
+     "rows": [
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "s-1",
+       "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+       "cwd": "/work/app",
+       "title": "Fix the build",
+       "lastState": "working",
+       "firstSeenAt": 1750000000000,
+       "lastEventAt": 1750000050000.5,
+       "endedAt": 1750000050000,
+       "bootApproxAt": 1749996400000,
+       "interrupted": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stops that hold and settle",
+   "steps": [
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "thinking",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000000000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000001000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "Stop",
+      "state": "attention",
+      "background_subagents_count": 2
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000001000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000002000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "Stop",
+      "state": "attention",
+      "stop_hook_active": true
+     },
+     "written": false,
+     "reason": "debounced",
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000001000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000003000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "Stop",
+      "state": "attention",
+      "background_tasks_count": 1
+     },
+     "written": false,
+     "reason": "debounced",
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000001000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000004000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "SubagentStop",
+      "state": "working"
+     },
+     "written": false,
+     "reason": "nothing-to-settle",
+     "record": null
+    },
+    {
+     "at": 1750000005000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "Stop",
+      "state": "attention",
+      "background_tasks_count": 1,
+      "assistant_last_output": "done"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "working",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000005000.5,
+      "endedAt": 1750000005000,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000006000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "SubagentStop",
+      "state": "working"
+     },
+     "written": false,
+     "reason": "no-active-evidence",
+     "record": null
+    }
+   ]
+  },
+  {
+   "name": "refused bodies",
+   "steps": [
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking",
+      "headless": true
+     },
+     "written": false,
+     "reason": "headless",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "codex",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking"
+     },
+     "written": false,
+     "reason": "unsupported",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "bad id",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking"
+     },
+     "written": false,
+     "reason": "unsupported",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "default",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking"
+     },
+     "written": false,
+     "reason": "unsupported",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "PostToolBatch",
+      "state": "working"
+     },
+     "written": false,
+     "reason": "unclassified",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "Notification",
+      "state": "notification"
+     },
+     "written": false,
+     "reason": "unclassified",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "SubagentStop",
+      "state": "working"
+     },
+     "written": false,
+     "reason": "no-active-evidence",
+     "record": null
+    },
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking",
+      "wsl_distro": "Ubuntu"
+     },
+     "written": false,
+     "reason": "remote-filesystem",
+     "record": null
+    }
+   ]
+  },
+  {
+   "name": "older events and title from a prompt",
+   "steps": [
+    {
+     "at": 1750000005000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking",
+      "session_title": "Real title"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Real title",
+      "lastState": "thinking",
+      "firstSeenAt": 1750000005000,
+      "lastEventAt": 1750000005000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000001000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "PreToolUse",
+      "state": "working"
+     },
+     "written": false,
+     "reason": "older-event",
+     "record": null
+    },
+    {
+     "at": 1750000006000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "PreToolUse",
+      "state": "working",
+      "session_title": "typed words",
+      "session_title_from_prompt": true
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Real title",
+      "lastState": "working",
+      "firstSeenAt": 1750000005000,
+      "lastEventAt": 1750000006000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000007000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "bad\u0001cwd",
+      "event": "Stop",
+      "state": "attention"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "Real title",
+      "lastState": "working",
+      "firstSeenAt": 1750000005000,
+      "lastEventAt": 1750000007000.5,
+      "endedAt": 1750000007000,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000008000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "s-1",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking",
+      "session_title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "s-1",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "be7b45a533cc9a82249942eebd1253d0",
+      "cwd": "/work/app",
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "lastState": "thinking",
+      "firstSeenAt": 1750000005000,
+      "lastEventAt": 1750000008000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    }
+   ]
+  },
+  {
+   "name": "interrupted sessions come first",
+   "steps": [
+    {
+     "at": 1750000000000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "ended",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "ended",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "6f14eaa473e7aed619af03fd68e63398",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "thinking",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000000000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000001000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "ended",
+      "cwd": "/work/app",
+      "event": "Stop",
+      "state": "attention"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "ended",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "6f14eaa473e7aed619af03fd68e63398",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "thinking",
+      "firstSeenAt": 1750000000000,
+      "lastEventAt": 1750000001000.5,
+      "endedAt": 1750000001000,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000002000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "crashed",
+      "cwd": "/work/app",
+      "event": "UserPromptSubmit",
+      "state": "thinking"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "crashed",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "65706ef61726ea6ea13d46e94238add0",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": "thinking",
+      "firstSeenAt": 1750000002000,
+      "lastEventAt": 1750000002000,
+      "endedAt": null,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000003000,
+     "body": {
+      "agent_id": "claude-code",
+      "session_id": "newer",
+      "cwd": "/work/app",
+      "event": "SessionEnd",
+      "state": "sleeping"
+     },
+     "written": true,
+     "reason": null,
+     "record": {
+      "version": 2,
+      "agentId": "claude-code",
+      "sessionId": "newer",
+      "profile": {
+       "kind": "default",
+       "configDir": null
+      },
+      "historyKey": "9c2fc371a5f045c6faf4dc644a4a5ba9",
+      "cwd": "/work/app",
+      "title": null,
+      "lastState": null,
+      "firstSeenAt": 1750000003000.5,
+      "lastEventAt": 1750000003000.5,
+      "endedAt": 1750000003000,
+      "bootApproxAt": 1749996400000
+     }
+    },
+    {
+     "at": 1750000004000,
+     "load": true,
+     "rows": [
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "newer",
+       "historyKey": "9c2fc371a5f045c6faf4dc644a4a5ba9",
+       "cwd": "/work/app",
+       "title": null,
+       "lastState": null,
+       "firstSeenAt": 1750000003000.5,
+       "lastEventAt": 1750000003000.5,
+       "endedAt": 1750000003000,
+       "bootApproxAt": 1749996400000,
+       "interrupted": false
+      },
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "crashed",
+       "historyKey": "65706ef61726ea6ea13d46e94238add0",
+       "cwd": "/work/app",
+       "title": null,
+       "lastState": "thinking",
+       "firstSeenAt": 1750000002000,
+       "lastEventAt": 1750000002000,
+       "endedAt": null,
+       "bootApproxAt": 1749996400000,
+       "interrupted": false
+      },
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "ended",
+       "historyKey": "6f14eaa473e7aed619af03fd68e63398",
+       "cwd": "/work/app",
+       "title": null,
+       "lastState": "thinking",
+       "firstSeenAt": 1750000000000,
+       "lastEventAt": 1750000001000.5,
+       "endedAt": 1750000001000,
+       "bootApproxAt": 1749996400000,
+       "interrupted": false
+      }
+     ]
+    },
+    {
+     "at": 1750003600000,
+     "load": true,
+     "uptime": 60,
+     "rows": [
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "crashed",
+       "historyKey": "65706ef61726ea6ea13d46e94238add0",
+       "cwd": "/work/app",
+       "title": null,
+       "lastState": "thinking",
+       "firstSeenAt": 1750000002000,
+       "lastEventAt": 1750000002000,
+       "endedAt": null,
+       "bootApproxAt": 1749996400000,
+       "interrupted": true
+      },
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "newer",
+       "historyKey": "9c2fc371a5f045c6faf4dc644a4a5ba9",
+       "cwd": "/work/app",
+       "title": null,
+       "lastState": null,
+       "firstSeenAt": 1750000003000.5,
+       "lastEventAt": 1750000003000.5,
+       "endedAt": 1750000003000,
+       "bootApproxAt": 1749996400000,
+       "interrupted": false
+      },
+      {
+       "version": 2,
+       "agentId": "claude-code",
+       "sessionId": "ended",
+       "historyKey": "6f14eaa473e7aed619af03fd68e63398",
+       "cwd": "/work/app",
+       "title": null,
+       "lastState": "thinking",
+       "firstSeenAt": 1750000000000,
+       "lastEventAt": 1750000001000.5,
+       "endedAt": 1750000001000,
+       "bootApproxAt": 1749996400000,
+       "interrupted": false
+      }
+     ]
+    },
+    {
+     "at": 1752678400000,
+     "load": true,
+     "uptime": 60,
+     "rows": []
+    }
+   ]
+  }
+ ],
+ "encoded": [
+  {
+   "cwd": "/Users/me/my app",
+   "output": "-Users-me-my-app"
+  },
+  {
+   "cwd": "/a/b_c.d",
+   "output": "-a-b-c-d"
+  },
+  {
+   "cwd": "",
+   "output": null
+  },
+  {
+   "cwd": "C:\\x",
+   "output": "C--x"
+  }
+ ],
+ "commands": [
+  {
+   "mode": "resume",
+   "id": "abc-123",
+   "cwd": "/Users/me/my app",
+   "profile": {
+    "kind": "default",
+    "configDir": null
+   },
+   "args": [
+    "--resume",
+    "abc-123"
+   ],
+   "candidates": [
+    {
+     "bin": "osascript",
+     "args": [
+      "-e",
+      "tell application \"Terminal\" to do script \"cd -- '/Users/me/my app' && env -u CLAUDE_CONFIG_DIR '/usr/local/bin/claude' '--resume' 'abc-123'\""
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "resume",
+   "id": "abc",
+   "cwd": "/tmp/it's \"here\"",
+   "profile": {
+    "kind": "custom",
+    "configDir": "/Users/me/.claude-work"
+   },
+   "args": [
+    "--resume",
+    "abc"
+   ],
+   "candidates": [
+    {
+     "bin": "osascript",
+     "args": [
+      "-e",
+      "tell application \"Terminal\" to do script \"cd -- '/tmp/it'\\\\''s \\\"here\\\"' && env CLAUDE_CONFIG_DIR='/Users/me/.claude-work' '/usr/local/bin/claude' '--resume' 'abc'\""
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "resume",
+   "id": "abc",
+   "cwd": "-dash",
+   "profile": {
+    "kind": "default",
+    "configDir": null
+   },
+   "args": [
+    "--resume",
+    "abc"
+   ],
+   "candidates": [
+    {
+     "bin": "osascript",
+     "args": [
+      "-e",
+      "tell application \"Terminal\" to do script \"cd -- '-dash' && env -u CLAUDE_CONFIG_DIR '/usr/local/bin/claude' '--resume' 'abc'\""
+     ]
+    }
+   ]
+  }
+ ]
+}

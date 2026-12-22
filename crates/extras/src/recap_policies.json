@@ -1,0 +1,250 @@
+{
+ "upstream": "e911c8b0",
+ "policies": {
+  "claude-code": {
+   "sessionStart": "fresh-session-source",
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "deepseek-harness": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "codex": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop",
+    "event_msg:task_complete"
+   ],
+   "toolCallEvents": [
+    "PreToolUse",
+    "response_item:function_call",
+    "response_item:custom_tool_call",
+    "response_item:web_search_call"
+   ]
+  },
+  "copilot-cli": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "preToolUse"
+   ]
+  },
+  "gemini-cli": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "antigravity-cli": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": null
+  },
+  "cursor-agent": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "codebuddy": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "kiro-cli": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "preToolUse"
+   ]
+  },
+  "kimi-cli": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "qwen-code": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "zcode": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "codewhale": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "opencode": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "mimocode": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "pi": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "omp": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "openclaw": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "hermes": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "qoder": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "reasonix": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "qoderwork": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "qwenwork": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "workbuddy": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "traecode": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "minimax": {
+   "sessionStart": null,
+   "turnCompleteEvents": [
+    "Stop"
+   ],
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "grok-build": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  },
+  "kirocrew": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": null
+  },
+  "kiro-desktop": {
+   "sessionStart": null,
+   "turnCompleteEvents": null,
+   "toolCallEvents": [
+    "PreToolUse"
+   ]
+  }
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "upstream": "hooks/reasonix-install.js",
+  "status": 0,
+  "files": {
+    ".reasonix/settings.json": "{\n  \"hooks\": {\n    \"SessionStart\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"SessionEnd\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"UserPromptSubmit\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"PreToolUse\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"PostToolUse\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"Stop\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"SubagentStop\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"Notification\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ],\n    \"PreCompact\": [\n      {\n        \"match\": \"*\",\n        \"command\": \"\\\"<NODE>\\\" \\\"<UPSTREAM>/hooks/reasonix-hook.js\\\"\"\n      }\n    ]\n  }\n}"
+  }
+}

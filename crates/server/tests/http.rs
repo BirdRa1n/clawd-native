@@ -134,8 +134,17 @@ fn posts_an_event() {
         event,
         hook_pid,
         tmux,
+        quota,
+        metadata_only,
+        tests_passed,
+        turn_ask,
+        asks_for,
+        computer,
     } = reports.try_recv().expect("reported before the answer");
+    assert_eq!(computer, None);
+    assert_eq!((tests_passed, turn_ask, asks_for), (None, None, None));
     assert_eq!(tmux, None);
+    assert_eq!((quota, metadata_only), (None, false));
     assert_eq!(hook_pid, Some(42));
     assert_eq!(
         (event.state, event.name.as_str()),
@@ -172,6 +181,26 @@ fn names_and_context_for_the_hud() {
         let event = reports.try_recv().unwrap().event;
         (event.title, event.folder, event.context)
     };
+    let cwd = |fields: &str| {
+        let body = format!(
+            r#"{{"state":"working","event":"PreToolUse","session_id":"a","agent_id":"claude-code",{fields}}}"#
+        );
+        post(server.port(), &plain(server.port()), &body);
+        reports.try_recv().unwrap().event.cwd
+    };
+    assert_eq!(
+        cwd(r#""cwd":"/work/project""#),
+        Some("/work/project".into())
+    );
+    let body = r#"{"state":"idle","event":"StatusLine","session_id":"a","agent_id":"claude-code",
+        "metadata_only":true,"claude_quota":{"claudeWeekly":{"usedPercent":40}}}"#;
+    post(server.port(), &plain(server.port()), body);
+    let report = reports.try_recv().unwrap();
+    assert!(report.metadata_only);
+    assert_eq!(report.quota.unwrap()["claudeWeekly"]["usedPercent"], 40);
+    for fields in [r#""cwd":"relative""#, r#""cwd":"/a\nb""#, r#""cwd":7"#] {
+        assert_eq!(cwd(fields), None, "{fields}");
+    }
     let usage = ContextUsage {
         used: Some(50_000),
         limit: Some(200_000),
@@ -226,6 +255,36 @@ fn tmux_for_terminal_focus() {
     for fields in [r#""tmux":5"#, r#""tmux":"/a,1,0","tmux_pane":"7; rm""#] {
         let tmux = read(fields);
         assert!(tmux.is_none_or(|tmux| tmux.pane.is_none()), "{fields}");
+    }
+}
+
+#[test]
+fn the_pane_a_terminal_names() {
+    use clawd_core::focus::Pane;
+    let _alone = alone();
+    let home = Home::new();
+    let (server, reports) = start(&home.0);
+    let read = |pane: &str| {
+        let body = format!(
+            r#"{{"state":"working","event":"PreToolUse","session_id":"a","agent_id":"codex","pane":{pane}}}"#
+        );
+        let answer = post(server.port(), &plain(server.port()), &body);
+        assert_eq!(status(&answer), "200", "{pane}");
+        reports.try_recv().unwrap().event.pane
+    };
+    assert_eq!(
+        read(r#"{"kind":"herdr","id":"w5:p4","socket":"/tmp/h"}"#),
+        Pane::herdr("w5:p4", Some("/tmp/h"))
+    );
+    assert_eq!(read(r#"{"kind":"orca","id":"t:l"}"#), Pane::orca("t:l"));
+    // Never a reason to drop the event.
+    for pane in [
+        "5",
+        "{}",
+        r#"{"kind":"orca","id":"--x"}"#,
+        r#"{"kind":"x","id":"t:l"}"#,
+    ] {
+        assert_eq!(read(pane), None, "{pane}");
     }
 }
 

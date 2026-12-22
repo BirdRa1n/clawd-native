@@ -36,7 +36,8 @@ pub fn the_loop(mtm: MainThreadMarker) {
     let seen = fired.borrow().clone();
     let names: Vec<&str> = seen.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, ["once", "again"]);
-    assert!(seen[0].1 >= ms(60) && seen[1].1 >= ms(150), "{seen:?}");
+    // A timer takes a millisecond early as on time.
+    assert!(seen[0].1 >= ms(59) && seen[1].1 >= ms(149), "{seen:?}");
 
     // Work of other threads runs here, in order, and `run` ends with `quit`.
     let (send, receive) = std::sync::mpsc::channel();

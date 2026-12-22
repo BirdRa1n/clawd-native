@@ -20,12 +20,12 @@
 - [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
 - [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; built and looked at on Windows the same day. `garden::hills`, which macOS shares, changed there and was not compiled on a Mac
 - [ ] **First beta, 0.1.1** ([releasing](docs/releasing.md)): updates built and tried on Windows with releases of a test, merged into `main`. 0.1.0 stayed a draft: it has the old icon. Tried on a Mac with an Apple chip on 2026-12-22, also with releases of a test: an update, and one that does not open and goes back
-- [ ] **Installer for Windows** ([how it works](docs/stages/stage-06.md#the-package)): built and tried in a temporary account on 2026-12-22. It ships with the next version, 0.1.2, whose number and notes the owner decides.
-- [ ] **Packages for the Mac** ([which is for what](docs/releasing.md#the-packages-for-the-mac)): a DMG with the garden, one for Apple silicon and one for Intel, on branch `feat/macos-dmg`. The Intel program was not built on the owner's Mac: the *Release* workflow has to show it. The look by night of the DMG's window was not seen
+- [ ] **Installer for Windows** ([how it works](docs/stages/stage-06.md#the-package)): built and tried in a temporary account on 2026-12-22. In 0.1.2
+- [ ] **Packages for the Mac** ([which is for what](docs/releasing.md#the-packages-for-the-mac)): a DMG with the garden, one for Apple silicon and one for Intel, in 0.1.2. Nobody opened the Intel one on an Intel Mac. The look by night of the DMG's window was not seen
 - [ ] Stage 11 (Linux): not started
-- [ ] **New documentation** ([design](docs/superpowers/specs/2026-12-22-documentation-redesign-design.md)): in `main` since 2026-12-22, at the owner's request. It covers the installer of 0.1.2 and the zip of 0.1.1; when 0.1.2 is out, the parts about 0.1.1 can go
+- [ ] **New documentation** ([design](docs/superpowers/specs/2026-12-22-documentation-redesign-design.md)): in `main` since 2026-12-22, at the owner's request. It covers 0.1.2
 
-**Next action:** run the *Release* workflow on `feat/macos-dmg` with a pull request, and merge it. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
+**Next action:** the owner updates 0.1.1 to 0.1.2 on their computers and says how it went. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
 
 On macOS: the [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. Linux (stage 11) starts when the owner asks.
 
@@ -74,7 +74,7 @@ To try it without touching your own settings, start it with another home folder 
 - Merging into `main` and pushing need the owner's OK each time (given on 2026-12-20 for the work through stage 5).
 - The repository is public since 2026-12-22: commit nothing private, and copy no artwork or sounds from the original.
 - Tests never touch the real `~/.claude` or `~/.clawd`.
-- The owner runs the app from `target/release`. Build elsewhere with `CARGO_TARGET_DIR` while it is open.
+- The owner runs the app from `target/release`. Build in `target/dev` with `CARGO_TARGET_DIR` while it is open, and in no other folder: on 2026-12-22 five of them, and three old worktrees, had 55 GB.
 
 ## When you stop
 
@@ -180,3 +180,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | Screens move at 60 frames a second, with an opening for the guide; the desktop pet stays at 24. 828 Rust tests and 113 hook tests pass on macOS |
 | 2026-12-22 | Garden UI on Windows from the owner's design pictures: the window's buttons at the top right over the landscape, the pet in the guide, the Settings and on the bubbles, moves, a scroll bar of ours. 829 Rust tests, 16 parts with windows and 113 hook tests pass on Windows. See [its notes](docs/stages/garden-ui.md) |
 | 2026-12-22 | Packages for the Mac: a DMG with the garden, apart for Apple silicon and Intel, and a zip for both only for the updates of 0.1.1. An update and its way back tried on a Mac with test versions. 848 Rust tests and 113 hook tests pass on macOS |
+| 2026-12-22 | 0.1.2 released at the owner's request: the installer for Windows and the two packages for the Mac |

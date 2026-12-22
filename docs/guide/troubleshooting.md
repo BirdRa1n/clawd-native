@@ -33,7 +33,7 @@ Press <kbd>⌘⇧⌥C</kbd> (<kbd>Ctrl+Shift+Alt+C</kbd> on Windows), or open th
 
 ## The system will not open the app
 
-See [Installation](installation.md): the first time, both systems ask you to allow it. With 0.1.1 on Windows, make sure that you took everything out of the zip, and that `VCRUNTIME140.dll` [is there](installation.md#version-011).
+See [Installation](installation.md): the first time, both systems ask you to allow it. On a Mac, also make sure that you took the package of [your kind of Mac](installation.md#macos).
 
 ## A shortcut does nothing
 

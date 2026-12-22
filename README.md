@@ -5,7 +5,7 @@
 **A small, native pet that lives on your desktop and shows what your AI coding agents are doing.**<br>
 It types while they work, waves when they need you, celebrates when they finish and naps when nobody is around.
 
-[![Version 0.1.1 beta](https://img.shields.io/badge/version-0.1.1_beta-b34a29?style=flat-square)](https://github.com/BirdRa1n/clawd-native/releases)
+[![Version 0.1.2 beta](https://img.shields.io/badge/version-0.1.2_beta-b34a29?style=flat-square)](https://github.com/BirdRa1n/clawd-native/releases)
 [![macOS 14 or later](https://img.shields.io/badge/macOS-14+-a84f33?style=flat-square)](docs/guide/installation.md#macos)
 [![Windows 11 x64](https://img.shields.io/badge/Windows-11_x64-a84f33?style=flat-square)](docs/guide/installation.md#windows)
 [![Rust](https://img.shields.io/badge/made_with-Rust-3f7f3a?style=flat-square)](docs/03-architecture.md)
@@ -71,7 +71,7 @@ With settings close to the original's it used 14 to 19 MB. The app takes 15 MB o
 
 **🍎 macOS 14 or later**
 
-1. Get `…-macos-apple-silicon.dmg` (M1 or later) or `…-macos-intel.dmg` from [Releases](https://github.com/BirdRa1n/clawd-native/releases). For 0.1.1, one `…-macos-universal.dmg` is for both.
+1. Get `…-macos-apple-silicon.dmg` (M1 or later) or `…-macos-intel.dmg` from [Releases](https://github.com/BirdRa1n/clawd-native/releases).
 2. Drag the app to *Applications* and open it.
 3. The first time, allow it in *System Settings › Privacy & Security › Open Anyway*.
 
@@ -81,7 +81,7 @@ With settings close to the original's it used 14 to 19 MB. The app takes 15 MB o
 
 1. Get `…-windows-x64-setup.exe` from [Releases](https://github.com/BirdRa1n/clawd-native/releases) and open it.
 2. If SmartScreen warns, choose *More info › Run anyway*.
-3. For 0.1.1, which has no installer, get the `.zip`, take **everything** out and run `Install.cmd`.
+3. Choose the folder, and it is done.
 
 </td></tr>
 </table>
@@ -89,7 +89,7 @@ With settings close to the original's it used 14 to 19 MB. The app takes 15 MB o
 The packages are not signed by Apple or Microsoft yet, which is why both systems warn. [Details, updates and removal →](docs/guide/installation.md)
 
 > [!NOTE]
-> This is the **first beta**. Only Claude Code was tried in real sessions; the other tools and the remote channels were tested against recordings and stand-ins. Linux has not started. [What is done and what is missing](docs/parity-audit.md).
+> This is a **beta**. Only Claude Code was tried in real sessions; the other tools and the remote channels were tested against recordings and stand-ins. Linux has not started. [What is done and what is missing](docs/parity-audit.md).
 
 ## Under the hood
 

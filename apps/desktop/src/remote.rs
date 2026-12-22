@@ -148,6 +148,10 @@ impl Channels {
         self.hub.borrow().has_secret(account)
     }
 
+    pub fn secret(&self, account: &str) -> Option<String> {
+        self.hub.borrow().saved_secret(account)
+    }
+
     /// Saves a secret in the Keychain, or removes it when empty. Feishu's go with the platform
     /// they are for.
     pub fn save_secret(&self, account: &str, secret: &str, feishu: &Value) -> bool {

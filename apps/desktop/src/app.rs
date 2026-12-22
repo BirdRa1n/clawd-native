@@ -18,8 +18,11 @@ mod doctor_tab;
 mod guide;
 mod hosts;
 mod programs;
+mod quota_rows;
+mod recap_tab;
 mod replies;
 mod settings_window;
+mod theme_downloads;
 mod theme_tabs;
 mod told;
 mod tools_menu;
@@ -98,6 +101,9 @@ pub struct App {
     settings_tab: Cell<usize>,
     /// Which tool its AI tools tab shows, once picked.
     settings_agent: Cell<Option<usize>>,
+    recap_view: RefCell<recap_tab::View>,
+    /// Kimi's and DeepSeek's accounts.
+    accounts: quota_rows::Accounts,
     /// The themes the Theme tab lists, and what *Animation & sound* shows.
     theme_choices: RefCell<Vec<String>>,
     anim_slot: RefCell<Option<theme::Slot>>,
@@ -151,7 +157,8 @@ pub struct App {
     /// Only while the setting that needs it is on, with what it last found.
     power: RefCell<Option<PowerMonitor>>,
     on_ac: Cell<bool>,
-    /// The app was opened again while it runs.
+    official: RefCell<theme_downloads::Official>,
+    /// The app was opened again while it runs, or one of its links was.
     reopened: OnceCell<ReopenMonitor>,
     /// Held while an agent works, when the owner asked for it.
     keep_awake: RefCell<Option<KeepAwake>>,
@@ -241,6 +248,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_balance = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.check_balance();
+                }
+            };
+            let weak = this.clone();
             let on_meeting = move || {
                 if let Some(app) = weak.upgrade() {
                     app.check_meeting();
@@ -319,6 +332,8 @@ impl App {
                 settings_rows: RefCell::default(),
                 settings_tab: Cell::default(),
                 settings_agent: Cell::default(),
+                recap_view: RefCell::default(),
+                accounts: quota_rows::Accounts::new(mtm, on_balance),
                 theme_choices: RefCell::default(),
                 anim_slot: RefCell::default(),
                 anim_files: RefCell::default(),
@@ -352,6 +367,7 @@ impl App {
                 woke: OnceCell::new(),
                 power: RefCell::default(),
                 on_ac: Cell::new(false),
+                official: RefCell::default(),
                 reopened: OnceCell::new(),
                 keep_awake: RefCell::default(),
                 awake_of: Cell::new(u64::MAX),
@@ -430,12 +446,19 @@ impl App {
         });
         app.woke.get_or_init(|| woke);
         app.watch_power();
+        app.accounts_changed();
         app.set_activities();
         let weak = app.this.clone();
-        let reopened = ReopenMonitor::new(mtm, move || {
+        let opened = weak.clone();
+        let on_reopen = move || {
             if let Some(app) = weak.upgrade() {
                 app.show_pet_by_owner(true);
                 app.open_dashboard();
+            }
+        };
+        let reopened = ReopenMonitor::new(mtm, on_reopen, move |link| {
+            if let Some(app) = opened.upgrade() {
+                app.open_link(&link);
             }
         });
         app.reopened.get_or_init(|| reopened);

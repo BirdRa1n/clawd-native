@@ -16,6 +16,9 @@ pub mod account {
     pub const FEISHU_APP_SECRET: &str = "feishu-app-secret";
     /// `feishu` or `lark`: which platform the App ID and secret were saved for.
     pub const FEISHU_PLATFORM: &str = "feishu-credential-platform";
+    /// Not of a channel: the keys the quota ring asks two providers with.
+    pub const KIMI_KEY: &str = "kimi-code-api-key";
+    pub const DEEPSEEK_KEY: &str = "deepseek-api-key";
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

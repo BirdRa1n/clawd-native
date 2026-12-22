@@ -59,6 +59,7 @@ pub fn show_in_dock(mtm: MainThreadMarker, on: bool) {
 
 struct Ivars {
     on_reopen: Box<dyn Fn()>,
+    on_link: Box<dyn Fn(String)>,
 }
 
 define_class!(
@@ -74,21 +75,40 @@ define_class!(
         fn reopen(&self, _event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
             (self.ivars().on_reopen)();
         }
+
+        #[unsafe(method(openLink:reply:))]
+        fn open_link(&self, event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
+            // SAFETY: a plain lookup of the event's direct object.
+            let link: Option<Retained<NSAppleEventDescriptor>> =
+                unsafe { msg_send![event, paramDescriptorForKeyword: DIRECT_OBJECT] };
+            if let Some(link) = link.and_then(|link| link.stringValue()) {
+                (self.ivars().on_link)(link.to_string());
+            }
+        }
     }
 );
 
 const CORE: u32 = u32::from_be_bytes(*b"aevt");
 const REOPEN: u32 = u32::from_be_bytes(*b"rapp");
+/// The class and the ID of the event of an opened address.
+const GET_URL: u32 = u32::from_be_bytes(*b"GURL");
+const DIRECT_OBJECT: u32 = u32::from_be_bytes(*b"----");
 
-/// Calls back when the owner opens the running app again, from the Dock or the Finder.
+/// Calls back when the owner opens the running app again, from the Dock or the Finder, and when
+/// one of the addresses the bundle names (`clawd://`) is opened.
 pub struct ReopenMonitor {
     _handler: Retained<Handler>,
 }
 
 impl ReopenMonitor {
-    pub fn new(mtm: MainThreadMarker, on_reopen: impl Fn() + 'static) -> Self {
+    pub fn new(
+        mtm: MainThreadMarker,
+        on_reopen: impl Fn() + 'static,
+        on_link: impl Fn(String) + 'static,
+    ) -> Self {
         let handler = Handler::alloc(mtm).set_ivars(Ivars {
             on_reopen: Box::new(on_reopen),
+            on_link: Box::new(on_link),
         });
         // SAFETY: NSObject's initializer.
         let handler: Retained<Handler> = unsafe { msg_send![super(handler), init] };
@@ -103,6 +123,13 @@ impl ReopenMonitor {
                 forEventClass: CORE,
                 andEventID: REOPEN,
             ];
+            let _: () = msg_send![
+                &NSAppleEventManager::sharedAppleEventManager(),
+                setEventHandler: target,
+                andSelector: sel!(openLink:reply:),
+                forEventClass: GET_URL,
+                andEventID: GET_URL,
+            ];
         }
         Self { _handler: handler }
     }
@@ -110,12 +137,17 @@ impl ReopenMonitor {
 
 impl Drop for ReopenMonitor {
     fn drop(&mut self) {
-        // SAFETY: gives back the event taken in `new`.
+        // SAFETY: gives back the events taken in `new`.
         unsafe {
             let _: () = msg_send![
                 &NSAppleEventManager::sharedAppleEventManager(),
                 removeEventHandlerForEventClass: CORE,
                 andEventID: REOPEN,
+            ];
+            let _: () = msg_send![
+                &NSAppleEventManager::sharedAppleEventManager(),
+                removeEventHandlerForEventClass: GET_URL,
+                andEventID: GET_URL,
             ];
         }
     }

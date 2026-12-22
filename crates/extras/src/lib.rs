@@ -2,6 +2,7 @@
 //! multiple pets, Codex Pets and the official theme catalog. Rules and files only: every module
 //! takes its folder, its clock and its fetcher from the caller, and nothing here draws.
 
+pub mod accounts;
 pub mod alerts;
 pub mod catalog;
 pub mod codex_pet;

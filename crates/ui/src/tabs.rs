@@ -515,9 +515,8 @@ pub fn tabs() -> &'static [Tab] {
 const BY_THEME: &str = "its rows depend on the theme shown, so the app makes them";
 const ACCESSORY: &str = "accessories were left for later";
 const KEPT: &str = "kept by the app as it runs, not a choice";
-const QUOTA: &str = "quotas come with the agents that report them (agents stage)";
-const RING_LIST: &str =
-    "a list of the providers that have reported, drawn from live data by the app";
+const QUOTA: &str = "a row of Sessions the app makes, beside the state of its key";
+const RING_LIST: &str = "a row of Sessions for each provider that reported, made by the app";
 const REMOTE: &str = "the original moving off its old bridges; this version starts on the new ones";
 
 /// Every key of the schema with no control, and why.

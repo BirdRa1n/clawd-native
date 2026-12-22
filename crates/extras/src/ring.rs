@@ -5,6 +5,7 @@
 use crate::js;
 use crate::quota::drawable_balance;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 
 pub struct RingProvider {
     pub key: &'static str,
@@ -406,6 +407,10 @@ pub struct Coin {
     pub windows: Vec<Window>,
     /// The window the number speaks of.
     pub headline: usize,
+    /// The window it speaks of while nothing is close to its end.
+    pub resting: usize,
+    /// Which source it came from, as the store names it.
+    pub source: String,
     /// Money left, for the providers that sell it instead of windows.
     pub amount: Option<String>,
     pub host: Option<String>,
@@ -534,6 +539,8 @@ pub fn read(
             key: provider.key,
             label: provider.label,
             headline,
+            resting,
+            source: source["sourceKey"].as_str().unwrap_or_default().to_owned(),
             amount: (provider.balance)
                 .then(|| money(&source[provider.key]["group"][provider.outer[0]]))
                 .flatten(),
@@ -560,7 +567,101 @@ fn hue(provider: &str, weekly: bool) -> [u8; 3] {
     }
 }
 
+/// How long a coin goes back to its usual window.
+const FLASH_MS: f64 = 1600.0;
+
+#[derive(Default)]
+struct Flash {
+    last: Option<f64>,
+    /// It moved, and the owner was not shown yet.
+    owed: bool,
+    until: f64,
+}
+
+/// While another window is close to its end the number speaks of that one. When the usual window
+/// moves, the number goes back to it for a moment, at once or as soon as the ring is on screen.
+#[derive(Default)]
+pub struct Flashes(HashMap<(&'static str, String), Flash>);
+
+impl Flashes {
+    /// Puts the usual window on the coins that go back to it, and says in how many milliseconds
+    /// the first of them ends.
+    pub fn look(&mut self, coins: &mut [Coin], visible: bool, now_ms: f64) -> Option<f64> {
+        let key = |coin: &Coin| (coin.key, coin.source.clone());
+        self.0
+            .retain(|kept, _| coins.iter().any(|coin| key(coin) == *kept));
+        let mut first: Option<f64> = None;
+        for coin in coins {
+            let window = &coin.windows[coin.resting];
+            let used = (!window.reset).then_some(window.used);
+            let Some(flash) = self.0.get_mut(&key(coin)) else {
+                // What was there from the start did not move.
+                let flash = Flash {
+                    last: used,
+                    ..Flash::default()
+                };
+                self.0.insert(key(coin), flash);
+                continue;
+            };
+            flash.owed |= flash.last != used;
+            flash.last = used;
+            let hidden = coin.headline != coin.resting;
+            if flash.owed && visible {
+                flash.owed = false;
+                // One already on is not made longer: the warning has to come back.
+                if hidden && flash.until <= now_ms {
+                    flash.until = now_ms + FLASH_MS;
+                }
+            }
+            if hidden && flash.until > now_ms {
+                coin.headline = coin.resting;
+                let left = flash.until - now_ms;
+                first = Some(first.map_or(left, |first| first.min(left)));
+            }
+        }
+        first
+    }
+}
+
+/// What the owner's switch leaves chosen: the ones chosen, or those on screen when nothing was
+/// ever chosen, with this one or without it. `None` when it would be too many.
+pub fn choose(list: &[Value], shown: Option<&Value>, key: &str, on: bool) -> Option<Vec<String>> {
+    let on_screen = || {
+        (list.iter())
+            .filter(|it| it["shown"] == true)
+            .filter_map(|it| it["key"].as_str().map(str::to_owned))
+            .collect()
+    };
+    let mut chosen = keys(shown).unwrap_or_else(on_screen);
+    chosen.retain(|it| it != key);
+    if on {
+        chosen.push(key.to_owned());
+    }
+    (chosen.len() <= MAX_COINS).then_some(chosen)
+}
+
+/// Whether the Settings list has this one on.
+pub fn is_chosen(entry: &Value) -> bool {
+    entry["shown"] == true || (entry["selected"] == true && entry["coinCount"] == 0)
+}
+
+/// Whether there is no room for this one while the others are on.
+pub fn is_blocked(list: &[Value], shown: Option<&Value>, entry: &Value) -> bool {
+    let count = |entry: &Value, key: &str| entry[key].as_u64().unwrap_or(0) as usize;
+    let on_screen: usize = list.iter().map(|it| count(it, "shownCoinCount")).sum();
+    let chosen = keys(shown).map_or_else(
+        || list.iter().filter(|it| it["selected"] == true).count(),
+        |chosen| chosen.len(),
+    );
+    !is_chosen(entry) && (chosen >= MAX_COINS || on_screen + count(entry, "coinCount") > MAX_COINS)
+}
+
 impl Coin {
+    /// Whether this window's ring asks to be seen: it is almost used up, and that is news.
+    pub fn is_near(&self, window: &Window) -> bool {
+        !window.reset && !window.stale && severity(&window.used.into()) == Severity::Hot
+    }
+
     pub fn is_reset(&self) -> bool {
         self.windows.iter().all(|it| it.reset)
     }

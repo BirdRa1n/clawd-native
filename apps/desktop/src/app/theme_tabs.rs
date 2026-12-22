@@ -5,7 +5,7 @@ use super::settings_window::{Target, say};
 use super::{App, look_for, report, show_alert, with_app};
 use crate::settings::{Settings, export_overrides, import_overrides};
 use crate::sounds::{Cue, KINDS, keep_picked};
-use crate::themes::{DEFAULT, Skin};
+use crate::themes::Skin;
 use clawd_core::{Rules, State};
 use platform::macos::{
     Change, Input, Page, PageRow, PageSection, choose_file, choose_where_to_save, move_to_trash,
@@ -31,6 +31,12 @@ pub(super) enum ThemeRow {
     Import,
     OpenFolder,
     Refresh,
+    ImportPet,
+    OpenPets,
+    SyncPets,
+    /// An official theme, by its place in the list.
+    Official(usize),
+    RefreshOfficial,
     Delete,
     Off(State),
     Resting,
@@ -316,6 +322,38 @@ impl App {
             files.button(true, ThemeRow::Delete, "themeDeleteLabel", "ownDelete");
         }
         sections.push(files.section("themeGroupUserThemes"));
+
+        let mut pets = Rows::new(lang, &mut targets);
+        pets.button(true, ThemeRow::ImportPet, "themeImportPetZip", "ownImport");
+        pets.button(
+            true,
+            ThemeRow::OpenPets,
+            "themeOpenCodexPetsFolder",
+            "ownOpen",
+        );
+        pets.button(
+            true,
+            ThemeRow::SyncPets,
+            "themeRefreshImportedPets",
+            "ownRefresh",
+        );
+        sections.push(pets.section("themeActionGroupCodexPets"));
+
+        let (themes, away) = self.official_rows(lang);
+        let mut official = Rows::new(lang, &mut targets);
+        for (at, row) in themes.into_iter().enumerate() {
+            let input = row
+                .button
+                .map_or_else(|| Input::Note(String::new()), Input::Button);
+            official.add(ThemeRow::Official(at), &row.name, row.description, input);
+        }
+        official.add(
+            ThemeRow::RefreshOfficial,
+            "ownThemeList",
+            away.unwrap_or_default(),
+            Input::Button(say(lang, "ownRefresh")),
+        );
+        sections.push(official.section("themeGroupOfficialThemes"));
         self.theme_choices
             .replace(listed.into_iter().map(|theme| theme.id).collect());
         self.settings_rows.replace(targets);
@@ -585,15 +623,19 @@ impl App {
             (ThemeRow::Import, Change::Press) => self.import_theme(),
             (ThemeRow::OpenFolder, Change::Press) => self.open_themes_folder(),
             (ThemeRow::Refresh, Change::Press) => self.use_theme(id, false),
+            (ThemeRow::ImportPet, Change::Press) => self.import_pet_zip(),
+            (ThemeRow::OpenPets, Change::Press) => self.open_pets_folder(),
+            (ThemeRow::SyncPets, Change::Press) => self.sync_pets(),
+            (ThemeRow::Official(at), Change::Press) => self.official_pressed(at),
+            (ThemeRow::RefreshOfficial, Change::Press) => self.refresh_official(),
             (ThemeRow::Delete, Change::Press) => {
-                self.ask_first(
-                    "ownDeleteTheme",
-                    "ownDeleteThemeDesc",
-                    "ownDelete",
-                    move |app| {
-                        app.delete_theme(&id);
-                    },
-                );
+                let why = match self.package_of_theme(&id) {
+                    Some(_) => "ownDeletePetDesc",
+                    None => "ownDeleteThemeDesc",
+                };
+                self.ask_first("ownDeleteTheme", why, "ownDelete", move |app| {
+                    app.delete_theme(&id);
+                });
             }
             (ThemeRow::Off(state), Change::Flag(on)) => {
                 let next = {
@@ -834,14 +876,25 @@ impl App {
         let Some(folder) = self.pet.skin().folder.filter(|_| self.pet.theme() == id) else {
             return;
         };
-        self.theme_changed_to(Skin::fallback());
-        if self.pet.theme() != DEFAULT {
+        let package = self.package_of_theme(id);
+        if !self.leave_theme(id) {
             return;
         }
         if self.explain_unsaved(move_to_trash(&folder)) {
+            if let Some(package) = package {
+                self.trash_package(&package);
+            }
             let forgotten = self.settings.borrow_mut().forget_theme(id);
             self.explain_unsaved(forgotten);
         }
+    }
+
+    /// Shows the app's own theme if this one is on screen; returns whether it is not any more.
+    pub(super) fn leave_theme(&self, id: &str) -> bool {
+        if self.pet.theme() == id {
+            self.theme_changed_to(Skin::fallback());
+        }
+        self.pet.theme() != id
     }
 
     fn theme_changed_to(&self, skin: Skin) {

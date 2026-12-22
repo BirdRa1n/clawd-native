@@ -3,7 +3,7 @@
 use clawd_core::SessionView;
 use clawd_core::bubble_stack::{Bounds, Edges};
 use clawd_core::hud::{self, Attention, LOOK_EVERY_MS, Options, Placed, Reminders, Reveal, Unread};
-use extras::ring::Coin;
+use extras::ring::{Coin, Flashes};
 use objc2::MainThreadMarker;
 use platform::Rect;
 use platform::macos::{AttentionBadge, Hud, HudClick, QuotaRing, RingArc, RingCoin};
@@ -51,6 +51,7 @@ pub struct Huds {
     hud: Option<Hud>,
     badge: Option<AttentionBadge>,
     ring: Option<QuotaRing>,
+    flashes: Flashes,
     reveal: Reveal,
     unread: Unread,
     reminders: Reminders,
@@ -199,6 +200,12 @@ impl Huds {
             }
         }
 
+        let mut coins = scene.coins.clone();
+        let flash_ends = (self.flashes).look(
+            &mut coins,
+            show && ring_place.is_some(),
+            crate::extras::now_ms(),
+        );
         match ring_place.filter(|_| show) {
             Some(place) => {
                 let ring = self.ring.get_or_insert_with(|| {
@@ -206,7 +213,7 @@ impl Huds {
                     ring.set_on_top(scene.on_top);
                     ring
                 });
-                let (coins, tooltip) = ring_coins(scene);
+                let (coins, tooltip) = ring_coins(&coins, scene.remaining, options.portuguese);
                 ring.show(&coins, rect(place.content), place.left, &tooltip);
                 covers.push(place.outer);
             }
@@ -226,6 +233,8 @@ impl Huds {
             true if has_ring => Some(30_000),
             _ => None,
         };
+        let flash_ends = flash_ends.map(|left| left as u64 + 30);
+        let look_after = [look_after, flash_ends].into_iter().flatten().min();
         Next { moved, look_after }
     }
 }
@@ -265,12 +274,12 @@ fn place_ring(scene: &Scene, avoid: &[Bounds]) -> Option<RingPlace> {
 }
 
 /// The coins as they are drawn, and all their numbers in words.
-fn ring_coins(scene: &Scene) -> (Vec<RingCoin>, String) {
-    let lang = language(scene.options.portuguese);
+fn ring_coins(from: &[Coin], remaining: bool, portuguese: bool) -> (Vec<RingCoin>, String) {
+    let lang = language(portuguese);
     let word = |key: &'static str| ui::text(lang, key).unwrap_or(key).to_string();
     let mut lines = Vec::new();
     let mut coins = Vec::new();
-    for coin in &scene.coins {
+    for coin in from {
         let headline = &coin.windows[coin.headline];
         let note = if coin.amount.is_some() {
             word("quotaRingBalance")
@@ -285,7 +294,7 @@ fn ring_coins(scene: &Scene) -> (Vec<RingCoin>, String) {
         } else {
             coin.label.to_string()
         };
-        let foot = if scene.remaining && coin.amount.is_none() {
+        let foot = if remaining && coin.amount.is_none() {
             Some(word("quotaRingRemainingWord"))
         } else {
             coin.names_host.then_some(host)
@@ -294,11 +303,7 @@ fn ring_coins(scene: &Scene) -> (Vec<RingCoin>, String) {
             Some(amount) => vec![format!("{note} {amount}")],
             None => (coin.windows.iter())
                 .map(|it| {
-                    let used = if scene.remaining {
-                        100.0 - it.used
-                    } else {
-                        it.used
-                    };
+                    let used = if remaining { 100.0 - it.used } else { it.used };
                     let ended = if it.reset {
                         format!(" ({})", word("quotaRingReset"))
                     } else {
@@ -310,7 +315,7 @@ fn ring_coins(scene: &Scene) -> (Vec<RingCoin>, String) {
         };
         let left = foot
             .as_deref()
-            .filter(|_| scene.remaining && coin.amount.is_none());
+            .filter(|_| remaining && coin.amount.is_none());
         let left = left.map_or_else(String::new, |word| format!(" {word}"));
         lines.push(format!("{name}: {}{left}", said.join(" · ")));
         coins.push(RingCoin {
@@ -322,15 +327,16 @@ fn ring_coins(scene: &Scene) -> (Vec<RingCoin>, String) {
                 .collect(),
             arcs: (coin.windows.iter())
                 .map(|it| {
-                    let arc = coin.arc(it, scene.remaining);
+                    let arc = coin.arc(it, remaining);
                     RingArc {
                         bed: arc.bed,
                         dashed: arc.dashed,
                         fill: arc.fill,
+                        breathes: coin.is_near(it),
                     }
                 })
                 .collect(),
-            number: coin.number(scene.remaining),
+            number: coin.number(remaining),
             note,
             foot,
             faded: coin.is_stale(),

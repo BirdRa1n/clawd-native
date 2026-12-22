@@ -136,3 +136,54 @@ fn money_and_machines() {
     let alone = ring::read(&sources[..1], None, None, 1_000_000.0);
     assert!(!alone[0].names_host && alone[0].windows.len() == 1);
 }
+
+#[test]
+fn a_usual_window_that_moves_is_shown_for_a_moment() {
+    let coins = |five: f64, week: f64| {
+        let sources = claude(
+            json!({ "usedPercent": five, "windowMinutes": 300 }),
+            json!({ "usedPercent": week, "windowMinutes": 10_080 }),
+        );
+        ring::read(&sources, None, None, 1_000_000.0)
+    };
+    let mut flashes = ring::Flashes::default();
+    let mut look = |five: f64, week: f64, visible: bool, now: f64| {
+        let mut coins = coins(five, week);
+        let left = flashes.look(&mut coins, visible, now);
+        (coins[0].number(false), left)
+    };
+    assert_eq!(look(30.0, 90.0, true, 0.0), ("90%".into(), None));
+    assert_eq!(look(31.0, 90.0, true, 100.0), ("31%".into(), Some(1600.0)));
+    // Another move does not hold the warning back any longer.
+    assert_eq!(look(32.0, 90.0, true, 1000.0), ("32%".into(), Some(700.0)));
+    assert_eq!(look(32.0, 90.0, true, 1700.0), ("90%".into(), None));
+    // What moved out of sight is told when the ring is back.
+    assert_eq!(look(40.0, 90.0, false, 3000.0), ("90%".into(), None));
+    assert_eq!(look(40.0, 90.0, true, 9000.0), ("40%".into(), Some(1600.0)));
+    // Already on screen: nothing is owed when a warning comes later.
+    assert_eq!(look(50.0, 20.0, true, 20_000.0), ("50%".into(), None));
+    assert_eq!(look(50.0, 90.0, true, 21_000.0), ("90%".into(), None));
+}
+
+#[test]
+fn at_most_three_are_chosen() {
+    let entry = |key: &str, shown: bool| {
+        let count = u64::from(shown);
+        json!({ "key": key, "selected": false, "shown": shown, "coinCount": 1, "shownCoinCount": count })
+    };
+    let list = [
+        entry("a", true),
+        entry("b", true),
+        entry("c", true),
+        entry("d", false),
+    ];
+    // The first choice starts from what is on screen.
+    assert_eq!(ring::choose(&list, None, "d", true), None);
+    assert!(ring::is_blocked(&list, None, &list[3]));
+    assert!(!ring::is_blocked(&list, None, &list[0]));
+    let fewer = ring::choose(&list, None, "b", false).unwrap();
+    assert_eq!(fewer, ["a", "c"]);
+    // From then on the choice is what was saved.
+    let chosen = ring::choose(&list, Some(&json!(fewer)), "d", true).unwrap();
+    assert_eq!(chosen, ["a", "c", "d"]);
+}

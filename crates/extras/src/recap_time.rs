@@ -139,3 +139,15 @@ pub fn range(period: &str, anchor: &str) -> Option<(String, String)> {
     };
     Some((start, anchor.to_owned()))
 }
+
+/// `2026-01-02T03:04:05.000Z`.
+pub fn iso(epoch_ms: i64) -> String {
+    let (year, month, day) = civil_from_days(epoch_ms.div_euclid(86_400_000));
+    let ms = epoch_ms.rem_euclid(86_400_000);
+    let (hour, minute, second) = (ms / 3_600_000, ms / 60_000 % 60, ms / 1_000 % 60);
+    format!(
+        "{}T{hour:02}:{minute:02}:{second:02}.{:03}Z",
+        format_date(year, month, day),
+        ms % 1_000
+    )
+}

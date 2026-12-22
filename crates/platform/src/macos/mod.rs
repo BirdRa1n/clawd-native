@@ -28,6 +28,7 @@ mod process;
 mod quota_ring;
 mod rich_text;
 mod settings_window;
+mod squares;
 mod status_item;
 mod text_scale;
 
@@ -61,6 +62,7 @@ pub use quota_ring::{QuotaRing, RingArc, RingCoin, RingPaint};
 pub use settings_window::{
     Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
 };
+pub use squares::{Square, Squares};
 pub use status_item::StatusItem;
 pub use text_scale::set_text_scale;
 

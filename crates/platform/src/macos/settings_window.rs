@@ -8,6 +8,7 @@
 
 use super::bubble::label;
 use super::hot_keys::accelerator_of;
+use super::squares::{Squares, SquaresView};
 use super::{from_appkit, to_appkit};
 use crate::Rect;
 use objc2::rc::{Retained, Weak};
@@ -109,6 +110,7 @@ pub enum Input {
         svg: Vec<u8>,
         text: String,
     },
+    Squares(Squares),
 }
 
 /// What the owner did with a control.
@@ -148,7 +150,11 @@ fn shape(page: &Page) -> Page {
             Input::Choice { picked, .. } => *picked = 0,
             Input::Slider { value, .. } | Input::Number { value, .. } => *value = 0.0,
             Input::Shortcut { text, .. } | Input::Text { value: text, .. } => text.clear(),
-            Input::Secret { .. } | Input::Button(_) | Input::Note(_) | Input::Picture { .. } => {}
+            Input::Secret { .. }
+            | Input::Button(_)
+            | Input::Note(_)
+            | Input::Picture { .. }
+            | Input::Squares(_) => {}
         }
     }
     page
@@ -304,7 +310,10 @@ impl RowView {
     /// Returns the row's height.
     fn lay_out(&self, x: f64, y: f64, width: f64) -> f64 {
         let control = self.control.frame().size;
-        let wide = matches!(self.row.input, Input::Note(_) | Input::Picture { .. });
+        let wide = matches!(
+            self.row.input,
+            Input::Note(_) | Input::Picture { .. } | Input::Squares(_)
+        );
         let Some(label) = &self.label else {
             put(&self.control, x, y + PADDING, control.width, control.height);
             return control.height + 2.0 * PADDING;
@@ -362,6 +371,9 @@ impl RowView {
             let height = height_in(words, width);
             words.setFrameSize(NSSize::new(width, height));
             return height;
+        }
+        if let Some(squares) = self.control.downcast_ref::<SquaresView>() {
+            return squares.fit(width);
         }
         self.control.frame().size.height
     }
@@ -943,6 +955,10 @@ impl Controller {
                 (as_view(&button), Widget::Button(button))
             }
             Input::Note(text) => (as_view(&words(text)), Widget::Words),
+            Input::Squares(squares) => {
+                let view = SquaresView::new(mtm, squares, &row.label, scale);
+                (as_view(&view), Widget::Words)
+            }
             Input::Picture { svg, text } => {
                 let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(svg));
                 let picture = NSImageView::new(mtm);

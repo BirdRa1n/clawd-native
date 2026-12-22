@@ -523,6 +523,58 @@ pub struct Summary {
     pub total: Option<Row>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CellState {
+    /// Only fills the grid.
+    Blank,
+    /// An hour that did not exist, as the clock changed.
+    Gap,
+    Future,
+    /// Before Footprints began to record.
+    NotStarted,
+    /// Nothing was recorded: no activity, or the app was closed.
+    Nothing,
+    Activity,
+}
+
+/// An hour or a day of the activity grid.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cell {
+    pub date: String,
+    pub hour: Option<u32>,
+    pub state: CellState,
+    /// Signals by agent, the most active first.
+    pub counts: Vec<(String, u64)>,
+}
+
+impl Cell {
+    /// Of one agent, or of all.
+    pub fn count(&self, agent: Option<&str>) -> u64 {
+        (self.counts.iter())
+            .filter(|(name, _)| agent.is_none_or(|agent| agent == name))
+            .map(|(_, count)| count)
+            .sum()
+    }
+}
+
+/// How dark a square is, from 0 to 3, as the original.
+pub fn depth(count: u64) -> u8 {
+    match count {
+        0 => 0,
+        1..=8 => 1,
+        9..=25 => 2,
+        _ => 3,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Grid {
+    pub columns: usize,
+    /// Row by row.
+    pub cells: Vec<Cell>,
+    pub today: String,
+}
+
 /// A count as the screens show it.
 pub fn shown(count: Option<u64>) -> String {
     count.map_or_else(|| "—".to_owned(), |n| n.to_string())
@@ -874,6 +926,106 @@ impl Recap {
             days,
             agents,
             total,
+        })
+    }
+
+    /// The squares of a period, as the original's activity grid: the hours of today or of each
+    /// day of the week, or the days of the month or of each month of the year.
+    pub fn grid(&self, period: &str, now_ms: i64, zone: &dyn Zone) -> Option<Grid> {
+        let now = time::local(now_ms, zone);
+        let started = time::local(self.created_at, zone);
+        let (year, month, _) = time::parse_date(&now.date)?;
+        let (start, _) = time::range(period, &now.date)?;
+        let mut cells = Vec::new();
+        let blank = || Cell {
+            date: String::new(),
+            hour: None,
+            state: CellState::Blank,
+            counts: Vec::new(),
+        };
+        let cell = |date: &str, hour: Option<u32>, day: &Day, lengths: &[u32; 24]| {
+            let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+            for row in day.rows.values() {
+                let count = hour.map_or(row.activity, |hour| row.hours[hour as usize]);
+                if count > 0 {
+                    *counts.entry(&row.agent).or_default() += count;
+                }
+            }
+            let mut counts: Vec<(String, u64)> = (counts.into_iter())
+                .map(|(agent, count)| (agent.to_owned(), count))
+                .collect();
+            counts.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+            let at = (date, hour.unwrap_or(0));
+            // A day counts from its first to its last hour.
+            let today = (now.date.as_str(), hour.map_or(0, |_| now.hour));
+            let first = (started.date.as_str(), hour.map_or(0, |_| started.hour));
+            let state = if !counts.is_empty() {
+                CellState::Activity
+            } else if hour.is_some_and(|hour| lengths[hour as usize] == 0) {
+                CellState::Gap
+            } else if at > today {
+                CellState::Future
+            } else if at < first {
+                CellState::NotStarted
+            } else {
+                CellState::Nothing
+            };
+            Cell {
+                date: date.to_owned(),
+                hour,
+                state,
+                counts,
+            }
+        };
+        let hours = |date: &str, cells: &mut Vec<Cell>| {
+            let (day, lengths) = (self.day(date), time::day_capacities(date, zone)?);
+            cells.extend((0..24).map(|hour| cell(date, Some(hour), &day, &lengths)));
+            Some(())
+        };
+        let days_in = |month: u32| {
+            let next = if month == 12 {
+                time::days_from_civil(year + 1, 1, 1)
+            } else {
+                time::days_from_civil(year, month + 1, 1)
+            };
+            (next - time::days_from_civil(year, month, 1)) as u32
+        };
+        let whole = |month, day| {
+            let date = time::format_date(year, month, day);
+            cell(&date, None, &self.day(&date), &[60; 24])
+        };
+        let columns = match period {
+            "today" => {
+                hours(&now.date, &mut cells)?;
+                24
+            }
+            "week" => {
+                for at in 0..7 {
+                    hours(&time::add_days(&start, at)?, &mut cells)?;
+                }
+                24
+            }
+            "month" => {
+                let weekday = (time::days_from_civil(year, month, 1) + 3).rem_euclid(7);
+                cells.extend((0..weekday).map(|_| blank()));
+                cells.extend((1..=days_in(month)).map(|day| whole(month, day)));
+                7
+            }
+            _ => {
+                for month in 1..=12 {
+                    let days = days_in(month);
+                    cells.extend((1..=31).map(|day| match day <= days {
+                        true => whole(month, day),
+                        false => blank(),
+                    }));
+                }
+                31
+            }
+        };
+        Some(Grid {
+            columns,
+            cells,
+            today: now.date,
         })
     }
 

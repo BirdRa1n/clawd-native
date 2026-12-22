@@ -1050,68 +1050,140 @@ pub fn sync(pets: &Path, themes: &Path, active: Option<&str>) -> Summary {
 
 // ── Zips ──
 
-/// Unpacks a pet's zip into `pets/<folder>/`: only `pet.json` and its sprite sheet are taken,
-/// and the package is checked in a hidden folder before it lands there. An existing package of
-/// the same name is replaced only with `replace`.
-pub fn install_zip(bytes: &[u8], pets: &Path, replace: bool) -> Result<PathBuf, String> {
-    if bytes.len() as u64 > MAX_ZIP_BYTES {
-        return Err(format!("zip package exceeds {MAX_ZIP_BYTES} bytes"));
-    }
-    let files = theme::zip_files(bytes)?;
-    let pets_json: Vec<&theme::ZipFile> = (files.iter())
-        .filter(|file| !file.directory && file.name.rsplit('/').next() == Some("pet.json"))
-        .filter(|file| file.name.split('/').count() <= 2)
-        .collect();
-    let [pet] = pets_json.as_slice() else {
-        return Err(
-            "zip package must contain exactly one pet.json at the root or inside one top-level folder"
-                .into(),
-        );
-    };
-    let prefix = pet.name.strip_suffix("pet.json").unwrap_or_default();
-    let manifest_bytes = theme::zip_read(bytes, &pet.name, MAX_PET_JSON_BYTES as u32)?;
-    let mut manifest: Value = serde_json::from_slice(&manifest_bytes)
-        .map_err(|error| format!("invalid pet.json: {error}"))?;
-    let sheet_path = manifest["spritesheetPath"]
-        .as_str()
-        .unwrap_or_default()
-        .trim()
-        .to_string();
-    let sheet_path = relative_path(&sheet_path)?;
-    manifest["spritesheetPath"] = Value::String(sheet_path.clone());
-    let sheet = theme::zip_read(
-        bytes,
-        &format!("{prefix}{sheet_path}"),
-        MAX_SHEET_BYTES as u32,
-    )
-    .map_err(|_| format!("zip package is missing spritesheet: {sheet_path}"))?;
-    let id = manifest["id"].as_str().unwrap_or_default();
-    let name = manifest["displayName"].as_str().unwrap_or_default();
-    let folder = match slugify(id) {
-        made if !made.is_empty() => made,
-        _ => slug("", "", name),
-    };
-    fs::create_dir_all(pets).map_err(|error| error.to_string())?;
-    let target = pets.join(&folder);
-    if target.exists() && !replace {
-        return Err(format!("a pet named {folder} is already installed"));
-    }
-    let staging = pets.join(format!(".{folder}.{}", js::random_hex(6)));
-    let result = (|| -> Result<(), String> {
-        let sheet_file = staging.join(&sheet_path);
-        fs::create_dir_all(sheet_file.parent().unwrap_or(&staging)).map_err(|e| e.to_string())?;
-        fs::write(&sheet_file, sheet).map_err(|e| e.to_string())?;
-        let text = serde_json::to_string_pretty(&manifest).unwrap_or_default();
-        fs::write(staging.join("pet.json"), text).map_err(|e| e.to_string())?;
-        validate(&staging).map_err(|errors| errors.join("\n"))?;
-        if target.exists() {
-            fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
+/// A pet's package, read and not yet installed.
+#[derive(Clone, Debug)]
+pub struct Parcel {
+    manifest: Value,
+    sheet_path: String,
+    sheet: Vec<u8>,
+}
+
+impl Parcel {
+    /// Only `pet.json` and its sprite sheet are taken from the zip.
+    pub fn from_zip(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() as u64 > MAX_ZIP_BYTES {
+            return Err(format!("zip package exceeds {MAX_ZIP_BYTES} bytes"));
         }
-        fs::rename(&staging, &target).map_err(|e| e.to_string())
-    })();
-    if let Err(error) = result {
-        let _ = fs::remove_dir_all(&staging);
-        return Err(error);
+        let files = theme::zip_files(bytes)?;
+        let pets_json: Vec<&theme::ZipFile> = (files.iter())
+            .filter(|file| !file.directory && file.name.rsplit('/').next() == Some("pet.json"))
+            .filter(|file| file.name.split('/').count() <= 2)
+            .collect();
+        let [pet] = pets_json.as_slice() else {
+            return Err(
+                "zip package must contain exactly one pet.json at the root or inside one top-level folder"
+                    .into(),
+            );
+        };
+        let prefix = pet.name.strip_suffix("pet.json").unwrap_or_default();
+        let manifest = theme::zip_read(bytes, &pet.name, MAX_PET_JSON_BYTES as u32)?;
+        Self::from_manifest(&manifest, |path| {
+            theme::zip_read(bytes, &format!("{prefix}{path}"), MAX_SHEET_BYTES as u32)
+                .map_err(|_| format!("zip package is missing spritesheet: {path}"))
+        })
     }
-    Ok(target)
+
+    /// `sheet` gets the sprite sheet at a path beside `pet.json`.
+    pub fn from_manifest(
+        manifest: &[u8],
+        sheet: impl FnOnce(&str) -> Result<Vec<u8>, String>,
+    ) -> Result<Self, String> {
+        if manifest.len() as u64 > MAX_PET_JSON_BYTES {
+            return Err(format!("pet.json exceeds {MAX_PET_JSON_BYTES} bytes"));
+        }
+        let mut manifest: Value = serde_json::from_slice(manifest)
+            .map_err(|error| format!("invalid pet.json: {error}"))?;
+        if !manifest.is_object() {
+            return Err("invalid pet.json: not an object".into());
+        }
+        let sheet_path = relative_path(
+            (manifest["spritesheetPath"].as_str())
+                .unwrap_or_default()
+                .trim(),
+        )?;
+        manifest["spritesheetPath"] = Value::String(sheet_path.clone());
+        let sheet = sheet(&sheet_path)?;
+        if sheet.len() as u64 > MAX_SHEET_BYTES {
+            return Err(format!("spritesheet exceeds {MAX_SHEET_BYTES} bytes"));
+        }
+        Ok(Self {
+            manifest,
+            sheet_path,
+            sheet,
+        })
+    }
+
+    pub fn name(&self) -> &str {
+        ["displayName", "id"]
+            .iter()
+            .filter_map(|key| self.manifest[key].as_str())
+            .find(|name| !name.trim().is_empty())
+            .unwrap_or("Codex Pet")
+    }
+
+    fn folder(&self) -> String {
+        match slugify(self.manifest["id"].as_str().unwrap_or_default()) {
+            made if !made.is_empty() => made,
+            _ => slug("", "", self.name()),
+        }
+    }
+
+    /// Whether a package of the same name is in `pets`.
+    pub fn is_installed(&self, pets: &Path) -> bool {
+        pets.join(self.folder()).exists()
+    }
+
+    /// Puts it in `pets/<folder>/`, checked in a hidden folder before it lands there. One of the
+    /// same name is replaced only with `replace`.
+    pub fn install(&self, pets: &Path, replace: bool) -> Result<PathBuf, String> {
+        let folder = self.folder();
+        fs::create_dir_all(pets).map_err(|error| error.to_string())?;
+        let target = pets.join(&folder);
+        if target.exists() && !replace {
+            return Err(format!("a pet named {folder} is already installed"));
+        }
+        let staging = pets.join(format!(".{folder}.{}", js::random_hex(6)));
+        let result = (|| -> Result<(), String> {
+            let sheet_file = staging.join(&self.sheet_path);
+            fs::create_dir_all(sheet_file.parent().unwrap_or(&staging))
+                .map_err(|e| e.to_string())?;
+            fs::write(&sheet_file, &self.sheet).map_err(|e| e.to_string())?;
+            let text = serde_json::to_string_pretty(&self.manifest).unwrap_or_default();
+            fs::write(staging.join("pet.json"), text).map_err(|e| e.to_string())?;
+            validate(&staging).map_err(|errors| errors.join("\n"))?;
+            if target.exists() {
+                fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
+            }
+            fs::rename(&staging, &target).map_err(|e| e.to_string())
+        })();
+        if let Err(error) = result {
+            let _ = fs::remove_dir_all(&staging);
+            return Err(error);
+        }
+        Ok(target)
+    }
+}
+
+/// The address of the sprite sheet at `path`, beside the `pet.json` at `pet`: the same server
+/// and folder, as `path` was already checked.
+pub fn sheet_url(pet: &Remote, path: &str) -> Result<Remote, String> {
+    if path.to_lowercase().contains("%2e") {
+        return Err("pet.json spritesheet must stay in the manifest directory".into());
+    }
+    let base = pet.url.split('?').next().unwrap_or_default();
+    let folder = &base[..=base.rfind('/').ok_or("invalid pet URL")?];
+    let path = path.replace('?', "%3F").replace('#', "%23");
+    remote_url(&format!("{folder}{path}"))
+}
+
+/// The package of the pet that `marker`'s theme was made of, when it is a folder right inside
+/// `pets`.
+pub fn package_of(marker: &Value, pets: &Path) -> Option<PathBuf> {
+    let package = PathBuf::from(marker["sourcePackagePath"].as_str()?);
+    let inside = package.parent() == Some(pets)
+        && matches!(
+            package.components().next_back(),
+            Some(std::path::Component::Normal(_))
+        );
+    (inside && package.is_dir()).then_some(package)
 }

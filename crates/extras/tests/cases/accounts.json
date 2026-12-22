@@ -1,0 +1,1145 @@
+{
+ "now": 1750000000000,
+ "kimiQuotas": [
+  {
+   "input": null,
+   "output": null
+  },
+  {
+   "input": [],
+   "output": null
+  },
+  {
+   "input": {},
+   "output": null
+  },
+  {
+   "input": {
+    "usage": null
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": "100",
+     "used": "40",
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": {
+    "kimiWeekly": {
+     "usedPercent": 40,
+     "windowMinutes": 10080,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "remaining": 25.5,
+     "resetTime": "2026-01-02T03:04:05.678901Z"
+    }
+   },
+   "output": {
+    "kimiWeekly": {
+     "usedPercent": 75,
+     "windowMinutes": 10080,
+     "resetAt": 1767323045678,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 40,
+     "remaining": 60,
+     "resetTime": "2026-01-02T05:04:05+02:00"
+    }
+   },
+   "output": {
+    "kimiWeekly": {
+     "usedPercent": 40,
+     "windowMinutes": 10080,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 40,
+     "remaining": 50,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 140,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": {
+    "kimiWeekly": {
+     "usedPercent": 100,
+     "windowMinutes": 10080,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 0,
+     "used": 0,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": -1,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "remaining": 101,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "used": 1,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 1
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": "1e2",
+     "used": 1,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": "010",
+     "used": 1,
+     "resetTime": "2026-01-02T03:04:05Z"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 1,
+     "resetTime": "soon"
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 1,
+     "resetTime": 5
+    }
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": 5
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": [
+     5,
+     {}
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "TIME_UNIT_MINUTE"
+      },
+      "detail": {
+       "limit": 50,
+       "used": 10,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ]
+   },
+   "output": {
+    "kimiFiveHour": {
+     "usedPercent": 20,
+     "windowMinutes": 300,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": "5",
+       "timeUnit": " hour "
+      },
+      "detail": {
+       "limit": 50,
+       "used": 10,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ]
+   },
+   "output": {
+    "kimiFiveHour": {
+     "usedPercent": 20,
+     "windowMinutes": 300,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": 1,
+       "timeUnit": "DAY"
+      },
+      "detail": {
+       "limit": 50,
+       "used": 10,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": 60,
+       "timeUnit": "MINUTE"
+      },
+      "detail": {
+       "limit": 50,
+       "used": 10,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "TIME_UNIT_MINUTE"
+      },
+      "detail": {
+       "limit": 50,
+       "used": 10,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     },
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "TIME_UNIT_MINUTE"
+      },
+      "detail": {
+       "limit": 100,
+       "used": 20,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ]
+   },
+   "output": {
+    "kimiFiveHour": {
+     "usedPercent": 20,
+     "windowMinutes": 300,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "TIME_UNIT_MINUTE"
+      },
+      "detail": {
+       "limit": 50,
+       "used": 10,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     },
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "TIME_UNIT_MINUTE"
+      },
+      "detail": {
+       "limit": 100,
+       "used": 30,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "limits": [
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "MINUTE"
+      }
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "usage": {
+     "limit": 100,
+     "used": 1,
+     "resetTime": "2026-01-02T03:04:05Z"
+    },
+    "limits": [
+     {
+      "window": {
+       "duration": 300,
+       "timeUnit": "TIME_UNIT_MINUTE"
+      },
+      "detail": {
+       "limit": 50,
+       "remaining": 50,
+       "resetTime": "2026-01-02T03:04:05Z"
+      }
+     }
+    ],
+    "other": 1
+   },
+   "output": {
+    "kimiWeekly": {
+     "usedPercent": 1,
+     "windowMinutes": 10080,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    },
+    "kimiFiveHour": {
+     "usedPercent": 0,
+     "windowMinutes": 300,
+     "resetAt": 1767323045000,
+     "capturedAt": 1750000000000
+    }
+   }
+  }
+ ],
+ "balances": [
+  {
+   "input": null,
+   "output": null
+  },
+  {
+   "input": {},
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": true
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": 1,
+    "balance_infos": [
+     {
+      "currency": "CNY",
+      "total_balance": "5"
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": []
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": [
+     {
+      "currency": "CNY",
+      "total_balance": "12.345"
+     }
+    ]
+   },
+   "output": {
+    "amount": 12.35,
+    "currency": "CNY"
+   }
+  },
+  {
+   "input": {
+    "is_available": false,
+    "balance_infos": [
+     {
+      "currency": "USD",
+      "total_balance": "3.10"
+     },
+     {
+      "currency": "CNY",
+      "total_balance": "0"
+     }
+    ]
+   },
+   "output": {
+    "amount": 0,
+    "currency": "CNY"
+   }
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": [
+     {
+      "currency": "EUR",
+      "total_balance": "3"
+     },
+     {
+      "currency": "USD",
+      "total_balance": "7"
+     }
+    ]
+   },
+   "output": {
+    "amount": 7,
+    "currency": "USD"
+   }
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": [
+     {
+      "currency": "USD",
+      "total_balance": 7
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": [
+     {
+      "currency": "USD",
+      "total_balance": "-7"
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": [
+     null,
+     {
+      "currency": "USD",
+      "total_balance": "7."
+     }
+    ]
+   },
+   "output": null
+  },
+  {
+   "input": {
+    "is_available": true,
+    "balance_infos": [
+     {
+      "currency": "USD",
+      "total_balance": "1e3"
+     }
+    ]
+   },
+   "output": null
+  }
+ ],
+ "spending": [
+  {
+   "amount": 60,
+   "currency": "CNY",
+   "key": "a",
+   "now": 1750000000000,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 60,
+     "baseline": 60,
+     "currency": "CNY",
+     "usedPercent": 0,
+     "capturedAt": 1750000000000
+    }
+   }
+  },
+  {
+   "amount": 45,
+   "currency": "CNY",
+   "key": "a",
+   "now": 1750000000001,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 45,
+     "baseline": 60,
+     "currency": "CNY",
+     "usedPercent": 25,
+     "capturedAt": 1750000000001
+    }
+   }
+  },
+  {
+   "amount": 44.99,
+   "currency": "CNY",
+   "key": "a",
+   "now": 1750000000002,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 44.99,
+     "baseline": 60,
+     "currency": "CNY",
+     "usedPercent": 25,
+     "capturedAt": 1750000000002
+    }
+   }
+  },
+  {
+   "amount": 45,
+   "currency": "CNY",
+   "key": "a",
+   "now": 1750000000003,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 45,
+     "baseline": 45,
+     "currency": "CNY",
+     "usedPercent": 0,
+     "capturedAt": 1750000000003
+    }
+   }
+  },
+  {
+   "amount": 30,
+   "currency": "CNY",
+   "key": "a",
+   "now": 1750000000004,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 30,
+     "baseline": 45,
+     "currency": "CNY",
+     "usedPercent": 33,
+     "capturedAt": 1750000000004
+    }
+   }
+  },
+  {
+   "amount": 30,
+   "currency": "USD",
+   "key": "a",
+   "now": 1750000000005,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 30,
+     "baseline": 30,
+     "currency": "USD",
+     "usedPercent": 0,
+     "capturedAt": 1750000000005
+    }
+   }
+  },
+  {
+   "amount": 10,
+   "currency": "USD",
+   "key": "a",
+   "now": 1750000000006,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 10,
+     "baseline": 30,
+     "currency": "USD",
+     "usedPercent": 67,
+     "capturedAt": 1750000000006
+    }
+   }
+  },
+  {
+   "amount": 10,
+   "currency": "USD",
+   "key": "b",
+   "now": 1750000000007,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 10,
+     "baseline": 10,
+     "currency": "USD",
+     "usedPercent": 0,
+     "capturedAt": 1750000000007
+    }
+   }
+  },
+  {
+   "amount": 0,
+   "currency": "USD",
+   "key": "b",
+   "now": 1750000000008,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 0,
+     "baseline": 10,
+     "currency": "USD",
+     "usedPercent": 100,
+     "capturedAt": 1750000000008
+    }
+   }
+  },
+  {
+   "amount": 5,
+   "currency": "USD",
+   "key": "b",
+   "now": 1750000000009,
+   "quota": {
+    "deepseekBalance": {
+     "amount": 5,
+     "baseline": 5,
+     "currency": "USD",
+     "usedPercent": 0,
+     "capturedAt": 1750000000009
+    }
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "status": 200,
+   "body": "{}",
+   "kimi": "success",
+   "deepseek": "success"
+  },
+  {
+   "status": 200,
+   "body": "[]",
+   "kimi": "malformed-response",
+   "deepseek": "malformed-response"
+  },
+  {
+   "status": 200,
+   "body": "x",
+   "kimi": "malformed-response",
+   "deepseek": "malformed-response"
+  },
+  {
+   "status": 200,
+   "body": "",
+   "kimi": "malformed-response",
+   "deepseek": "malformed-response"
+  },
+  {
+   "status": 200,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "success",
+   "deepseek": "success"
+  },
+  {
+   "status": 200,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "success",
+   "deepseek": "success"
+  },
+  {
+   "status": 204,
+   "body": "{}",
+   "kimi": "success",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 204,
+   "body": "[]",
+   "kimi": "malformed-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 204,
+   "body": "x",
+   "kimi": "malformed-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 204,
+   "body": "",
+   "kimi": "malformed-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 204,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "success",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 204,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "success",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 302,
+   "body": "{}",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 302,
+   "body": "[]",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 302,
+   "body": "x",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 302,
+   "body": "",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 302,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 302,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 400,
+   "body": "{}",
+   "kimi": "incompatible-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 400,
+   "body": "[]",
+   "kimi": "incompatible-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 400,
+   "body": "x",
+   "kimi": "incompatible-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 400,
+   "body": "",
+   "kimi": "incompatible-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 400,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "incompatible-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 400,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "incompatible-response",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 401,
+   "body": "{}",
+   "kimi": "usage-credential-rejected",
+   "deepseek": "credential-rejected"
+  },
+  {
+   "status": 401,
+   "body": "[]",
+   "kimi": "usage-credential-rejected",
+   "deepseek": "credential-rejected"
+  },
+  {
+   "status": 401,
+   "body": "x",
+   "kimi": "usage-credential-rejected",
+   "deepseek": "credential-rejected"
+  },
+  {
+   "status": 401,
+   "body": "",
+   "kimi": "usage-credential-rejected",
+   "deepseek": "credential-rejected"
+  },
+  {
+   "status": 401,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "usage-credential-rejected",
+   "deepseek": "credential-rejected"
+  },
+  {
+   "status": 401,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "usage-credential-rejected",
+   "deepseek": "credential-rejected"
+  },
+  {
+   "status": 402,
+   "body": "{}",
+   "kimi": "membership-unavailable",
+   "deepseek": "payment-required"
+  },
+  {
+   "status": 402,
+   "body": "[]",
+   "kimi": "membership-unavailable",
+   "deepseek": "payment-required"
+  },
+  {
+   "status": 402,
+   "body": "x",
+   "kimi": "membership-unavailable",
+   "deepseek": "payment-required"
+  },
+  {
+   "status": 402,
+   "body": "",
+   "kimi": "membership-unavailable",
+   "deepseek": "payment-required"
+  },
+  {
+   "status": 402,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "membership-unavailable",
+   "deepseek": "payment-required"
+  },
+  {
+   "status": 402,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "membership-unavailable",
+   "deepseek": "payment-required"
+  },
+  {
+   "status": 403,
+   "body": "{}",
+   "kimi": "forbidden",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 403,
+   "body": "[]",
+   "kimi": "forbidden",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 403,
+   "body": "x",
+   "kimi": "forbidden",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 403,
+   "body": "",
+   "kimi": "forbidden",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 403,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "access-terminated",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 403,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "access-terminated",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 404,
+   "body": "{}",
+   "kimi": "unsupported-or-moved",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 404,
+   "body": "[]",
+   "kimi": "unsupported-or-moved",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 404,
+   "body": "x",
+   "kimi": "unsupported-or-moved",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 404,
+   "body": "",
+   "kimi": "unsupported-or-moved",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 404,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "unsupported-or-moved",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 404,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "unsupported-or-moved",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 418,
+   "body": "{}",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 418,
+   "body": "[]",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 418,
+   "body": "x",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 418,
+   "body": "",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 418,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 418,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "http-error",
+   "deepseek": "http-error"
+  },
+  {
+   "status": 429,
+   "body": "{}",
+   "kimi": "rate-limited",
+   "deepseek": "rate-limited"
+  },
+  {
+   "status": 429,
+   "body": "[]",
+   "kimi": "rate-limited",
+   "deepseek": "rate-limited"
+  },
+  {
+   "status": 429,
+   "body": "x",
+   "kimi": "rate-limited",
+   "deepseek": "rate-limited"
+  },
+  {
+   "status": 429,
+   "body": "",
+   "kimi": "rate-limited",
+   "deepseek": "rate-limited"
+  },
+  {
+   "status": 429,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "rate-limited",
+   "deepseek": "rate-limited"
+  },
+  {
+   "status": 429,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "rate-limited",
+   "deepseek": "rate-limited"
+  },
+  {
+   "status": 500,
+   "body": "{}",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 500,
+   "body": "[]",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 500,
+   "body": "x",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 500,
+   "body": "",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 500,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 500,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 503,
+   "body": "{}",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 503,
+   "body": "[]",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 503,
+   "body": "x",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 503,
+   "body": "",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 503,
+   "body": "{\"code\":\"access_terminated\"}",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  },
+  {
+   "status": 503,
+   "body": "{\"error\":{\"code\":\"access_terminated\"}}",
+   "kimi": "server-error",
+   "deepseek": "server-error"
+  }
+ ]
+}

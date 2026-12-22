@@ -484,9 +484,11 @@ impl Hub {
 
     /// Which secrets are saved, never their value.
     pub fn has_secret(&self, account: &str) -> bool {
-        self.secrets
-            .get(account)
-            .is_some_and(|s| !s.trim().is_empty())
+        self.saved_secret(account).is_some()
+    }
+
+    pub fn saved_secret(&self, account: &str) -> Option<String> {
+        (self.secrets.get(account)).filter(|secret| !secret.trim().is_empty())
     }
 
     /// Sends a request to every channel that takes it. Returns how many may decide it.

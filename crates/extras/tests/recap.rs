@@ -233,6 +233,34 @@ fn records_hashes_and_daily_sums() {
     let total = summary.total.unwrap();
     assert_eq!((total.activity, total.tool_calls), (1, Some(1)));
     assert_eq!(recap::shown(None), "—");
+
+    use recap::CellState;
+    let grid = |period| again.grid(period, now, saopaulo.as_ref()).unwrap();
+    let count =
+        |grid: &recap::Grid, state| (grid.cells.iter().filter(|cell| cell.state == state)).count();
+    // 2025-06-15 was a Sunday.
+    for (period, columns, cells, blank) in [
+        ("today", 24, 24, 0),
+        ("week", 24, 7 * 24, 0),
+        ("month", 7, 6 + 30, 6),
+        ("year", 31, 12 * 31, 12 * 31 - 365),
+    ] {
+        let grid = grid(period);
+        assert_eq!(
+            (grid.columns, grid.cells.len()),
+            (columns, cells),
+            "{period}"
+        );
+        assert_eq!(count(&grid, CellState::Blank), blank, "{period}");
+        assert_eq!(count(&grid, CellState::Activity), 1, "{period}");
+        let busy = (grid.cells.iter()).find(|cell| cell.state == CellState::Activity);
+        let busy = busy.unwrap();
+        assert_eq!((busy.date.as_str(), busy.count(None)), ("2025-06-15", 1));
+        assert_eq!(busy.count(Some("nobody")), 0);
+        assert!(count(&grid, CellState::NotStarted) > 0, "{period}");
+    }
+    assert!(count(&grid("year"), CellState::Future) == 365 - 166);
+    assert_eq!([0, 1, 8, 9, 25, 26].map(recap::depth), [0, 1, 1, 2, 2, 3]);
     std::fs::remove_dir_all(root).unwrap();
 }
 

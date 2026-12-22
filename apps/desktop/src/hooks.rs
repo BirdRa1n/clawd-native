@@ -13,6 +13,11 @@ pub struct Places {
 }
 
 impl Places {
+    /// Where this app keeps what is its own.
+    pub fn own(&self) -> PathBuf {
+        self.home.join(".clawd-native")
+    }
+
     pub fn new(home: PathBuf) -> Self {
         let claude = std::env::var_os("CLAUDE_CONFIG_DIR");
         Self {

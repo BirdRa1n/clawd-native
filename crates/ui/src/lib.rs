@@ -19,8 +19,8 @@ pub use animations::THEME_WORDS;
 pub use channels::LOOKUP_WORDS;
 pub use companions::PET_WORDS;
 pub use programs::PROGRAM_WORDS;
-pub use quota::{LINE_WORDS, RING_WORDS};
-pub use recap::{METRICS, NOTHING_YET, PERIODS};
+pub use quota::{ACCOUNT_WORDS, LINE_WORDS, RING_WORDS};
+pub use recap::{GRID_WORDS, METRICS, NOTHING_YET, PERIODS};
 pub use tabs::{not_shown, tabs};
 
 /// Keychain accounts the channel tabs save into, as `channels::secrets` names them.
@@ -169,6 +169,8 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(doctor::OWN)
         .chain(companions::OWN)
         .chain(programs::OWN)
+        .chain(recap::OWN)
+        .chain(quota::OWN)
 }
 
 /// The keys of this version's own words, for the test that none is there twice.

@@ -685,6 +685,13 @@ pub fn state(entry: Option<&Value>, installed: Option<&Installed>, app_version: 
     json!({"state": state, "installedVersion": installed.version})
 }
 
+/// Whether the art may be used outside Clawd on Desk itself: a licence written for one theme
+/// (`LicenseRef-…`) keeps every right not named in it, and these allow only the original app.
+pub fn may_be_used_here(entry: &Value) -> bool {
+    (entry["license"]["spdx"].as_str())
+        .is_some_and(|spdx| !spdx.is_empty() && !spdx.starts_with("LicenseRef-"))
+}
+
 // ── Markers ──
 
 fn is_timestamp(value: &str) -> bool {

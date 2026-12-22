@@ -1,9 +1,9 @@
 //! The quota coins beside the pet: one or two rings, and a number next to them.
 //!
-//! It never takes focus and nothing in it moves by itself, so it costs nothing while it
-//! stands still.
+//! It never takes focus. Only a ring that is almost used up moves: it breathes, by an animation
+//! the system runs, so that the app itself still does nothing.
 
-use super::panel::{floating_panel, set_on_top};
+use super::panel::{floating_panel, reduce_motion, set_on_top};
 use super::text_scale::{scaled, text_scale};
 use super::to_appkit;
 use crate::Rect;
@@ -15,7 +15,12 @@ use objc2_app_kit::{
     NSFontAttributeName, NSFontWeightRegular, NSFontWeightSemibold, NSForegroundColorAttributeName,
     NSLineCapStyle, NSPanel, NSShadow, NSShadowAttributeName, NSView,
 };
-use objc2_foundation::{NSAttributedString, NSDictionary, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{
+    NSAttributedString, NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString, ns_string,
+};
+use objc2_quartz_core::{
+    CABasicAnimation, CAMediaTiming, CAMediaTimingFunction, kCAMediaTimingFunctionEaseInEaseOut,
+};
 use std::cell::RefCell;
 
 /// The original's measures, for a coin of 26 points.
@@ -38,6 +43,8 @@ pub struct RingArc {
     pub dashed: bool,
     /// The share of the circle, from 0 to 1, clockwise from the top.
     pub fill: Option<(f64, RingPaint)>,
+    /// The fill breathes, unless the system asks for less motion.
+    pub breathes: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -53,7 +60,8 @@ pub struct RingCoin {
 }
 
 struct Ivars {
-    on_click: Box<dyn Fn()>,
+    /// `None` for the view above the coins, which draws only the fills that breathe.
+    on_click: Option<Box<dyn Fn()>>,
     /// The coins, and whether they are at the pet's left.
     shown: RefCell<(Vec<RingCoin>, bool)>,
 }
@@ -82,16 +90,29 @@ define_class!(
 
         #[unsafe(method(mouseUp:))]
         fn mouse_up(&self, _event: &NSEvent) {
-            (self.ivars().on_click)();
+            if let Some(on_click) = &self.ivars().on_click {
+                on_click();
+            }
+        }
+
+        /// Clicks go through the view above to the coins.
+        #[unsafe(method(hitTest:))]
+        fn hit_test(&self, point: NSPoint) -> *mut NSView {
+            if self.ivars().on_click.is_none() {
+                return std::ptr::null_mut();
+            }
+            // SAFETY: the same method of NSView, with the point it gave.
+            unsafe { msg_send![super(self), hitTest: point] }
         }
 
         #[unsafe(method(drawRect:))]
         fn draw_rect(&self, _dirty: NSRect) {
+            let above = self.ivars().on_click.is_none();
             let (coins, left) = &*self.ivars().shown.borrow();
             let scale = text_scale();
             for (index, coin) in coins.iter().enumerate() {
                 let top = (PAD + index as f64 * (COIN + GAP)) * scale;
-                draw_coin(coin, *left, top, self.frame().size.width, scale);
+                draw_coin(coin, *left, top, self.frame().size.width, scale, above);
             }
         }
     }
@@ -102,7 +123,8 @@ fn colour(([r, g, b], alpha): RingPaint, fade: f64) -> Retained<NSColor> {
     NSColor::colorWithSRGBRed_green_blue_alpha(part(r), part(g), part(b), alpha * fade)
 }
 
-fn draw_coin(coin: &RingCoin, left: bool, top: f64, width: f64, scale: f64) {
+/// `above` draws only the fills that breathe; without it, everything else.
+fn draw_coin(coin: &RingCoin, left: bool, top: f64, width: f64, scale: f64, above: bool) {
     let fade = if coin.faded { 0.72 } else { 1.0 };
     let side = COIN * scale;
     let x = if left {
@@ -112,7 +134,16 @@ fn draw_coin(coin: &RingCoin, left: bool, top: f64, width: f64, scale: f64) {
     };
     let centre = NSPoint::new(x + side / 2.0, top + side / 2.0);
     for (arc, (radius, thickness)) in coin.arcs.iter().zip(RINGS) {
-        draw_arc(arc, centre, radius * scale, thickness * scale, fade);
+        let (radius, thickness) = (radius * scale, thickness * scale);
+        if !above {
+            draw_bed(arc, centre, radius, thickness, fade);
+        }
+        if above == arc.breathes {
+            draw_fill(arc, centre, radius, thickness, fade);
+        }
+    }
+    if above {
+        return;
     }
     let plate = PLATES[usize::from(coin.arcs.len() > 1)] * scale;
     colour(([246, 246, 248], 0.92), fade).setFill();
@@ -155,20 +186,21 @@ fn draw_coin(coin: &RingCoin, left: bool, top: f64, width: f64, scale: f64) {
     }
 }
 
-fn draw_arc(arc: &RingArc, centre: NSPoint, radius: f64, thickness: f64, fade: f64) {
-    let ring = |share: f64| {
-        let path = NSBezierPath::bezierPath();
-        // From the top, clockwise on screen: the view is flipped.
-        path.appendBezierPathWithArcWithCenter_radius_startAngle_endAngle(
-            centre,
-            radius,
-            -90.0,
-            -90.0 + 360.0 * share,
-        );
-        path.setLineWidth(thickness);
-        path
-    };
-    let bed = ring(1.0);
+/// From the top, clockwise on screen: the view is flipped.
+fn ring(centre: NSPoint, radius: f64, thickness: f64, share: f64) -> Retained<NSBezierPath> {
+    let path = NSBezierPath::bezierPath();
+    path.appendBezierPathWithArcWithCenter_radius_startAngle_endAngle(
+        centre,
+        radius,
+        -90.0,
+        -90.0 + 360.0 * share,
+    );
+    path.setLineWidth(thickness);
+    path
+}
+
+fn draw_bed(arc: &RingArc, centre: NSPoint, radius: f64, thickness: f64, fade: f64) {
+    let bed = ring(centre, radius, thickness, 1.0);
     if arc.dashed {
         let dashes = [1.5, 2.0];
         // SAFETY: the pattern has the length given and is copied.
@@ -176,12 +208,34 @@ fn draw_arc(arc: &RingArc, centre: NSPoint, radius: f64, thickness: f64, fade: f
     }
     colour(arc.bed, fade).setStroke();
     bed.stroke();
+}
+
+fn draw_fill(arc: &RingArc, centre: NSPoint, radius: f64, thickness: f64, fade: f64) {
     if let Some((share, paint)) = arc.fill.filter(|(share, _)| *share > 0.0) {
-        let fill = ring(share.min(1.0));
+        let fill = ring(centre, radius, thickness, share.min(1.0));
         fill.setLineCapStyle(NSLineCapStyle::Round);
         colour(paint, fade).setStroke();
         fill.stroke();
     }
+}
+
+/// From whole to half and back every two seconds, until it is removed.
+fn breathing() -> Retained<CABasicAnimation> {
+    let animation = CABasicAnimation::animationWithKeyPath(Some(ns_string!("opacity")));
+    // SAFETY: the opacity is a number, and the name is a constant of QuartzCore.
+    unsafe {
+        animation.setFromValue(Some(&NSNumber::new_f64(1.0)));
+        animation.setToValue(Some(&NSNumber::new_f64(0.5)));
+        animation.setTimingFunction(Some(&CAMediaTimingFunction::functionWithName(
+            kCAMediaTimingFunctionEaseInEaseOut,
+        )));
+    }
+    animation.setDuration(1.0);
+    animation.setAutoreverses(true);
+    animation.setRepeatCount(f32::INFINITY);
+    // It goes on when the ring is hidden and comes back.
+    animation.setRemovedOnCompletion(false);
+    animation
 }
 
 /// `halo` keeps the letters readable over any desktop.
@@ -247,6 +301,21 @@ fn fitting(name: &str, room: f64, paint: RingPaint) -> Retained<NSAttributedStri
 pub struct QuotaRing {
     panel: Retained<NSPanel>,
     view: Retained<RingView>,
+    /// Over the coins, only while a ring breathes.
+    above: RefCell<Option<Retained<RingView>>>,
+}
+
+fn ring_view(
+    mtm: MainThreadMarker,
+    frame: NSRect,
+    on_click: Option<Box<dyn Fn()>>,
+) -> Retained<RingView> {
+    let this = RingView::alloc(mtm).set_ivars(Ivars {
+        on_click,
+        shown: RefCell::default(),
+    });
+    // SAFETY: the designated initializer of NSView.
+    unsafe { msg_send![super(this), initWithFrame: frame] }
 }
 
 impl QuotaRing {
@@ -255,15 +324,13 @@ impl QuotaRing {
         let panel = floating_panel(mtm, Rect::default());
         panel.setIgnoresMouseEvents(false);
         panel.setAllowsToolTipsWhenApplicationIsInactive(true);
-        let this = RingView::alloc(mtm).set_ivars(Ivars {
-            on_click: Box::new(on_click),
-            shown: RefCell::default(),
-        });
-        // SAFETY: the designated initializer of NSView.
-        let view: Retained<RingView> =
-            unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
+        let view = ring_view(mtm, NSRect::ZERO, Some(Box::new(on_click)));
         panel.setContentView(Some(&view));
-        Self { panel, view }
+        Self {
+            panel,
+            view,
+            above: RefCell::default(),
+        }
     }
 
     /// `left` says the coins stand at the pet's left, with the numbers away from it.
@@ -273,8 +340,14 @@ impl QuotaRing {
         if self.panel.frame() != place {
             self.panel.setFrame_display(place, true);
         }
-        let new = (coins.to_vec(), left);
+        let mut coins = coins.to_vec();
+        if reduce_motion() {
+            let arcs = coins.iter_mut().flat_map(|coin| &mut coin.arcs);
+            arcs.for_each(|arc| arc.breathes = false);
+        }
+        let new = (coins, left);
         if resized || *self.view.ivars().shown.borrow() != new {
+            self.show_above(&new);
             self.view.ivars().shown.replace(new);
             self.view.setNeedsDisplay(true);
         }
@@ -286,6 +359,30 @@ impl QuotaRing {
         if !self.panel.isVisible() {
             self.panel.orderFrontRegardless();
         }
+    }
+
+    /// The view of what breathes, made when something does and gone when nothing does.
+    fn show_above(&self, new: &(Vec<RingCoin>, bool)) {
+        let mut above = self.above.borrow_mut();
+        let breathes = (new.0.iter()).any(|coin| coin.arcs.iter().any(|arc| arc.breathes));
+        if !breathes {
+            if let Some(view) = above.take() {
+                view.removeFromSuperview();
+            }
+            return;
+        }
+        let view = above.get_or_insert_with(|| {
+            let view = ring_view(self.view.mtm(), self.view.bounds(), None);
+            view.setWantsLayer(true);
+            self.view.addSubview(&view);
+            if let Some(layer) = view.layer() {
+                layer.addAnimation_forKey(&breathing(), Some(ns_string!("breathing")));
+            }
+            view
+        });
+        view.setFrame(self.view.bounds());
+        view.ivars().shown.replace(new.clone());
+        view.setNeedsDisplay(true);
     }
 
     pub fn hide(&self) {

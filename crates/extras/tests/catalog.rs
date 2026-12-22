@@ -344,3 +344,18 @@ fn downloads_follow_only_githubs_redirects_and_keep_only_the_named_archive() {
     assert!(listing(&parts).is_empty(), "no part file is left behind");
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_theme_licensed_only_for_the_original_app_is_not_offered() {
+    let snapshot = catalog::snapshot().unwrap();
+    let refused: Vec<&str> = (snapshot["themes"].as_array().unwrap().iter())
+        .filter(|theme| !catalog::may_be_used_here(theme))
+        .map(|theme| theme["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(refused, ["hash-sage"]);
+    assert!(!catalog::may_be_used_here(&json!({})));
+    assert_eq!(
+        extras::recap_time::iso(1_767_323_045_006),
+        "2026-01-02T03:04:05.006Z"
+    );
+}

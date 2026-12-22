@@ -34,6 +34,11 @@ pub(super) enum Target {
     Pet(super::companions::PetRow),
     /// A row about a tool found or a program registered.
     Program(super::programs::ProgramRow),
+    /// Footprints' period, and the tool that stands out.
+    RecapPeriod,
+    RecapAgent,
+    /// A row about what shows beside the pet, or about an account with a key.
+    Quota(super::quota_rows::QuotaRow),
     /// A button of the Doctor tab.
     Doctor(super::doctor_tab::DoctorRow),
     /// A row of the Theme tab or of *Animation & sound*.
@@ -273,10 +278,13 @@ impl App {
             });
             targets.extend([Target::Nothing, Target::Nothing]);
         }
+        if tab.id == "sessions" {
+            let more = self.quota_sections(lang, &mut targets);
+            let after = 2.min(sections.len());
+            sections.splice(after..after, more);
+        }
         if tab.id == "recap" {
-            let summary = recap_sections(lang, targets.len(), crate::extras::recap_rows);
-            let lines = summary.iter().map(|section| section.rows.len()).sum();
-            targets.extend(std::iter::repeat_with(|| Target::Nothing).take(lines));
+            let summary = self.recap_sections(lang, &mut targets);
             sections.splice(0..0, summary);
         }
         self.settings_rows.replace(targets);
@@ -502,6 +510,7 @@ impl App {
                     Theme(super::theme_tabs::ThemeRow),
                     Host(super::hosts::HostRow),
                     Doctor(super::doctor_tab::DoctorRow),
+                    Quota(super::quota_rows::QuotaRow),
                     Pet(super::companions::PetRow),
                     Program(super::programs::ProgramRow),
                 }
@@ -513,10 +522,20 @@ impl App {
                         }
                         return self.refresh_settings();
                     }
+                    Some(target @ (Target::RecapPeriod | Target::RecapAgent)) => {
+                        if let Change::Pick(at) = change {
+                            match target {
+                                Target::RecapPeriod => self.recap_period(at),
+                                _ => self.recap_agent(at),
+                            }
+                        }
+                        return self.refresh_settings();
+                    }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     Some(Target::Theme(row)) => Todo::Theme(*row),
                     Some(Target::Pet(row)) => Todo::Pet(row.clone()),
                     Some(Target::Program(row)) => Todo::Program(row.clone()),
+                    Some(Target::Quota(row)) => Todo::Quota(row.clone()),
                     Some(Target::Doctor(row)) => Todo::Doctor(row.clone()),
                     Some(Target::Host(row)) => Todo::Host(row.clone()),
                     _ => return,
@@ -526,6 +545,7 @@ impl App {
                     Todo::Theme(row) => self.theme_row_changed(row, change),
                     Todo::Pet(row) => self.pet_row_changed(row, change),
                     Todo::Program(row) => self.program_row_pressed(row),
+                    Todo::Quota(row) => self.quota_row_changed(row, change),
                     Todo::Doctor(row) => self.doctor_row_pressed(row),
                     Todo::Host(row) => self.host_row_changed(row, change),
                     Todo::Revoke(id) => {
@@ -813,6 +833,7 @@ impl App {
                 self.register_shortcuts();
             }
             Effect::Agents => self.agents_changed(),
+            Effect::Accounts => self.accounts_changed(),
             Effect::Extras => {
                 crate::extras::set_choices(self.settings.borrow().extras_choices());
             }
@@ -855,6 +876,7 @@ impl App {
                 }
             }
         }
+        self.accounts_changed();
         self.update_hud();
         self.place_bubbles();
         self.show_kiro_again();
@@ -1016,55 +1038,6 @@ impl App {
     }
 }
 
-/// A line per agent for each period with something recorded. The first line has the id `first`.
-fn recap_sections(
-    lang: Lang,
-    first: usize,
-    rows_of: impl Fn(&str) -> Option<Vec<extras::recap::Row>>,
-) -> Vec<PageSection> {
-    let mut id = first;
-    let mut line = |label: String, description: String| {
-        id += 1;
-        PageRow {
-            id: id - 1,
-            label,
-            description,
-            input: Input::Note(String::new()),
-            enabled: true,
-        }
-    };
-    let mut sections = Vec::new();
-    let mut is_on = false;
-    for (period, title) in ui::PERIODS {
-        let Some(agents) = rows_of(period) else {
-            continue;
-        };
-        is_on = true;
-        if agents.is_empty() {
-            continue;
-        }
-        let rows = agents.iter().map(|row| {
-            let name = channels::agent_name(&row.agent);
-            let counts = [row.turns_completed, row.tool_calls, Some(row.activity)];
-            let said: Vec<String> = (ui::METRICS.iter().zip(counts))
-                .map(|(key, count)| format!("{}: {}", say(lang, key), extras::recap::shown(count)))
-                .collect();
-            line(name, said.join(" · "))
-        });
-        sections.push(PageSection {
-            title: say(lang, title),
-            rows: rows.collect(),
-        });
-    }
-    if is_on && sections.is_empty() {
-        sections.push(PageSection {
-            title: String::new(),
-            rows: vec![line(say(lang, ui::NOTHING_YET), String::new())],
-        });
-    }
-    sections
-}
-
 /// What a setting changes at once in the running app.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Effect {
@@ -1097,6 +1070,7 @@ enum Effect {
     Limits,
     Shortcuts,
     Agents,
+    Accounts,
     Extras,
     Channels,
     /// It is read when it is needed.
@@ -1133,6 +1107,7 @@ fn effect_of(key: &str) -> Effect {
         | "sessionHudShowContextUsage"
         | "sessionHudShowQuota"
         | "quotaRingDisplayMode"
+        | "quotaRingShownProviders"
         | "quotaMergeSources" => Effect::Hud,
         "sessionHudHideCompletedCodexEphemeral" | "sessionHudHideActiveCodexEphemeral" => {
             Effect::TemporaryChats
@@ -1145,6 +1120,7 @@ fn effect_of(key: &str) -> Effect {
         "customApplications" => Effect::Programs,
         "shortcuts" => Effect::Shortcuts,
         "agents" => Effect::Agents,
+        "kimiQuotaCollectionEnabled" | "deepseekBalanceCollectionEnabled" => Effect::Accounts,
         "recapEnabled"
         | "claudeQuotaCollectionEnabled"
         | "quotaAlertsEnabled"
@@ -1248,54 +1224,5 @@ mod tests {
         let tab = ui::tabs().iter().find(|tab| tab.id == "agents").unwrap();
         let cards = tab.sections[1..].iter().map(|card| card.title.unwrap());
         assert!(cards.eq(other_agents().map(|agent| agent.name.as_str())));
-    }
-
-    #[test]
-    fn footprints_has_a_line_for_each_agent_and_period() {
-        use clawd_core::State;
-        let nothing = recap_sections(Lang::English, 5, |_| Some(Vec::new()));
-        assert_eq!((nothing.len(), nothing[0].rows[0].id), (1, 5));
-        assert!(recap_sections(Lang::English, 5, |_| None).is_empty());
-
-        let root = std::env::temp_dir().join(format!("clawd-recap-tab-{}", std::process::id()));
-        crate::extras::start(
-            &root,
-            crate::extras::Choices {
-                recap: true,
-                claude_quota: false,
-                alerts: extras::alerts::Config {
-                    enabled: false,
-                    thresholds: serde_json::json!([]),
-                    recovery: false,
-                    suppressed: false,
-                },
-                portuguese: false,
-            },
-        );
-        for (name, state) in [
-            ("UserPromptSubmit", State::Thinking),
-            ("PreToolUse", State::Working),
-            ("Stop", State::Attention),
-        ] {
-            let event = clawd_core::Event::new("claude-code", "s", name, state);
-            crate::extras::record(&event);
-        }
-        let page = recap_sections(Lang::English, 2, crate::extras::recap_rows);
-        std::fs::remove_dir_all(root).unwrap();
-        assert_eq!(page.len(), 4, "today, week, month and year");
-        let ids: Vec<usize> = page
-            .iter()
-            .flat_map(|it| &it.rows)
-            .map(|row| row.id)
-            .collect();
-        assert_eq!(ids, [2, 3, 4, 5]);
-        let row = &page[0].rows[0];
-        assert_eq!(row.label, "Claude Code");
-        assert!(
-            row.description
-                .starts_with("Turns completed: 1 · Tool calls: 1 · "),
-            "{}",
-            row.description
-        );
     }
 }

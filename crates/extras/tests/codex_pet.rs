@@ -212,7 +212,7 @@ fn zips_install_only_checked_packages() {
         ("sprout/sheet.png", &sheet),
         ("sprout/run.sh", b"echo hi"),
     ]);
-    let installed = codex_pet::install_zip(&package, &pets, false).unwrap();
+    let installed = install(&package, &pets, false).unwrap();
     assert_eq!(installed, pets.join("sprout-pet"));
     let mut names: Vec<String> = (fs::read_dir(&installed).unwrap().flatten())
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -220,11 +220,11 @@ fn zips_install_only_checked_packages() {
     names.sort();
     assert_eq!(names, ["pet.json", "sheet.png"], "nothing else is taken");
     assert!(
-        codex_pet::install_zip(&package, &pets, false)
+        install(&package, &pets, false)
             .unwrap_err()
             .contains("already installed")
     );
-    assert!(codex_pet::install_zip(&package, &pets, true).is_ok());
+    assert!(install(&package, &pets, true).is_ok());
 
     let refusals: [(Vec<u8>, &str); 4] = [
         (zip(&[("pet.json", pet)]), "missing spritesheet: sheet.png"),
@@ -242,12 +242,52 @@ fn zips_install_only_checked_packages() {
         ),
     ];
     for (bytes, words) in refusals {
-        let error = codex_pet::install_zip(&bytes, &pets, true).unwrap_err();
+        let error = install(&bytes, &pets, true).unwrap_err();
         assert!(error.contains(words), "{error}");
     }
     let left: Vec<String> = (fs::read_dir(&pets).unwrap().flatten())
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
     assert_eq!(left, ["sprout-pet"], "a refusal leaves nothing behind");
+    fs::remove_dir_all(root).unwrap();
+}
+
+fn install(
+    zip: &[u8],
+    pets: &std::path::Path,
+    replace: bool,
+) -> Result<std::path::PathBuf, String> {
+    codex_pet::Parcel::from_zip(zip)?.install(pets, replace)
+}
+
+#[test]
+fn a_sheet_beside_a_linked_pet_json_stays_on_its_server_and_folder() {
+    let pet = codex_pet::remote_url("https://pets.example.com:8443/a/b/pet.json?v=2").unwrap();
+    let sheet = |path| codex_pet::sheet_url(&pet, path).map(|remote| remote.url);
+    assert_eq!(
+        sheet("img/my sheet?.png").unwrap(),
+        "https://pets.example.com:8443/a/b/img/my%20sheet%3F.png"
+    );
+    assert!(sheet("%2E%2e/other.png").is_err());
+    for path in ["../x.png", "/x.png", "https://other.example/x.png"] {
+        let manifest = format!(r#"{{"id":"x","spritesheetPath":"{path}"}}"#);
+        let asked = codex_pet::Parcel::from_manifest(manifest.as_bytes(), |_| panic!("{path}"));
+        assert!(asked.is_err(), "{path}");
+    }
+}
+
+#[test]
+fn only_a_package_right_inside_the_pets_folder_goes_with_its_theme() {
+    let root = temp("codex-pet-package");
+    let pets = root.join("pets");
+    fs::create_dir_all(pets.join("sprout/deep")).unwrap();
+    let of = |path: &std::path::Path| {
+        codex_pet::package_of(&serde_json::json!({"sourcePackagePath": path}), &pets)
+    };
+    assert_eq!(of(&pets.join("sprout")), Some(pets.join("sprout")));
+    for other in ["sprout/deep", "..", "gone", ""] {
+        assert_eq!(of(&pets.join(other)), None, "{other}");
+    }
+    assert_eq!(of(&root), None);
     fs::remove_dir_all(root).unwrap();
 }

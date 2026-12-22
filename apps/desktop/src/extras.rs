@@ -142,6 +142,15 @@ pub fn recap_rows(period: &str) -> Option<Vec<extras::recap::Row>> {
     Some(rows)
 }
 
+/// The squares of a period, and since when Footprints records.
+pub fn recap_grid(period: &str) -> Option<(extras::recap::Grid, String)> {
+    let guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    let recap = guard.as_ref()?.recap.as_ref()?;
+    let since = extras::recap_time::local(recap.created_at, &SystemZone).date;
+    let grid = recap.grid(period, now_ms() as i64, &SystemZone)?;
+    Some((grid, since))
+}
+
 /// Deletes what Footprints recorded; it goes on recording if it was.
 pub fn clear_recap() -> std::io::Result<()> {
     let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -301,6 +310,23 @@ pub fn codex_limits(limits: &Value, spark: bool, at_ms: i64) -> bool {
     guard
         .as_mut()
         .is_some_and(|extras| account(extras, &quotas))
+}
+
+/// What a provider said of the owner's account.
+pub fn account_quota(quotas: &Value) -> bool {
+    let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    guard.as_mut().is_some_and(|extras| account(extras, quotas))
+}
+
+/// Forgets what a provider said.
+pub fn clear_quota(provider: &str) {
+    let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    let Some(extras) = guard.as_mut() else { return };
+    if extras.quota.clear_provider(provider) > 0
+        && let Err(error) = extras.quota.flush()
+    {
+        eprintln!("clawd-native: quota not cleared: {error}");
+    }
 }
 
 fn account(extras: &mut Extras, quotas: &Value) -> bool {

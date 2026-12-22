@@ -24,4 +24,4 @@ Checked: the packaged app copied to another folder, with a temporary home, used 
 
 ## Not done
 
-Intel Macs (the script builds for the Mac it runs on), `clawd://import-pet` links, the parity audit.
+Intel Macs (the script builds for the Mac it runs on), the parity audit.

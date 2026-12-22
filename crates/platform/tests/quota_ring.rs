@@ -11,7 +11,7 @@ fn main() {
     };
     use objc2_foundation::NSPoint;
     use platform::Rect;
-    use platform::macos::{QuotaRing, RingArc, RingCoin};
+    use platform::macos::{QuotaRing, RingArc, RingCoin, reduce_motion};
     use std::cell::Cell;
     use std::rc::Rc;
 
@@ -29,6 +29,8 @@ fn main() {
         bed: ([0x2d, 0xd4, 0xbf], 0.14),
         dashed: false,
         fill: Some((share, green)),
+        // The outer one, drawn by a view above the coins that takes no clicks.
+        breathes: share == 1.0,
     };
     let coin = RingCoin {
         mark: "C".into(),
@@ -44,7 +46,7 @@ fn main() {
         w: 88.0,
         h: 38.0,
     };
-    ring.show(&[coin], frame, true, "Claude");
+    ring.show(std::slice::from_ref(&coin), frame, true, "Claude");
     assert!(ring.is_visible() && !app.isActive());
 
     let windows = app.windows();
@@ -52,6 +54,12 @@ fn main() {
         .find(|it| it.isVisible())
         .expect("the panel");
     let view = window.contentView().expect("its view");
+    let above = view.subviews();
+    if !reduce_motion() {
+        let layer = above.firstObject().expect("the view above").layer();
+        let layer = layer.expect("its layer");
+        assert!(layer.animationKeys().is_some_and(|keys| keys.len() == 1));
+    }
     let bitmap = view
         .bitmapImageRepForCachingDisplayInRect(view.bounds())
         .expect("a bitmap");
@@ -82,6 +90,12 @@ fn main() {
         window.sendEvent(&event);
     }
     assert_eq!(clicks.get(), 1);
+    let still = RingCoin {
+        arcs: vec![arc(0.25)],
+        ..coin
+    };
+    ring.show(&[still], frame, true, "Claude");
+    assert!(view.subviews().is_empty(), "nothing breathes any more");
     ring.hide();
     assert!(!ring.is_visible());
 }

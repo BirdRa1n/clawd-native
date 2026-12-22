@@ -183,7 +183,7 @@ Nothing was measured with several pets at once: the extra pet windows are not bu
 
 Beside the pet, with the HUD: a click on the pet opens both and the pin keeps both. Up to three coins, each with one or two rings and a number; a click opens the Dashboard. *Show the ring*, *used or remaining* and *merge machines* take effect. Turning Claude's quota off erases what was collected, as in the original.
 
-Different from the original: a letter instead of the provider's logo, no pulse when a limit is nearly used, and no short return to the 5-hour number when the weekly one takes its place. Only Claude's and Codex's limits arrive for now.
+Different from the original: a letter instead of the provider's logo. Since 2026-12-22 a ring above 85% breathes (not with *Reduce motion*), by an animation the system runs, and the number goes back to the usual window for 1.6 s when that one moves while another has its place.
 
 Checked in the app with a temporary home and made-up limits: the window opened beside the pet, 15 MB asleep. Not looked at beside a real pet with the HUD open.
 
@@ -195,13 +195,16 @@ Checked in the app with a temporary home and made-up limits: the window opened b
 
 - **Multiple pets, what differs from the original.** The place of each pet is kept in its own `~/.clawd-native/companion-<id>.json`, as the main pet's, and not in the catalog. An extra pet has no click reactions, gravity, mini mode or eyes that follow the cursor; the original has none either. At most six can be added here. Sounds play for extra pets with the main pet's theme sounds. A new pet starts with the main pet's theme, since the original's `clawd` theme is not in this app; a pet whose theme cannot be opened keeps the drawing it had.
 - **Multiple pets, not tested.** Dragging, the right-click menu, the delete question and VoiceOver by hand; a second display; an extra pet with a theme converted from outside. Creating, dressing, resizing, assigning, hiding and deleting were driven by temporary test code through the same functions the page calls, with events sent by `curl`. Cost, release build on the M1: 12 MB with no extra pet, 13 with one, 14 with two (15 while both work); our CPU at most 0.1% of a core. WindowServer, with everything else open, read 28, 29 and 31% at rest and 31 and 34% with one and two working: single 10 s readings, so only a hint.
-- **The Footprints activity grid.** The tab now lists turns, tool calls and activity signals per agent for today, this week, this month and this year; the original's grid of hours and days, with its highlights, is not drawn.
-- **The official catalog in the app.** No `curl` fetcher, no download of the catalog at start, no theme list to install from: these come with the Theme tab.
 - **Codex's limits** are read from its session log since 2026-12-22 (`codexQuota` and `codexSparkQuota`, recorded cases in `quota.json`); not seen with a real account. The other providers are still missing.
-- **`clawd://import-pet` links.** The checks are done; the app does not register the URL scheme, which needs the app bundle (stage 12). Zips can be installed with `codex_pet::install_zip`, but nothing in the app calls it yet.
-- **The providers list of the Sessions tab** (`quotaRingShownProviders`, `quotaRingHiddenProviders`) is not shown; the ring obeys both keys.
-- **Settings changes while running.** `recapEnabled`, `claudeQuotaCollectionEnabled` and the reminder settings are read at start.
-- Kimi, DeepSeek and the other providers come from the stage 7 session through `quota::Provider`.
+- **Settings changes while running** take effect at once since stage 5.
+
+### Kimi, DeepSeek, the catalog, pet links and the grid (2026-12-22)
+
+- **Kimi Code's quota** and **DeepSeek's balance** have their rows on Sessions (in the original they are on each tool's card): a switch, the key, how it is, and *Refresh* or *Reconnect*. The keys are in the Keychain (`kimi-code-api-key`, `deepseek-api-key`) and go only to the provider's own address in a header; redirects are not followed. Kimi is asked only on a click, and a new key takes the place of the old one only once accepted; DeepSeek is asked every 5 minutes while its switch and tool are on, until a refusal. `~/.clawd-native/deepseek-balance.json` keeps the amount the next one is compared with, and no key. How the answers are read is recorded from the original by `tools/record-accounts.cjs`.
+- **What shows beside the pet**: with more than one provider, a switch for each on Sessions, three at most.
+- **Official themes** on the Theme tab: the list, download, cancel and uninstall, through the system's `curl`. The list is asked from GitHub once when the tab opens; a theme only on a click. `hash-sage` is not offered: its licence allows it only in Clawd on Desk. The preview pictures and the *View animations* link are not shown.
+- **Codex Pets by link and by zip**: `clawd://import-pet` works from the app bundle, after a question; the Theme tab also takes a zip and updates the pets. Deleting such a theme puts the pet's package in the Trash too.
+- **The Footprints grid**: hours or days of the period, and the choice of one tool in place of the original's highlight. How much of each hour was recorded is not tracked: a square with nothing says that nothing was recorded.
 
 ### For the owner to check
 
@@ -211,6 +214,8 @@ Checked in the app with a temporary home and made-up limits: the window opened b
 
 ### Not tested
 
+- Kimi's and DeepSeek's real servers, and any real key: only answers written by hand and a local stand-in. The new rows were not looked at on screen, nor the ring breathing.
+- `clawd://` links opened by a browser, and the grid inside the window: it was only drawn to an image.
 - Anything on the real `~/.claude`, `~/.codex` or `~/.clawd-native`: every test and the measurements used temporary folders.
 - Real downloads: the catalog and archives were tested with files in place of the network; no request was made to GitHub.
 - Notifications on screen: `osascript` was not run in tests, and no alert was shown during the measurements (quota collection is off by default).

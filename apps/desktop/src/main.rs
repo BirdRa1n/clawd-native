@@ -5,7 +5,10 @@
 //! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme.
 
 #[cfg(target_os = "macos")]
+mod accounts;
 mod app;
+#[cfg(target_os = "macos")]
+mod downloads;
 #[cfg(target_os = "macos")]
 mod extras;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

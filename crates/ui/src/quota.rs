@@ -68,3 +68,91 @@ pub const RING_WORDS: [&str; 4] = [
     "quotaRingReset",
     "dashboardQuotaSourceLocal",
 ];
+
+/// The rows the app makes: what shows beside the pet, and the two accounts with a key.
+pub const ACCOUNT_WORDS: &[&str] = &[
+    "rowQuotaRingProviders",
+    "rowQuotaRingProvidersDesc",
+    "quotaRingProvidersLimit",
+    "quotaRingProviderNoData",
+    "kimiQuotaTitle",
+    "kimiQuotaDesc",
+    "kimiQuotaSecurityWarning",
+    "kimiQuotaManualOnly",
+    "kimiQuotaApiKeyPlaceholder",
+    "kimiQuotaRefresh",
+    "kimiQuotaKeyRequired",
+    "kimiQuotaStatusUnconfigured",
+    "kimiQuotaStatusConfiguredDisabled",
+    "kimiQuotaStatusAgentDisabled",
+    "kimiQuotaStatusRefreshing",
+    "kimiQuotaStatusFresh",
+    "kimiQuotaStatusReady",
+    "kimiQuotaStatusError",
+    "deepseekBalanceTitle",
+    "deepseekBalanceDesc",
+    "deepseekBalanceSecurity",
+    "deepseekBalanceKeyPlaceholder",
+    "deepseekBalanceReconnect",
+    "deepseekBalanceStatusUnconfigured",
+    "deepseekBalanceStatusConfiguredDisabled",
+    "deepseekBalanceStatusAgentDisabled",
+    "deepseekBalanceStatusRejected",
+    "deepseekBalanceStatusRefreshing",
+    "deepseekBalanceStatusFresh",
+    "deepseekBalanceStatusReady",
+    "deepseekBalanceStatusRateLimited",
+    "deepseekBalanceStatusPaymentRequired",
+    "deepseekBalanceStatusTimeout",
+    "deepseekBalanceStatusNetworkError",
+    "deepseekBalanceStatusServerError",
+    "deepseekBalanceStatusMalformedResponse",
+    "deepseekBalanceStatusHttpError",
+];
+
+/// The original shows Kimi's failures by their code.
+pub(crate) const OWN: &[(&str, &str, &str)] = &[
+    ("ownAccountKey", "API key", "Chave de API"),
+    ("ownAccountState", "State", "Estado"),
+    (
+        "ownKeyRefused",
+        "This does not look like an API key. Nothing was sent.",
+        "Isto não parece uma chave de API. Nada foi enviado.",
+    ),
+    (
+        "ownKimiRejected",
+        "the key was refused",
+        "a chave foi recusada",
+    ),
+    (
+        "ownKimiMembership",
+        "the account has no active plan",
+        "a conta não tem um plano ativo",
+    ),
+    (
+        "ownKimiForbidden",
+        "the account may not read its quota",
+        "a conta não pode consultar a cota",
+    ),
+    (
+        "ownKimiLimited",
+        "too many requests; try later",
+        "pedidos demais; tente mais tarde",
+    ),
+    (
+        "ownKimiTimeout",
+        "no answer in time",
+        "sem resposta a tempo",
+    ),
+    ("ownKimiNetwork", "no connection", "sem conexão"),
+    (
+        "ownKimiServer",
+        "the service has a problem",
+        "o serviço está com problema",
+    ),
+    (
+        "ownKimiOther",
+        "the answer was not understood",
+        "a resposta não foi entendida",
+    ),
+];

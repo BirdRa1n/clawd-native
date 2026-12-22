@@ -30,7 +30,7 @@ pub struct Channels {
     states: RefCell<HashMap<&'static str, String>>,
 }
 
-fn agent_name(agent: &str) -> &str {
+pub(crate) fn agent_name(agent: &str) -> &str {
     let known = agents::registry::all()
         .iter()
         .find(|known| known.id == agent);

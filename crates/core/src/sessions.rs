@@ -62,6 +62,7 @@ pub(crate) struct Session {
     pub hint: Option<String>,
     pub title: Option<String>,
     pub folder: Option<String>,
+    pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
     /// The last event, for the HUD: empty for a stop that is not the end yet.
     pub event: String,
@@ -94,6 +95,7 @@ impl Session {
             hint: None,
             title: None,
             folder: None,
+            cwd: None,
             context: None,
             event: String::new(),
             event_at: now_ms,

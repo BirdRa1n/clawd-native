@@ -61,6 +61,7 @@ fn every_word_exists_in_both_languages() {
     }
     words.push("settingsWindowTitle");
     words.extend(ui::THEME_WORDS);
+    words.extend(ui::dashboard::DASHBOARD_WORDS);
     for word in words {
         for lang in [Lang::English, Lang::Portuguese] {
             let found = text(lang, word);
@@ -423,4 +424,28 @@ fn sessions_shows_the_quota_rows_and_footprints_its_recording() {
         }
     ));
     assert_eq!(text(Lang::Portuguese, "sidebarRecap"), Some("Rastros"));
+}
+
+/// Recorded by `tools/record-dashboard.cjs`.
+#[test]
+fn the_dashboard_speaks_as_the_original() {
+    use ui::{Lang, dashboard};
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("dashboard_words.json")).unwrap();
+    for (lang, case) in [Lang::English, Lang::Portuguese]
+        .into_iter()
+        .zip(cases.as_array().unwrap())
+    {
+        for pair in case["elapsed"].as_array().unwrap() {
+            assert_eq!(dashboard::elapsed(lang, pair[0].as_u64().unwrap()), pair[1]);
+        }
+        for pair in case["context"].as_array().unwrap() {
+            let number = |key: &str| pair[0][key].as_u64();
+            let percent = number("percent").map(|n| u8::try_from(n).unwrap());
+            let words = dashboard::context(lang, number("used"), number("limit"), percent);
+            assert_eq!(words.as_deref(), pair[1].as_str());
+        }
+    }
+    assert_eq!(dashboard::event(Lang::English, "Stop"), "Response complete");
+    assert_eq!(dashboard::event(Lang::English, "Unheard"), "Unheard");
 }

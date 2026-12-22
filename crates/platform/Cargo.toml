@@ -82,3 +82,7 @@ harness = false
 [[test]]
 name = "settings_window"
 harness = false
+
+[[test]]
+name = "dashboard"
+harness = false

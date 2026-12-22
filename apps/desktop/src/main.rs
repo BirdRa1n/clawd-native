@@ -107,6 +107,13 @@ fn main() -> std::io::Result<()> {
             app.close_settings_after(std::time::Duration::from_secs(seconds));
         }
     }
+    // The same for the Dashboard.
+    if let ["dashboard", seconds @ ..] = &arguments[..] {
+        objc2::rc::autoreleasepool(|_| app.open_dashboard());
+        if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
+            app.close_dashboard_after(std::time::Duration::from_secs(seconds));
+        }
+    }
     application.run();
     Ok(())
 }

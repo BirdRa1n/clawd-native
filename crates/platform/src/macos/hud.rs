@@ -61,7 +61,7 @@ fn muted_colour(dark: bool) -> Retained<NSColor> {
     pick(dark, (107, 107, 112, 1.0), (161, 161, 170, 1.0))
 }
 
-fn dot_colour(badge: Badge, dark: bool) -> Retained<NSColor> {
+pub(super) fn dot_colour(badge: Badge, dark: bool) -> Retained<NSColor> {
     match badge {
         Badge::Running => colour((22, 163, 74, 1.0)),
         Badge::Done => pick(dark, (37, 99, 235, 1.0), (96, 165, 250, 1.0)),

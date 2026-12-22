@@ -574,9 +574,6 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("themeVariant", BY_THEME),
         ("themeOverrides", BY_THEME),
         ("idleVisual", NOT_YET),
-        (
-            "sessionAliases",
-            "renamed from the Dashboard (stage 5, task 6)",
-        ),
+        ("sessionAliases", "renamed from the Dashboard"),
     ]
 }

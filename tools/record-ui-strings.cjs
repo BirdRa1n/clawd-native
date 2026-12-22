@@ -1,4 +1,4 @@
-// Records the original's words (src/settings-i18n.js) that crates/ui names, in English and
+// Records the original's words (src/settings-i18n.js and src/i18n.js) that crates/ui names, in English and
 // Brazilian Portuguese, into crates/ui/src/strings.json. A key `x` named in crates/ui/src also
 // brings `xDesc` when the original has one. Run it again after naming new words.
 // Usage: node tools/record-ui-strings.cjs ../clawd-on-desk
@@ -10,8 +10,10 @@ const { execSync } = require("child_process");
 const upstream = path.resolve(process.argv[2] || "../clawd-on-desk");
 require(path.join(upstream, "src/settings-i18n.js"));
 const STRINGS = globalThis.ClawdSettingsI18n.STRINGS;
-const en = STRINGS.en;
-const pt = STRINGS["pt-BR"];
+// The Dashboard's words are with those of the menus.
+const { i18n } = require(path.join(upstream, "src/i18n.js"));
+const en = { ...i18n.en, ...STRINGS.en };
+const pt = { ...i18n["pt-BR"], ...STRINGS["pt-BR"] };
 
 const root = path.join(__dirname, "..");
 const folder = path.join(root, "crates/ui/src");

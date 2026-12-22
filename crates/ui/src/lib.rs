@@ -5,6 +5,7 @@
 mod agents;
 mod animations;
 mod channels;
+pub mod dashboard;
 mod quota;
 mod recap;
 mod tabs;
@@ -145,7 +146,10 @@ static RECORDED: LazyLock<HashMap<String, Words>> = LazyLock::new(|| {
 });
 
 fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> {
-    OWN.iter().chain(channels::OWN).chain(animations::OWN)
+    OWN.iter()
+        .chain(channels::OWN)
+        .chain(animations::OWN)
+        .chain(dashboard::OWN)
 }
 
 /// The words for `key`, or `None` when there are none.

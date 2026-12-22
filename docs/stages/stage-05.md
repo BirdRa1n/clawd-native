@@ -122,8 +122,30 @@ Not tested: the two tabs by hand (a temporary driver, not kept, used most of the
 
 The Dashboard window: sessions with state, agent, title and time; rename (`sessionAliases`), focus the terminal; the quick select shortcut.
 
-- [ ] **Step 1:** tests for the list and its order, as the original's dashboard model.
-- [ ] **Step 2:** implement; *Dashboard* in the menus opens it.
+- [x] **Step 1:** tests for the list and its order, as the original's dashboard model.
+- [x] **Step 2:** implement; *Dashboard* in the menus opens it.
+
+Done:
+
+- `tools/record-dashboard.cjs` records the original's order, titles, digits, names and words (4 lists, 14 renames).
+- **The window:** one card for each session, latest first: title, agent, state, times, folder, last event and context use. A card goes to the terminal, or opens the folder when there is no terminal; it can be renamed (double-click or ✎) and hidden until its next event. It opens where it was left, and it is refreshed each second only while it is open.
+- **Names** are used everywhere: Dashboard, HUD and channels. They are kept for 7 days, or while the session is open.
+- **Quick select:** the shortcut (none until the owner records one) opens the window with the digits 1 to 9 on the sessions. The jump happens 120 ms after the key is up. Escape and Tab give the keyboard back to the app in front.
+- **Opened by** *Open Dashboard* in the menus, the badge, the HUD's line of other sessions, ⌘-click on the pet, and the button in Settings.
+
+Different from the original:
+
+- Agents show two letters instead of their icons, which are not copied.
+- A card without a terminal shows only *Open Folder*, not also a greyed out *Go to Terminal* with its reason.
+- A folder whose name has an extension is shown in the Finder, not opened, so an app never starts.
+- From Settings it opens in its own place, not over the Settings window.
+- A click on the pet still opens the HUD, also with several sessions.
+
+Measured (release, 6 sessions): 26 MB open and 25 MB about 20 s after closing; the whole app used 0.9% of a core while open. The limit of 23 MB after closing is still **not met**.
+
+Not done: the history list with *Resume*, the quota summary, automation for one session, the model line (events carry no model). Groups by computer and *Mark read* come with SSH (stage 9).
+
+Not tested: the window by hand and with VoiceOver; the recorded shortcut pressed for real; a jump to a real terminal from the Dashboard; *Open Folder*. A temporary driver, not kept, sent the keys inside the real app (jump, Escape, Tab) and drew the window in both themes and at 1.4, in Portuguese only.
 
 ### Task 7: the guide
 

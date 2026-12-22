@@ -13,6 +13,8 @@ pub enum Clicked {
     Session(String),
     Pin,
     Badge,
+    /// The line that counts the sessions with no row.
+    Others,
 }
 
 /// What decides whether and where the HUD shows.
@@ -75,9 +77,16 @@ impl Huds {
     pub fn clicked(&self, click: HudClick) -> Option<Clicked> {
         match click {
             HudClick::Pin => Some(Clicked::Pin),
-            // The line that counts the others opens the dashboard, once there is one.
-            HudClick::Row(row) => self.rows.get(row)?.clone().map(Clicked::Session),
+            HudClick::Row(row) => {
+                let session = self.rows.get(row)?.clone();
+                Some(session.map_or(Clicked::Others, Clicked::Session))
+            }
         }
+    }
+
+    /// The owner saw what this session asked for: the badge says it no more.
+    pub fn seen(&mut self, session: &str) {
+        self.reminders.seen(session);
     }
 
     pub fn read(&mut self, session: &str) {
@@ -177,14 +186,17 @@ impl Huds {
     }
 }
 
-/// A click opens the HUD: the original's dashboard, which it names, comes in stage 5.
 fn badge_tooltip(kind: Attention, portuguese: bool) -> &'static str {
-    match (kind, portuguese) {
-        (Attention::Waiting, false) => "Input needed. Show the sessions",
-        (Attention::Waiting, true) => "Uma sessão precisa de resposta. Mostrar as sessões",
-        (Attention::Done, false) => "New completion. Show the sessions",
-        (Attention::Done, true) => "Uma sessão foi concluída. Mostrar as sessões",
-    }
+    let lang = if portuguese {
+        ui::Lang::Portuguese
+    } else {
+        ui::Lang::English
+    };
+    let key = match kind {
+        Attention::Waiting => "sessionHudStatusAttention",
+        Attention::Done => "sessionStatusBadgeDoneTooltip",
+    };
+    ui::text(lang, key).unwrap_or(key)
 }
 
 fn edges(Rect { x, y, w, h }: Rect) -> Edges {

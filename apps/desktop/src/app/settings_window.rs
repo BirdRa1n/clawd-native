@@ -44,14 +44,10 @@ fn works(control: &Control) -> bool {
             // The ring again.
             *key != "quotaRingDisplayMode"
         }
-        // The dashboard (task 6).
-        Control::Shortcut { action } => *action != "quickSelectSession",
         // Codex's own notification sound (stage 7's gaps).
         Control::AgentSwitch { flag, .. } => *flag != "nativeNotificationSoundEnabled",
-        // The dashboard (task 6) and the guide (task 7).
-        Control::Button { command, .. } => {
-            !matches!(command, Command::OpenDashboard | Command::ReplayGuide)
-        }
+        // The guide (task 7).
+        Control::Button { command, .. } => !matches!(command, Command::ReplayGuide),
         _ => true,
     }
 }
@@ -636,6 +632,7 @@ impl App {
                 self.permissions.borrow_mut().forget_sizes();
                 self.update_hud();
                 self.place_bubbles();
+                self.show_dashboard();
             }
             // A walk that goes both ways ends, for the next to follow the rule.
             Effect::WalkRule if flag => {
@@ -700,6 +697,7 @@ impl App {
         edit_menu(self.mtm, self.portuguese());
         crate::extras::set_choices(self.settings.borrow().extras_choices());
         self.configure_channels();
+        self.show_dashboard();
         self.update_hud();
         self.place_bubbles();
     }
@@ -754,7 +752,8 @@ impl App {
 
     fn command(&self, command: Command) {
         match command {
-            Command::ReplayGuide | Command::OpenDashboard => {}
+            Command::ReplayGuide => {}
+            Command::OpenDashboard => self.open_dashboard(),
             Command::ResetSessionCleanup => {
                 for key in ["sessionStaleMs", "workingStaleMs", "detachedIdleStaleMs"] {
                     self.change_setting(key, settings::defaults()[key].clone());
@@ -944,10 +943,8 @@ mod tests {
                 "rowQuotaMergeSources",
                 "rowQuotaRingDisplayMode",
                 "rowQuotaRingEnabled",
-                "rowSessionDashboard",
                 "rowShowInDock",
                 "settingsTutorialReplayLink",
-                "shortcutLabelQuickSelectSession",
             ]
         );
     }

@@ -12,6 +12,7 @@ use crate::themes::{Look, Skin, Themes};
 use crate::tools;
 use ::channels::remote::Verdict;
 
+mod dashboard;
 mod settings_window;
 mod theme_tabs;
 mod tools_menu;
@@ -32,10 +33,10 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
-    PickerText, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
-    cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
-    read_process, reduce_motion, screens, set_text_scale, show_alert, system_is_dark, tmux_clients,
-    tmux_program,
+    PickerText, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file,
+    command_is_held, confirm, cursor_position, fullscreen_in_front, low_power_mode, on_main,
+    prefers_portuguese, read_process, reduce_motion, screens, set_text_scale, show_alert,
+    system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Permission, Report, Server, Tmux};
@@ -84,6 +85,7 @@ pub struct App {
     settings_window: RefCell<Option<SettingsWindow>>,
     /// What the rows of its page stand for, by their numbers.
     settings_rows: RefCell<Vec<settings_window::Target>>,
+    dashboard: dashboard::DashboardState,
     /// Which tab it shows; kept for the next time.
     settings_tab: Cell<usize>,
     /// Which tool its AI tools tab shows, once picked.
@@ -237,6 +239,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_dashboard = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.dashboard_due();
+                }
+            };
+            let weak = this.clone();
             let on_overdue = move || {
                 if let Some(app) = weak.upgrade() {
                     app.close_overdue_bubbles();
@@ -294,6 +302,7 @@ impl App {
                 spaces: OnceCell::new(),
                 permissions: RefCell::default(),
                 huds: RefCell::default(),
+                dashboard: dashboard::DashboardState::new(Timer::new(mtm, on_dashboard)),
                 hud_timer: Timer::new(mtm, on_look),
                 hud_of: Cell::default(),
                 owner_hid_pet: Cell::new(false),
@@ -456,10 +465,10 @@ impl App {
         self.apply_visibility();
     }
 
-    /// Holds the shortcut that is always on, as the original at start.
+    /// Holds the shortcuts that are always on, as the original at start.
     fn register_shortcuts(&self) {
-        // The dashboard's quick select waits for the dashboard (stage 5).
         self.hold_shortcut(Shortcut::TogglePet, true);
+        self.hold_quick_select();
         self.sync_permission_hotkeys();
     }
 
@@ -524,7 +533,8 @@ impl App {
             Some(Shortcut::TogglePet) => self.show_pet_by_owner(self.pet.is_hidden()),
             Some(Shortcut::PermissionAllow) => self.answer_by_hotkey(true),
             Some(Shortcut::PermissionDeny) => self.answer_by_hotkey(false),
-            Some(Shortcut::QuickSelectSession) | None => {}
+            Some(Shortcut::QuickSelectSession) => self.quick_select(),
+            None => {}
         }
     }
 
@@ -713,6 +723,9 @@ impl App {
             }
             return;
         }
+        if matches!(touch, Touch::Click(_)) && command_is_held() {
+            return self.open_dashboard();
+        }
         if matches!(touch, Touch::Click(_)) {
             self.huds.borrow_mut().open(now);
             self.update_hud();
@@ -831,12 +844,23 @@ impl App {
         }
         if self.watched_version.replace(version) != version {
             self.watch_processes();
-            let offset = wall_ms().saturating_sub(now);
-            (self.channels).sessions(&self.machine.borrow().snapshot().sessions, offset);
+            self.tell_channels();
+            self.show_dashboard();
         }
         if self.hud_of.get() != (version, self.pet_is_there()) {
             self.update_hud();
         }
+    }
+
+    fn tell_channels(&self) {
+        let offset = wall_ms().saturating_sub(self.now());
+        (self.channels).sessions(&self.sessions_named().sessions, offset);
+    }
+
+    /// The owner gave a session another name.
+    fn sessions_renamed(&self) {
+        self.tell_channels();
+        self.update_hud();
     }
 
     fn play(&self, cue: Cue, now: u64) {
@@ -1006,6 +1030,7 @@ impl App {
                 Some(Action::Disconnect(agent)) => app.disconnect_tool(&agent),
                 Some(Action::ExplainTool(agent)) => app.explain_tool(&agent),
                 Some(Action::Doctor) => app.doctor(),
+                Some(Action::OpenDashboard) => app.open_dashboard(),
                 Some(Action::OpenSettings) => app.open_settings(),
                 Some(Action::Quit) => app.quit(),
                 None => {}
@@ -1209,6 +1234,7 @@ impl App {
         if let Some(window) = &*self.settings_window.borrow() {
             window.close();
         }
+        self.close_dashboard();
         // `terminate` ends the process without running `Drop`.
         self.server.replace(None);
         NSApplication::sharedApplication(self.mtm).terminate(None);
@@ -1375,7 +1401,7 @@ impl App {
                 let (id, request) = (asked.id, asked.request.clone());
                 let route = (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice);
                 if route == Route::Ask {
-                    let snapshot = self.machine.borrow().snapshot();
+                    let snapshot = self.sessions_named();
                     let view = snapshot.sessions.iter().find(|s| s.id == request.session);
                     self.channels.asked(id, &request, view);
                 }
@@ -1472,7 +1498,7 @@ impl App {
         let Some(work) = self.pet.work_area() else {
             return;
         };
-        let snapshot = self.machine.borrow().snapshot();
+        let snapshot = self.sessions_named();
         let pet_there = self.pet_is_there();
         self.hud_of.set((snapshot.version, pet_there));
         let (pet, body) = self.pet.standing_on_screen();
@@ -1526,7 +1552,7 @@ impl App {
                 self.huds.borrow_mut().read(&id);
                 self.focus_session(&id);
             }
-            Clicked::Badge => self.huds.borrow_mut().open(self.now()),
+            Clicked::Badge | Clicked::Others => return self.open_dashboard(),
             Clicked::Pin => {
                 let (_, pinned) = self.settings.borrow().hud();
                 report(self.settings.borrow_mut().set_hud_pinned(!pinned));

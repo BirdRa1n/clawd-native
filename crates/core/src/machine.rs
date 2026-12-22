@@ -36,6 +36,8 @@ pub struct SessionView {
     pub updated_at: u64,
     pub title: Option<String>,
     pub folder: Option<String>,
+    /// The whole path of the folder.
+    pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
     pub badge: Badge,
     /// The last event and when it came; empty for a stop that is not the end yet.
@@ -151,6 +153,18 @@ impl Machine {
         })
     }
 
+    /// The owner took this session off the Dashboard. It comes back with its next event.
+    pub fn forget_session(&mut self, id: &str, now_ms: u64) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            let before = machine.sessions.len();
+            machine.sessions.retain(|session| session.id != id);
+            if machine.sessions.len() != before {
+                machine.version += 1;
+                machine.settle(now_ms);
+            }
+        })
+    }
+
     /// For another theme. The sessions and the state on screen stay.
     pub fn set_rules(&mut self, rules: Rules, now_ms: u64) -> Option<Shown> {
         self.change(now_ms, |machine| {
@@ -196,6 +210,7 @@ impl Machine {
             updated_at: session.updated_at,
             title: session.title.clone(),
             folder: session.folder.clone(),
+            cwd: session.cwd.clone(),
             context: session.context,
             badge: session.badge(),
             event: session.event.clone(),
@@ -596,6 +611,7 @@ fn update(
     for (known, new) in [
         (&mut session.title, &event.title),
         (&mut session.folder, &event.folder),
+        (&mut session.cwd, &event.cwd),
     ] {
         if new.is_some() {
             known.clone_from(new);

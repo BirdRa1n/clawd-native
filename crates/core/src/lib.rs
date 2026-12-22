@@ -6,6 +6,7 @@
 pub mod automation;
 pub mod bubble_stack;
 pub mod codex;
+pub mod dashboard;
 mod display;
 mod event;
 mod fence;

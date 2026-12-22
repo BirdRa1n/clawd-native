@@ -5,6 +5,7 @@
 //! written back untouched; their stage adds the original's rules for them. Keys this version
 //! does not know at all stay in the file too.
 
+pub mod aliases;
 mod overrides;
 
 use clawd_core::shortcuts::Shortcuts;
@@ -201,6 +202,10 @@ fn normalize(key: &str, value: &Value) -> Option<Value> {
                 .collect(),
         ),
         "themeOverrides" => overrides::normalize(value),
+        "sessionAliases" => {
+            let since = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+            aliases::normalize(value, since.as_millis() as u64)
+        }
         "textScaleByDisplay" => Value::Object(
             entries()
                 .filter(|(display, scale)| {

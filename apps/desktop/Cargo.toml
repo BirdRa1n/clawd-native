@@ -24,6 +24,7 @@ serde_json = "=1.0.157"
 server = { path = "../../crates/server" }
 settings = { path = "../../crates/settings" }
 theme = { path = "../../crates/theme" }
+ui = { path = "../../crates/ui" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 dispatch2 = "=0.3.1"

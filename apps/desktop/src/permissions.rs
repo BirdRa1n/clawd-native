@@ -15,6 +15,7 @@ use platform::macos::{
     FormResult,
 };
 use server::{Asked, Reply};
+use std::time::{Duration, Instant};
 
 const MARGIN: f64 = 8.0;
 const GAP: f64 = 6.0;
@@ -79,6 +80,7 @@ impl Shown {
 
 struct Waiting {
     id: u64,
+    since: Instant,
     request: Request,
     /// `None` once answered.
     reply: Option<Reply>,
@@ -198,6 +200,7 @@ impl Permissions {
                 };
                 self.waiting.push(Waiting {
                     id,
+                    since: Instant::now(),
                     request,
                     reply: Some(reply),
                     bubble,
@@ -250,6 +253,41 @@ impl Permissions {
         let before = self.waiting.len();
         self.waiting.retain(|waiting| waiting.id != id);
         before != self.waiting.len()
+    }
+
+    /// Tool bubbles that waited this long, and how long until the next one has. Questions and
+    /// plans wait for as long as it takes, as in the original.
+    pub fn overdue(&self, limit: Duration) -> (Vec<u64>, Option<Duration>) {
+        let tools = (self.waiting.iter())
+            .filter(|waiting| Kind::of(&waiting.request.tool) == Kind::Tool)
+            .map(|waiting| (waiting.id, waiting.since.elapsed()));
+        let (due, rest): (Vec<_>, Vec<_>) = tools.partition(|(_, waited)| *waited >= limit);
+        let next = rest.into_iter().map(|(_, waited)| limit - waited).min();
+        (due.into_iter().map(|(id, _)| id).collect(), next)
+    }
+
+    /// The requests of this agent go back to its terminal, unanswered. Returns which.
+    pub fn leave_agent(&mut self, agent: &str) -> Vec<u64> {
+        let own =
+            |waiting: &Waiting| waiting.request.agent.as_deref().unwrap_or("claude-code") == agent;
+        let ids: Vec<u64> = (self.waiting.iter().filter(|waiting| own(waiting)))
+            .map(|waiting| waiting.id)
+            .collect();
+        for id in &ids {
+            self.leave(*id);
+        }
+        ids
+    }
+
+    /// Closes the bubble without an answer: the terminal asks.
+    pub fn leave(&mut self, id: u64) {
+        if let Some(at) = self.waiting.iter().position(|waiting| waiting.id == id) {
+            let mut waiting = self.waiting.remove(at);
+            waiting.bubble.close();
+            if let Some(reply) = waiting.reply.take() {
+                reply.leave();
+            }
+        }
     }
 
     /// Every request goes back to the terminal, unanswered.

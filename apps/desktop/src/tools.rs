@@ -96,6 +96,27 @@ pub fn follows(agents: &Value, agent: &str) -> bool {
     agents[agent]["enabled"].as_bool() != Some(false)
 }
 
+/// The settings' `agents`, for the server's threads.
+static AGENTS: Mutex<Value> = Mutex::new(Value::Null);
+
+pub fn set_agents(agents: Value) {
+    *AGENTS.lock().unwrap_or_else(|poison| poison.into_inner()) = agents;
+}
+
+/// Whether the user follows this agent now.
+pub fn is_followed(agent: &str) -> bool {
+    follows(
+        &AGENTS.lock().unwrap_or_else(|poison| poison.into_inner()),
+        agent,
+    )
+}
+
+/// Whether this agent's requests get a bubble: a missing flag is on.
+pub fn asks_here(agent: &str) -> bool {
+    let agents = AGENTS.lock().unwrap_or_else(|poison| poison.into_inner());
+    follows(&agents, agent) && agents[agent]["permissionsEnabled"].as_bool() != Some(false)
+}
+
 /// A hook event was heard: for Codex, its log is quiet about what the hooks tell.
 pub fn heard(event: &Event) {
     if event.agent == "codex"

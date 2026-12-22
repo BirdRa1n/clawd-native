@@ -8,6 +8,7 @@ mod choose_file;
 mod cursor;
 mod display_link;
 mod displays;
+mod edit_menu;
 mod focus;
 mod form;
 mod fullscreen;
@@ -22,6 +23,7 @@ mod player;
 mod power;
 mod process;
 mod rich_text;
+mod settings_window;
 mod status_item;
 
 pub use alert::{Confirm, confirm, show_alert};
@@ -32,6 +34,7 @@ pub use choose_file::choose_file;
 pub use cursor::{CursorMonitor, cursor_position};
 pub use display_link::FrameClock;
 pub use displays::{DisplayMonitor, screens, work_areas};
+pub use edit_menu::edit_menu;
 pub use focus::{focus, run as run_command, tmux_clients, tmux_program};
 pub use form::{Form, FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult};
 pub use fullscreen::{SpaceMonitor, fullscreen_in_front};
@@ -44,6 +47,9 @@ pub use panel::{PetPanel, low_power_mode, reduce_motion};
 pub use player::Fade;
 pub use power::{KeepAwake, WakeMonitor};
 pub use process::{ExitMonitor, read_process};
+pub use settings_window::{
+    Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
+};
 pub use status_item::StatusItem;
 
 use crate::Rect;

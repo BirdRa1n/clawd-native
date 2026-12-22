@@ -83,9 +83,18 @@ fn main() -> std::io::Result<()> {
         application.run();
         return Ok(());
     }
-    let app = app::App::start(mtm)?;
+    // What starting leaves behind goes now, not when the app ends.
+    let app = objc2::rc::autoreleasepool(|_| app::App::start(mtm))?;
     if arguments == ["asleep"] {
         app.set_asleep(true);
+    }
+    // For measuring and looking at the window without the menu; it closes after
+    // these seconds, if given.
+    if let ["settings", seconds @ ..] = &arguments[..] {
+        objc2::rc::autoreleasepool(|_| app.open_settings());
+        if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
+            app.close_settings_after(std::time::Duration::from_secs(seconds));
+        }
     }
     application.run();
     Ok(())

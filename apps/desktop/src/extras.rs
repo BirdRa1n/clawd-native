@@ -47,6 +47,7 @@ pub struct Choices {
 }
 
 struct Extras {
+    own: PathBuf,
     choices: Choices,
     recap: Option<Recap>,
     /// When the daily sums were last saved: saving waits for the end of a turn or 30 seconds,
@@ -95,21 +96,54 @@ fn boot_ms() -> Option<f64> {
         .then(|| time.tv_sec as f64 * 1000.0 + f64::from(time.tv_usec) / 1000.0)
 }
 
+fn open_recap(own: &Path, choices: &Choices) -> Option<Recap> {
+    if !choices.recap {
+        return None;
+    }
+    match Recap::open(&own.join("recap"), now_ms() as i64, &SystemZone) {
+        Ok(recap) => Some(recap),
+        Err(error) => {
+            eprintln!("clawd-native: footprints are off: {error}");
+            None
+        }
+    }
+}
+
+/// The settings changed.
+pub fn set_choices(choices: Choices) {
+    let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    let Some(extras) = guard.as_mut() else { return };
+    if choices.recap != extras.recap.is_some() {
+        if let Some(mut recap) = extras.recap.take()
+            && let Err(error) = recap.flush()
+        {
+            eprintln!("clawd-native: footprints not saved: {error}");
+        }
+        extras.pending_starts.clear();
+        extras.recap = open_recap(&extras.own, &choices);
+    }
+    extras.choices = choices;
+}
+
+/// Deletes what Footprints recorded; it goes on recording if it was.
+pub fn clear_recap() -> std::io::Result<()> {
+    let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    let Some(extras) = guard.as_mut() else {
+        return Ok(());
+    };
+    extras.recap = None;
+    extras.pending_starts.clear();
+    let cleared = Recap::clear(&extras.own.join("recap"));
+    extras.recap = open_recap(&extras.own, &extras.choices);
+    cleared
+}
+
 /// Opens the files under `own` (`~/.clawd-native`).
 pub fn start(own: &Path, choices: Choices) {
     let now = now_ms();
-    let recap = if choices.recap {
-        match Recap::open(&own.join("recap"), now as i64, &SystemZone) {
-            Ok(recap) => Some(recap),
-            Err(error) => {
-                eprintln!("clawd-native: footprints are off: {error}");
-                None
-            }
-        }
-    } else {
-        None
-    };
+    let recap = open_recap(own, &choices);
     let extras = Extras {
+        own: own.to_owned(),
         recap,
         recap_saved_at: now,
         pending_starts: HashMap::new(),

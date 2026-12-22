@@ -62,8 +62,8 @@ impl Sounds {
         }
     }
 
-    /// `folder` is that of an outside theme. Does not wait for the sound.
-    pub fn play(&self, cue: Cue, theme: &Theme, folder: Option<&Path>, now_ms: u64) {
+    /// `folder` is that of an outside theme, `volume` from 0 to 1. Does not wait for the sound.
+    pub fn play(&self, cue: Cue, theme: &Theme, folder: Option<&Path>, volume: f64, now_ms: u64) {
         let Some(source) = choose(cue, theme, folder).filter(|_| self.is_quiet(now_ms)) else {
             return;
         };
@@ -80,6 +80,7 @@ impl Sounds {
                 // In its own process: a broken file cannot harm the pet, and its memory goes away.
                 Command::new("/usr/bin/afplay")
                     .args(["-t", LONGEST_SECONDS])
+                    .args(["-v", &volume.clamp(0.0, 1.0).to_string()])
                     .arg(file)
                     .stdin(Stdio::null())
                     .stdout(Stdio::null())

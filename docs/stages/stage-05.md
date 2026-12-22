@@ -59,12 +59,20 @@ Notes:
 
 `platform::macos` renders a description: a sidebar of tabs, a scrolling column of sections, the system's controls, keyboard and VoiceOver, light and dark, the text scale; it reports each change and shows an error when the app refuses one. The window's frame is saved in `settingsWindowBounds`; the window is let go on close.
 
-- [ ] **Step 1:** AppKit test with a small description: controls exist with their labels, a change is reported, a refused change goes back.
-- [ ] **Step 2:** implement; *Settings…* in the menus opens it; measure open and 1 minute after closing.
+- [x] **Step 1:** AppKit test with a small description: controls exist with their labels, a change is reported, a refused change goes back.
+- [x] **Step 2:** implement; *Settings…* in the menus opens it; measure open and 1 minute after closing.
+
+Notes:
+- `crates/platform/tests/settings_window.rs` drives a small description. In the app, a temporary driver (not kept) changed every switch, choice, slider and number of every tab but the phone's and *Permission handling*: none crashed. The tabs were looked at as images the window drew of itself, in light mode; nobody has clicked it by hand yet.
+- `clawd-native settings [seconds]` opens the window at start, and closes it after that time, for measuring.
+- What this version does not act on is greyed out with *Not available in this version yet*; a test in `apps/desktop/src/app/settings_window.rs` lists those rows. Other agents' flags than *enabled* and *permissions* are greyed out too.
+- **Open: the memory limit is not met.** Release build: 13 MB before, 29 MB with the window open, 27 MB one minute after closing (the limit is 10 MB above the earlier value). The window's own objects are all freed; about 5 MB more is live (AppKit's one-time caches) and the rest is fragmentation. Opening it 12 times over the tabs (debug build) settled at 31 MB, then at 48 MB once the AI tools tab, by far the largest, had been shown, and did not grow after that. Building fewer controls at once in that tab is the first thing to try. Idle CPU is the same with and without having opened it.
 
 ### Task 4: the tabs of this version
 
 General, Pet, Notifications, Sessions, Permissions & approval (*On this machine*), AI tools (Claude Code), Shortcuts (recording a new combination) and About, each change applied to the live app as the original does.
+
+Done with task 3: language, menu bar icon, sleep prevention, size, roaming, gravity, mini mode off, on top and fullscreen, eye tracking, volume, bubbles (placement, hiding, closing by themselves unanswered), HUD, session limits, shortcuts, agents followed, Footprints, quota choices and channels take effect at once. Not done: the effects recorded from the original, `roamConstrainAxis`, `manageClaudeHooksAutomatically`, `autoStartWithClaude`, the text size outside the Settings window, and tests of the effects beyond the session limits and the shortcuts. Not tried for real: recording a shortcut, saving a secret, a bubble closing by itself.
 
 - [ ] **Step 1:** record the original's effects for each key; tests for the effects.
 - [ ] **Step 2:** implement.

@@ -10,6 +10,7 @@ use clawd_core::hud::Badge;
 use clawd_core::permission::Request;
 use serde_json::{Map, Value};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -25,6 +26,8 @@ pub const KEYS: [&str; 6] = [
 
 pub struct Channels {
     hub: RefCell<Hub>,
+    /// The last state line of each, by its name.
+    states: RefCell<HashMap<&'static str, String>>,
 }
 
 fn agent_name(agent: &str) -> &str {
@@ -68,6 +71,7 @@ impl Channels {
         };
         Self {
             hub: RefCell::new(Hub::new(Arc::new(Keychain), places, on_note)),
+            states: RefCell::default(),
         }
     }
 
@@ -110,6 +114,7 @@ impl Channels {
             }
             Note::Status { channel, status } => {
                 eprintln!("channels: {} {status}", name(channel));
+                self.states.borrow_mut().insert(name(channel), status);
                 None
             }
             Note::Tested { channel, result } => {
@@ -118,6 +123,42 @@ impl Channels {
                 None
             }
         }
+    }
+
+    /// The last state line of `telegram`, `feishu` or `slack`; `None` before the first.
+    pub fn state(&self, channel: &str) -> Option<String> {
+        self.states.borrow().get(channel).cloned()
+    }
+
+    pub fn has_secret(&self, account: &str) -> bool {
+        self.hub.borrow().has_secret(account)
+    }
+
+    /// Saves a secret in the Keychain, or removes it when empty. Feishu's go with the platform
+    /// they are for.
+    pub fn save_secret(&self, account: &str, secret: &str, feishu: &Value) -> bool {
+        let hub = self.hub.borrow();
+        let platform = feishu["platform"].as_str().unwrap_or("feishu");
+        let saved = hub.save_secret(account, secret).is_ok();
+        saved
+            && (!account.starts_with("feishu")
+                || hub
+                    .save_secret(::channels::secrets::account::FEISHU_PLATFORM, platform)
+                    .is_ok())
+    }
+
+    /// Feishu's approver, tied to the app whose credentials are saved now.
+    pub fn bind_feishu(&self, config: &Value) -> Value {
+        self.hub.borrow().bind_feishu_approver(config)
+    }
+
+    pub fn test(&self, channel: Channel) {
+        self.hub.borrow().test(channel);
+    }
+
+    /// Reads or changes the phone page while it runs.
+    pub fn phone<T>(&self, with: impl FnOnce(&::channels::phone::server::Phone) -> T) -> Option<T> {
+        self.hub.borrow().phone().map(with)
     }
 
     /// `offset`: wall-clock milliseconds at the machine's time 0.
@@ -132,7 +173,7 @@ impl Channels {
     }
 }
 
-fn name(channel: Channel) -> &'static str {
+pub fn name(channel: Channel) -> &'static str {
     match channel {
         Channel::Telegram => "telegram",
         Channel::Feishu => "feishu",

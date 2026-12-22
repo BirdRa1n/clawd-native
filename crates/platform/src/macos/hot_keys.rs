@@ -3,6 +3,7 @@
 
 use clawd_core::shortcuts::Accelerator;
 use objc2::MainThreadMarker;
+use objc2_app_kit::{NSEvent, NSEventModifierFlags};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -115,6 +116,47 @@ pub fn key_code(key: &str) -> Option<u32> {
         "PageDown" => 0x79,
         _ => return None,
     })
+}
+
+/// Every key a shortcut can have on macOS.
+fn key_names() -> impl Iterator<Item = String> {
+    const NAMED: [&str; 15] = [
+        "Space",
+        "Tab",
+        "Enter",
+        "Escape",
+        "Up",
+        "Down",
+        "Left",
+        "Right",
+        "Backspace",
+        "Delete",
+        "Insert",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+    ];
+    (('A'..='Z').chain('0'..='9').map(String::from))
+        .chain((1..=20).map(|n| format!("F{n}")))
+        .chain(NAMED.map(str::to_owned))
+}
+
+/// The combination a key press makes, as the original writes it: `CommandOrControl+Shift+Y`.
+/// `None` without a modifier, or for a key no shortcut can have.
+pub(super) fn accelerator_of(event: &NSEvent) -> Option<String> {
+    let code = u32::from(event.keyCode());
+    let key = key_names().find(|name| key_code(name) == Some(code))?;
+    let flags = event.modifierFlags();
+    let accelerator = Accelerator {
+        command: flags.contains(NSEventModifierFlags::Command),
+        control: flags.contains(NSEventModifierFlags::Control),
+        shift: flags.contains(NSEventModifierFlags::Shift),
+        alt: flags.contains(NSEventModifierFlags::Option),
+        key,
+    };
+    let written = accelerator.to_string();
+    Accelerator::parse(&written).map(|_| written)
 }
 
 fn modifiers(accelerator: &Accelerator) -> u32 {

@@ -1,7 +1,7 @@
 use crate::codex::{CodexTurns, Turn};
 use crate::focus::Target;
 use crate::hud::Badge;
-use crate::sessions::{Session, Stale};
+use crate::sessions::{Limits, Session, Stale};
 use crate::turns::{Phase, Turns};
 use crate::{ContextUsage, Display, Event, Hint, Rules, Shown, State};
 use std::collections::{BTreeSet, VecDeque};
@@ -60,6 +60,7 @@ pub struct Machine {
     /// Sessions that ended, oldest first, with their last prompt.
     ended: VecDeque<(String, Option<String>)>,
     do_not_disturb: bool,
+    limits: Limits,
     version: u64,
     /// The latest time seen.
     clock: u64,
@@ -75,6 +76,7 @@ impl Machine {
             hidden: VecDeque::new(),
             ended: VecDeque::new(),
             do_not_disturb: false,
+            limits: Limits::default(),
             version: 0,
             clock: now_ms,
         }
@@ -128,6 +130,24 @@ impl Machine {
         self.change(now_ms, |machine| {
             machine.do_not_disturb = on;
             machine.display.set_do_not_disturb(on, now_ms);
+        })
+    }
+
+    /// How long quiet sessions are kept from now on.
+    pub fn set_limits(&mut self, limits: Limits, now_ms: u64) -> Option<Shown> {
+        self.limits = limits;
+        self.tick(now_ms)
+    }
+
+    /// The owner no longer follows this agent: its sessions go.
+    pub fn forget_agent(&mut self, agent: &str, now_ms: u64) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            let before = machine.sessions.len();
+            machine.sessions.retain(|session| session.agent != agent);
+            if machine.sessions.len() != before {
+                machine.version += 1;
+                machine.settle(now_ms);
+            }
         })
     }
 
@@ -208,7 +228,7 @@ impl Machine {
 
     fn next_session_wake(&self) -> Option<(u64, usize)> {
         let wake = |session: &Session| {
-            let stale = session.stale().map(|(at, _)| at);
+            let stale = session.stale(&self.limits).map(|(at, _)| at);
             [session.completes_at, stale].into_iter().flatten().min()
         };
         let wakes = self.sessions.iter().enumerate();
@@ -252,7 +272,7 @@ impl Machine {
             self.display.request(done, now_ms);
             return;
         }
-        match session.stale() {
+        match session.stale(&self.limits) {
             Some((_, Stale::Forget)) => {
                 self.sessions.remove(index);
             }

@@ -43,6 +43,39 @@ impl Settings {
         self.store.set(key, value).map_err(io_error)
     }
 
+    pub fn get(&self, key: &str) -> &Value {
+        self.store.get(key)
+    }
+
+    /// Whether to speak Portuguese: as chosen, or as the system does.
+    pub fn portuguese(&self, system: bool) -> bool {
+        if self.store.is_saved("lang") {
+            ui::Lang::from_setting(self.store.text("lang"), system) == ui::Lang::Portuguese
+        } else {
+            system
+        }
+    }
+
+    pub fn volume(&self) -> f64 {
+        self.store.number("soundVolume")
+    }
+
+    /// How long quiet sessions are kept; 0 keeps the idle ones.
+    pub fn limits(&self) -> clawd_core::Limits {
+        let ms = |key: &str| self.store.number(key).max(0.0) as u64;
+        clawd_core::Limits {
+            idle: Some(ms("sessionStaleMs")).filter(|ms| *ms > 0),
+            busy: ms("workingStaleMs"),
+            detached: ms("detachedIdleStaleMs"),
+        }
+    }
+
+    /// After how long a tool bubble closes unanswered; `None` waits.
+    pub fn bubble_limit(&self) -> Option<std::time::Duration> {
+        let seconds = self.store.number("permissionBubbleAutoCloseSeconds");
+        (seconds > 0.0).then(|| std::time::Duration::from_secs_f64(seconds))
+    }
+
     /// These keys, as they are now.
     pub fn values(&self, keys: &[&str]) -> serde_json::Map<String, Value> {
         keys.iter()
@@ -54,7 +87,7 @@ impl Settings {
         self.store.set_extra(key, value).map_err(io_error)
     }
 
-    fn flag(&self, key: &str) -> bool {
+    pub fn flag(&self, key: &str) -> bool {
         self.store.flag(key)
     }
 
@@ -188,7 +221,6 @@ impl Settings {
     /// What Footprints, the quota store and its reminders follow (stage 10).
     #[cfg(target_os = "macos")]
     pub fn extras_choices(&self) -> crate::extras::Choices {
-        let lang = self.store.text("lang");
         crate::extras::Choices {
             recap: self.flag("recapEnabled"),
             claude_quota: self.flag("claudeQuotaCollectionEnabled"),
@@ -198,8 +230,7 @@ impl Settings {
                 recovery: self.flag("quotaRecoveryAlertsEnabled"),
                 suppressed: false,
             },
-            portuguese: lang == "pt-BR"
-                || (lang.is_empty() && platform::macos::prefers_portuguese()),
+            portuguese: self.portuguese(platform::macos::prefers_portuguese()),
         }
     }
 

@@ -2,10 +2,25 @@ use crate::hud::Badge;
 use crate::{ContextUsage, State};
 use std::collections::BTreeSet;
 
-const IDLE_LIMIT: u64 = 600_000;
-const BUSY_LIMIT: u64 = 300_000;
-/// After a finished session lost its terminal.
-const DETACHED_LIMIT: u64 = 30_000;
+/// How long a quiet session is kept, in milliseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// `None` keeps it.
+    pub idle: Option<u64>,
+    pub busy: u64,
+    /// After a finished session lost its terminal.
+    pub detached: u64,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            idle: Some(600_000),
+            busy: 300_000,
+            detached: 30_000,
+        }
+    }
+}
 
 /// What to do with a session that went quiet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,21 +120,21 @@ impl Session {
     }
 
     /// When the silence limit ends and what happens then, if nothing changes.
-    pub fn stale(&self) -> Option<(u64, Stale)> {
+    pub fn stale(&self, limits: &Limits) -> Option<(u64, Stale)> {
         // The app may be open for days: it does not vouch for one conversation.
         let alive = !self.desktop && (self.agent_pid.is_some() || self.has_source());
         let (limit, action) = if self.state.is_busy() {
             let orphan = self.agent_pid.is_none() && self.source_gone;
             (
-                BUSY_LIMIT,
+                limits.busy,
                 if orphan { Stale::Forget } else { Stale::Settle },
             )
         } else if self.is_detached() {
-            (DETACHED_LIMIT, Stale::Forget)
+            (limits.detached, Stale::Forget)
         } else if alive && self.source_pid.is_some() {
             return None;
         } else {
-            (IDLE_LIMIT, Stale::Forget)
+            (limits.idle?, Stale::Forget)
         };
         Some((self.updated_at + limit + 1, action))
     }

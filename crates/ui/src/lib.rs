@@ -66,6 +66,47 @@ const OWN: &[(&str, &str, &str)] = &[
         "Desligado: o pet deixa de reagir a ela; os hooks continuam instalados.",
     ),
     ("ownRoamArea", "Where the pet roams", "Onde o pet passeia"),
+    (
+        "ownNotYet",
+        "Not available in this version yet.",
+        "Ainda não disponível nesta versão.",
+    ),
+    (
+        "ownNotSaved",
+        "The setting was not saved",
+        "O ajuste não foi salvo",
+    ),
+    (
+        "ownShortcutRefused",
+        "This shortcut cannot be used",
+        "Este atalho não pode ser usado",
+    ),
+    (
+        "ownShortcutRefusedDesc",
+        "Another action already uses it, or the system needs it. The old one stays.",
+        "Outra ação já o usa, ou o sistema precisa dele. O anterior continua valendo.",
+    ),
+    (
+        "ownSecretSaved",
+        "Saved in the Keychain",
+        "Salvo nas Chaves",
+    ),
+    ("ownRemove", "Remove", "Remover"),
+    ("ownCancel", "Cancel", "Cancelar"),
+    ("ownStatusOff", "Off", "Desligado"),
+    ("ownStatusRunning", "Running", "Funcionando"),
+    ("ownStatusConnecting", "Connecting…", "Conectando…"),
+    ("ownStatusProblem", "Problem", "Problema"),
+    ("ownNoPhones", "No paired phones", "Nenhum celular pareado"),
+    ("ownVersion", "Version", "Versão"),
+    ("ownBasedOn", "Based on", "Baseado em"),
+];
+
+/// Original words only the app names, which the recorder looks for here.
+pub const APP_WORDS: [&str; 3] = [
+    "settingsWindowTitle",
+    "shortcutUnassigned",
+    "shortcutRecordingHint",
 ];
 
 type Words = HashMap<String, String>;

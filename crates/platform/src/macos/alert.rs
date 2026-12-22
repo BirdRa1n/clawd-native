@@ -34,7 +34,7 @@ fn run_alert(mtm: MainThreadMarker, title: &str, text: &str) {
 pub struct Confirm {
     pub title: String,
     pub text: String,
-    /// The box under the text, such as "Don't ask again".
+    /// The box under the text, such as "Don't ask again"; without words there is none.
     pub checkbox: String,
     pub confirm: String,
     pub cancel: String,
@@ -58,8 +58,8 @@ pub fn confirm(
         alert.setInformativeText(&NSString::from_str(&question.text));
         alert.addButtonWithTitle(&NSString::from_str(&question.confirm));
         alert.addButtonWithTitle(&NSString::from_str(&question.cancel));
-        alert.setShowsSuppressionButton(true);
-        let checkbox = alert.suppressionButton();
+        alert.setShowsSuppressionButton(!question.checkbox.is_empty());
+        let checkbox = (alert.suppressionButton()).filter(|_| !question.checkbox.is_empty());
         if let Some(checkbox) = &checkbox {
             checkbox.setTitle(&NSString::from_str(&question.checkbox));
         }

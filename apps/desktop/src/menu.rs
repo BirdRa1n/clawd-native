@@ -55,6 +55,7 @@ pub enum Action {
     /// Why this agent's files are left alone.
     ExplainTool(String),
     Doctor,
+    OpenSettings,
     Quit,
 }
 
@@ -240,6 +241,9 @@ impl Menu {
         }
 
         menu.tool_items(tools);
+
+        menu.separate();
+        menu.add(t("Settings…", "Configurações…"), Action::OpenSettings);
 
         menu.separate();
         if status.pet_hidden {
@@ -603,6 +607,8 @@ mod tests {
                 "Remove Claude Code Hooks",
                 "AI Coding Tools",
                 "—",
+                "Settings…",
+                "—",
                 "Hide Pet",
                 "—",
                 "Quit"
@@ -862,12 +868,12 @@ mod tests {
         use Action::{ExplainHooks, InstallHooks, RemoveHooks};
         let actions = |status: Option<HookStatus>| {
             let actions = menu(false, status.as_ref()).actions;
-            // Between *Open Themes Folder* and *Hide Pet*.
+            // Between *Open Themes Folder* and *Settings…*.
             let folder = (actions.iter())
                 .position(|action| *action == Action::OpenThemesFolder)
                 .expect("the themes folder");
             // The other tools' submenu follows: only *Doctor* without tools.
-            let rest = &actions[folder + 1..actions.len() - 2];
+            let rest = &actions[folder + 1..actions.len() - 3];
             assert_eq!(rest.last(), Some(&Action::Doctor));
             rest[..rest.len() - 1].to_vec()
         };

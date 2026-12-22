@@ -12,6 +12,7 @@ use crate::themes::{Look, Skin, Themes};
 use crate::tools;
 use ::channels::remote::Verdict;
 
+mod settings_window;
 mod tools_menu;
 
 use agents::claude::{self, Hook, HookStatus};
@@ -30,7 +31,7 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
-    PickerText, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
+    PickerText, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
     cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
     read_process, reduce_motion, screens, show_alert, system_is_dark, tmux_clients, tmux_program,
 };
@@ -73,7 +74,14 @@ pub struct App {
     hook: RefCell<Option<Option<Hook>>>,
     /// What the open menu does.
     actions: RefCell<Vec<Action>>,
-    status_item: OnceCell<StatusItem>,
+    status_item: RefCell<Option<StatusItem>>,
+    settings_window: RefCell<Option<SettingsWindow>>,
+    /// What the rows of its page stand for, by their numbers.
+    settings_rows: RefCell<Vec<settings_window::Target>>,
+    /// Which tab it shows; kept for the next time.
+    settings_tab: Cell<usize>,
+    /// Until the next tool bubble closes unanswered, when the owner asked for that.
+    bubble_timer: Timer,
     server: RefCell<Option<Server>>,
     /// The theme's rules for it, `None` without mini mode.
     mini_rules: Cell<Option<MiniRules>>,
@@ -210,6 +218,12 @@ impl App {
                     app.focus_due();
                 }
             };
+            let weak = this.clone();
+            let on_overdue = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.close_overdue_bubbles();
+                }
+            };
             let notes: Remote = Arc::new(MainThreadBound::new(this.clone(), mtm));
             let channels = Channels::new(&own, move |note| {
                 with_app(notes.clone(), move |app| app.channel_note(note));
@@ -236,7 +250,11 @@ impl App {
                 asleep: Cell::new(false),
                 hook: RefCell::default(),
                 actions: RefCell::default(),
-                status_item: OnceCell::new(),
+                status_item: RefCell::default(),
+                settings_window: RefCell::default(),
+                settings_rows: RefCell::default(),
+                settings_tab: Cell::default(),
+                bubble_timer: Timer::new(mtm, on_overdue),
                 server: RefCell::default(),
                 mini_rules: Cell::new(None),
                 mini: RefCell::new(Mini::new(NO_MINI)),
@@ -328,10 +346,7 @@ impl App {
                 app.touched(touch);
             }
         });
-        let icon = include_bytes!("../../../assets/menu-bar.svg");
-        let status_item = StatusItem::new(mtm, icon, "Clawd Native", app.items(), app.choose())
-            .ok_or_else(|| io::Error::other("unreadable menu bar icon"))?;
-        app.status_item.get_or_init(|| status_item);
+        app.apply_status_item()?;
         let weak = app.this.clone();
         let woke = WakeMonitor::new(mtm, move || {
             if let Some(app) = weak.upgrade() {
@@ -349,6 +364,9 @@ impl App {
         app.shortcuts.replace(app.settings.borrow().shortcuts());
         app.register_shortcuts();
 
+        tools::set_agents(app.settings.borrow().get("agents").clone());
+        let limits = app.settings.borrow().limits();
+        app.update(|machine, now| machine.set_limits(limits, now));
         let (remote, asks) = (app.remote(), app.remote());
         let server = Server::start_with_permissions(
             &home,
@@ -361,8 +379,7 @@ impl App {
         app.server.replace(Some(server));
         app.update(Machine::tick);
         app.follow_codex_log(&home);
-        let values = app.settings.borrow().values(&channels::KEYS);
-        app.channels.configure(values, prefers_portuguese());
+        app.configure_channels();
 
         if let Some(id) = later {
             app.use_theme(id, false);
@@ -417,6 +434,33 @@ impl App {
         // The dashboard's quick select waits for the dashboard (stage 5).
         self.hold_shortcut(Shortcut::TogglePet, true);
         self.sync_permission_hotkeys();
+    }
+
+    /// Lets go of every combination, while the owner records a new one.
+    fn release_shortcuts(&self) {
+        for action in Shortcut::ALL {
+            self.hold_shortcut(action, false);
+        }
+    }
+
+    /// Closes the tool bubbles that waited as long as the owner allows, unanswered: the
+    /// terminal asks. Never a decision.
+    fn close_overdue_bubbles(&self) {
+        let limit = self.settings.borrow().bubble_limit();
+        let Some(limit) = limit else {
+            self.bubble_timer.set(None);
+            return;
+        };
+        let (due, next) = self.permissions.borrow().overdue(limit);
+        for id in &due {
+            self.permissions.borrow_mut().leave(*id);
+            self.channels.finish(*id, false);
+        }
+        self.bubble_timer.set(next);
+        if !due.is_empty() {
+            self.update_hud();
+            self.place_bubbles();
+        }
     }
 
     /// Allow and Deny are held only while a tool bubble is on screen, as the original, so
@@ -522,12 +566,12 @@ impl App {
         let after =
             (meeting.wake_at()).map(|at| Duration::from_millis(at.saturating_sub(wall_ms())));
         self.meeting_timer.set(after);
-        let tip = match (meeting.ends_at(), prefers_portuguese()) {
+        let tip = match (meeting.ends_at(), self.portuguese()) {
             (Some(at), false) => format!("Clawd: meeting mode until {}", clock_time(at)),
             (Some(at), true) => format!("Clawd: modo reunião até {}", clock_time(at)),
             (None, _) => "Clawd Native".into(),
         };
-        if let Some(item) = self.status_item.get() {
+        if let Some(item) = &*self.status_item.borrow() {
             item.set_tool_tip(self.mtm, &tip);
         }
     }
@@ -553,7 +597,7 @@ impl App {
             return;
         }
         let weak = self.this.clone();
-        let question = automation_warning(mode, prefers_portuguese());
+        let question = automation_warning(mode, self.portuguese());
         confirm(self.mtm, question, move |confirmed, ticked| {
             let Some(app) = weak.upgrade() else { return };
             if !confirmed {
@@ -563,6 +607,7 @@ impl App {
                 report(app.settings.borrow_mut().dismiss_automation_warning(mode));
             }
             app.set_automation(mode);
+            app.refresh_settings();
         });
     }
 
@@ -689,7 +734,9 @@ impl App {
         }
         self.reactions.borrow_mut().cursor_moved(now);
         self.update(Machine::on_cursor);
-        self.pet.look(cursor);
+        if self.settings.borrow().flag("eyeTrackingEnabled") {
+            self.pet.look(cursor);
+        }
         let mut spin = self.spin.borrow_mut();
         if self.pet.shown().state != State::Idle {
             spin.start_over();
@@ -768,7 +815,8 @@ impl App {
     fn play(&self, cue: Cue, now: u64) {
         if !self.asleep.get() && !self.settings.borrow().is_muted() {
             let Skin { theme, folder, .. } = self.pet.skin();
-            self.sounds.play(cue, &theme, folder.as_deref(), now);
+            let volume = self.settings.borrow().volume();
+            (self.sounds).play(cue, &theme, folder.as_deref(), volume, now);
         }
     }
 
@@ -811,7 +859,7 @@ impl App {
             let bounds: Vec<Rect> = screens.iter().map(|screen| rect(screen.bounds)).collect();
             let frame = rect(app.pet.window());
             let moving = Moving {
-                mini: (app.mini_rules.get()).map(|_| app.mini.borrow().is_on()),
+                mini: (app.mini_allowed()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
                 gravity: app.gravity.get(),
                 size: app.sizing.get().share(),
@@ -838,7 +886,7 @@ impl App {
             let status = Status {
                 asleep,
                 muted,
-                portuguese: prefers_portuguese(),
+                portuguese: app.portuguese(),
                 meeting_until: app.meeting.get().ends_at().map(clock_time),
                 bubbles_hidden: app.settings.borrow().bubbles_hidden(),
                 automation: app.automation.get(),
@@ -930,9 +978,11 @@ impl App {
                 Some(Action::Disconnect(agent)) => app.disconnect_tool(&agent),
                 Some(Action::ExplainTool(agent)) => app.explain_tool(&agent),
                 Some(Action::Doctor) => app.doctor(),
+                Some(Action::OpenSettings) => app.open_settings(),
                 Some(Action::Quit) => app.quit(),
                 None => {}
             }
+            app.refresh_settings();
         }
     }
 
@@ -1083,6 +1133,10 @@ impl App {
     }
 
     fn quit(&self) {
+        // Keeps the window's place.
+        if let Some(window) = &*self.settings_window.borrow() {
+            window.close();
+        }
         // `terminate` ends the process without running `Drop`.
         self.server.replace(None);
         NSApplication::sharedApplication(self.mtm).terminate(None);
@@ -1218,9 +1272,13 @@ impl App {
                     }
                 };
                 let rules = Rules {
-                    asleep: self.asleep.get(),
+                    // An agent whose bubbles are off is left to its terminal, as while asleep.
+                    asleep: self.asleep.get()
+                        || !tools::asks_here(
+                            asked.request.agent.as_deref().unwrap_or("claude-code"),
+                        ),
                     bubbles: self.settings.borrow().permission_bubbles(),
-                    portuguese: prefers_portuguese(),
+                    portuguese: self.portuguese(),
                     automation: self.automation.get(),
                     reminder: self.settings.borrow().destructive_reminder(),
                 };
@@ -1231,6 +1289,7 @@ impl App {
                     let view = snapshot.sessions.iter().find(|s| s.id == request.session);
                     self.channels.asked(id, &request, view);
                 }
+                self.close_overdue_bubbles();
             }
             Permission::Withdrawn(id) => {
                 self.permissions.borrow_mut().withdraw(id);
@@ -1255,6 +1314,14 @@ impl App {
 
     /// A channel's note: its first decision answers the bubble.
     fn channel_note(&self, note: ::channels::hub::Note) {
+        use ::channels::hub::Note;
+        if let Note::Tested { channel, result } = &note {
+            let result = result.as_ref().err().map_or("OK", String::as_str);
+            show_alert(self.mtm, channels::name(*channel), result);
+        }
+        if matches!(note, Note::Status { .. }) {
+            self.refresh_settings();
+        }
         if let Some((id, Verdict::Apply(outcome))) = self.channels.note(note) {
             self.permission_chosen(id, Picked::Remote(outcome));
         }
@@ -1335,7 +1402,7 @@ impl App {
                 enabled,
                 pinned,
                 badge: settings.attention_badge(),
-                options: settings.hud_options(prefers_portuguese()),
+                options: settings.hud_options(self.portuguese()),
             }
         };
         let (weak, badge) = (self.this.clone(), self.this.clone());
@@ -1401,7 +1468,7 @@ impl App {
             pet_work,
             main_work,
             on_top: self.on_top.get(),
-            portuguese: prefers_portuguese(),
+            portuguese: self.portuguese(),
             avoid: self.huds.borrow().covers().to_vec(),
         };
         self.permissions.borrow_mut().place(self.mtm, &placement);
@@ -1634,7 +1701,7 @@ impl App {
             },
             initial,
             pet,
-            picker_text(),
+            picker_text(self.portuguese()),
             move |selection| {
                 let Some(app) = weak.upgrade() else { return };
                 let area = selection.and_then(|s| selection_to_area(s, [ww, wh], pet));
@@ -1648,8 +1715,14 @@ impl App {
         self.picker.replace(Some(picker));
     }
 
+    /// The theme has mini mode, and the owner did not turn it off.
+    fn mini_allowed(&self) -> Option<MiniRules> {
+        let off = self.settings.borrow().flag("disableMiniMode");
+        self.mini_rules.get().filter(|_| !off)
+    }
+
     fn walk_into_mini(&self) {
-        let Some(rules) = self.mini_rules.get() else {
+        let Some(rules) = self.mini_allowed() else {
             return;
         };
         if self.mini.borrow().is_on() {
@@ -1684,7 +1757,7 @@ impl App {
 
     /// After a drag, if the pet was dropped at the side of a display.
     fn drop_into_mini(&self) {
-        let Some(rules) = self.mini_rules.get() else {
+        let Some(rules) = self.mini_allowed() else {
             return;
         };
         let entry = {
@@ -1828,8 +1901,8 @@ impl App {
 }
 
 /// In the language of the system, English or Brazilian Portuguese.
-fn picker_text() -> PickerText {
-    let [hint, too_small, cancel, apply] = if prefers_portuguese() {
+fn picker_text(portuguese: bool) -> PickerText {
+    let [hint, too_small, cancel, apply] = if portuguese {
         [
             "Arraste para desenhar a área por onde o pet pode passear.",
             "A área precisa ser pelo menos do tamanho do pet.",
@@ -1960,6 +2033,9 @@ fn receive(
     }: Report,
     remote: Remote,
 ) {
+    if !tools::is_followed(&event.agent) {
+        return;
+    }
     if let Some(quota) = &quota {
         crate::extras::claude_quota(quota);
     }

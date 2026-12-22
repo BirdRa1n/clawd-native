@@ -78,3 +78,7 @@ harness = false
 [[test]]
 name = "hot_keys"
 harness = false
+
+[[test]]
+name = "settings_window"
+harness = false

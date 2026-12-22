@@ -1,7 +1,7 @@
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::MainThreadMarker;
-use objc2::rc::Retained;
+use objc2::rc::{Retained, autoreleasepool};
 use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes, NSTimer};
 use std::cell::RefCell;
 use std::ptr::NonNull;
@@ -11,7 +11,9 @@ use std::time::Duration;
 /// Runs `work` soon on the main thread, also while a menu is open.
 pub fn on_main(work: impl FnOnce(MainThreadMarker) + Send + 'static) {
     DispatchQueue::main().exec_async(move || {
-        work(MainThreadMarker::new().expect("the main queue runs on the main thread"));
+        let mtm = MainThreadMarker::new().expect("the main queue runs on the main thread");
+        // AppKit empties its own pool only after an event, which may be long in coming.
+        autoreleasepool(|_| work(mtm));
     });
 }
 

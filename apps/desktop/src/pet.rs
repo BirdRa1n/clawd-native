@@ -964,6 +964,14 @@ impl Pet {
     }
 
     /// Turns the eyes, where the theme lets them follow the cursor.
+    pub fn look_ahead(&self) {
+        if self.looking.replace([0.0; 2]) != [0.0; 2] {
+            self.panel.set_layer_offset("eyes-js", 0.0, 0.0);
+            self.panel.set_layer_offset("body-js", 0.0, 0.0);
+            self.panel.set_layer_stretch("shadow-js", 1.0, 0.0);
+        }
+    }
+
     pub fn look(&self, cursor: [f64; 2]) {
         let on_screen = self.on_screen.borrow();
         let theme = &self.skin.borrow().theme;

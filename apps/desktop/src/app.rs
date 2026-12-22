@@ -3,15 +3,18 @@ use crate::hud::{Clicked, Huds, Scene};
 use crate::menu::{Action, Menu, Moving, Status};
 use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
+use crate::remote::{self as channels, Channels};
 use crate::report;
 use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
 use crate::themes::{Look, Skin, Themes};
+use ::channels::remote::Verdict;
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::automation::Mode;
 use clawd_core::focus::{Gate, Submit, Target};
 use clawd_core::meeting::{Effects, Meeting, World};
+use clawd_core::permission::Route;
 use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
@@ -87,6 +90,8 @@ pub struct App {
     spaces: OnceCell<SpaceMonitor>,
     /// Requests waiting for the owner, one bubble each.
     permissions: RefCell<Permissions>,
+    /// Telegram, Feishu, Slack, the phone and Discord.
+    channels: Channels,
     huds: RefCell<Huds>,
     /// Looks at the cursor while a click keeps the HUD open, and counts the time in it.
     hud_timer: Timer,
@@ -198,9 +203,14 @@ impl App {
                     app.focus_due();
                 }
             };
+            let notes: Remote = Arc::new(MainThreadBound::new(this.clone(), mtm));
+            let channels = Channels::new(&own, move |note| {
+                with_app(notes.clone(), move |app| app.channel_note(note));
+            });
             Self {
                 mtm,
                 this: this.clone(),
+                channels,
                 places: places.clone(),
                 wanted: RefCell::new(pet.theme()),
                 pet,
@@ -341,6 +351,8 @@ impl App {
         )?;
         app.server.replace(Some(server));
         app.update(Machine::tick);
+        let values = app.settings.borrow().values(&channels::KEYS);
+        app.channels.configure(values, prefers_portuguese());
 
         if let Some(id) = later {
             app.use_theme(id, false);
@@ -696,6 +708,9 @@ impl App {
             .filter(|_| !in_mini)
             .map(str::to_owned);
         let appears = shown.filter(|shown| shown.state != self.pet.shown().state);
+        if let Some(shown) = appears {
+            self.channels.visual(shown.state.name());
+        }
         if let Some(cue) = appears.and_then(|shown| Cue::of(shown.state)) {
             self.play(cue, now);
         }
@@ -732,6 +747,8 @@ impl App {
         }
         if self.watched_version.replace(version) != version {
             self.watch_processes();
+            let offset = wall_ms().saturating_sub(now);
+            (self.channels).sessions(&self.machine.borrow().snapshot().sessions, offset);
         }
         if self.hud_of.get() != (version, self.pet_is_there()) {
             self.update_hud();
@@ -1191,12 +1208,17 @@ impl App {
                     automation: self.automation.get(),
                     reminder: self.settings.borrow().destructive_reminder(),
                 };
-                self.permissions
-                    .borrow_mut()
-                    .ask(self.mtm, asked, &rules, on_choice);
+                let (id, request) = (asked.id, asked.request.clone());
+                let route = (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice);
+                if route == Route::Ask {
+                    let snapshot = self.machine.borrow().snapshot();
+                    let view = snapshot.sessions.iter().find(|s| s.id == request.session);
+                    self.channels.asked(id, &request, view);
+                }
             }
             Permission::Withdrawn(id) => {
                 self.permissions.borrow_mut().withdraw(id);
+                self.channels.finish(id, false);
             }
         }
         self.update_hud();
@@ -1204,11 +1226,21 @@ impl App {
     }
 
     fn permission_chosen(&self, id: u64, choice: Picked) {
+        if !matches!(choice, Picked::Remote(_)) {
+            self.channels.finish(id, true);
+        }
         let terminal = self.permissions.borrow_mut().choose(id, choice);
         self.update_hud();
         self.place_bubbles();
         if let Some(session) = terminal {
             self.focus_session(&session);
+        }
+    }
+
+    /// A channel's note: its first decision answers the bubble.
+    fn channel_note(&self, note: ::channels::hub::Note) {
+        if let Some((id, Verdict::Apply(outcome))) = self.channels.note(note) {
+            self.permission_chosen(id, Picked::Remote(outcome));
         }
     }
 

@@ -181,10 +181,17 @@ impl Hub {
         self.configure_discord(&get("discordPresence"));
     }
 
+    /// Reads a secret only for a channel that is on, so a run with every channel off never
+    /// touches the Keychain.
+    fn secret(&self, config: &Value, account: &str) -> Option<String> {
+        (config["enabled"] == true)
+            .then(|| self.secrets.get(account))
+            .flatten()
+    }
+
     fn configure_telegram(&mut self, config: &Value) {
         let token = self
-            .secrets
-            .get(account::TELEGRAM_TOKEN)
+            .secret(config, account::TELEGRAM_TOKEN)
             .unwrap_or_default();
         let ready = telegram_settings::readiness(config, !token.trim().is_empty());
         let wanted = ready.map(|normalized| {
@@ -244,14 +251,14 @@ impl Hub {
 
     fn configure_feishu(&mut self, config: &Value) {
         let credentials = feishu_settings::Credentials {
-            app_id: self.secrets.get(account::FEISHU_APP_ID).unwrap_or_default(),
+            app_id: self
+                .secret(config, account::FEISHU_APP_ID)
+                .unwrap_or_default(),
             app_secret: self
-                .secrets
-                .get(account::FEISHU_APP_SECRET)
+                .secret(config, account::FEISHU_APP_SECRET)
                 .unwrap_or_default(),
             platform: self
-                .secrets
-                .get(account::FEISHU_PLATFORM)
+                .secret(config, account::FEISHU_PLATFORM)
                 .unwrap_or_default(),
         };
         match feishu_settings::readiness(config, &credentials) {
@@ -296,8 +303,8 @@ impl Hub {
 
     fn configure_slack(&mut self, config: &Value) {
         let credentials = slack_settings::Credentials {
-            webhook: self.secrets.get(account::SLACK_WEBHOOK),
-            bot_token: self.secrets.get(account::SLACK_TOKEN),
+            webhook: self.secret(config, account::SLACK_WEBHOOK),
+            bot_token: self.secret(config, account::SLACK_TOKEN),
         };
         let normalized = slack_settings::normalize(Some(config));
         let ready = slack_settings::readiness(&normalized, &credentials);
@@ -367,6 +374,47 @@ impl Hub {
         } else {
             self.secrets.set(account, secret)
         }
+    }
+
+    /// Settings' *Save* of Feishu's app credentials: the App ID, the secret and the platform
+    /// they belong to, so a later switch of platform is caught.
+    pub fn save_feishu_credentials(
+        &self,
+        app_id: &str,
+        app_secret: &str,
+        platform: &str,
+    ) -> Result<(), crate::secrets::StoreError> {
+        let platform = if platform == "lark" { "lark" } else { "feishu" };
+        self.save_secret(account::FEISHU_APP_ID, app_id)?;
+        self.save_secret(account::FEISHU_APP_SECRET, app_secret)?;
+        self.save_secret(account::FEISHU_PLATFORM, platform)
+    }
+
+    /// Settings' *Save* of an approver typed by hand: `feishuApproval` bound to the app whose
+    /// credentials are saved now, as the original binds a manual approver.
+    pub fn bind_feishu_approver(&self, config: &Value) -> Value {
+        let mut bound = feishu_settings::normalize(Some(config));
+        let approver = bound["approverId"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+        let app_id = self.secrets.get(account::FEISHU_APP_ID).unwrap_or_default();
+        let platform = self
+            .secrets
+            .get(account::FEISHU_PLATFORM)
+            .unwrap_or_default();
+        if approver.is_empty() || app_id.is_empty() {
+            bound["approverSource"] = "none".into();
+            bound["approverBoundPlatform"] = "".into();
+            bound["approverBoundAppId"] = "".into();
+        } else {
+            bound["approverId"] = approver.into();
+            bound["approverSource"] = "manual".into();
+            bound["approverBoundPlatform"] = platform.into();
+            bound["approverBoundAppId"] = app_id.into();
+        }
+        bound
     }
 
     /// Which secrets are saved, never their value.

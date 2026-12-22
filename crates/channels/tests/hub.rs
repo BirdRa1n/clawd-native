@@ -357,3 +357,101 @@ fn secrets_are_saved_and_removed_through_the_hub() {
     // Nothing of it in the folder.
     assert_eq!(std::fs::read_dir(&folder.0).unwrap().count(), 0);
 }
+
+/// Counts every read, to show a run with channels off never touches the Keychain.
+#[derive(Default)]
+struct Counting(Memory, std::sync::atomic::AtomicUsize);
+
+impl Secrets for Counting {
+    fn get(&self, account: &str) -> Option<String> {
+        self.1.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.0.get(account)
+    }
+    fn set(&self, account: &str, secret: &str) -> Result<(), channels::secrets::StoreError> {
+        self.0.set(account, secret)
+    }
+    fn delete(&self, account: &str) -> Result<(), channels::secrets::StoreError> {
+        self.0.delete(account)
+    }
+}
+
+#[test]
+fn channels_that_are_off_read_no_secret() {
+    let folder = Folder::new();
+    let (bot, slack) = fakes();
+    let secrets = Arc::new(Counting::default());
+    let (send, _notes) = channel();
+    let places = Places {
+        devices: folder.0.join("mobile-devices.json"),
+        phone_port: 0,
+        discord_sockets: vec![],
+        telegram_api: Some(bot.url()),
+        feishu_base: None,
+        slack: SlackOptions {
+            api: slack.url(),
+            hooks: slack.url(),
+            ..SlackOptions::default()
+        },
+    };
+    let mut hub = Hub::new(secrets.clone(), places, move |note| {
+        let _ = send.send(note);
+    });
+    hub.configure(&settings(&[]), channels::Lang::English);
+    hub.configure(
+        &settings(&[(
+            "tgApproval",
+            json!({"enabled": false, "allowedTgUserId": "123456789"}),
+        )]),
+        channels::Lang::English,
+    );
+    assert_eq!(secrets.1.load(std::sync::atomic::Ordering::SeqCst), 0);
+}
+
+#[test]
+fn a_hand_typed_feishu_approver_is_bound_to_the_saved_app() {
+    let folder = Folder::new();
+    let (bot, slack) = fakes();
+    let secrets = Arc::new(Memory::default());
+    let (mut hub, notes) = hub(&folder, secrets.clone(), &bot, &slack);
+    let typed = json!({"enabled": true, "platform": "lark", "approverId": " ou_abc "});
+    hub.configure(
+        &settings(&[("feishuApproval", typed.clone())]),
+        channels::Lang::English,
+    );
+    assert_eq!(
+        statuses(&notes),
+        [(Channel::Feishu, "missing-credentials".into())]
+    );
+
+    hub.save_feishu_credentials("cli_a1b2c3d4e5f6", "secret-value", "lark")
+        .unwrap();
+    assert_eq!(
+        secrets.get(account::FEISHU_PLATFORM).as_deref(),
+        Some("lark")
+    );
+    let unbound = settings(&[("feishuApproval", typed.clone())]);
+    hub.configure(&unbound, channels::Lang::English);
+    assert_eq!(
+        statuses(&notes),
+        [(Channel::Feishu, "approver-provenance-unknown".into())]
+    );
+
+    let bound = hub.bind_feishu_approver(&typed);
+    assert_eq!(bound["approverId"], "ou_abc");
+    assert_eq!(bound["approverSource"], "manual");
+    assert_eq!(bound["approverBoundPlatform"], "lark");
+    assert_eq!(bound["approverBoundAppId"], "cli_a1b2c3d4e5f6");
+    assert!(!bound.to_string().contains("secret-value"));
+    hub.configure(
+        &settings(&[("feishuApproval", bound)]),
+        channels::Lang::English,
+    );
+    // Ready: it starts and tries the (unreachable) open platform.
+    let after = statuses(&notes);
+    assert!(
+        after
+            .iter()
+            .all(|(_, s)| !s.starts_with("approver") && !s.starts_with("missing")),
+        "{after:?}"
+    );
+}

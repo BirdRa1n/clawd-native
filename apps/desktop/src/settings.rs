@@ -38,6 +38,13 @@ impl Settings {
         }
     }
 
+    /// These keys' values, for the channels.
+    pub fn values(&self, keys: &[&str]) -> serde_json::Map<String, Value> {
+        (keys.iter())
+            .map(|key| ((*key).to_owned(), self.store.get(key).clone()))
+            .collect()
+    }
+
     /// Changes one of the original's keys.
     pub fn set(&mut self, key: &str, value: Value) -> io::Result<()> {
         self.store.set(key, value).map_err(io_error)

@@ -1,0 +1,142 @@
+//! The remote channels, through `channels::hub`: the app's sessions and permission requests in,
+//! each channel's first decision back as the bubble's choice. Secrets come from the Keychain.
+
+use channels::Lang;
+use channels::hub::{Channel, Hub, Note, Places, Session};
+use channels::remote::{Entry, Verdict};
+use channels::secrets::Keychain;
+use clawd_core::SessionView;
+use clawd_core::hud::Badge;
+use clawd_core::permission::Request;
+use serde_json::{Map, Value};
+use std::cell::RefCell;
+use std::path::Path;
+use std::sync::Arc;
+
+/// The settings the channels read.
+pub const KEYS: [&str; 6] = [
+    "tgApproval",
+    "feishuApproval",
+    "slackNotify",
+    "mobilePreviewEnabled",
+    "mobilePermissionPreviewEnabled",
+    "discordPresence",
+];
+
+pub struct Channels {
+    hub: RefCell<Hub>,
+}
+
+fn agent_name(agent: &str) -> &str {
+    match agent {
+        "claude-code" => "Claude Code",
+        "codex" => "Codex CLI",
+        other => other,
+    }
+}
+
+/// `offset` turns the machine's time into wall-clock milliseconds.
+fn session(view: &SessionView, offset: u64) -> Session {
+    Session {
+        id: view.id.clone(),
+        agent: view.agent.clone(),
+        agent_name: agent_name(&view.agent).into(),
+        state: view.state.name().into(),
+        title: view.title.clone().unwrap_or_default(),
+        folder: view.folder.clone().unwrap_or_default(),
+        headless: view.headless,
+        badge: match view.badge {
+            Badge::Done => "done".into(),
+            Badge::Interrupted => "interrupted".into(),
+            Badge::Running | Badge::Idle => String::new(),
+        },
+        event: view.event.clone(),
+        event_at: view.event_at + offset,
+        updated_at: view.updated_at + offset,
+    }
+}
+
+impl Channels {
+    /// `on_note` runs on the channels' threads: it must hand the note to the main thread.
+    pub fn new(own: &Path, on_note: impl Fn(Note) + Send + Sync + 'static) -> Self {
+        let places = Places {
+            devices: own.join("mobile-devices.json"),
+            phone_port: channels::phone::server::DEFAULT_PORT,
+            discord_sockets: channels::discord::socket_paths(),
+            telegram_api: None,
+            feishu_base: None,
+            slack: Default::default(),
+        };
+        Self {
+            hub: RefCell::new(Hub::new(Arc::new(Keychain), places, on_note)),
+        }
+    }
+
+    pub fn configure(&self, settings: Map<String, Value>, portuguese: bool) {
+        let lang = if portuguese {
+            Lang::Portuguese
+        } else {
+            Lang::English
+        };
+        self.hub.borrow_mut().configure(&settings, lang);
+    }
+
+    /// A request with a bubble on screen goes to the channels too.
+    pub fn asked(&self, id: u64, request: &Request, view: Option<&SessionView>) {
+        let agent = view.map_or("claude-code", |v| v.agent.as_str());
+        let cwd = view.and_then(|v| v.folder.as_deref()).unwrap_or_default();
+        let entry = Entry {
+            agent,
+            tool: &request.tool,
+            input: &request.input,
+            suggestions: &request.suggestions,
+            cwd,
+            reminder: None,
+        };
+        self.hub.borrow_mut().ask(id, &entry, request, false);
+    }
+
+    /// Decided at the desk, or withdrawn by the agent.
+    pub fn finish(&self, id: u64, decided: bool) {
+        self.hub.borrow_mut().finish(id, decided);
+    }
+
+    /// A note on the main thread: the request's verdict, when it is one.
+    pub fn note(&self, note: Note) -> Option<(u64, Verdict)> {
+        match note {
+            Note::Decided { id, decision, .. } => {
+                Some((id, self.hub.borrow_mut().settle(id, decision)))
+            }
+            Note::Status { channel, status } => {
+                eprintln!("channels: {} {status}", name(channel));
+                None
+            }
+            Note::Tested { channel, result } => {
+                let result = result.err().unwrap_or_else(|| "ok".into());
+                eprintln!("channels: {} test {result}", name(channel));
+                None
+            }
+        }
+    }
+
+    /// `offset`: wall-clock milliseconds at the machine's time 0.
+    pub fn sessions(&self, views: &[SessionView], offset: u64) {
+        let sessions = views.iter().map(|view| session(view, offset)).collect();
+        self.hub.borrow_mut().sessions(sessions);
+    }
+
+    /// The pet's state, for Discord's mirror.
+    pub fn visual(&self, state: &str) {
+        self.hub.borrow().visual(state);
+    }
+}
+
+fn name(channel: Channel) -> &'static str {
+    match channel {
+        Channel::Telegram => "telegram",
+        Channel::Feishu => "feishu",
+        Channel::Slack => "slack",
+        Channel::Phone => "phone",
+        Channel::Discord => "discord",
+    }
+}

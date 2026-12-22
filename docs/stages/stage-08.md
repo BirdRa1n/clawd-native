@@ -2,7 +2,7 @@
 
 > **For agentic workers:** work task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** started on 2026-12-21 on branch `stage-08`, from the tip of `stage-05`, in a session of its own (see the [finishing plan](../finish-plan.md)).
+**Status:** done on 2026-12-21 on branch `stage-08` (owner's checks pending), from the tip of `stage-05`, in a session of its own (see the [finishing plan](../finish-plan.md)).
 
 **Goal:** a pending permission can also be answered from Telegram or Feishu/Lark, Slack and Telegram announce finished sessions, the phone watches sessions (and, with consent, pending permissions) over the LAN, remote agents drive the pet through ntfy, and Discord shows what the pet is doing. Nothing remote ever decides on its own: a drop, a timeout, a doubt or a malformed reply leaves the request to the desktop bubble or the agent's terminal.
 
@@ -21,7 +21,7 @@
 
 ## Decisions taken under the owner's freedom
 
-- **One crate, threads, no async runtime.** Each channel is a thread with blocking HTTP (`ureq`, TLS through rustls and the system's trust store); the phone's server and Discord's socket are threads too. Nothing runs while a channel is off.
+- **One crate, threads, no async runtime.** Each channel is a thread with blocking HTTP (`ureq` with the system's own TLS, `native-tls`); the phone's server and Discord's socket are threads too. Nothing runs while a channel is off.
 - **Keychain instead of `.env` files.** The original keeps secrets in `telegram-approval.env`, `slack-notify.env` and `feishu-approval.env` with mode 0600; this version keeps them as generic passwords of the service `clawd-native` (account `telegram-bot-token`, `slack-webhook-url`, `slack-bot-token`, `feishu-app-secret` and `feishu-app-id`). The masks the original shows are kept.
 - **Telegram's legacy Go sidecar and its migration do not exist here.** `tgMigration`, `telegramMigrationLastNotified` and `feishuApprovalMigrationLastNotified` are kept untouched; a native verification is the only way to turn Telegram on, as in the original's new setups.
 - **Telegram replies on macOS copy to the clipboard**, as the original does for every non-Windows session (the Windows console path and the Codex queue are Windows and Codex work).
@@ -105,19 +105,35 @@ Notes: images differ by design. The original points at pictures in its own GitHu
 
 `crates/ui/src/channels.rs`: Telegram, Feishu, Slack (the *IM channels* of Permissions), the phone and Discord; their keys move out of `not_shown()`; one line each in `TABS`. `apps/desktop/src/remote.rs`: starts and stops channels as the settings change, sends each asked permission to the channels and each outcome back, turns the first remote decision into the bubble's choice, sends completions and session changes to Slack, Telegram, the phone and Discord, and saves secrets entered in Settings to the Keychain.
 
-- [ ] **Step 1:** tests in `ui` (keys, words, round trips) and for the app's decision rules in `channels::hub`. Fails to build.
-- [ ] **Step 2:** implement; tests pass; the app runs with every channel pointed at local fake servers.
+- [x] **Step 1:** tests in `ui` (keys, words, round trips) and for the app's decision rules in `channels::hub`. Fails to build.
+- [x] **Step 2:** implemented. `ui`: five tabs (`telegram`, `feishu`, `slack`, `phone`, `discord`) in `crates/ui/src/channels.rs`, one line each in `TABS`; `lib.rs` gains three control kinds (`Field` for one field of an object setting, `Secret` for a Keychain account, `Panel` for what the app draws: a channel's state, the pairing code and QR, the device list) and five commands (the three tests, refresh pairing code, reset phone access); 209 recorded words (the recorder now reads keys with `_`), 24 words of this version where the original's carry `{brand}` or name its own Discord application; 7 `ui` tests pass, including every field's round trip through the schema and secrets never reaching the settings. `channels::hub`: 7 tests pass against a fake Bot API, a fake Slack, a temporary folder and a real phone socket: nothing runs or reads the Keychain while off; a missing token is reported and nothing starts; unchanged settings do not restart a channel; the card carries the description, never the command; a suggestion index that does not exist, answers to a tool and a channel's silence decide nothing; the first decision that applies wins and later ones do nothing; with no bubble every channel's silence leaves it to the agent; completions go out once and never for what happened before; the phone gets only the folder's name and a redacted summary, and its card closes when decided; a hand-typed Feishu approver is bound to the saved app. `apps/desktop/src/remote.rs` wraps the hub; `app.rs` gains the field, its start, the request (`asked` only when a bubble shows), its end (`finish`), the sessions on each change of the machine's version, the pet's state for the mirror, and `channel_note` (+40 lines); `permissions.rs` gains `Picked::Remote`.
+
+The app was run with `HOME` and `TMPDIR` pointing at a scratch folder (its own settings, device file and a fake Discord socket): the phone page paired from the browser, showed the session and the waiting Bash card (description only, `rm -rf` never shown), closed the card when the agent hung up, and kept its pairing across a restart of the app; the fake Discord got the handshake with the configured application id, *Clawd · Idle*, then *Claude Code · Working* with the mirrored `clawd-working` image. Telegram, Feishu and Slack were not run inside the app: they need secrets in the Keychain, and this session did not write the owner's Keychain; the hub's tests run them against fakes.
+
+Notes: the Settings window that would draw these tabs is stage 5's task 3 and does not exist yet, so the channels are turned on in `settings.json` for now and secrets are saved with `security add-generic-password -s clawd-native -a <account> -w` (accounts above). The hub already has `save_secret`, `save_feishu_credentials`, `bind_feishu_approver` and `test` for that window. Not wired: approval with bubbles hidden or in Do Not Disturb (requests go to the agent as before, not to the channels alone), Telegram's replies to completion notifications (the runner reports them; nothing copies them yet), Feishu's email lookup of the approver (`feishu::runner::lookup` exists), channel restarts when `settings.json` changes while the app runs (read at start), and the destructive-action reminder's reason on remote cards.
 
 ### Task 10: accept
 
 Every test of the workspace, `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`; resource use with the app running (channels off, and on against fake servers); notes on gaps and the owner's checks below; commit and push `stage-08`.
 
+- [x] Every test of the workspace passes (85 test binaries, none failing), `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` are clean; resource use is in the notes below; the owner's checks and the gaps are listed; `stage-08` is pushed and not merged into `main`.
+
 ## Owner's checks
 
-To do with the owner's own accounts, which this session could not create:
+To do with the owner's own accounts, which this session could not create. Until the Settings window exists, turn a channel on in `~/.clawd-native/settings.json` and save its secret with `security add-generic-password -U -s clawd-native -a <account> -w '<secret>'`; the app reads both when it starts.
 
-- (filled in as tasks finish)
+- **Telegram:** a bot from @BotFather, its token as `telegram-bot-token`, `tgApproval` with your numeric user id in `allowedTgUserId` and `targetSessionKey` and `enabled: true`. Send `/start` to the bot. A Bash request from Claude Code shows a card in Telegram while the bubble shows; *Allow* answers the bubble; a tap from another account does nothing; letting it sit 90 s closes the card and leaves the bubble. With `notifyOnComplete`, a finished session sends one message.
+- **Feishu / Lark:** an app with a bot, long-connection events and the `card.action.trigger` callback; save the App ID and secret as `feishu-app-id` and `feishu-app-secret` and the platform (`feishu` or `lark`) as `feishu-credential-platform`; in `feishuApproval` the approver's open_id with `approverSource: "manual"`, `approverBoundPlatform` and `approverBoundAppId` matching the saved app. The long connection is written from the SDK's protocol and **has never met the real service**: check that it connects, that every card arrives and that a tap decides.
+- **Slack:** an Incoming Webhook (or a bot token with `chat:write` and a channel id) as `slack-webhook-url` / `slack-bot-token`, `slackNotify.enabled`. A finished session and a permission request each post once; Slack never decides.
+- **The phone:** `mobilePreviewEnabled` on; open `http://<this Mac's address>:23334/mobile/?pair=<code>` on an iPhone on the same Wi-Fi (the code is in `~/.clawd-native/mobile-devices.json` until the Settings window shows it with its QR code). Check the page in Safari and added to the Home Screen, the macOS firewall prompt, and with `mobilePermissionPreviewEnabled` the waiting card.
+- **Discord:** an application at discord.com/developers, its id in `discordPresence.applicationId` with `enabled: true`, and art assets named `clawd` (and `clawd-<state>` for the mirror) uploaded to it. With Discord running, the profile shows the agent and a coarse state; quitting the app clears it.
+- **ntfy:** `clawd-ntfy-bridge --topic <topic>` against ntfy.sh or your own server, with the app running; publish `working` and `idle` to the topic.
 
 ## Notes and gaps
 
-- (filled in as tasks finish)
+- The Settings window (stage 5, task 3) is still missing, so the new tabs are descriptions only; the hub's save, bind and test calls wait for it.
+- Not wired in the app: approval with bubbles hidden or in Do Not Disturb (requests still go to the agent, not to the channels alone), Telegram's replies to completion notifications, Feishu's approver lookup by email, restarting channels when `settings.json` changes while the app runs, and the destructive-action reminder's reason on remote cards.
+- Feishu's long connection, Telegram, Slack and ntfy were checked only against fakes on loopback (see the owner's checks).
+- The phone has no old shared token and no service worker or lock-screen notifications (plain `http` on the LAN has none); its page is this version's own.
+- Discord has no built-in application and no hosted art: the owner brings both.
+- Resource use (debug build, `tools/measure.sh`, 30 s, Do Not Disturb so the pet does not animate): every channel off 14 MB, 0.00% CPU, 6 threads; the phone and Discord on (connected to a fake Discord) 15 MB, 0.03% CPU, 9 threads. Awake with a working session, the phone page connected and a bubble open: 19 MB, 0.55% CPU.

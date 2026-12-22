@@ -5,7 +5,7 @@
 **A small, native pet that lives on your desktop and shows what your AI coding agents are doing.**<br>
 It types while they work, waves when they need you, celebrates when they finish and naps when nobody is around.
 
-[![Version 0.1.2 beta](https://img.shields.io/badge/version-0.1.2_beta-b34a29?style=flat-square)](https://github.com/BirdRa1n/clawd-native/releases)
+[![Version 0.1.3 beta](https://img.shields.io/badge/version-0.1.3_beta-b34a29?style=flat-square)](https://github.com/BirdRa1n/clawd-native/releases)
 [![macOS 14 or later](https://img.shields.io/badge/macOS-14+-a84f33?style=flat-square)](docs/guide/installation.md#macos)
 [![Windows 11 x64](https://img.shields.io/badge/Windows-11_x64-a84f33?style=flat-square)](docs/guide/installation.md#windows)
 [![Rust](https://img.shields.io/badge/made_with-Rust-3f7f3a?style=flat-square)](docs/03-architecture.md)

@@ -301,6 +301,34 @@ impl Settings {
         self.set(key, Value::Object(map))
     }
 
+    /// The owner's changes to every theme.
+    pub fn overrides_of_all(&self) -> &Value {
+        self.store.get("themeOverrides")
+    }
+
+    /// The owner's changes to a theme's drawings, times and sounds.
+    pub fn overrides(&self, theme: &str) -> Option<&Value> {
+        self.store.get("themeOverrides").get(theme)
+    }
+
+    /// The file picked for a theme's sound, and its name where it came from.
+    pub fn picked_sound(&self, theme: &str, sound: &str) -> Option<(&str, Option<&str>)> {
+        let picked = self.overrides(theme)?.get("sounds")?.get(sound)?;
+        let original = picked.get("originalName").and_then(Value::as_str);
+        Some((picked.get("file")?.as_str()?, original))
+    }
+
+    /// Everything chosen for a theme that was deleted.
+    pub fn forget_theme(&mut self, theme: &str) -> io::Result<()> {
+        for key in ["petTint", "themeVariant", "themeAppearance"] {
+            if self.per_theme(key, theme).is_some() {
+                self.set_per_theme(key, theme, None)?;
+            }
+        }
+        let left = theme::overrides::reset(self.store.get("themeOverrides"), theme);
+        self.set("themeOverrides", left)
+    }
+
     pub fn tint(&self, theme: &str) -> theme::Tint {
         theme::Tint::from_id(self.per_theme("petTint", theme).unwrap_or_default())
     }
@@ -367,6 +395,45 @@ impl Settings {
         let value = json!({"edge": edge, "before": mini.before, "x": mini.x, "y": mini.y});
         self.set_extra("mini", Some(value))
     }
+}
+
+/// The original's version of an exported file of changes to themes.
+const EXPORT_VERSION: u64 = 1;
+
+/// The changes of every theme as a file, which the original reads too.
+pub fn export_overrides(all: &Value) -> String {
+    let file = json!({
+        "clawdAnimationOverrides": EXPORT_VERSION,
+        "version": EXPORT_VERSION,
+        "clawdVersion": env!("CARGO_PKG_VERSION"),
+        "themes": all,
+    });
+    serde_json::to_string_pretty(&file).unwrap_or_default()
+}
+
+/// `all` with the themes of an exported file in place of what they had. The error is for people.
+pub fn import_overrides(all: &Value, file: &str) -> Result<Value, String> {
+    let file: Value = serde_json::from_str(file).map_err(|error| error.to_string())?;
+    let magic = &file["clawdAnimationOverrides"];
+    if !magic.is_number() {
+        return Err("not a file of animation changes".into());
+    }
+    let version = file.get("version").filter(|v| v.as_f64() != Some(0.0));
+    if version.unwrap_or(magic).as_f64() > Some(EXPORT_VERSION as f64) {
+        return Err("the file is from a newer version".into());
+    }
+    merge_overrides(all, &file["themes"])
+}
+
+fn merge_overrides(all: &Value, themes: &Value) -> Result<Value, String> {
+    let clean = settings::validate_value("themeOverrides", themes);
+    let Some(Value::Object(clean)) = clean.filter(|v| v.as_object().is_some_and(|m| !m.is_empty()))
+    else {
+        return Err("no changes to a theme were found".into());
+    };
+    let mut merged = all.as_object().cloned().unwrap_or_default();
+    merged.extend(clean);
+    Ok(Value::Object(merged))
 }
 
 #[cfg(test)]
@@ -531,6 +598,58 @@ mod tests {
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(kept, (12.0, true, Some(120.0)));
         assert_eq!(free, (12.0, false, None));
+    }
+
+    #[test]
+    fn imports_changes_as_the_original() {
+        let cases = include_str!("../../../crates/theme/tests/override_cases.json");
+        let cases: Value = serde_json::from_str(cases).unwrap();
+        let mut count = 0;
+        for case in cases["edits"].as_array().unwrap() {
+            if case["command"] != "importAnimationOverrides" {
+                continue;
+            }
+            let payload = &case["payload"];
+            let file = json!({
+                "clawdAnimationOverrides": 1, "version": payload["version"],
+                "themes": payload["themes"],
+            });
+            let after = import_overrides(&case["before"], &file.to_string()).ok();
+            assert_eq!(after.unwrap_or_default(), case["after"], "{payload}");
+            count += 1;
+        }
+        assert_eq!(count, 8);
+        let all = json!({"blob": {"states": {"error": {"disabled": true}}}});
+        let file = export_overrides(&all);
+        assert_eq!(import_overrides(&json!({}), &file), Ok(all));
+        for other in ["{}", "[]", "x", r#"{"themes": {}}"#] {
+            assert!(import_overrides(&json!({}), other).is_err(), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_deleted_theme_leaves_nothing() {
+        let folder = folder("settings-forget");
+        let path = folder.join("settings.json");
+        let mut settings = Settings::load(path.clone());
+        settings.set_variant("blob", "slow").unwrap();
+        settings.set_tint("blob", theme::Tint::Gold).unwrap();
+        settings.set_tint("other", theme::Tint::Mono).unwrap();
+        let sound = |file| json!({"sounds": {"complete": {"file": file, "originalName": "B.mp3"}}});
+        let all = json!({"blob": sound("a.mp3"), "other": sound("b.mp3")});
+        settings.set("themeOverrides", all).unwrap();
+        assert_eq!(
+            settings.picked_sound("blob", "complete"),
+            Some(("a.mp3", Some("B.mp3")))
+        );
+        settings.forget_theme("blob").unwrap();
+        let left = Settings::load(path);
+        std::fs::remove_dir_all(folder).unwrap();
+        assert_eq!(left.variant("blob"), None);
+        assert_eq!(left.tint("blob"), theme::Tint::None);
+        assert_eq!(left.overrides("blob"), None);
+        assert_eq!(left.tint("other"), theme::Tint::Mono);
+        assert!(left.overrides("other").is_some());
     }
 
     #[test]

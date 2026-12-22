@@ -5,6 +5,8 @@
 //! written back untouched; their stage adds the original's rules for them. Keys this version
 //! does not know at all stay in the file too.
 
+mod overrides;
+
 use clawd_core::shortcuts::Shortcuts;
 use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
@@ -198,6 +200,7 @@ fn normalize(key: &str, value: &Value) -> Option<Value> {
                 .map(|(theme, variant)| (theme.clone(), variant.clone()))
                 .collect(),
         ),
+        "themeOverrides" => overrides::normalize(value),
         "textScaleByDisplay" => Value::Object(
             entries()
                 .filter(|(display, scale)| {

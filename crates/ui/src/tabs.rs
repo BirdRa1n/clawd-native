@@ -433,6 +433,8 @@ static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
         crate::channels::slack(),
         crate::channels::phone(),
         crate::channels::discord(),
+        crate::animations::theme(),
+        crate::animations::animations(),
         shortcuts(),
         crate::recap::tab(),
         about(),
@@ -443,7 +445,8 @@ pub fn tabs() -> &'static [Tab] {
     &TABS
 }
 
-const LATER_THEME: &str = "the Theme and Animation tabs (stage 5, task 5)";
+const BY_THEME: &str = "its rows depend on the theme shown, so the app makes them";
+const ACCESSORY: &str = "accessories were left for later";
 const KEPT: &str = "kept by the app as it runs, not a choice";
 const CODEX: &str = "Codex, Kimi and the other agents come in the agents stage";
 const QUOTA: &str = "quotas come with the agents that report them (agents stage)";
@@ -562,15 +565,15 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("idleActivities", NOT_YET),
         ("idleActivityFrequency", NOT_YET),
         ("sessionHudCleanupDetached", NOT_YET),
-        ("holidayAccessoryEnabled", LATER_THEME),
-        ("petAccessory", LATER_THEME),
-        ("petMouthAccessory", LATER_THEME),
-        ("theme", LATER_THEME),
-        ("petTint", LATER_THEME),
-        ("themeAppearance", LATER_THEME),
-        ("themeVariant", LATER_THEME),
-        ("themeOverrides", LATER_THEME),
-        ("idleVisual", LATER_THEME),
+        ("holidayAccessoryEnabled", ACCESSORY),
+        ("petAccessory", ACCESSORY),
+        ("petMouthAccessory", ACCESSORY),
+        ("theme", BY_THEME),
+        ("petTint", BY_THEME),
+        ("themeAppearance", BY_THEME),
+        ("themeVariant", BY_THEME),
+        ("themeOverrides", BY_THEME),
+        ("idleVisual", NOT_YET),
         (
             "sessionAliases",
             "renamed from the Dashboard (stage 5, task 6)",

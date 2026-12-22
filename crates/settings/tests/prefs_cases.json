@@ -2347,6 +2347,203 @@
       "output": {}
     },
     {
+      "key": "themeOverrides",
+      "input": {
+        "clawd": {
+          "error": {
+            "disabled": true
+          },
+          "attention": {
+            "disabled": false
+          },
+          "sweeping": {
+            "disabled": true,
+            "file": "a.svg"
+          },
+          "states": {
+            "sweeping": {
+              "file": "b.svg",
+              "junk": 1
+            },
+            "": {
+              "file": "c.svg"
+            },
+            "carrying": "x",
+            "thinking": {
+              "transition": {
+                "in": 1,
+                "out": "2"
+              },
+              "durationMs": 5
+            }
+          },
+          "tiers": {
+            "workingTiers": {
+              "a.svg": {
+                "file": "b.svg",
+                "disabled": true
+              },
+              "c.svg": {}
+            },
+            "jugglingTiers": [],
+            "other": {
+              "a.svg": {
+                "file": "b.svg"
+              }
+            }
+          },
+          "timings": {
+            "autoReturn": {
+              "error": 500,
+              "attention": "x"
+            },
+            "minDisplay": {
+              "error": 1
+            }
+          },
+          "idleAnimations": {
+            "a.svg": {
+              "durationMs": 900,
+              "transition": {}
+            }
+          },
+          "reactions": {
+            "drag": {
+              "file": "a.svg",
+              "durationMs": 900
+            },
+            "double": {
+              "durationMs": 900
+            },
+            "other": {
+              "file": "a.svg"
+            }
+          },
+          "hitbox": {
+            "wide": {
+              "a.svg": true,
+              "b.svg": 1,
+              "c.svg": false
+            },
+            "tall": {
+              "a.svg": true
+            }
+          },
+          "sounds": {
+            "complete": {
+              "file": "../x/complete.mp3",
+              "originalName": "C:\\music\\Ding.mp3"
+            },
+            "bad name": {
+              "file": "a.mp3"
+            },
+            "confirm": {
+              "file": ".."
+            },
+            "long": {
+              "file": "a.mp3",
+              "originalName": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+            },
+            "plain": {
+              "file": "a.mp3",
+              "originalName": ""
+            }
+          }
+        },
+        "empty": {},
+        "list": [],
+        "drag": {
+          "reactions": {
+            "drag": {
+              "durationMs": 900
+            }
+          }
+        }
+      },
+      "output": {
+        "clawd": {
+          "states": {
+            "error": {
+              "disabled": true
+            },
+            "sweeping": {
+              "file": "b.svg"
+            },
+            "thinking": {
+              "durationMs": 5,
+              "transition": {
+                "in": 1
+              }
+            }
+          },
+          "tiers": {
+            "workingTiers": {
+              "a.svg": {
+                "file": "b.svg"
+              }
+            }
+          },
+          "timings": {
+            "autoReturn": {
+              "error": 500
+            }
+          },
+          "idleAnimations": {
+            "a.svg": {
+              "durationMs": 900
+            }
+          },
+          "reactions": {
+            "drag": {
+              "file": "a.svg"
+            },
+            "double": {
+              "durationMs": 900
+            }
+          },
+          "hitbox": {
+            "wide": {
+              "a.svg": true,
+              "c.svg": false
+            }
+          },
+          "sounds": {
+            "complete": {
+              "file": "complete.mp3",
+              "originalName": "Ding.mp3"
+            },
+            "long": {
+              "file": "a.mp3",
+              "originalName": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+            },
+            "plain": {
+              "file": "a.mp3"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "themeOverrides",
+      "input": [],
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": "x",
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": null,
+      "output": {}
+    },
+    {
+      "key": "themeOverrides",
+      "input": {},
+      "output": {}
+    },
+    {
       "key": "textScaleByDisplay",
       "input": {
         "1": 1.2,

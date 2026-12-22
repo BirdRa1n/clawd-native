@@ -182,6 +182,19 @@ impl Reactions {
         }
     }
 
+    /// The owner wants to see this drawing, whatever the pet is doing.
+    pub fn preview(&mut self, file: String, duration: u64, now_ms: u64) {
+        self.tick(now_ms);
+        self.clicks = None;
+        if !self.do_not_disturb {
+            self.playing = Some(Playing {
+                file,
+                kind: Kind::Click,
+                ends_at: Some(now_ms + duration),
+            });
+        }
+    }
+
     pub fn drag_end(&mut self, now_ms: u64) {
         self.tick(now_ms);
         self.playing.take_if(|playing| playing.kind == Kind::Drag);

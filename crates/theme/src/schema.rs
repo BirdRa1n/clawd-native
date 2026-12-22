@@ -83,6 +83,9 @@ pub struct Binding {
 pub struct Tier {
     pub from: f64,
     pub files: Vec<String>,
+    /// The file the owner's changes know it by.
+    #[serde(skip)]
+    pub key: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -194,6 +197,16 @@ pub fn parse(id: &str, json: &str) -> Result<Theme, Vec<String>> {
 
 /// As `parse`, with one of the theme's variants applied: `None` or an unknown one is the default.
 pub fn parse_variant(id: &str, json: &str, variant: Option<&str>) -> Result<Theme, Vec<String>> {
+    parse_look(id, json, variant, None)
+}
+
+/// As `parse_variant`, with the owner's changes to this theme.
+pub fn parse_look(
+    id: &str,
+    json: &str,
+    variant: Option<&str>,
+    overrides: Option<&Value>,
+) -> Result<Theme, Vec<String>> {
     if json.len() > MAX_JSON_BYTES {
         return Err(vec![format!("theme.json exceeds {MAX_JSON_BYTES} bytes")]);
     }
@@ -203,7 +216,10 @@ pub fn parse_variant(id: &str, json: &str, variant: Option<&str>) -> Result<Them
         return Err(vec!["theme.json must be an object".into()]);
     };
     let variants = crate::list_variants(&raw);
-    let (variant, raw) = crate::apply_variant(&raw, variant);
+    let (variant, mut raw) = crate::apply_variant(&raw, variant);
+    if let Some(overrides) = overrides {
+        raw = crate::apply_overrides(&raw, overrides);
+    }
     let errors = check(&raw);
     if !errors.is_empty() {
         return Err(errors);
@@ -521,7 +537,11 @@ fn tiers(raw: Option<&Value>) -> Vec<Tier> {
                 many
             };
             let from = finite(tier.get("minSessions")?)?;
-            Some(Tier { from, files })
+            Some(Tier {
+                from,
+                files,
+                key: crate::overrides::tier_key(tier).to_owned(),
+            })
         })
         .collect();
     tiers.sort_by(|a, b| b.from.total_cmp(&a.from));

@@ -60,6 +60,7 @@ fn every_word_exists_in_both_languages() {
         }
     }
     words.push("settingsWindowTitle");
+    words.extend(ui::THEME_WORDS);
     for word in words {
         for lang in [Lang::English, Lang::Portuguese] {
             let found = text(lang, word);
@@ -91,6 +92,8 @@ fn tabs_and_ids_are_unique() {
             "slack",
             "phone",
             "discord",
+            "theme",
+            "animOverrides",
             "shortcuts",
             "recap",
             "about"

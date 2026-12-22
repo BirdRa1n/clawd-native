@@ -24,6 +24,8 @@ pub(super) enum Target {
     Agent,
     /// Forgets this paired phone.
     Revoke(String),
+    /// A row of the Theme tab or of *Animation & sound*.
+    Theme(super::theme_tabs::ThemeRow),
     Nothing,
 }
 
@@ -85,7 +87,7 @@ fn readable(accelerator: &str) -> String {
 }
 
 /// The original's words, or the key when there are none.
-fn say(lang: Lang, key: &'static str) -> String {
+pub(super) fn say(lang: Lang, key: &str) -> String {
     text(lang, key).unwrap_or(key).to_owned()
 }
 
@@ -95,7 +97,7 @@ impl App {
         self.settings.borrow().portuguese(prefers_portuguese())
     }
 
-    fn lang(&self) -> Lang {
+    pub(super) fn lang(&self) -> Lang {
         if self.portuguese() {
             Lang::Portuguese
         } else {
@@ -197,6 +199,11 @@ impl App {
 
     fn page(&self, tab: &'static ui::Tab) -> Page {
         let lang = self.lang();
+        match tab.id {
+            "theme" => return self.theme_page(lang),
+            "animOverrides" => return self.animations_page(lang),
+            _ => {}
+        }
         let get = |key: &str| self.setting(key);
         let mut targets = Vec::new();
         let mut sections = Vec::new();
@@ -478,6 +485,7 @@ impl App {
                 enum Todo {
                     Control(&'static Control),
                     Revoke(String),
+                    Theme(super::theme_tabs::ThemeRow),
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -488,10 +496,12 @@ impl App {
                         return self.refresh_settings();
                     }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
+                    Some(Target::Theme(row)) => Todo::Theme(*row),
                     _ => return,
                 };
                 match todo {
                     Todo::Control(control) => self.control_changed(control, change),
+                    Todo::Theme(row) => self.theme_row_changed(row, change),
                     Todo::Revoke(id) => {
                         let revoked = self.channels.phone(|phone| phone.revoke(&id));
                         self.explain_unsaved(revoked.unwrap_or(Ok(())));
@@ -607,7 +617,7 @@ impl App {
     }
 
     /// Returns whether it was saved.
-    fn explain_unsaved(&self, saved: io::Result<()>) -> bool {
+    pub(super) fn explain_unsaved(&self, saved: io::Result<()>) -> bool {
         if let Err(error) = &saved {
             let title = say(self.lang(), "ownNotSaved");
             show_alert(self.mtm, &title, &error.to_string());
@@ -765,14 +775,16 @@ impl App {
                 self.explain_unsaved(done.unwrap_or(Ok(())));
             }
             Command::ResetPhoneAccess => {
-                self.ask_first("mobileReset", "mobileResetConfirm", |app| {
+                self.ask_first("mobileReset", "mobileResetConfirm", "ownRemove", |app| {
                     let done = app.channels.phone(|phone| phone.reset());
                     app.explain_unsaved(done.unwrap_or(Ok(())));
                 })
             }
-            Command::ClearRecap => self.ask_first("recapClearLabel", "recapClearDesc", |app| {
-                app.explain_unsaved(crate::extras::clear_recap());
-            }),
+            Command::ClearRecap => {
+                self.ask_first("recapClearLabel", "recapClearDesc", "ownRemove", |app| {
+                    app.explain_unsaved(crate::extras::clear_recap());
+                })
+            }
             Command::TestNotification => {
                 let words = say(self.lang(), "notificationTest");
                 std::thread::spawn(move || {
@@ -783,13 +795,19 @@ impl App {
     }
 
     /// For what cannot be undone.
-    fn ask_first(&self, title: &'static str, why: &'static str, go: impl FnOnce(&App) + 'static) {
+    pub(super) fn ask_first(
+        &self,
+        title: &'static str,
+        why: &'static str,
+        yes: &'static str,
+        go: impl FnOnce(&App) + 'static,
+    ) {
         let lang = self.lang();
         let question = Confirm {
             title: say(lang, title),
             text: say(lang, why),
             checkbox: String::new(),
-            confirm: say(lang, "ownRemove"),
+            confirm: say(lang, yes),
             cancel: say(lang, "ownCancel"),
         };
         let weak = self.this.clone();

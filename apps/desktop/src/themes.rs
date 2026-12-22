@@ -1,9 +1,12 @@
 //! Where themes come from: the app itself and `~/.clawd-native/themes/`.
 
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
-use theme::{Listed, Theme, cached, dark_assets, parse, prepare, read_variant};
+use theme::{
+    Listed, Theme, cached, dark_assets, parse, parse_look, prepare, prepare_more, read_look,
+};
 
 pub const DEFAULT: &str = "pebble";
 pub const CONVERSION_LIMIT: Duration = Duration::from_secs(30);
@@ -18,6 +21,11 @@ const BUILT_IN: [(&str, &str); 2] = [
     ),
 ];
 
+fn built_in_json(id: &str) -> Option<&'static str> {
+    let (_, json) = BUILT_IN.iter().find(|(own, _)| *own == id)?;
+    Some(json)
+}
+
 /// A theme that can be shown.
 #[derive(Clone, Debug)]
 pub struct Skin {
@@ -31,7 +39,7 @@ pub struct Skin {
 impl Skin {
     /// `None` if the app has no such theme.
     pub fn built_in(id: &str) -> Option<Self> {
-        let (_, json) = BUILT_IN.iter().find(|(own, _)| *own == id)?;
+        let json = built_in_json(id)?;
         Some(Self {
             theme: parse(id, json).expect("checked by a test"),
             clips: Path::new(env!("OUT_DIR")).join(id),
@@ -39,16 +47,36 @@ impl Skin {
         })
     }
 
+    /// The theme's drawings that were not converted.
+    fn missing(&self) -> Vec<String> {
+        let files = self.theme.files().into_iter();
+        files
+            .filter(|file| !self.clips.join(file).join("clip.json").is_file())
+            .map(String::from)
+            .collect()
+    }
+
     pub fn fallback() -> Self {
         Self::built_in(DEFAULT).expect("it is in the list")
     }
 }
 
-/// How to show a theme: which of its variants, and whether its dark drawings.
+/// How to show a theme: which of its variants, whether its dark drawings, and the owner's
+/// changes to it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Look {
     pub variant: Option<String>,
     pub dark: bool,
+    pub overrides: Option<Value>,
+}
+
+impl Look {
+    fn without_changes(&self) -> Self {
+        Self {
+            overrides: None,
+            ..self.clone()
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -85,9 +113,23 @@ impl Themes {
     /// a usable dark look shows its light drawings.
     pub fn open(&self, id: &str, look: &Look) -> Result<(Theme, PathBuf, bool), String> {
         let (_, folder) = theme::open(&self.folder, id)?;
-        let theme = read_variant(&folder, look.variant.as_deref())?;
+        let theme = read_look(&folder, look.variant.as_deref(), look.overrides.as_ref())?;
         let dark = look.dark && dark_assets(&folder).is_ok_and(|dir| dir.is_some());
         Ok((theme, folder, dark))
+    }
+
+    /// The theme's own description, without the owner's changes.
+    pub fn unchanged(&self, id: &str, look: &Look) -> Option<Theme> {
+        let own = Skin::built_in(id).map(|skin| skin.theme);
+        own.or_else(|| Some(self.open(id, &look.without_changes()).ok()?.0))
+    }
+
+    /// The drawings the owner can pick for this theme.
+    pub fn drawings(&self, id: &str) -> Vec<String> {
+        match Skin::built_in(id) {
+            Some(skin) => skin.theme.files().into_iter().map(String::from).collect(),
+            None => theme::drawings(&self.folder.join(id)),
+        }
     }
 
     /// Whether the theme has dark drawings to choose.
@@ -99,39 +141,79 @@ impl Themes {
         if dark { &self.dark_cache } else { &self.cache }
     }
 
-    /// A theme that needs no conversion.
+    /// A theme that needs no conversion. Changes that cannot be used, such as to a drawing
+    /// that is gone, are left out.
     pub fn ready(&self, id: &str, look: &Look) -> Option<Skin> {
-        Skin::built_in(id).or_else(|| {
-            let (theme, folder, dark) = self.open(id, look).ok()?;
-            let clips = cached(&folder, self.cache(dark))?;
-            Some(Skin {
-                theme,
-                clips,
-                folder: Some(folder),
-            })
+        match self.as_asked(id, look) {
+            Ok(skin) => skin.missing().is_empty().then_some(skin),
+            Err(_) if look.overrides.is_some() => self.ready(id, &look.without_changes()),
+            Err(_) => None,
+        }
+    }
+
+    /// Exactly as `look` asks. The folder with the clips may be missing, or some of them.
+    fn as_asked(&self, id: &str, look: &Look) -> Result<Skin, String> {
+        if let Some(skin) = Skin::built_in(id) {
+            let Some(overrides) = &look.overrides else {
+                return Ok(skin);
+            };
+            let json = built_in_json(id).unwrap_or_default();
+            let theme = parse_look(id, json, None, Some(overrides)).map_err(|e| e.join("\n"))?;
+            let skin = Skin { theme, ..skin };
+            return match skin.missing().first() {
+                Some(file) => Err(format!("{file}: the theme has no such drawing")),
+                None => Ok(skin),
+            };
+        }
+        let (theme, folder, dark) = self.open(id, look)?;
+        Ok(Skin {
+            theme,
+            clips: cached(&folder, self.cache(dark)).unwrap_or_default(),
+            folder: Some(folder),
         })
     }
 
     /// Converts the theme if needed, which can take up to 30 seconds. The error is for people.
     pub fn prepare(&self, id: &str, look: &Look) -> Result<Skin, String> {
-        if let Some(skin) = self.ready(id, look) {
-            return Ok(skin);
+        match self.prepare_as_asked(id, look) {
+            Err(problem) if look.overrides.is_some() => {
+                eprintln!("the changes to theme {id} are left out: {problem}");
+                self.prepare_as_asked(id, &look.without_changes())
+            }
+            result => result,
         }
-        let (theme, folder, dark) = self.open(id, look)?;
+    }
+
+    /// As `prepare`, but changes that cannot be used are an error.
+    pub fn prepare_as_asked(&self, id: &str, look: &Look) -> Result<Skin, String> {
+        let mut skin = self.as_asked(id, look)?;
+        let Some(folder) = skin.folder.clone().filter(|_| !skin.missing().is_empty()) else {
+            return Ok(skin);
+        };
+        let dark = self.open(id, look)?.2;
         let program = std::env::current_exe().map_err(|error| error.to_string())?;
-        let clips = prepare(&folder, self.cache(dark), CONVERSION_LIMIT, |theme, out| {
-            let mut command = Command::new(program);
+        let convert = |theme: &Path, out: &Path, only: &[String]| {
+            let mut command = Command::new(&program);
             command.arg("convert-theme").arg(theme).arg(out);
             if dark {
                 command.arg("--dark");
             }
+            for file in only {
+                command.arg("--only").arg(file);
+            }
             command
+        };
+        skin.clips = prepare(&folder, self.cache(dark), CONVERSION_LIMIT, |theme, out| {
+            convert(theme, out, &[])
         })?;
-        Ok(Skin {
-            theme,
-            clips,
-            folder: Some(folder),
-        })
+        // Drawings the owner picked that the theme itself does not use.
+        let more = skin.missing();
+        if !more.is_empty() {
+            prepare_more(&skin.clips, &more, CONVERSION_LIMIT, |out| {
+                convert(&folder, out, &more)
+            })?;
+        }
+        Ok(skin)
     }
 }
 
@@ -202,6 +284,7 @@ mod tests {
         let slow = Look {
             variant: Some("slow".into()),
             dark: true,
+            overrides: None,
         };
         let (theme, _, dark) = themes.open("blob", &slow).unwrap();
         let plain = themes.open("blob", &Look::default()).unwrap().0;
@@ -211,6 +294,28 @@ mod tests {
         assert_eq!(found, ("slow".into(), 9000.0, false));
         assert_eq!(plain.variant, "default");
         assert_ne!(plain.timings.yawn_duration, 9000.0);
+    }
+
+    #[test]
+    fn changes_to_a_built_in_theme() {
+        let themes = Themes::new(Path::new("/nonexistent/clawd"));
+        let look = |file: &str| Look {
+            overrides: Some(serde_json::json!({"states": {"error": {"file": file}}})),
+            ..Look::default()
+        };
+        let shown = |look: &Look| {
+            let theme = themes.ready(DEFAULT, look).unwrap().theme;
+            theme.files_for(State::Error.into())[0].clone()
+        };
+        let own = shown(&Look::default());
+        let drawings = themes.drawings(DEFAULT);
+        let other = drawings.iter().find(|file| **file != own).unwrap();
+        assert_eq!(shown(&look(other)), *other);
+        // One the theme does not have is left out, and refused when it is asked for.
+        assert_eq!(shown(&look("gone.svg")), own);
+        assert!(themes.prepare_as_asked(DEFAULT, &look("gone.svg")).is_err());
+        let unchanged = themes.unchanged(DEFAULT, &look(other)).unwrap();
+        assert_eq!(unchanged.files_for(State::Error.into())[0], own);
     }
 
     #[test]

@@ -3,11 +3,13 @@
 //! (`platform` on macOS) draws it; `apps/desktop` connects the two.
 
 mod agents;
+mod animations;
 mod channels;
 mod quota;
 mod recap;
 mod tabs;
 
+pub use animations::THEME_WORDS;
 pub use tabs::{not_shown, tabs};
 
 /// Keychain accounts the channel tabs save into, as `channels::secrets` names them.
@@ -142,9 +144,13 @@ static RECORDED: LazyLock<HashMap<String, Words>> = LazyLock::new(|| {
         .collect()
 });
 
+fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> {
+    OWN.iter().chain(channels::OWN).chain(animations::OWN)
+}
+
 /// The words for `key`, or `None` when there are none.
 pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
-    if let Some((_, en, pt)) = (OWN.iter().chain(channels::OWN)).find(|(own, ..)| *own == key) {
+    if let Some((_, en, pt)) = own_words().find(|(own, ..)| *own == key) {
         return Some(if lang == Lang::Portuguese { pt } else { en });
     }
     if let Some(found) = RECORDED[lang.id()].get(key) {
@@ -158,7 +164,7 @@ pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
 
 /// The key itself, when it has words; lets a description name `…Desc` only when it exists.
 fn word(key: &str) -> Option<&'static str> {
-    if let Some((own, ..)) = (OWN.iter().chain(channels::OWN)).find(|(own, ..)| *own == key) {
+    if let Some((own, ..)) = own_words().find(|(own, ..)| *own == key) {
         return Some(own);
     }
     RECORDED["en"]

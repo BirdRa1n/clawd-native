@@ -46,15 +46,26 @@ fn main() -> std::io::Result<()> {
     let mut arguments = std::env::args_os().skip(1);
     if arguments.next().is_some_and(|mode| mode == "convert-theme") {
         let (Some(folder), Some(out)) = (arguments.next(), arguments.next()) else {
-            let usage = "usage: convert-theme <folder> <out> [seconds] [--dark]";
+            let usage = "usage: convert-theme <folder> <out> [seconds] [--dark] [--only <file>]...";
             return Err(std::io::Error::other(usage));
         };
         let rest: Vec<_> = arguments.collect();
         let dark = rest.iter().any(|argument| argument == "--dark");
-        let seconds = (rest.iter()).find_map(|text| text.to_str()?.parse().ok());
+        let only: Vec<String> = (rest.windows(2).filter(|pair| pair[0] == "--only"))
+            .filter_map(|pair| pair[1].to_str().map(String::from))
+            .collect();
+        // Not the name of a drawing.
+        let first = rest.first().and_then(|text| text.to_str());
+        let seconds = first.and_then(|text| text.parse().ok());
         limit_conversion(seconds.map_or(themes::CONVERSION_LIMIT, Duration::from_secs));
-        match theme::convert_look(folder.as_ref(), out.as_ref(), dark) {
-            Ok(_) => return Ok(()),
+        let (folder, out) = (folder.as_ref(), out.as_ref());
+        let converted = if only.is_empty() {
+            theme::convert_look(folder, out, dark).map(drop)
+        } else {
+            theme::convert_only(folder, out, dark, &only)
+        };
+        match converted {
+            Ok(()) => return Ok(()),
             Err(problem) => {
                 eprintln!("{problem}");
                 std::process::exit(1);

@@ -12,7 +12,7 @@ const { SCHEMA } = prefs;
 
 // Object and array keys whose normalizer this version follows; the rest are kept as they are.
 const NORMALIZED = [
-  "shortcuts", "petTint", "themeAppearance", "themeVariant", "textScaleByDisplay",
+  "shortcuts", "petTint", "themeAppearance", "themeVariant", "themeOverrides", "textScaleByDisplay",
   "settingsWindowBounds", "dashboardWindowBounds",
 ];
 
@@ -48,6 +48,20 @@ const OBJECT_INPUTS = {
   petTint: ["gold", "none", "bogus", { clawd: "gold", pebble: "none", "bad id!": "gold", x: "bogus" }, [], null, 3],
   themeAppearance: [{ clawd: "dark", pebble: "light", x: "dim", "": "dark", ".x": "dark" }, "dark", []],
   themeVariant: [{ clawd: "chill", x: "", y: 3 }, [], "a"],
+  themeOverrides: [
+    { clawd: {
+      error: { disabled: true }, attention: { disabled: false }, sweeping: { disabled: true, file: "a.svg" },
+      states: { sweeping: { file: "b.svg", junk: 1 }, "": { file: "c.svg" }, carrying: "x", thinking: { transition: { in: 1, out: "2" }, durationMs: 5 } },
+      tiers: { workingTiers: { "a.svg": { file: "b.svg", disabled: true }, "c.svg": {} }, jugglingTiers: [], other: { "a.svg": { file: "b.svg" } } },
+      timings: { autoReturn: { error: 500, attention: "x" }, minDisplay: { error: 1 } },
+      idleAnimations: { "a.svg": { durationMs: 900, transition: {} } },
+      reactions: { drag: { file: "a.svg", durationMs: 900 }, double: { durationMs: 900 }, other: { file: "a.svg" } },
+      hitbox: { wide: { "a.svg": true, "b.svg": 1, "c.svg": false }, tall: { "a.svg": true } },
+      sounds: { complete: { file: "../x/complete.mp3", originalName: "C:\\music\\Ding.mp3" }, "bad name": { file: "a.mp3" },
+        confirm: { file: ".." }, long: { file: "a.mp3", originalName: "n".repeat(300) }, plain: { file: "a.mp3", originalName: "" } },
+    }, empty: {}, list: [], drag: { reactions: { drag: { durationMs: 900 } } } },
+    [], "x", null, {},
+  ],
   textScaleByDisplay: [{ "1": 1.2, "2": 0.5, "3": 1.6, " ": 1, "4": "1" }, [], 2,
     Object.fromEntries(Array.from({ length: 20 }, (_, i) => [String(i), 1]))],
   settingsWindowBounds: [{ x: 10.4, y: -20.6, width: 800, height: 600 }, { x: 1, y: 1, width: 0, height: 5 },

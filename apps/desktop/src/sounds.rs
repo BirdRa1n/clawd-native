@@ -1,5 +1,6 @@
 //! A sound when the work is done and one when the agent needs the user.
 
+use crate::themes::Skin;
 use clawd_core::State;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -27,7 +28,7 @@ impl Cue {
         }
     }
 
-    fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Self::Complete => "complete",
             Self::Confirm => "confirm",
@@ -44,34 +45,47 @@ impl Cue {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Source {
-    Theme(PathBuf),
+    /// The theme's, or one the owner picked.
+    File(PathBuf),
     Own(Cue),
 }
 
 pub struct Sounds {
     /// For the app's own ones: the player reads files.
     folder: PathBuf,
+    /// The ones the owner picked, in a folder per theme.
+    picked: PathBuf,
     last: Cell<Option<u64>>,
 }
 
 impl Sounds {
-    pub fn new(folder: PathBuf) -> Self {
+    /// `own` is `~/.clawd-native`.
+    pub fn new(own: &Path) -> Self {
         Self {
-            folder,
+            folder: own.join("sounds"),
+            picked: own.join("sound-overrides"),
             last: Cell::default(),
         }
     }
 
-    /// `folder` is that of an outside theme, `volume` from 0 to 1. Does not wait for the sound.
-    pub fn play(&self, cue: Cue, theme: &Theme, folder: Option<&Path>, volume: f64, now_ms: u64) {
-        let Some(source) = choose(cue, theme, folder).filter(|_| self.is_quiet(now_ms)) else {
+    /// As `play_now`, unless another sound played a moment ago.
+    pub fn play(&self, cue: Cue, skin: &Skin, picked: Option<&str>, volume: f64, now_ms: u64) {
+        if self.source(cue, skin, picked).is_some() && self.is_quiet(now_ms) {
+            self.play_now(cue, skin, picked, volume);
+        }
+    }
+
+    /// `picked` is the owner's file for this theme and sound, `volume` from 0 to 1. Does not
+    /// wait for the sound.
+    pub fn play_now(&self, cue: Cue, skin: &Skin, picked: Option<&str>, volume: f64) {
+        let Some(source) = self.source(cue, skin, picked) else {
             return;
         };
         let own = self.folder.join(format!("{}.wav", cue.name()));
         std::thread::spawn(move || {
             let play = || -> io::Result<()> {
                 let file = match source {
-                    Source::Theme(file) => file,
+                    Source::File(file) => file,
                     Source::Own(cue) => {
                         write_if_changed(&own, cue.own_sound())?;
                         own
@@ -92,6 +106,21 @@ impl Sounds {
         });
     }
 
+    fn source(&self, cue: Cue, skin: &Skin, picked: Option<&str>) -> Option<Source> {
+        let own = choose(cue, &skin.theme, skin.folder.as_deref())?;
+        let picked = picked.map(|file| self.picked_folder(&skin.theme.id).join(file));
+        Some(
+            picked
+                .filter(|file| file.is_file())
+                .map_or(own, Source::File),
+        )
+    }
+
+    /// Where the owner's sounds for a theme are.
+    pub fn picked_folder(&self, theme: &str) -> PathBuf {
+        self.picked.join(theme)
+    }
+
     /// Whether enough time has passed. If so, the time starts again.
     fn is_quiet(&self, now_ms: u64) -> bool {
         let quiet = self.last.get().is_none_or(|last| now_ms >= last + QUIET);
@@ -106,7 +135,40 @@ impl Sounds {
 fn choose(cue: Cue, theme: &Theme, folder: Option<&Path>) -> Option<Source> {
     let name = theme.sounds.get(cue.name())?.as_deref()?;
     let found = folder.and_then(|folder| find_sound(folder, name));
-    Some(found.map_or(Source::Own(cue), Source::Theme))
+    Some(found.map_or(Source::Own(cue), Source::File))
+}
+
+/// The kinds of sound that can be picked. The original also takes `.ogg`, which the player of
+/// macOS does not read.
+pub const KINDS: [&str; 5] = ["mp3", "wav", "m4a", "aac", "flac"];
+const MAX_SOUND_BYTES: u64 = 20 * 1024 * 1024;
+
+/// Copies a sound to the theme's folder of picked ones, in place of the one before it, and
+/// gives the name it has there. The error is for people.
+pub fn keep_picked(from: &Path, folder: &Path, cue: Cue) -> Result<String, String> {
+    let kind = from.extension().and_then(|kind| kind.to_str());
+    let kind = kind.unwrap_or_default().to_lowercase();
+    if !KINDS.contains(&kind.as_str()) {
+        return Err(format!("not one of {}", KINDS.join(", ")));
+    }
+    let copy = || -> io::Result<String> {
+        let found = fs::metadata(from)?;
+        if !found.is_file() || found.len() > MAX_SOUND_BYTES {
+            return Err(io::Error::other("larger than 20 MB, or not a file"));
+        }
+        fs::create_dir_all(folder)?;
+        let name = format!("{}.{kind}", cue.name());
+        // First beside it: the sound picked may be this same file.
+        let copy = folder.join(format!(".{name}.new"));
+        fs::copy(from, &copy)?;
+        fs::rename(copy, folder.join(&name))?;
+        for other in KINDS.iter().filter(|other| **other != kind) {
+            // Our own copy of the one before.
+            let _ = fs::remove_file(folder.join(format!("{}.{other}", cue.name())));
+        }
+        Ok(name)
+    };
+    copy().map_err(|error| error.to_string())
 }
 
 fn write_if_changed(path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -142,12 +204,49 @@ mod tests {
 
     #[test]
     fn one_sound_in_ten_seconds() {
-        let sounds = Sounds::new(PathBuf::new());
+        let sounds = Sounds::new(Path::new(""));
         let played: Vec<_> = [0, 1, 9_999, 10_000, 10_001, 25_000]
             .into_iter()
             .filter(|at| sounds.is_quiet(*at))
             .collect();
         assert_eq!(played, [0, 10_000, 25_000]);
+    }
+
+    #[test]
+    fn the_picked_sound_wins_while_its_file_is_there() {
+        let root = std::env::temp_dir().join(format!("clawd-picked-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let sounds = Sounds::new(&root);
+        let skin = |sounds: &str| Skin {
+            theme: theme(sounds),
+            clips: PathBuf::new(),
+            folder: None,
+        };
+        let folder = sounds.picked_folder("t");
+        let pick = |name: &str| {
+            fs::write(root.join(name), name).unwrap();
+            keep_picked(&root.join(name), &folder, Cue::Complete)
+        };
+        assert_eq!(pick("Ding.MP3").unwrap(), "complete.mp3");
+        assert_eq!(pick("Boo.wav").unwrap(), "complete.wav");
+        assert!(pick("song.ogg").is_err());
+        assert!(keep_picked(&root, &folder, Cue::Complete).is_err());
+        let left: Vec<_> = fs::read_dir(&folder).unwrap().flatten().collect();
+        assert_eq!(left.len(), 1, "{left:?}");
+
+        let source = |json: &str, file| sounds.source(Cue::Complete, &skin(json), file);
+        let file = Source::File(folder.join("complete.wav"));
+        let found = [
+            source("{}", Some("complete.wav")),
+            source("{}", Some("complete.mp3")),
+            source("{}", None),
+            // The theme wants silence there: the original offers no sound to change.
+            source(r#"{"complete": null}"#, Some("complete.wav")),
+        ];
+        fs::remove_dir_all(&root).unwrap();
+        let own = Some(Source::Own(Cue::Complete));
+        assert_eq!(found, [Some(file), own.clone(), own, None]);
     }
 
     #[test]
@@ -164,7 +263,7 @@ mod tests {
         let inside = folder.join("sounds/done.mp3").canonicalize().unwrap();
         assert_eq!(
             chosen(r#"{"complete": "done.mp3"}"#),
-            Some(Source::Theme(inside))
+            Some(Source::File(inside))
         );
         for other in [
             "../../secret.mp3",

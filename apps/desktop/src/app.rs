@@ -13,6 +13,7 @@ use crate::tools;
 use ::channels::remote::Verdict;
 
 mod settings_window;
+mod theme_tabs;
 mod tools_menu;
 
 use agents::claude::{self, Hook, HookStatus};
@@ -87,6 +88,10 @@ pub struct App {
     settings_tab: Cell<usize>,
     /// Which tool its AI tools tab shows, once picked.
     settings_agent: Cell<Option<usize>>,
+    /// The themes the Theme tab lists, and what *Animation & sound* shows.
+    theme_choices: RefCell<Vec<String>>,
+    anim_slot: RefCell<Option<theme::Slot>>,
+    anim_files: RefCell<Vec<String>>,
     /// Until the next tool bubble closes unanswered, when the owner asked for that.
     bubble_timer: Timer,
     server: RefCell<Option<Server>>,
@@ -180,7 +185,7 @@ impl App {
         // Waits for the conversion with the built-in theme.
         let later = chosen.filter(|_| ready.is_none());
         let skin = ready.unwrap_or_else(Skin::fallback);
-        let rules = skin.theme.rules();
+        let rules = theme_tabs::rules_for(&settings, &skin.theme);
         let reactions = Reactions::new(skin.theme.reaction_rules(), 0, random);
         let (share, keep, kept) = settings.sizing();
         let mut sizing = Sizing::new(share, keep);
@@ -253,7 +258,7 @@ impl App {
                 machine: RefCell::new(Machine::new(rules, 0)),
                 reactions: RefCell::new(reactions),
                 spin: RefCell::default(),
-                sounds: Sounds::new(own.join("sounds")),
+                sounds: Sounds::new(&own),
                 started: Instant::now(),
                 timer: Timer::new(mtm, on_fire),
                 wakes_at: Cell::default(),
@@ -270,6 +275,9 @@ impl App {
                 settings_rows: RefCell::default(),
                 settings_tab: Cell::default(),
                 settings_agent: Cell::default(),
+                theme_choices: RefCell::default(),
+                anim_slot: RefCell::default(),
+                anim_files: RefCell::default(),
                 bubble_timer: Timer::new(mtm, on_overdue),
                 server: RefCell::default(),
                 mini_rules: Cell::new(None),
@@ -833,9 +841,10 @@ impl App {
 
     fn play(&self, cue: Cue, now: u64) {
         if !self.asleep.get() && !self.settings.borrow().is_muted() {
-            let Skin { theme, folder, .. } = self.pet.skin();
-            let volume = self.settings.borrow().volume();
-            (self.sounds).play(cue, &theme, folder.as_deref(), volume, now);
+            let (skin, settings) = (self.pet.skin(), self.settings.borrow());
+            let picked = settings.picked_sound(&skin.theme.id, cue.name());
+            let picked = picked.map(|(file, _)| file);
+            (self.sounds).play(cue, &skin, picked, settings.volume(), now);
         }
     }
 
@@ -1027,7 +1036,8 @@ impl App {
             return;
         }
         let shown = result.and_then(|skin| {
-            let rules = (skin.theme.rules(), skin.theme.reaction_rules());
+            let rules = theme_tabs::rules_for(&self.settings.borrow(), &skin.theme);
+            let rules = (rules, skin.theme.reaction_rules());
             self.pet.set_skin(skin).map_err(|error| error.to_string())?;
             Ok(rules)
         });
@@ -1056,6 +1066,7 @@ impl App {
                 }
             }
         }
+        self.refresh_settings();
     }
 
     fn explain_theme(&self, id: &str) {
@@ -1084,7 +1095,7 @@ impl App {
         choose_file(
             self.mtm,
             "Choose a theme package (.zip)",
-            "zip",
+            &["zip"],
             move |zip| {
                 std::thread::spawn(move || {
                     let result = theme::import_zip(&zip, &themes.folder);
@@ -1098,15 +1109,7 @@ impl App {
     }
 
     fn open_themes_folder(&self) {
-        let folder = &self.themes.folder;
-        let open = || {
-            std::fs::create_dir_all(folder)?;
-            // Returns at once.
-            std::process::Command::new("/usr/bin/open")
-                .arg(folder)
-                .status()
-        };
-        report(open().map(drop));
+        self.open_folder(&self.themes.folder);
     }
 
     fn install_hooks(&self) {
@@ -2168,5 +2171,6 @@ fn look_for(settings: &Settings, id: &str) -> Look {
     Look {
         variant: settings.variant(id).map(str::to_owned),
         dark: settings.appearance(id).is_dark(system_is_dark()),
+        overrides: settings.overrides(id).cloned(),
     }
 }

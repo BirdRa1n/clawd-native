@@ -8,6 +8,9 @@ use serde::Deserialize;
 struct Trace {
     until: u64,
     tolerance_ms: u64,
+    /// The drawings the owner switched off.
+    #[serde(default)]
+    off: Vec<String>,
     steps: Vec<Step>,
     shown: Vec<Entry>,
     listed: Vec<Listed>,
@@ -144,6 +147,9 @@ fn matches_the_original() {
         let rules = Rules {
             hints: design(),
             completion_hints: design(),
+            off: (trace.off.iter())
+                .filter_map(|n| State::from_name(n))
+                .collect(),
             ..Rules::default()
         };
         let mut machine = Machine::new(rules, 0);

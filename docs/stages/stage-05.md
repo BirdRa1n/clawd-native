@@ -96,8 +96,27 @@ Memory, release build: 30 MB with the AI tools tab open and 28 MB about 30 s aft
 
 The Theme tab (list, detail with appearance, colour and variant, import) and *Animation & sound* (`themeOverrides`: which file plays for each state, sounds on or off).
 
-- [ ] **Step 1:** tests from the original's override rules.
-- [ ] **Step 2:** implement.
+- [x] **Step 1:** tests from the original's override rules.
+- [x] **Step 2:** implement.
+
+Done:
+
+- `tools/record-theme-overrides.cjs` records the original's rules: 28 changed themes, 102 edits and the list of animations of 5 themes. `tools/record-prefs.cjs` and `tools/record-states.cjs` gained `themeOverrides` and two stories with states switched off.
+- **Theme tab:** the theme (one that cannot be used is marked, and explained when picked), its variant, light or dark, and colour, each only if the theme offers it; import, open the folder, refresh, and delete a theme of the owner's (asks first; its folder goes to the Trash).
+- **Animation & sound tab:** one animation at a time, picked from a list: drawing, fades, time, wide click area, preview and reset. Five states can be switched off. The two sounds can be changed, played and reset. All changes can be exported, imported and undone.
+- A change is saved only if the theme can be shown with it. If a picked drawing disappears later, the theme's own is used and the change stays saved.
+
+Different from the original:
+
+- An undeclared fade shows as 0 ms, which is what is drawn; the original's window says 150.
+- `.ogg` sounds cannot be picked: the macOS player does not read them.
+- The deleted theme goes to the Trash instead of being erased.
+
+Measured (release, about 5 s open and 7 s after closing): Theme 28 and 27 MB, *Animation & sound* 36 and 32 MB, General 29 and 27 MB. The limit of 23 MB after closing is still **not met**, and *Animation & sound* is the worst tab.
+
+Not done: official theme downloads, accessories, Codex pets (the import row's words still mention them), pictures of the drawings, the default idle drawing (`idleVisual`).
+
+Not tested: the two tabs by hand (a temporary driver, not kept, used most of their rows in the debug app and drew the pages); the file panels to pick a sound, export and import; the two questions asked before deleting a theme and restoring its defaults; that the deleted theme reached the Trash (it left the themes folder, but this session may not read the Trash).
 
 ### Task 6: Dashboard and quick select
 

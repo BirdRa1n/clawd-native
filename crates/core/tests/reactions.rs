@@ -282,3 +282,21 @@ fn no_idle_drawing_while_walking() {
     pet.hold(false, 30_000);
     assert_eq!(pet.next_wake(), Some(30_000 + IDLE_AFTER));
 }
+
+#[test]
+fn a_preview_plays_over_any_state() {
+    let mut pet = reactions(0.0);
+    pet.state_changed(State::Working, 1_000);
+    pet.preview("happy".into(), 3_000, 2_000);
+    assert_eq!(pet.file(), Some("happy"));
+    assert_eq!(pet.next_wake(), Some(5_000));
+    pet.tick(5_000);
+    assert_eq!(pet.file(), None);
+    // What the pet has to say comes first, and a sleeping pet is left alone.
+    pet.preview("happy".into(), 3_000, 6_000);
+    pet.state_changed(State::Notification, 6_500);
+    assert_eq!(pet.file(), None);
+    pet.set_do_not_disturb(true, 7_000);
+    pet.preview("happy".into(), 3_000, 8_000);
+    assert_eq!(pet.file(), None);
+}

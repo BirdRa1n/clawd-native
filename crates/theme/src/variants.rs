@@ -106,7 +106,10 @@ fn patch(raw: &Map<String, Value>, spec: &Map<String, Value>) -> Map<String, Val
     patched
 }
 
-fn deep_merge(base: &Map<String, Value>, change: &Map<String, Value>) -> Map<String, Value> {
+pub(crate) fn deep_merge(
+    base: &Map<String, Value>,
+    change: &Map<String, Value>,
+) -> Map<String, Value> {
     let mut merged = base.clone();
     for (key, value) in change {
         let next = match (merged.get(key), value) {

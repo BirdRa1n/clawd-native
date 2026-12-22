@@ -31,7 +31,7 @@ pub use alert::{Confirm, confirm, show_alert};
 pub use appearance::{AppearanceMonitor, system_is_dark};
 pub use area_picker::{AreaPicker, PickerText, prefers_portuguese};
 pub use bubble::{Bubble, BubbleChoice, BubbleText};
-pub use choose_file::choose_file;
+pub use choose_file::{choose_file, choose_where_to_save, move_to_trash};
 pub use cursor::{CursorMonitor, cursor_position};
 pub use display_link::FrameClock;
 pub use displays::{DisplayMonitor, screens, work_areas};

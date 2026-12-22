@@ -294,3 +294,15 @@ The limit of 23 MB after closing is still not met. At rest, with a review comman
 A picture takes about 0.4 ms to make and 0.2 ms to give to the system. What the system's compositor (`dwm.exe`) adds was not measured.
 
 **Open:** in two earlier runs the main thread used about 0.9 s of processor within a few seconds, once right after the first event and once about half a minute after the start. It did not happen again in the 44 s sampled, nor with every message timed. The computer was in use, so it may have been the mouse on the pet; the cause is not known.
+
+### Smoother motion on Windows
+
+2026-12-22, the same computer and way of counting, after loops went from 12 to 24 changes a second and walks from 30 to 60 frames.
+
+| | Before | After |
+|---|---|---|
+| Awake, nothing to do | 0.46% | 1.13% (one sample of 8 s) |
+| Working | 0.8% | 1.2 to 1.7% (10 samples of 2 s, the mouse still in most) |
+| Walking, 64 moves a second | not measured | 6 to 8% (samples of 1 s) |
+
+Walking is above the target of 5%, as on macOS, and only lasts while the pet walks.

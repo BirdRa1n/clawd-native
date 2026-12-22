@@ -442,8 +442,8 @@ pub struct FrameClock {
     running: Cell<bool>,
 }
 
-/// Two ticks of the system's own clock: a little over 30 frames per second.
-pub(super) const FRAME: Duration = Duration::from_millis(30);
+/// One tick of the system's own clock: a little over 60 frames per second.
+pub(super) const FRAME: Duration = Duration::from_millis(15);
 
 impl FrameClock {
     pub(super) fn new(every: Duration, on_frame: impl Fn() + 'static) -> Self {

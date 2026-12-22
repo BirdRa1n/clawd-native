@@ -7,7 +7,8 @@ use super::canvas::{Canvas, Colour, round};
 use super::picture::{Affine, Picture, Target, draw};
 use crate::{ColorMatrix, Fade, Rect};
 use anim::{
-    Clip, Layer, Pose, Property, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks, reach, steps,
+    Clip, Easing, Layer, Pose, Property, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks,
+    reach, steps,
 };
 use std::collections::HashMap;
 use std::io;
@@ -37,6 +38,7 @@ impl Played {
             iterations,
             alternate,
             fill_forwards,
+            fill_backwards,
             ..
         } = self.track;
         let (Some(first), Some(last)) = (self.held.first(), self.held.last()) else {
@@ -57,7 +59,8 @@ impl Played {
         };
         let t = t_ms - delay_ms;
         if t < 0.0 {
-            return (base, Some(-t));
+            let pose = if fill_backwards { over(first.1) } else { base };
+            return (pose, Some(-t));
         }
         let cycles = t / duration_ms;
         if let Some(count) = iterations.filter(|count| cycles >= *count) {
@@ -96,7 +99,7 @@ impl Played {
 }
 
 /// What the program moves on top of what a named layer plays: made wider, and then moved.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Moved {
     width: f64,
     shift: f64,
@@ -108,6 +111,61 @@ const UNMOVED: Moved = Moved {
     shift: 0.0,
     place: [0.0; 2],
 };
+
+impl Moved {
+    /// On the way to `to`, at this share of it.
+    fn toward(self, to: Self, share: f64) -> Self {
+        let mix = |a: f64, b: f64| a + (b - a) * share;
+        Self {
+            width: mix(self.width, to.width),
+            shift: mix(self.shift, to.shift),
+            place: [0, 1].map(|axis| mix(self.place[axis], to.place[axis])),
+        }
+    }
+}
+
+/// `transition: transform 0.2s ease-out`, as in the original's drawings.
+const GLIDE_MS: f64 = 200.0;
+const EASE_OUT: Easing = Easing::CubicBezier([0.0, 0.0, 0.58, 1.0]);
+
+/// A layer the program can move.
+struct Named {
+    pivot: [f64; 2],
+    to: Moved,
+    seen: Moved,
+    /// Where it comes from and since when, until it is there.
+    glide: Option<(Moved, f64)>,
+}
+
+impl Named {
+    /// Moves it, gliding from where it is seen if there is a `now`. Whether anything changed.
+    fn go(&mut self, to: Moved, now: Option<f64>) -> bool {
+        if self.to == to {
+            return false;
+        }
+        self.to = to;
+        self.glide = now.map(|now| (self.seen, now));
+        if now.is_none() {
+            self.seen = to;
+        }
+        true
+    }
+
+    /// Brings what is seen to this moment. Whether it still moves.
+    fn advance(&mut self, now: f64) -> bool {
+        let Some((from, since)) = self.glide else {
+            return false;
+        };
+        let share = ((now - since) / GLIDE_MS).max(0.0);
+        if share >= 1.0 {
+            self.glide = None;
+            self.seen = self.to;
+            return false;
+        }
+        self.seen = from.toward(self.to, EASE_OUT.apply(share));
+        true
+    }
+}
 
 struct Node {
     source: Layer,
@@ -125,8 +183,10 @@ struct Drawing {
     view_box: [f64; 4],
     /// Where the canvas goes in the window, in points from the top left corner.
     area: Rect,
-    /// Which layers can be moved, and what each turns around.
-    named: HashMap<String, ([f64; 2], Moved)>,
+    /// Which layers can be moved.
+    named: HashMap<String, Named>,
+    /// Whether it was ever drawn: before that there is nowhere to glide from.
+    seen: bool,
     points_per_unit: f64,
     pixels_per_point: f64,
     dir: PathBuf,
@@ -153,6 +213,7 @@ impl Drawing {
             view_box: clip.view_box,
             area,
             named,
+            seen: false,
             points_per_unit,
             pixels_per_point: scale,
             dir: dir.to_path_buf(),
@@ -229,7 +290,7 @@ impl Drawing {
         }
         let moved = (node.source.id.as_ref()).and_then(|id| self.named.get(id));
         let around = match moved {
-            Some((_, moved)) => Affine::scale(moved.width, 1.0)
+            Some(Named { seen: moved, .. }) => Affine::scale(moved.width, 1.0)
                 .then(Affine::translate(moved.shift, 0.0))
                 .then(Affine::translate(moved.place[0], moved.place[1]))
                 .then(around),
@@ -258,13 +319,19 @@ impl Drawing {
     }
 
     fn turn_back(&mut self, mirror: &Option<Vec<(String, f64)>>) {
-        for (id, (_, moved)) in &mut self.named {
+        for (id, named) in &mut self.named {
             let width = (mirror.iter().flatten()).find(|(own, _)| own == id);
-            match width {
-                Some((_, width)) => (moved.width, moved.shift) = (-1.0, *width),
-                None if moved.width < 0.0 => (moved.width, moved.shift) = (1.0, 0.0),
-                None => {}
-            }
+            let (width, shift) = match width {
+                Some((_, width)) => (-1.0, *width),
+                None if named.to.width < 0.0 => (1.0, 0.0),
+                None => continue,
+            };
+            let to = Moved {
+                width,
+                shift,
+                ..named.to
+            };
+            named.go(to, None);
         }
     }
 }
@@ -297,10 +364,16 @@ fn build(
     tint: &[ColorMatrix],
     around: f64,
     density: f64,
-    named: &mut HashMap<String, ([f64; 2], Moved)>,
+    named: &mut HashMap<String, Named>,
 ) -> io::Result<Node> {
     if let Some(id) = &source.id {
-        named.insert(id.clone(), (source.origin, UNMOVED));
+        let still = Named {
+            pivot: source.origin,
+            to: UNMOVED,
+            seen: UNMOVED,
+            glide: None,
+        };
+        named.insert(id.clone(), still);
     }
     let inner = around * largest_scale(source);
     let children = (source.children.iter())
@@ -373,7 +446,10 @@ pub(super) struct Player {
 }
 
 /// While something moves smoothly, in milliseconds.
-const FRAME_MS: f64 = 30.0;
+const FRAME_MS: f64 = 15.0;
+/// Half a tick of the system's clock, which wakes the program that much too late on average: what
+/// is drawn is what belongs in the middle until the next tick.
+const AHEAD_MS: f64 = 8.0;
 
 /// Wide and flat first, then a small bounce: the original's keyframes, at full strength.
 const SQUASH: [(f64, [f64; 2]); 6] = [
@@ -552,23 +628,31 @@ impl Player {
 
     /// Moves a named layer, in viewBox units, on top of whatever it is playing.
     pub fn set_offset(&mut self, id: &str, dx: f64, dy: f64) -> bool {
-        let named = self.drawing.as_mut().and_then(|it| it.named.get_mut(id));
-        named.is_some_and(|(_, moved)| std::mem::replace(&mut moved.place, [dx, dy]) != [dx, dy])
+        self.glide(id, |named| Moved {
+            place: [dx, dy],
+            ..named.to
+        })
     }
 
     /// Makes a named layer wider around its pivot and moves it.
     pub fn set_stretch(&mut self, id: &str, width: f64, dx: f64) -> bool {
-        let named = self.drawing.as_mut().and_then(|it| it.named.get_mut(id));
-        named.is_some_and(|([pivot, _], moved)| {
-            let place = [*pivot * (1.0 - width) + dx, 0.0];
-            let same = (moved.width, moved.place) == (width, place);
-            *moved = Moved {
-                width,
-                shift: 0.0,
-                place,
-            };
-            !same
+        self.glide(id, |named| Moved {
+            width,
+            shift: 0.0,
+            place: [named.pivot[0] * (1.0 - width) + dx, 0.0],
         })
+    }
+
+    /// From where it is seen now, so a cursor that goes on moving never makes the eyes jump. At
+    /// once while the drawing stands still or was not seen yet.
+    fn glide(&mut self, id: &str, to: impl Fn(&Named) -> Moved) -> bool {
+        let now = self.now();
+        let Some(drawing) = &mut self.drawing else {
+            return false;
+        };
+        let glides = drawing.seen && matches!(self.clock, Clock::Running { .. });
+        let named = drawing.named.get_mut(id);
+        named.is_some_and(|named| named.go(to(named), glides.then_some(now)))
     }
 
     pub fn play(&mut self) {
@@ -631,7 +715,7 @@ impl Player {
 
     /// Draws this moment. Returns how long it stays as it is, in milliseconds, if it changes.
     pub fn draw(&mut self, canvas: &mut Canvas, size: [f64; 2], scale: f64) -> Option<f64> {
-        let now = self.now();
+        let now = self.now() + AHEAD_MS;
         canvas.clear();
         let over = |once: &Once| once.progress(now).is_none();
         if self.squash.as_ref().is_some_and(|(once, ..)| over(once)) {
@@ -683,7 +767,13 @@ impl Player {
                 self.appearing = None;
             }
         }
-        if let Some(drawing) = &self.drawing {
+        if let Some(drawing) = &mut self.drawing {
+            drawing.seen = true;
+            for named in drawing.named.values_mut() {
+                if named.advance(now) {
+                    sooner(Some(FRAME_MS));
+                }
+            }
             let (at, running) = match self.clock {
                 Clock::Running { start } => (now - start, true),
                 Clock::Stopped { at_ms } => (at_ms, false),
@@ -737,7 +827,7 @@ fn hue(at: f64) -> Colour {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anim::{Easing, Key};
+    use anim::Key;
 
     fn track(iterations: Option<f64>, alternate: bool, fill_forwards: bool) -> Track {
         let key = |at, x| Key {
@@ -755,13 +845,14 @@ mod tests {
             iterations,
             alternate,
             fill_forwards,
+            fill_backwards: false,
             keys: vec![key(0.0, 0.0), key(1.0, 12.0)],
         }
     }
 
     /// Follows a track by its own word on when it changes, against the clip's own sampling.
     fn follow(track: &Track, until: f64) -> Vec<f64> {
-        let played = Played::new(track, 0.0, 0.5);
+        let played = Played::new(track, 0.0, 0.05);
         let (mut at, mut seen) = (0.0, Vec::new());
         while at < until {
             let (pose, held) = played.at(Pose::IDENTITY, at + 0.001);
@@ -777,15 +868,48 @@ mod tests {
     }
 
     #[test]
-    fn a_track_changes_once_a_tick_and_waits_in_between() {
-        // One wait for the delay, then twelve poses in each second.
-        assert_eq!(follow(&track(Some(1.0), false, true), 9000.0).len(), 14);
-        assert_eq!(follow(&track(Some(2.0), true, true), 9000.0).len(), 26);
-        assert!(follow(&track(None, true, false), 20_500.0).len() <= 242);
+    fn a_track_changes_at_its_rate_and_waits_in_between() {
+        // One wait for the delay, then 60 poses in each second of a motion that ends, and 24
+        // of a loop.
+        assert_eq!(follow(&track(Some(1.0), false, true), 9000.0).len(), 62);
+        assert_eq!(follow(&track(Some(2.0), true, true), 9000.0).len(), 122);
+        assert!(follow(&track(None, true, false), 20_500.0).len() <= 482);
         let still = Played::new(&track(Some(1.0), false, false), 0.0, 0.5);
         assert_eq!(still.at(Pose::IDENTITY, 1600.0), (Pose::IDENTITY, None));
         let back = Played::new(&track(Some(2.0), true, true), 0.0, 0.5);
         assert_eq!(back.at(Pose::IDENTITY, 9000.0).0.translate[0], 0.0);
+        // During the delay, the first pose for one that fills backwards.
+        let base = Pose {
+            translate: [5.0, 0.0],
+            ..Pose::IDENTITY
+        };
+        let mut filled = track(Some(1.0), false, false);
+        assert_eq!(Played::new(&filled, 0.0, 0.5).at(base, 100.0).0, base);
+        filled.fill_backwards = true;
+        let (pose, held) = Played::new(&filled, 0.0, 0.5).at(base, 100.0);
+        assert_eq!((pose.translate[0], held), (0.0, Some(400.0)));
+    }
+
+    #[test]
+    fn a_moved_layer_glides_from_where_it_is_seen() {
+        let at = |x| Moved {
+            place: [x, 0.0],
+            ..UNMOVED
+        };
+        let mut eyes = Named {
+            pivot: [0.0; 2],
+            to: UNMOVED,
+            seen: UNMOVED,
+            glide: None,
+        };
+        assert!(eyes.go(at(10.0), Some(1000.0)) && eyes.advance(1100.0));
+        let half = eyes.seen.place[0];
+        assert!(half > 5.0 && half < 10.0, "fast first: {half}");
+        assert!(!eyes.go(at(10.0), Some(1100.0)), "it is on its way there");
+        assert!(eyes.go(at(0.0), Some(1100.0)) && eyes.advance(1100.0));
+        assert_eq!(eyes.seen.place[0], half, "no jump when it turns around");
+        assert!(!eyes.advance(1300.0));
+        assert!(eyes.seen == UNMOVED);
     }
 
     #[test]

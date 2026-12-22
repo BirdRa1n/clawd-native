@@ -80,8 +80,8 @@ impl Inner {
         let scale = self.panel.scale();
         let held = (self.player.borrow_mut()).draw(canvas, [frame.w, frame.h], scale);
         self.panel.present(canvas);
-        // The system's clock is coarse: what changes within half a frame changes together.
-        next.set(held.map(|ms| Duration::from_secs_f64(ms.max(15.0) / 1000.0)));
+        // The system's clock is coarse: nothing comes sooner than one tick of it.
+        next.set(held.map(|ms| Duration::from_secs_f64(ms / 1000.0).max(FRAME)));
     }
 }
 
@@ -192,7 +192,7 @@ impl PetPanel {
         self.inner.changed(changed);
     }
 
-    /// Calls back about 30 times per second, while it runs.
+    /// Calls back about 60 times per second, while it runs.
     pub fn frame_clock(&self, on_frame: impl Fn() + 'static) -> FrameClock {
         FrameClock::new(FRAME, on_frame)
     }

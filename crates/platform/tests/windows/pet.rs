@@ -143,8 +143,38 @@ pub fn pet(mtm: MainThreadMarker) {
         wait(mtm, 1700);
         assert!(!pet.doing().2 && !pet.doing().3, "both end by themselves");
     }
-    // Only a part of the window.
+    // Eyes glide to where they look, from where they are seen; a new drawing starts there.
     pet.set_paused(false);
+    if !reduce_motion() {
+        let mut eyes = orange.clone();
+        eyes.root.id = Some("eyes".into());
+        pet.load(&eyes, &folder, INSIDE, Fade::default()).unwrap();
+        let seen = |y: f64| pet.shown([10.0, y]).unwrap()[3] > 0;
+        pet.set_layer_offset("eyes", 0.0, 2.0);
+        wait(mtm, 60);
+        assert!(!seen(2.0) && seen(8.0), "there at once");
+        pet.set_layer_offset("eyes", 0.0, 8.0);
+        wait(mtm, 60);
+        assert!(!seen(5.0) && seen(14.0), "on its way");
+        wait(mtm, 300);
+        assert!(!seen(14.0) && seen(18.0), "it got there");
+        // Nothing glides while it stands still.
+        pet.set_paused(true);
+        pet.set_layer_offset("eyes", 0.0, 0.0);
+        wait(mtm, 30);
+        assert!(seen(2.0));
+        pet.set_paused(false);
+    }
+    // Walks have about 60 frames a second.
+    let frames = Rc::new(std::cell::Cell::new(0));
+    let count = frames.clone();
+    let clock = pet.frame_clock(move || count.set(count.get() + 1));
+    clock.start();
+    wait(mtm, 1000);
+    clock.stop();
+    assert!((45..=70).contains(&frames.get()), "{}", frames.get());
+
+    // Only a part of the window.
     pet.load(&orange, &folder, INSIDE, Fade::default()).unwrap();
     pet.set_visible_part(Some([0.0, 10.0]));
     wait(mtm, 60);

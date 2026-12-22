@@ -96,7 +96,8 @@ pub enum Easing {
 }
 
 impl Easing {
-    fn apply(self, t: f64) -> f64 {
+    /// How far the motion is when this share of its time went by.
+    pub fn apply(self, t: f64) -> f64 {
         match self {
             Easing::Linear => t,
             Easing::StepEnd => {

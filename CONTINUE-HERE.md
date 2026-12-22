@@ -22,6 +22,7 @@
 - [ ] **First beta, 0.1.1** ([releasing](docs/releasing.md)): updates built and tried on Windows with releases of a test, merged into `main`. 0.1.0 stayed a draft: it has the old icon. Updating on a Mac was not tried
 - [ ] **Installer for Windows** ([how it works](docs/stages/stage-06.md#the-package)): built and tried in a temporary account on 2026-12-22. It ships with the next version, 0.1.2, whose number and notes the owner decides. The installer for the Mac is the owner's
 - [ ] Stage 11 (Linux): not started
+- [ ] **New documentation** ([design](docs/superpowers/specs/2026-12-22-documentation-redesign-design.md)): in `main` since 2026-12-22, at the owner's request. It covers the installer of 0.1.2 and the zip of 0.1.1; when 0.1.2 is out, the parts about 0.1.1 can go
 
 **Next action:** try an update on a Mac. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
 
@@ -92,7 +93,7 @@ To try it without touching your own settings, start it with another home folder 
 - By the owner, on the pet: clicks beside the pet reach the window behind, typing in another app continues while clicking the pet, motion looks smooth and sharp (also on a display that is not Retina).
 - Text input in GPUI with accents (dead keys) and IME.
 - The original app was never run; the survey comes from code, tests and docs.
-- There are no screenshots.
+- The documentation's front page and guide were looked at in a local viewer, by day and by night, not on GitHub itself.
 - The resource use of the full original app was not measured.
 
 - Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
@@ -152,6 +153,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | The Codex log reader follows subagents, questions, plans, context, titles and limits, replayed against the original's and driven with invented logs; not tried with the real Codex. Full check: 713 Rust tests pass |
 | 2026-12-22 | Installer for Windows in the app's own style, with the folder, an icon on the desktop and opening with Windows; taking the app away disconnects every tool first; updates and installer share the lock, the change of files and the entry in *Installed apps*. The programs no longer need the C runtime of Visual C++. 843 Rust tests and 18 parts with windows pass on Windows, clippy clean; macOS was not compiled |
 | 2026-12-22 | Updates: signed releases, a notice with the notes, *About*, and a new version that puts itself in place and goes back if it does not start. Tried on Windows with test builds: later, skip, cancel, update, a version that does not start, no answer, a changed package. The repository is public. See [releasing](docs/releasing.md) |
+| 2026-12-22 | New documentation: front page, [guide](docs/README.md), gallery, architecture, events, security, themes and building, with recordings and pictures of the app and diagrams from `tools/docs-art.js`. By the owner's decision the pictures show Clawd Alive ([licensing](docs/06-licensing-and-art.md#pictures-of-the-documentation)). The example event, the answers of the server and the smallest theme were tried on an isolated copy of 0.1.1; 113 hook tests pass; no Rust changed, so its tests were not run |
 
 ## Known small problems
 

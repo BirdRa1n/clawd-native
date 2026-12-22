@@ -2,7 +2,8 @@
 //! each channel's first decision back as the bubble's choice. Secrets come from the Keychain.
 
 use channels::Lang;
-use channels::hub::{Channel, Hub, Note, Places, Session};
+use channels::feishu::runner::Config as FeishuApp;
+use channels::hub::{Channel, Hub, Note, Places, Replied, Session};
 use channels::remote::{Entry, Held, Verdict};
 use channels::secrets::Keychain;
 use clawd_core::SessionView;
@@ -133,6 +134,8 @@ impl Channels {
                 eprintln!("channels: {} test {result}", name(channel));
                 None
             }
+            // The app's: see `App::reply_to`.
+            Note::Reply { .. } => None,
         }
     }
 
@@ -159,8 +162,17 @@ impl Channels {
     }
 
     /// Feishu's approver, tied to the app whose credentials are saved now.
-    pub fn bind_feishu(&self, config: &Value) -> Value {
-        self.hub.borrow().bind_feishu_approver(config)
+    pub fn bind_feishu(&self, config: &Value, found: bool) -> Value {
+        self.hub.borrow().bind_feishu_approver(config, found)
+    }
+
+    /// What finds Feishu's approver by email, or why it cannot.
+    pub fn feishu_lookup(&self, config: &Value) -> Result<FeishuApp, &'static str> {
+        self.hub.borrow().feishu_lookup(config)
+    }
+
+    pub fn replied(&self, session: &str, how: Replied) {
+        self.hub.borrow().replied(session, how);
     }
 
     pub fn test(&self, channel: Channel) {

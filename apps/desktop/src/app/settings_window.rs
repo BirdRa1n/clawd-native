@@ -8,6 +8,7 @@ use super::{
 };
 use crate::remote as channels;
 use crate::tools;
+use ::channels::feishu::settings::{Recipient, recipient};
 use ::channels::hub::Channel;
 use agents::claude::{self, StatusLine};
 use agents::install::Status;
@@ -606,7 +607,24 @@ impl App {
                 return self.change_hooks(key, value == true);
             }
             "claudeQuotaCollectionEnabled" => return self.change_claude_quota(value == true),
-            "feishuApproval" => value = self.channels.bind_feishu(&value),
+            "feishuApproval" => {
+                let before = self.settings.borrow().get(key).clone();
+                if before["approverId"] != value["approverId"] {
+                    let text = |field: &str| value[field].as_str().unwrap_or_default().to_owned();
+                    match recipient(&text("approverId"), &text("idType")) {
+                        Recipient::Email(email) => return self.find_feishu_approver(value, email),
+                        Recipient::Invalid(why) => return self.explain_lookup(why),
+                        Recipient::Empty | Recipient::Manual { .. } => {}
+                    }
+                }
+                // One found by email stays so while nothing else of it changes.
+                let same = |field: &str| before[field] == value[field];
+                let found = before["approverSource"] == "lookup"
+                    && ["approverId", "idType", "platform"]
+                        .iter()
+                        .all(|it| same(it));
+                value = self.channels.bind_feishu(&value, found);
+            }
             _ => {}
         }
         // The pet either walks or plays: the original keeps only the one picked last.
@@ -618,6 +636,10 @@ impl App {
         if value == true && !other.is_empty() && self.settings.borrow().flag(other) {
             self.change_setting(other, false.into());
         }
+        self.save_setting(key, value);
+    }
+
+    pub(super) fn save_setting(&self, key: &'static str, value: Value) {
         let saved = self.settings.borrow_mut().set(key, value);
         if self.explain_unsaved(saved) {
             self.apply_setting(key);

@@ -437,7 +437,15 @@ fn a_hand_typed_feishu_approver_is_bound_to_the_saved_app() {
         [(Channel::Feishu, "approver-provenance-unknown".into())]
     );
 
-    let bound = hub.bind_feishu_approver(&typed);
+    let app = hub.feishu_lookup(&typed).unwrap();
+    assert!(app.lark && app.app_id == "cli_a1b2c3d4e5f6");
+    let other = json!({"enabled": true, "platform": "feishu"});
+    let refused = hub.feishu_lookup(&other).unwrap_err();
+    assert_eq!(refused, "credential-platform-mismatch");
+    let found = hub.bind_feishu_approver(&typed, true);
+    assert_eq!(found["approverSource"], "lookup");
+
+    let bound = hub.bind_feishu_approver(&typed, false);
     assert_eq!(bound["approverId"], "ou_abc");
     assert_eq!(bound["approverSource"], "manual");
     assert_eq!(bound["approverBoundPlatform"], "lark");

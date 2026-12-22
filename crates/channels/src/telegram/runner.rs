@@ -102,6 +102,12 @@ enum Command {
     Ask(u64, Payload),
     Finish(u64, Finished),
     Notify(Completion),
+    /// What became of a reply. `done`: the session's notifications take no other.
+    Answer {
+        session: String,
+        text: String,
+        done: bool,
+    },
     Verify,
     Updates(Vec<Value>),
     PollFailed(ErrorClass),
@@ -152,6 +158,15 @@ impl Telegram {
 
     pub fn notify(&self, completion: Completion) {
         let _ = self.commands.send(Command::Notify(completion));
+    }
+
+    /// Tells the person what became of their reply to a notification of this session.
+    pub fn answer(&self, session: String, text: String, done: bool) {
+        let _ = self.commands.send(Command::Answer {
+            session,
+            text,
+            done,
+        });
     }
 
     /// Sends the verification card; [`Event::Verified`] tells how it went.
@@ -248,6 +263,23 @@ struct Worker {
     targets: VecDeque<(i64, String, Instant)>,
 }
 
+/// As it is safe to paste or to hand to a program.
+fn clean(text: &str) -> String {
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    let clean = |c: char| {
+        if c.is_ascii_control() && c != '\n' && c != '\t' {
+            ' '
+        } else {
+            c
+        }
+    };
+    text.chars()
+        .map(clean)
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
 /// Who tapped or wrote, and in which chat.
 struct From {
     user: String,
@@ -297,6 +329,16 @@ impl Worker {
                 }
             }
             Command::Notify(completion) => self.notify(&completion),
+            Command::Answer {
+                session,
+                text,
+                done,
+            } => {
+                if done {
+                    self.targets.retain(|(_, of, _)| *of != session);
+                }
+                let _ = self.send(&format::plain(&text, format::MAX), None);
+            }
             Command::Verify => self.verify(),
             Command::Updates(updates) => {
                 for update in updates {
@@ -755,8 +797,11 @@ impl Worker {
         if let Some(session) = session {
             self.emit(Event::Reply {
                 session,
-                text: text.to_owned(),
+                text: clean(text),
             });
+        } else {
+            let unknown = format::plain(self.word("directSendUnmapped"), format::MAX);
+            let _ = self.send(&unknown, None);
         }
     }
 

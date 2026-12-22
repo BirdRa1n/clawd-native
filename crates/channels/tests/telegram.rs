@@ -441,6 +441,13 @@ fn completions_are_sent_and_their_replies_find_the_session() {
         }
     }
     assert!(events.recv_timeout(Duration::from_millis(300)).is_err());
+    // Once it was handed over, the notification takes no other reply.
+    telegram.answer("s-1".into(), "Queued <ok>".into(), true);
+    assert_eq!(bot.sent(2)[1]["text"], "Queued &lt;ok&gt;");
+    bot.say(USER, "again", Some(100));
+    let refused = bot.sent(3)[2]["text"].as_str().unwrap().to_owned();
+    assert!(refused.contains("newly delivered"), "{refused}");
+    assert!(events.recv_timeout(Duration::from_millis(300)).is_err());
     let _ = &bot.next;
 }
 

@@ -16,6 +16,7 @@ mod recap;
 mod tabs;
 
 pub use animations::THEME_WORDS;
+pub use channels::LOOKUP_WORDS;
 pub use companions::PET_WORDS;
 pub use programs::PROGRAM_WORDS;
 pub use quota::{LINE_WORDS, RING_WORDS};

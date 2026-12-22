@@ -91,7 +91,7 @@ console.log("redact", write("redact.json", redact));
 // --- words (i18n.js), English and Portuguese -----------------------------------------------
 {
   const { i18n } = require(src("i18n.js"));
-  const wanted = (key) => /^(approval|tg|telegram|feishu|lark|slack|mobile|discord|ntfy|elicitation|remote)/i.test(key);
+  const wanted = (key) => /^(approval|tg|telegram|feishu|lark|slack|mobile|discord|ntfy|elicitation|remote|directSend)/i.test(key);
   const words = {};
   for (const lang of ["en", "pt-BR"]) {
     words[lang] = Object.fromEntries(Object.entries(i18n[lang]).filter(([key, value]) => wanted(key) && typeof value === "string"));

@@ -218,6 +218,18 @@ pub(crate) fn telegram() -> Tab {
     }
 }
 
+/// What the app says when it cannot find Feishu's approver by email.
+pub const LOOKUP_WORDS: [&str; 8] = [
+    "feishuApprovalLookupInvalidEmail",
+    "feishuApprovalLookupMissingCredentials",
+    "feishuApprovalLookupInvalidAppId",
+    "feishuApprovalLookupCredentialProvenanceUnknown",
+    "feishuApprovalLookupCredentialPlatformMismatch",
+    "feishuApprovalLookupMissingContactScope",
+    "feishuApprovalLookupApproverNotFound",
+    "feishuApprovalLookupFailed",
+];
+
 pub(crate) fn feishu() -> Tab {
     let platforms = [
         (json!("feishu"), "feishuApprovalBrandFeishu"),

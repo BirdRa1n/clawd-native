@@ -18,6 +18,7 @@ mod doctor_tab;
 mod guide;
 mod hosts;
 mod programs;
+mod replies;
 mod settings_window;
 mod theme_tabs;
 mod told;
@@ -1588,6 +1589,9 @@ impl App {
         }
         if matches!(note, Note::Status { .. }) {
             self.refresh_settings();
+        }
+        if let Note::Reply { session, text } = note {
+            return self.reply_to(session, text);
         }
         match self.channels.note(note) {
             Some((id, Verdict::Apply(outcome))) => {

@@ -44,6 +44,22 @@ pub enum Note {
         channel: Channel,
         result: Result<(), String>,
     },
+    /// The owner answered a completion notification of this session: see [`Hub::replied`].
+    Reply { session: String, text: String },
+}
+
+/// What became of a reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Replied {
+    /// Codex took it.
+    Queued,
+    /// It is on this computer's clipboard.
+    Copied,
+    /// The session went on meanwhile.
+    Changed,
+    Failed,
+    /// It may have been delivered.
+    Unknown,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -215,7 +231,8 @@ impl Hub {
                 }
             }
             Ok((normalized, runner)) => {
-                self.telegram_completions = normalized["notifyOnComplete"] == true;
+                self.telegram_completions = normalized["notifyOnComplete"] == true
+                    || normalized["r3DirectSendEnabled"] == true;
                 let mut signature = normalized.clone();
                 signature["token"] = crate::secrets::mask(&runner.token).into();
                 signature["lang"] = format!("{:?}", self.lang).into();
@@ -237,8 +254,10 @@ impl Hub {
                         channel: Channel::Telegram,
                         status: format!("{class:?}"),
                     }),
-                    telegram_runner::Event::Delivered { .. }
-                    | telegram_runner::Event::Reply { .. } => {}
+                    telegram_runner::Event::Reply { session, text } => {
+                        note(Note::Reply { session, text })
+                    }
+                    telegram_runner::Event::Delivered { .. } => {}
                 });
                 self.telegram = Some((signature, telegram));
                 self.told = Tracker::default();
@@ -392,7 +411,8 @@ impl Hub {
 
     /// Settings' *Save* of an approver typed by hand: `feishuApproval` bound to the app whose
     /// credentials are saved now, as the original binds a manual approver.
-    pub fn bind_feishu_approver(&self, config: &Value) -> Value {
+    /// `found`: a person found by email, not typed.
+    pub fn bind_feishu_approver(&self, config: &Value, found: bool) -> Value {
         let mut bound = feishu_settings::normalize(Some(config));
         let approver = bound["approverId"]
             .as_str()
@@ -410,11 +430,56 @@ impl Hub {
             bound["approverBoundAppId"] = "".into();
         } else {
             bound["approverId"] = approver.into();
-            bound["approverSource"] = "manual".into();
+            bound["approverSource"] = if found { "lookup" } else { "manual" }.into();
             bound["approverBoundPlatform"] = platform.into();
             bound["approverBoundAppId"] = app_id.into();
         }
         bound
+    }
+
+    /// Tells the owner, where they wrote it, what became of their reply.
+    pub fn replied(&self, session: &str, how: Replied) {
+        let Some((_, telegram)) = &self.telegram else {
+            return;
+        };
+        let words = match how {
+            Replied::Queued => "directSendAckQueued",
+            Replied::Copied => "directSendAckCopied",
+            Replied::Changed => "directSendSessionChanged",
+            Replied::Failed | Replied::Unknown => "directSendAckFailed",
+        };
+        let tag = crate::telegram::format::session_tag(session);
+        let text = crate::fill(crate::word(self.lang, words), "{session}", &tag);
+        let done = matches!(how, Replied::Queued | Replied::Unknown);
+        telegram.answer(session.into(), text, done);
+    }
+
+    /// What finds a person by email with the saved app, or why it cannot.
+    pub fn feishu_lookup(&self, config: &Value) -> Result<feishu_runner::Config, &'static str> {
+        let get = |account| self.secrets.get(account).unwrap_or_default();
+        let credentials = feishu_settings::Credentials {
+            app_id: get(account::FEISHU_APP_ID),
+            app_secret: get(account::FEISHU_APP_SECRET),
+            platform: get(account::FEISHU_PLATFORM),
+        };
+        // Everything but the person, who is what is looked for.
+        let mut whole = feishu_settings::normalize(Some(config));
+        for (key, value) in [
+            ("enabled", true.into()),
+            ("idType", "open_id".into()),
+            ("approverId", "ou_none".into()),
+            ("approverSource", "lookup".into()),
+            ("approverBoundPlatform", credentials.platform.trim().into()),
+            ("approverBoundAppId", credentials.app_id.trim().into()),
+        ] {
+            whole[key] = value;
+        }
+        let ready = feishu_settings::readiness(&whole, &credentials)?;
+        let mut runner = feishu_runner::Config::new(&ready, self.lang);
+        if let Some(base) = &self.places.feishu_base {
+            runner.base = base.clone();
+        }
+        Ok(runner)
     }
 
     /// Which secrets are saved, never their value.

@@ -133,7 +133,8 @@ To do with the owner's own accounts, which this session could not create. Until 
 
 - The Settings window (stage 5, task 3) is still missing, so the new tabs are descriptions only; the hub's save, bind and test calls wait for it.
 - Since 2026-12-22, with bubbles off a tool's permission goes to Telegram and Feishu alone, as in the original; in Do Not Disturb it stays with the agent, also as in the original. The cards say why an action is held. Not tested with a real account.
-- Not wired in the app: Telegram's replies to completion notifications, Feishu's approver lookup by email, and restarting channels when `settings.json` is changed by another program while the app runs.
+- Telegram's replies to completion notifications go to Codex's own queue (`codex queue`, only for conversations of a program the original knows) or, as in the original on macOS, to the clipboard, and Telegram says which. Feishu's approver may be typed as an email. Neither was tested with a real account or a real Codex.
+- `settings.json` is read when the app starts, as in the original: what another program writes there while it runs is not seen, and the next change made in the app replaces it.
 - Feishu's long connection, Telegram, Slack and ntfy were checked only against fakes on loopback (see the owner's checks).
 - The phone has no old shared token and no service worker or lock-screen notifications (plain `http` on the LAN has none); its page is this version's own.
 - Discord has no built-in application and no hosted art: the owner brings both.

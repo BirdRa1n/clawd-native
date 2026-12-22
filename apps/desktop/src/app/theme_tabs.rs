@@ -361,6 +361,7 @@ impl App {
             title: say(lang, "sidebarTheme"),
             subtitle: say(lang, "themeSubtitle"),
             sections,
+            ..Page::default()
         }
     }
 
@@ -512,6 +513,7 @@ impl App {
             title: say(lang, "sidebarAnimOverrides"),
             subtitle: say(lang, "animMapSemanticsNote"),
             sections,
+            ..Page::default()
         }
     }
 

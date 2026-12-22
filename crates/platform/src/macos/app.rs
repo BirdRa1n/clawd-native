@@ -2,11 +2,29 @@
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+use objc2_foundation::{NSArgumentDomain, NSMutableDictionary, NSNumber, NSString, NSUserDefaults};
 
 /// Before any window: no icon in the Dock.
 pub fn prepare(mtm: MainThreadMarker) {
+    prefer_orange();
     let application = NSApplication::sharedApplication(mtm);
     application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+}
+
+/// The system's own controls in orange here, as if the owner had picked it, whatever the accent of
+/// the other apps. It is said only to this process, and must be before AppKit reads it.
+fn prefer_orange() {
+    let defaults = NSUserDefaults::standardUserDefaults();
+    // SAFETY: a constant of Foundation.
+    let domain = unsafe { NSArgumentDomain };
+    let said =
+        NSMutableDictionary::dictionaryWithDictionary(&defaults.volatileDomainForName(domain));
+    said.insert(
+        &*NSString::from_str("AppleAccentColor"),
+        &*NSNumber::new_i32(1),
+    );
+    // SAFETY: the domain holds only property lists.
+    unsafe { defaults.setVolatileDomain_forName(&said, domain) };
 }
 
 /// Runs until [`quit`].

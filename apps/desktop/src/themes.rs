@@ -1,5 +1,7 @@
 //! Where themes come from: the app itself and `~/.clawd-native/themes/`.
 
+use clawd_core::State;
+use platform::Portrait;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -9,6 +11,9 @@ use theme::{
 };
 
 pub const DEFAULT: &str = "pebble";
+/// The pet of who has not chosen one, once it is here. It is downloaded, as its art cannot come
+/// with the app; [`DEFAULT`] shows until then.
+pub const PREFERRED: &str = "clawd-alive";
 pub const CONVERSION_LIMIT: Duration = Duration::from_secs(30);
 const BUILT_IN: [(&str, &str); 2] = [
     (
@@ -71,6 +76,18 @@ impl Skin {
     pub fn fallback() -> Self {
         Self::built_in(DEFAULT).expect("it is in the list")
     }
+
+    /// The drawing of this state, for a screen to show.
+    pub fn portrait(&self, state: State) -> Option<Portrait> {
+        let file = self.theme.files_for(state.into()).first()?;
+        let side = theme::WINDOW;
+        Some(Portrait {
+            dir: self.clips.join(file),
+            canvas: self.theme.canvas_rect(state, file, side),
+            // Standing, whatever it holds.
+            body: self.theme.standing(side).1,
+        })
+    }
 }
 
 /// How to show a theme: which of its variants, whether its dark drawings, and the owner's
@@ -109,6 +126,12 @@ impl Themes {
             cache: own.join("theme-cache"),
             dark_cache: own.join("theme-cache-dark"),
         }
+    }
+
+    /// The theme to open with: the one chosen, or else the preferred one when it is here.
+    pub fn first(&self, chosen: Option<&str>) -> Option<String> {
+        let here = || theme::open(&self.folder, PREFERRED).is_ok();
+        (chosen.map(str::to_owned)).or_else(|| here().then(|| PREFERRED.to_owned()))
     }
 
     /// The built-in ones first.
@@ -239,7 +262,7 @@ impl Themes {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clawd_core::{Rules, Shown, State};
+    use clawd_core::{Rules, Shown};
 
     #[test]
     fn every_state_has_a_drawing() {
@@ -336,6 +359,36 @@ mod tests {
         assert!(themes.prepare_as_asked(DEFAULT, &look("gone.svg")).is_err());
         let unchanged = themes.unchanged(DEFAULT, &look(other)).unwrap();
         assert_eq!(unchanged.files_for(State::Error.into())[0], own);
+    }
+
+    #[test]
+    fn the_preferred_pet_opens_only_when_it_is_here_and_none_was_chosen() {
+        let own = std::env::temp_dir().join(format!("clawd-themes-first-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&own);
+        let themes = Themes::new(&own);
+        let before = themes.first(None);
+        let folder = own.join("themes").join(PREFERRED);
+        std::fs::create_dir_all(folder.join("assets")).unwrap();
+        let built = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/themes/pebble-dots");
+        std::fs::copy(built.join("theme.json"), folder.join("theme.json")).unwrap();
+        for entry in std::fs::read_dir(built.join("assets")).unwrap().flatten() {
+            std::fs::copy(entry.path(), folder.join("assets").join(entry.file_name())).unwrap();
+        }
+        let after = (themes.first(None), themes.first(Some(DEFAULT)));
+        std::fs::remove_dir_all(&own).unwrap();
+        assert_eq!(before, None);
+        assert_eq!(after, (Some(PREFERRED.into()), Some(DEFAULT.into())));
+    }
+
+    #[test]
+    fn a_portrait_stands_where_the_pet_does() {
+        let skin = Skin::fallback();
+        for state in [State::Idle, State::Working, State::Notification] {
+            let portrait = skin.portrait(state).unwrap();
+            assert!(portrait.dir.join("clip.json").is_file());
+            assert_eq!(portrait.body.map(f64::round), [80.0, 132.0, 80.0, 96.0]);
+            assert!(portrait.canvas[2] > 0.0 && portrait.canvas[3] > 0.0);
+        }
     }
 
     #[test]

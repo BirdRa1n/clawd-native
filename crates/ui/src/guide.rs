@@ -3,10 +3,22 @@
 /// Words of this version: (key, English, Portuguese).
 pub(crate) const OWN: &[(&str, &str, &str)] = &[
     ("ownGuideWelcome", "Welcome", "Boas-vindas"),
-    ("ownGuideTools", "AI tools", "Ferramentas de IA"),
+    ("ownGuideTools", "Tools", "Ferramentas"),
     ("ownGuideShortcuts", "Shortcuts", "Atalhos"),
     ("ownGuideMore", "More", "Mais"),
     ("ownGuideDone", "Done", "Pronto"),
+    (
+        "ownGuidePet",
+        "Your pet: Clawd Alive",
+        "Seu pet: Clawd Alive",
+    ),
+    (
+        "ownGuidePetFrom",
+        "By {author}, {license}, over art of Clawd on Desk. An unofficial fan theme: the character \
+         belongs to Anthropic, which does not endorse it.",
+        "Por {author}, {license}, sobre a arte do Clawd on Desk. Tema de fã, não oficial: o \
+         personagem é da Anthropic, que não o endossa.",
+    ),
     ("ownConnect", "Connect", "Conectar"),
     ("ownDisconnect", "Disconnect", "Desconectar"),
     (

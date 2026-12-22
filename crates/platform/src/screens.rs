@@ -3,6 +3,7 @@
 use crate::Rect;
 use clawd_core::dashboard::DigitKey;
 use clawd_core::hud::Badge;
+use std::path::PathBuf;
 
 /// A question with a button to go ahead, one to cancel, and a box to tick.
 #[derive(Clone, Debug, Default)]
@@ -24,6 +25,16 @@ pub struct PickerText {
     pub apply: String,
 }
 
+/// One drawing of a theme, as the converter wrote it, for a screen to show.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Portrait {
+    /// The folder with its `clip.json`.
+    pub dir: PathBuf,
+    /// Where its canvas and the pet's body are, in the same units: x, y, width and height.
+    pub canvas: [f64; 4],
+    pub body: [f64; 4],
+}
+
 /// The words in a bubble.
 #[derive(Clone, Debug, Default)]
 pub struct BubbleText {
@@ -39,6 +50,8 @@ pub struct BubbleText {
     pub deny: String,
     /// One button each, below Allow and Deny.
     pub suggestions: Vec<String>,
+    /// Stands on top of the bubble.
+    pub pet: Option<Portrait>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -320,6 +333,58 @@ pub struct Page {
     pub title: String,
     pub subtitle: String,
     pub sections: Vec<PageSection>,
+    /// Over the page of a guide.
+    pub scene: Option<Scene>,
+    /// Under the page of a guide.
+    pub steps: Steps,
+}
+
+/// The landscape over a page.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Scene {
+    pub pet: Option<Portrait>,
+    /// Takes more of the window.
+    pub tall: bool,
+}
+
+/// The buttons that lead through a guide.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Steps {
+    pub back: Option<PageRow>,
+    pub skip: Option<PageRow>,
+    pub next: Option<PageRow>,
+}
+
+impl Steps {
+    pub fn rows(&self) -> impl Iterator<Item = &PageRow> {
+        [&self.back, &self.skip, &self.next].into_iter().flatten()
+    }
+}
+
+impl Page {
+    /// Every row, those of the steps last.
+    pub fn rows(&self) -> impl Iterator<Item = &PageRow> {
+        (self.sections.iter().flat_map(|section| &section.rows)).chain(self.steps.rows())
+    }
+
+    /// For a system without the landscape: the steps are its last section, the way ahead first.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub(crate) fn plain(&self) -> Page {
+        let mut page = self.clone();
+        page.scene = None;
+        let steps = std::mem::take(&mut page.steps);
+        let rows: Vec<_> = [steps.next, steps.back, steps.skip]
+            .into_iter()
+            .flatten()
+            .collect();
+        if !rows.is_empty() {
+            page.sections.push(PageSection {
+                title: String::new(),
+                rows,
+            });
+        }
+        page
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -415,7 +480,10 @@ pub enum SettingsEvent {
 /// The page with every value blank: pages alike in this differ only in values.
 pub(crate) fn page_shape(page: &Page) -> Page {
     let mut page = page.clone();
-    for row in page.sections.iter_mut().flat_map(|s| s.rows.iter_mut()) {
+    let steps = &mut page.steps;
+    let steps = [&mut steps.back, &mut steps.skip, &mut steps.next];
+    let rows = page.sections.iter_mut().flat_map(|s| s.rows.iter_mut());
+    for row in rows.chain(steps.into_iter().flatten()) {
         row.enabled = true;
         match &mut row.input {
             Input::Switch(on) => *on = false,
@@ -440,4 +508,40 @@ pub(crate) fn written(value: f64) -> String {
 pub(crate) fn read_number(text: &str) -> Option<f64> {
     let number: f64 = text.trim().replace(',', ".").parse().ok()?;
     number.is_finite().then_some(number)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_steps_of_a_guide_are_rows_too() {
+        let row = |id| PageRow {
+            id,
+            label: String::new(),
+            description: String::new(),
+            input: Input::Button(String::new()),
+            enabled: true,
+        };
+        let page = Page {
+            sections: vec![PageSection {
+                title: String::new(),
+                rows: vec![row(0)],
+            }],
+            scene: Some(Scene::default()),
+            steps: Steps {
+                back: Some(row(1)),
+                skip: None,
+                next: Some(row(2)),
+            },
+            ..Page::default()
+        };
+        let ids = |page: &Page| page.rows().map(|row| row.id).collect::<Vec<_>>();
+        assert_eq!(ids(&page), [0, 1, 2]);
+        let plain = page.plain();
+        assert_eq!((ids(&plain), plain.scene), (vec![0, 2, 1], None));
+        let mut off = page.clone();
+        off.steps.next.as_mut().unwrap().enabled = false;
+        assert!(page_shape(&page) == page_shape(&off));
+    }
 }

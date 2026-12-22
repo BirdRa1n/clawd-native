@@ -367,6 +367,7 @@ impl App {
             title: say(lang, "ownHosts"),
             subtitle: say(lang, "ownHostsDesc"),
             sections,
+            ..Page::default()
         }
     }
 

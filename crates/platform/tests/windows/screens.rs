@@ -329,6 +329,7 @@ pub fn settings(mtm: MainThreadMarker) {
                 ],
             },
         ],
+        ..Page::default()
     };
     let work = work_areas(mtm)[0];
     let place = Rect {

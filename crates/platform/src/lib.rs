@@ -3,6 +3,7 @@
 
 #[cfg(any(windows, test))]
 mod display_layout;
+pub mod garden;
 mod gesture;
 #[cfg(target_os = "macos")]
 pub mod macos;
@@ -29,8 +30,8 @@ pub use process::{Owner, Process, find_owner, find_owner_of};
 pub use screens::{
     Board, BubbleChoice, BubbleText, Card, CardAction, CardButton, CardWords, Change, Confirm,
     DashboardEvent, Fade, FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult,
-    HudClick, Input, Page, PageRow, PageSection, Picker, PickerText, RingArc, RingCoin, RingPaint,
-    SettingsEvent, Square, Squares,
+    HudClick, Input, Page, PageRow, PageSection, Picker, PickerText, Portrait, RingArc, RingCoin,
+    RingPaint, Scene, SettingsEvent, Square, Squares, Steps,
 };
 pub use tint::{ColorMatrix, tint_rgba};
 

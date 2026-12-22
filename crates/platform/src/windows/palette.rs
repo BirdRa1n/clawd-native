@@ -1,7 +1,8 @@
 //! The colours of the screens, for light and dark windows.
 
 use super::canvas::Colour;
-use super::system::{accent, system_is_dark};
+use super::system::system_is_dark;
+use crate::garden::{Paint, garden};
 use clawd_core::hud::Badge;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,59 +29,38 @@ pub(super) struct Palette {
 
 impl Palette {
     pub fn now() -> Self {
-        Self::of(system_is_dark(), accent())
+        Self::of(system_is_dark())
     }
 
-    fn of(dark: bool, [r, g, b]: [u8; 3]) -> Self {
-        let grey = |n: u8| Colour(n, n, n, 1.0);
-        let mut accent = Colour(r, g, b, 1.0);
-        if dark {
-            // As the system does: lighter, to be seen on dark.
-            accent = Colour::WHITE.alpha(0.3).over(accent);
-        }
-        let light =
-            0.299 * f64::from(accent.0) + 0.587 * f64::from(accent.1) + 0.114 * f64::from(accent.2);
-        let on_accent = if light > 150.0 { grey(0) } else { grey(255) };
-        if dark {
-            Self {
-                dark,
-                window: Colour(32, 32, 34, 1.0),
-                side: Colour(26, 26, 28, 1.0),
-                card: Colour(43, 43, 46, 1.0),
-                line: Colour(60, 60, 64, 1.0),
-                text: Colour(244, 244, 245, 1.0),
-                muted: Colour(166, 166, 174, 1.0),
-                faint: Colour(113, 113, 122, 1.0),
-                warning: Colour(251, 171, 68, 1.0),
-                accent,
-                on_accent,
-                button: Colour(58, 58, 62, 1.0),
-                button_over: Colour(68, 68, 73, 1.0),
-                button_down: Colour(50, 50, 54, 1.0),
-                button_line: Colour(76, 76, 82, 1.0),
-                field: Colour(30, 30, 32, 1.0),
-                field_line: Colour(84, 84, 90, 1.0),
-            }
-        } else {
-            Self {
-                dark,
-                window: grey(243),
-                side: grey(234),
-                card: grey(255),
-                line: grey(229),
-                text: Colour(27, 27, 30, 1.0),
-                muted: Colour(96, 96, 103, 1.0),
-                faint: Colour(150, 150, 158, 1.0),
-                warning: Colour(180, 83, 9, 1.0),
-                accent,
-                on_accent,
-                button: grey(251),
-                button_over: grey(244),
-                button_down: grey(236),
-                button_line: grey(208),
-                field: grey(255),
-                field_line: grey(196),
-            }
+    fn of(dark: bool) -> Self {
+        let garden = garden(dark);
+        let solid = |[r, g, b]: Paint| Colour(r, g, b, 1.0);
+        // The part of `top` is out of 100.
+        let mix = |top: Paint, under: Paint, part: u32| {
+            let one = |at: usize| {
+                let sum = u32::from(top[at]) * part + u32::from(under[at]) * (100 - part);
+                (sum / 100) as u8
+            };
+            solid([one(0), one(1), one(2)])
+        };
+        Self {
+            dark,
+            window: solid(garden.ground),
+            side: solid(garden.sky),
+            card: solid(garden.panel),
+            line: solid(garden.soft),
+            text: solid(garden.ink),
+            muted: solid(garden.muted),
+            faint: mix(garden.muted, garden.panel, 70),
+            warning: solid(garden.danger),
+            accent: solid(garden.accent),
+            on_accent: solid(garden.on_accent),
+            button: solid(garden.soft),
+            button_over: mix(garden.ink, garden.soft, 7),
+            button_down: mix(garden.ink, garden.soft, 14),
+            button_line: mix(garden.ink, garden.soft, 10),
+            field: solid(garden.panel),
+            field_line: mix(garden.muted, garden.panel, 60),
         }
     }
 

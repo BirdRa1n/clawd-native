@@ -7,8 +7,8 @@ fn main() {}
 fn main() {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
-    use platform::Rect;
     use platform::macos::{Bubble, BubbleChoice, BubbleText, set_text_scale};
+    use platform::{Portrait, Rect};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -25,6 +25,7 @@ fn main() {
         allow: "Allow".into(),
         deny: "Deny".into(),
         suggestions,
+        pet: None,
     };
     let chosen = Rc::new(RefCell::new(Vec::new()));
     let seen = chosen.clone();
@@ -77,5 +78,42 @@ fn main() {
     let [usual, larger, smaller] = [1.0, 1.6, 0.8].map(size);
     assert_eq!([larger[0], smaller[0]], [usual[0] * 1.6, usual[0] * 0.8]);
     assert!(larger[1] > usual[1] * 1.4 && smaller[1] < usual[1] * 0.9);
+    set_text_scale(1.0);
+
+    // The pet stands on the bubble, which leaves it room; one that cannot be read takes none.
+    let folder = std::env::temp_dir().join(format!("clawd-bubble-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let clip = anim::Clip {
+        version: 1,
+        view_box: [0.0, 0.0, 10.0, 10.0],
+        duration_ms: 0.0,
+        root: anim::Layer {
+            id: None,
+            image: None,
+            origin: [0.0; 2],
+            base: anim::Pose::IDENTITY,
+            tracks: Vec::new(),
+            children: Vec::new(),
+        },
+    };
+    std::fs::write(folder.join("clip.json"), serde_json::to_vec(&clip).unwrap()).unwrap();
+    let with = |dir: std::path::PathBuf| {
+        let pet = Some(Portrait {
+            dir,
+            canvas: [0.0, 0.0, 10.0, 10.0],
+            body: [2.0, 2.0, 6.0, 6.0],
+        });
+        let text = BubbleText {
+            pet,
+            ..text(Vec::new())
+        };
+        Bubble::new(mtm, &text, |_| {}).size()
+    };
+    let (standing, unread) = (with(folder.clone()), with(folder.join("none")));
+    std::fs::remove_dir_all(&folder).unwrap();
+    let bare = Bubble::new(mtm, &text(Vec::new()), |_| {}).size();
+    assert_eq!(unread, bare);
+    assert_eq!(standing[0], bare[0]);
+    assert!(standing[1] > bare[1] + 40.0, "{standing:?} {bare:?}");
     println!("bubble: ok");
 }

@@ -1,5 +1,6 @@
-//! The Settings window: a sidebar of tabs beside a scrolling column of sections, with the
-//! system's own controls, so VoiceOver, the keyboard, input methods and light and dark come
+//! The Settings window: a sidebar of tabs beside a scrolling column of sections, and the guide:
+//! the same column between a landscape and the buttons that lead on. Both use the system's own
+//! controls, so VoiceOver, the keyboard, input methods and light and dark come
 //! with them. It draws the [`Page`] it is given and reports what the owner does; it knows no
 //! setting by name.
 //!
@@ -7,12 +8,16 @@
 //! again, with what is really saved, and a refused change goes back.
 
 use super::bubble::label;
+use super::garden::{
+    Landscape, Look, PetView, Pill, SPROUT, Sprout, Weight, draw_pill, pill_size, plate, rounded,
+    shade,
+};
 use super::hot_keys::accelerator_of;
 use super::squares::SquaresView;
 use super::{from_appkit, to_appkit};
-use crate::Rect;
 use crate::screens::{page_shape as shape, read_number, written};
 pub use crate::{Change, Input, Page, PageRow, PageSection, SettingsEvent};
+use crate::{Portrait, Rect, Scene};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{
@@ -21,32 +26,46 @@ use objc2::{
 };
 use objc2_app_kit::{NSAccessibility, NSControlTextEditingDelegate};
 use objc2_app_kit::{
-    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSBox, NSBoxType, NSButton,
+    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezierPath, NSBox, NSButton,
     NSColor, NSControl, NSControlStateValueOff, NSControlStateValueOn, NSEvent, NSEventType,
     NSFont, NSImage, NSImageView, NSLineBreakMode, NSPopUpButton, NSResponder, NSScrollView,
-    NSSecureTextField, NSSlider, NSSplitViewController, NSSplitViewItem, NSSwitch, NSTableCellView,
-    NSTableColumn, NSTableView, NSTableViewDataSource, NSTableViewDelegate, NSTableViewStyle,
-    NSTextField, NSTitlePosition, NSView, NSViewController, NSWindow, NSWindowDelegate,
-    NSWindowStyleMask,
+    NSSecureTextField, NSSegmentSwitchTracking, NSSegmentedControl, NSSlider, NSSwitch,
+    NSTableCellView, NSTableColumn, NSTableRowView, NSTableView, NSTableViewDataSource,
+    NSTableViewDelegate, NSTableViewStyle, NSTextField, NSView, NSWindow, NSWindowDelegate,
+    NSWindowStyleMask, NSWindowTitleVisibility,
 };
 use objc2_foundation::{
-    NSData, NSIndexSet, NSInteger, NSNotification, NSPoint, NSRect, NSSize, NSString,
+    NSArray, NSData, NSIndexSet, NSInteger, NSNotification, NSPoint, NSRect, NSSize, NSString,
 };
 use std::cell::{Cell, OnceCell, RefCell};
 
 const SIZE: [f64; 2] = [850.0, 600.0];
 const MIN_SIZE: [f64; 2] = [640.0, 400.0];
-const SIDEBAR: f64 = 230.0;
+const SIDEBAR: f64 = 224.0;
+/// Room for the window's own buttons over the list of tabs.
+const ABOVE_TABS: f64 = 46.0;
+/// The hills under the list of tabs, and the body of the pet on them.
+const HILLS: f64 = 92.0;
+const SIDE_BODY: f64 = 44.0;
+const GUIDE_SIZE: [f64; 2] = [760.0, 660.0];
+const GUIDE_MIN: [f64; 2] = [640.0, 520.0];
+/// The landscape over a page of the guide, when it is tall and when it is not, and the pet.
+const SCENE: [f64; 2] = [320.0, 220.0];
+const SCENE_BODY: [f64; 2] = [94.0, 76.0];
+const STEPS: f64 = 68.0;
 /// The column of sections never gets wider than this.
 const COLUMN: f64 = 680.0;
 const MARGIN: f64 = 24.0;
 const PADDING: f64 = 12.0;
 const GAP: f64 = 16.0;
 const QR_SIDE: f64 = 160.0;
+const TAB_HEIGHT: f64 = 32.0;
 
 enum Widget {
     Switch(Retained<NSSwitch>),
     Choice(Retained<NSPopUpButton>),
+    /// A few short options, all in sight.
+    Segments(Retained<NSSegmentedControl>),
     Slider(Retained<NSSlider>, Retained<NSTextField>),
     Number(Retained<NSTextField>, Retained<NSTextField>),
     Shortcut(Retained<ShortcutButton>),
@@ -267,6 +286,10 @@ impl RowView {
                 choice.selectItemAtIndex(*picked as NSInteger);
                 choice.setEnabled(row.enabled);
             }
+            (Widget::Segments(choice), Input::Choice { picked, .. }) => {
+                choice.setSelectedSegment(*picked as NSInteger);
+                choice.setEnabled(row.enabled);
+            }
             (Widget::Slider(slider, words), Input::Slider { value, unit, .. }) => {
                 slider.setDoubleValue(*value);
                 slider.setEnabled(row.enabled);
@@ -300,9 +323,9 @@ impl RowView {
             _ => {}
         }
         let color = if row.enabled {
-            NSColor::labelColor()
+            shade(|g| g.ink)
         } else {
-            NSColor::disabledControlTextColor()
+            shade(|g| g.muted).colorWithAlphaComponent(0.6)
         };
         if let Some(label) = &self.label {
             label.setTextColor(Some(&color));
@@ -318,6 +341,10 @@ impl RowView {
             (Widget::Choice(choice), Input::Choice { options, .. }) => Input::Choice {
                 options: options.clone(),
                 picked: usize::try_from(choice.indexOfSelectedItem()).unwrap_or(0),
+            },
+            (Widget::Segments(choice), Input::Choice { options, .. }) => Input::Choice {
+                options: options.clone(),
+                picked: usize::try_from(choice.selectedSegment()).unwrap_or(0),
             },
             (
                 Widget::Slider(slider, _),
@@ -370,6 +397,16 @@ define_class!(
     struct ShortcutButton;
 
     impl ShortcutButton {
+        #[unsafe(method(drawRect:))]
+        fn draw_rect(&self, _dirty: NSRect) {
+            let look = if self.ivars().listening.get() {
+                Look::Main
+            } else {
+                Look::Plain
+            };
+            draw_pill(self, look);
+        }
+
         #[unsafe(method(acceptsFirstResponder))]
         fn accepts_first_responder(&self) -> bool {
             true
@@ -416,6 +453,8 @@ impl ShortcutButton {
             self.ivars().text.borrow().clone()
         };
         self.setTitle(&NSString::from_str(&title));
+        let view: &NSView = self;
+        view.setNeedsDisplay(true);
     }
 
     fn listen(&self, on: bool) {
@@ -455,11 +494,267 @@ impl ShortcutButton {
     }
 }
 
+define_class!(
+    // SAFETY: NSTableRowView has no subclassing requirements and the type has no `Drop`.
+    #[unsafe(super(NSTableRowView))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "ClawdTabRow"]
+    struct TabRow;
+
+    impl TabRow {
+        #[unsafe(method(drawSelectionInRect:))]
+        fn draw_selection(&self, _dirty: NSRect) {
+            shade(|g| g.accent).setFill();
+            NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(self.bounds(), 10.0, 10.0)
+                .fill();
+        }
+
+        #[unsafe(method(setSelected:))]
+        fn set_selected(&self, selected: bool) {
+            // SAFETY: NSTableRowView's own method, with what it was given.
+            let _: () = unsafe { msg_send![super(self), setSelected: selected] };
+            self.colour(selected);
+        }
+
+        #[unsafe(method(didAddSubview:))]
+        fn did_add_subview(&self, _view: &NSView) {
+            self.colour(self.isSelected());
+        }
+    }
+);
+
+impl TabRow {
+    /// The words of the tab picked are on the accent.
+    fn colour(&self, selected: bool) {
+        let colour = if selected {
+            shade(|g| g.on_accent)
+        } else {
+            shade(|g| g.ink)
+        };
+        for cell in self.subviews() {
+            let Ok(cell) = cell.downcast::<NSTableCellView>() else {
+                continue;
+            };
+            // SAFETY: the cell holds both while it is on the table.
+            unsafe {
+                if let Some(text) = cell.textField() {
+                    text.setTextColor(Some(&colour));
+                }
+                if let Some(sign) = cell.imageView() {
+                    sign.setContentTintColor(Some(&colour));
+                }
+            }
+        }
+    }
+}
+
+/// What is around the column: the list of tabs, or the landscape and the steps of a guide.
+enum Frame {
+    Tabs {
+        back: Retained<NSBox>,
+        hills: Retained<Landscape>,
+        list: Retained<NSScrollView>,
+    },
+    Guide {
+        scene: Retained<Landscape>,
+        sprouts: Vec<Retained<Sprout>>,
+        tall: Cell<bool>,
+    },
+}
+
+struct RootIvars {
+    frame: Frame,
+    scroll: Retained<NSScrollView>,
+    column: Retained<Column>,
+    /// The pet, where it is in a view whose origin is at its feet, and what it shows.
+    pet: RefCell<Option<(Retained<PetView>, NSPoint)>>,
+    portrait: RefCell<Option<Portrait>>,
+}
+
+define_class!(
+    // SAFETY: NSView has no subclassing requirements and the type has no `Drop`.
+    #[unsafe(super(NSView))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "ClawdSettingsRoot"]
+    #[ivars = RootIvars]
+    struct Root;
+
+    impl Root {
+        #[unsafe(method(isFlipped))]
+        fn is_flipped(&self) -> bool {
+            true
+        }
+
+        #[unsafe(method(setFrameSize:))]
+        fn set_frame_size(&self, size: NSSize) {
+            // SAFETY: NSView's own method, with the size asked for.
+            let _: () = unsafe { msg_send![super(self), setFrameSize: size] };
+            self.lay_out();
+        }
+    }
+);
+
+impl Root {
+    fn new(
+        mtm: MainThreadMarker,
+        frame: Frame,
+        scroll: &Retained<NSScrollView>,
+        column: &Retained<Column>,
+    ) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(RootIvars {
+            frame,
+            scroll: scroll.clone(),
+            column: column.clone(),
+            pet: RefCell::default(),
+            portrait: RefCell::default(),
+        });
+        // SAFETY: the designated initializer of NSView.
+        let this: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: NSRect::ZERO] };
+        match &this.ivars().frame {
+            Frame::Tabs { back, hills, list } => {
+                this.addSubview(back);
+                this.addSubview(hills);
+                this.addSubview(list);
+            }
+            Frame::Guide { scene, sprouts, .. } => {
+                this.addSubview(scene);
+                for sprout in sprouts {
+                    this.addSubview(sprout);
+                }
+            }
+        }
+        this.addSubview(scroll);
+        this
+    }
+
+    /// Where the feet go, and how tall the body is.
+    fn stand(&self) -> ([f64; 2], f64) {
+        let size = self.frame().size;
+        match &self.ivars().frame {
+            Frame::Tabs { .. } => ([SIDEBAR / 2.0, size.height - 14.0], SIDE_BODY),
+            Frame::Guide { tall, .. } => {
+                let at = usize::from(!tall.get());
+                ([132.0, SCENE[at] - 24.0], SCENE_BODY[at])
+            }
+        }
+    }
+
+    fn lay_out(&self) {
+        let NSSize { width, height } = self.frame().size;
+        let ivars = self.ivars();
+        match &ivars.frame {
+            Frame::Tabs { back, hills, list } => {
+                put(back, 0.0, 0.0, SIDEBAR, height);
+                put(hills, 0.0, height - HILLS, SIDEBAR, HILLS);
+                let room = (height - HILLS - ABOVE_TABS).max(0.0);
+                put(list, 12.0, ABOVE_TABS, SIDEBAR - 24.0, room);
+                put(
+                    &ivars.scroll,
+                    SIDEBAR,
+                    0.0,
+                    (width - SIDEBAR).max(0.0),
+                    height,
+                );
+            }
+            Frame::Guide {
+                scene,
+                sprouts,
+                tall,
+            } => {
+                let above = SCENE[usize::from(!tall.get())];
+                put(scene, 0.0, 0.0, width, above);
+                let first = width - 16.0 - SPROUT[0] * sprouts.len() as f64;
+                for (at, sprout) in sprouts.iter().enumerate() {
+                    let x = first + SPROUT[0] * at as f64;
+                    put(sprout, x, above - SPROUT[1] - 6.0, SPROUT[0], SPROUT[1]);
+                }
+                let room = (height - above - STEPS).max(0.0);
+                put(&ivars.scroll, 0.0, above, width, room);
+                self.lay_out_steps(width, height);
+            }
+        }
+        if let Some((pet, from_feet)) = &*ivars.pet.borrow() {
+            let ([x, y], _) = self.stand();
+            pet.setFrameOrigin(NSPoint::new(x + from_feet.x, y + from_feet.y));
+        }
+    }
+
+    /// Back at the left, the way ahead at the right.
+    fn lay_out_steps(&self, width: f64, height: f64) {
+        let Ok(built) = self.ivars().column.ivars().built.try_borrow() else {
+            return;
+        };
+        let view = |row: &Option<PageRow>| {
+            let id = row.as_ref()?.id;
+            let mut rows = built.rows.iter();
+            rows.find(|view| view.row.id == id)
+                .map(|view| &view.control)
+        };
+        let steps = &built.page.steps;
+        let inner = (width - 2.0 * MARGIN).clamp(200.0, COLUMN);
+        let left = ((width - inner) / 2.0).max(MARGIN);
+        let place = |view: &NSView, x: f64| {
+            let size = view.frame().size;
+            let y = height - STEPS + (STEPS - size.height) / 2.0;
+            put(view, x, y, size.width, size.height);
+        };
+        if let Some(back) = view(&steps.back) {
+            place(back, left);
+        }
+        let mut right = left + inner;
+        for step in [view(&steps.next), view(&steps.skip)].into_iter().flatten() {
+            right -= step.frame().size.width;
+            place(step, right);
+            right -= GAP / 2.0;
+        }
+    }
+
+    fn show_pet(&self, portrait: Option<&Portrait>) {
+        let same = self.ivars().portrait.borrow().as_ref() == portrait;
+        if same && (portrait.is_none() || self.ivars().pet.borrow().is_some()) {
+            return;
+        }
+        if let Some((old, _)) = self.ivars().pet.take() {
+            old.removeFromSuperview();
+        }
+        self.ivars().portrait.replace(portrait.cloned());
+        let (_, body) = self.stand();
+        let pet =
+            portrait.and_then(|portrait| PetView::standing(self.mtm(), portrait, body, [0.0, 0.0]));
+        if let Some(pet) = pet {
+            self.addSubview(&pet);
+            let from_feet = pet.frame().origin;
+            self.ivars().pet.replace(Some((pet, from_feet)));
+        }
+        self.lay_out();
+    }
+
+    fn show_scene(&self, scene: &Scene, step: usize) {
+        let Frame::Guide { sprouts, tall, .. } = &self.ivars().frame else {
+            return;
+        };
+        for (at, sprout) in sprouts.iter().enumerate() {
+            sprout.show(at <= step, at == step);
+        }
+        if tall.replace(scene.tall) != scene.tall {
+            // Its size changes with the landscape.
+            self.ivars().portrait.replace(None);
+            if let Some((old, _)) = self.ivars().pet.take() {
+                old.removeFromSuperview();
+            }
+        }
+        self.show_pet(scene.pet.as_ref());
+        self.lay_out();
+    }
+}
+
 struct Ivars {
     on_event: Box<dyn Fn(SettingsEvent)>,
     tabs: RefCell<Vec<String>>,
     /// The tab whose page shows; the table picks one by itself while it is made.
     tab: Cell<Option<usize>>,
+    /// The names of the system's symbols beside the tabs.
+    signs: RefCell<Vec<String>>,
     window: OnceCell<Retained<NSWindow>>,
     column: Retained<Column>,
 }
@@ -485,6 +780,18 @@ define_class!(
         fn pick(&self, sender: &NSPopUpButton) {
             let picked = usize::try_from(sender.indexOfSelectedItem()).unwrap_or(0);
             self.changed(sender.tag(), Change::Pick(picked));
+        }
+
+        #[unsafe(method(segment:))]
+        fn segment(&self, sender: &NSSegmentedControl) {
+            let picked = usize::try_from(sender.selectedSegment()).unwrap_or(0);
+            self.changed(sender.tag(), Change::Pick(picked));
+        }
+
+        #[unsafe(method(step:))]
+        fn step(&self, sender: &NSButton) {
+            let step = usize::try_from(sender.tag()).unwrap_or(0);
+            (self.ivars().on_event)(SettingsEvent::Tab(step));
         }
 
         #[unsafe(method(slide:))]
@@ -537,6 +844,18 @@ define_class!(
             self.tab_cell(usize::try_from(row).ok())
         }
 
+        #[unsafe(method_id(tableView:rowViewForRow:))]
+        fn row_for_row(
+            &self,
+            _table: &NSTableView,
+            _row: NSInteger,
+        ) -> Option<Retained<NSTableRowView>> {
+            // SAFETY: the designated initializer of NSView.
+            let row: Retained<TabRow> =
+                unsafe { msg_send![TabRow::alloc(self.mtm()), initWithFrame: NSRect::ZERO] };
+            Some(row.into_super())
+        }
+
         #[unsafe(method(tableViewSelectionDidChange:))]
         fn selection_changed(&self, note: &NSNotification) {
             let table = note.object().and_then(|it| it.downcast::<NSTableView>().ok());
@@ -568,13 +887,31 @@ impl Controller {
         let tabs = self.ivars().tabs.borrow();
         let title = tabs.get(row?)?;
         let cell = NSTableCellView::new(mtm);
-        let text = label(mtm, title, &NSFont::systemFontOfSize(13.0), false);
+        let text = label(mtm, title, &rounded(13.0, Weight::Semibold), false);
+        // The whole name when it does not fit.
+        text.setAllowsExpansionToolTips(true);
         text.setTranslatesAutoresizingMaskIntoConstraints(false);
         cell.addSubview(&text);
         // SAFETY: the cell holds its own subview.
         unsafe { cell.setTextField(Some(&text)) };
+        let name = (self.ivars().signs.borrow().get(row?)).map(|name| NSString::from_str(name));
+        let sign = name.and_then(|name| {
+            NSImage::imageWithSystemSymbolName_accessibilityDescription(&name, None)
+        });
+        let mut left = 12.0;
+        if let Some(sign) = sign {
+            let view = NSImageView::imageViewWithImage(&sign, mtm);
+            view.setFrame(NSRect::new(
+                NSPoint::new(12.0, (TAB_HEIGHT - 16.0) / 2.0),
+                NSSize::new(18.0, 16.0),
+            ));
+            cell.addSubview(&view);
+            // SAFETY: the cell holds its own subview.
+            unsafe { cell.setImageView(Some(&view)) };
+            left = 40.0;
+        }
         text.leadingAnchor()
-            .constraintEqualToAnchor_constant(&cell.leadingAnchor(), 4.0)
+            .constraintEqualToAnchor_constant(&cell.leadingAnchor(), left)
             .setActive(true);
         text.trailingAnchor()
             .constraintEqualToAnchor(&cell.trailingAnchor())
@@ -583,6 +920,40 @@ impl Controller {
             .constraintEqualToAnchor(&cell.centerYAnchor())
             .setActive(true);
         Some(cell.into_super())
+    }
+
+    /// The list of tabs.
+    fn table(&self, title: &str) -> Retained<NSTableView> {
+        let mtm = self.mtm();
+        let table = NSTableView::new(mtm);
+        let only = NSTableColumn::initWithIdentifier(
+            NSTableColumn::alloc(mtm),
+            &NSString::from_str("tab"),
+        );
+        only.setWidth(SIDEBAR - 24.0);
+        table.addTableColumn(&only);
+        table.setHeaderView(None);
+        table.setStyle(NSTableViewStyle::Plain);
+        table.setBackgroundColor(&NSColor::clearColor());
+        table.setIntercellSpacing(NSSize::new(0.0, 1.0));
+        table.setRowHeight(TAB_HEIGHT);
+        table.setAllowsEmptySelection(false);
+        table.setAccessibilityLabel(Some(&NSString::from_str(title)));
+        // SAFETY: the table holds both weakly; the window holds the controller.
+        unsafe {
+            table.setDataSource(Some(ProtocolObject::from_ref(self)));
+            table.setDelegate(Some(ProtocolObject::from_ref(self)));
+        }
+        table
+    }
+
+    fn sprouts(&self, steps: &[String]) -> Vec<Retained<Sprout>> {
+        let made = steps.iter().enumerate().map(|(at, title)| {
+            let sprout = Sprout::new(self.mtm(), title);
+            self.wire(&sprout, sel!(step:), at);
+            sprout
+        });
+        made.collect()
     }
 
     /// `tag` is the row's place in the page.
@@ -672,19 +1043,8 @@ impl Controller {
         }
     }
 
-    fn button(&self, title: &str, font: &NSFont) -> Retained<NSButton> {
-        // SAFETY: the target and action are set right after, in `wire`.
-        let button = unsafe {
-            NSButton::buttonWithTitle_target_action(
-                &NSString::from_str(title),
-                None,
-                None,
-                self.mtm(),
-            )
-        };
-        button.setFont(Some(font));
-        button.sizeToFit();
-        button
+    fn button(&self, title: &str, look: Look, scale: f64) -> Retained<NSButton> {
+        Pill::new(self.mtm(), title, look, 13.0 * scale).into_super()
     }
 
     /// Side by side in one view, `GAP / 2` apart.
@@ -708,7 +1068,7 @@ impl Controller {
         holder
     }
 
-    fn row_view(&self, row: &PageRow, at: usize, scale: f64) -> RowView {
+    fn row_view(&self, row: &PageRow, at: usize, look: Look, scale: f64) -> RowView {
         let mtm = self.mtm();
         let font = NSFont::systemFontOfSize(13.0 * scale);
         let small = NSFont::systemFontOfSize(11.0 * scale);
@@ -720,6 +1080,7 @@ impl Controller {
         };
         let words = |text: &str| {
             let words = wrapped(mtm, text, &font);
+            words.setTextColor(Some(&shade(|g| g.ink)));
             words.setSelectable(true);
             words
         };
@@ -730,6 +1091,24 @@ impl Controller {
                 switch.sizeToFit();
                 self.wire(&switch, sel!(flip:), at);
                 (as_view(&switch), Widget::Switch(switch))
+            }
+            Input::Choice { options, .. } if in_sight(options) => {
+                let labels: Vec<_> = options.iter().map(|it| NSString::from_str(it)).collect();
+                // SAFETY: the target and action are set right after, in `wire`.
+                let choice = unsafe {
+                    NSSegmentedControl::segmentedControlWithLabels_trackingMode_target_action(
+                        &NSArray::from_retained_slice(&labels),
+                        NSSegmentSwitchTracking::SelectOne,
+                        None,
+                        None,
+                        mtm,
+                    )
+                };
+                choice.setFont(Some(&font));
+                choice.setSelectedSegmentBezelColor(Some(&shade(|g| g.accent)));
+                choice.sizeToFit();
+                self.wire(&choice, sel!(segment:), at);
+                (as_view(&choice), Widget::Segments(choice))
             }
             Input::Choice { options, .. } => {
                 let choice = NSPopUpButton::new(mtm);
@@ -753,6 +1132,7 @@ impl Controller {
                 slider.setMinValue(*min);
                 slider.setMaxValue(*max);
                 slider.setContinuous(true);
+                slider.setTrackFillColor(Some(&shade(|g| g.accent)));
                 slider.sizeToFit();
                 let height = slider.frame().size.height.max(20.0);
                 slider.setFrameSize(NSSize::new(180.0, height));
@@ -787,11 +1167,10 @@ impl Controller {
                 // SAFETY: the designated initializer, inherited from NSView.
                 let button: Retained<ShortcutButton> =
                     unsafe { msg_send![super(button), initWithFrame: NSRect::ZERO] };
-                button.setBezelStyle(objc2_app_kit::NSBezelStyle::Push);
+                button.setBordered(false);
                 button.setTitle(&NSString::from_str(listening));
-                button.setFont(Some(&font));
-                button.sizeToFit();
-                let size = button.frame().size;
+                button.setFont(Some(&rounded(13.0 * scale, Weight::Bold)));
+                let size = pill_size(&button);
                 button.setFrameSize(NSSize::new(size.width.max(150.0 * scale), size.height));
                 self.wire(&button, sel!(listen:), at);
                 (as_view(&button), Widget::Shortcut(button))
@@ -813,7 +1192,7 @@ impl Controller {
                 self.wire_field(&field, at);
                 named = Some(as_view(&field));
                 let remove = remove.as_ref().map(|title| {
-                    let button = self.button(title, &font);
+                    let button = self.button(title, Look::Plain, scale);
                     self.wire(&button, sel!(remove:), at);
                     button
                 });
@@ -824,7 +1203,7 @@ impl Controller {
                 (self.beside(&parts), Widget::Secret(field, remove))
             }
             Input::Button(title) => {
-                let button = self.button(title, &font);
+                let button = self.button(title, look, scale);
                 self.wire(&button, sel!(press:), at);
                 (as_view(&button), Widget::Button(button))
             }
@@ -852,7 +1231,7 @@ impl Controller {
         let title = (!bare).then(|| wrapped(mtm, &row.label, &font));
         let description = (!bare && !row.description.is_empty()).then(|| {
             let line = wrapped(mtm, &row.description, &small);
-            line.setTextColor(Some(&NSColor::secondaryLabelColor()));
+            line.setTextColor(Some(&shade(|g| g.muted)));
             line
         });
         // VoiceOver reads the row's words on the control itself.
@@ -887,11 +1266,12 @@ impl Controller {
         let mut heading = vec![wrapped(
             mtm,
             &page.title,
-            &NSFont::boldSystemFontOfSize(20.0 * scale),
+            &rounded(26.0 * scale, Weight::Heavy),
         )];
+        heading[0].setTextColor(Some(&shade(|g| g.ink)));
         if !page.subtitle.is_empty() {
-            let line = wrapped(mtm, &page.subtitle, &NSFont::systemFontOfSize(12.0 * scale));
-            line.setTextColor(Some(&NSColor::secondaryLabelColor()));
+            let line = wrapped(mtm, &page.subtitle, &NSFont::systemFontOfSize(13.0 * scale));
+            line.setTextColor(Some(&shade(|g| g.muted)));
             heading.push(line);
         }
         let mut built = Built {
@@ -901,24 +1281,12 @@ impl Controller {
         };
         for section in &page.sections {
             let title = (!section.title.is_empty()).then(|| {
-                wrapped(
-                    mtm,
-                    &section.title,
-                    &NSFont::boldSystemFontOfSize(13.0 * scale),
-                )
+                let title = wrapped(mtm, &section.title, &rounded(14.0 * scale, Weight::Bold));
+                title.setTextColor(Some(&shade(|g| g.ink)));
+                title
             });
-            let card = NSBox::new(mtm);
-            card.setBoxType(NSBoxType::Custom);
-            card.setTitlePosition(NSTitlePosition::NoTitle);
-            card.setCornerRadius(10.0);
-            card.setBorderWidth(1.0);
-            card.setBorderColor(&NSColor::separatorColor());
-            card.setFillColor(&NSColor::quaternarySystemFillColor());
-            let lines = (1..section.rows.len()).map(|_| {
-                let line = NSBox::new(mtm);
-                line.setBoxType(NSBoxType::Separator);
-                line
-            });
+            let card = plate(mtm, |g| g.panel, 18.0);
+            let lines = (1..section.rows.len()).map(|_| plate(mtm, |g| g.soft, 0.0));
             built.sections.push(SectionView {
                 title,
                 card,
@@ -927,11 +1295,32 @@ impl Controller {
             });
             for row in &section.rows {
                 let at = built.rows.len();
-                built.rows.push(self.row_view(row, at, scale));
+                built.rows.push(self.row_view(row, at, Look::Plain, scale));
+            }
+        }
+        let steps = &page.steps;
+        for (row, look) in [
+            (&steps.back, Look::Plain),
+            (&steps.skip, Look::Quiet),
+            (&steps.next, Look::Main),
+        ] {
+            if let Some(row) = row {
+                let at = built.rows.len();
+                let view = self.row_view(row, at, look, scale);
+                if let (Look::Main, Widget::Button(button)) = (look, &view.widget) {
+                    button.setKeyEquivalent(&NSString::from_str("\r"));
+                }
+                built.rows.push(view);
             }
         }
         built
     }
+}
+
+/// Few and short enough to show them all side by side.
+fn in_sight(options: &[String]) -> bool {
+    let letters: usize = options.iter().map(|option| option.chars().count()).sum();
+    (2..=3).contains(&options.len()) && letters <= 26
 }
 
 fn as_view(view: &NSView) -> Retained<NSView> {
@@ -941,7 +1330,9 @@ fn as_view(view: &NSView) -> Retained<NSView> {
 pub struct SettingsWindow {
     window: Retained<NSWindow>,
     controller: Retained<Controller>,
-    table: Retained<NSTableView>,
+    /// Without one it is a guide.
+    table: Option<Retained<NSTableView>>,
+    root: Retained<Root>,
     scroll: Retained<NSScrollView>,
     scale: Cell<f64>,
 }
@@ -956,38 +1347,39 @@ impl SettingsWindow {
         frame: Option<Rect>,
         on_event: impl Fn(SettingsEvent) + 'static,
     ) -> Self {
+        Self::made(mtm, title, tabs, frame, false, Box::new(on_event))
+    }
+
+    /// The same without the list of tabs: they are steps in a landscape, and each page has a
+    /// [`Scene`] and its own buttons to go on.
+    pub fn guide(
+        mtm: MainThreadMarker,
+        title: &str,
+        steps: &[String],
+        on_event: impl Fn(SettingsEvent) + 'static,
+    ) -> Self {
+        Self::made(mtm, title, steps, None, true, Box::new(on_event))
+    }
+
+    fn made(
+        mtm: MainThreadMarker,
+        title: &str,
+        tabs: &[String],
+        frame: Option<Rect>,
+        guide: bool,
+        on_event: Box<dyn Fn(SettingsEvent)>,
+    ) -> Self {
         let column = Column::new(mtm);
         let controller = Controller::alloc(mtm).set_ivars(Ivars {
-            on_event: Box::new(on_event),
+            on_event,
             tabs: RefCell::new(tabs.to_vec()),
             tab: Cell::new(None),
+            signs: RefCell::default(),
             window: OnceCell::new(),
             column: column.clone(),
         });
         // SAFETY: NSObject's initializer.
         let controller: Retained<Controller> = unsafe { msg_send![super(controller), init] };
-
-        let table = NSTableView::new(mtm);
-        let only = NSTableColumn::initWithIdentifier(
-            NSTableColumn::alloc(mtm),
-            &NSString::from_str("tab"),
-        );
-        table.addTableColumn(&only);
-        table.setHeaderView(None);
-        table.setStyle(NSTableViewStyle::SourceList);
-        table.setRowHeight(28.0);
-        table.setAllowsEmptySelection(false);
-        table.setAccessibilityLabel(Some(&NSString::from_str(title)));
-        // SAFETY: the table holds both weakly; `self` holds the controller.
-        unsafe {
-            table.setDataSource(Some(ProtocolObject::from_ref(&*controller)));
-            table.setDelegate(Some(ProtocolObject::from_ref(&*controller)));
-        }
-        let sidebar = NSScrollView::new(mtm);
-        sidebar.setDocumentView(Some(&table));
-        sidebar.setHasVerticalScroller(true);
-        sidebar.setAutohidesScrollers(true);
-        sidebar.setDrawsBackground(false);
 
         let scroll = NSScrollView::new(mtm);
         scroll.setHasVerticalScroller(true);
@@ -996,20 +1388,36 @@ impl SettingsWindow {
         column.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable);
         scroll.setDocumentView(Some(&column));
 
-        let split = NSSplitViewController::new(mtm);
-        let holding = |view: &NSView| {
-            let holder = NSViewController::new(mtm);
-            holder.setView(view);
-            holder
+        let table = (!guide).then(|| controller.table(title));
+        let around = match &table {
+            Some(table) => {
+                let list = NSScrollView::new(mtm);
+                list.setDocumentView(Some(table));
+                list.setHasVerticalScroller(true);
+                list.setAutohidesScrollers(true);
+                list.setDrawsBackground(false);
+                list.setAutomaticallyAdjustsContentInsets(false);
+                Frame::Tabs {
+                    back: plate(mtm, |g| g.sky, 0.0),
+                    hills: Landscape::new(mtm, false),
+                    list,
+                }
+            }
+            None => Frame::Guide {
+                scene: Landscape::new(mtm, true),
+                sprouts: controller.sprouts(tabs),
+                tall: Cell::new(true),
+            },
         };
-        let side = NSSplitViewItem::sidebarWithViewController(&holding(&sidebar));
-        side.setMinimumThickness(SIDEBAR);
-        side.setMaximumThickness(SIDEBAR * 1.4);
-        side.setCanCollapse(false);
-        let main = NSSplitViewItem::splitViewItemWithViewController(&holding(&scroll));
-        main.setMinimumThickness(MIN_SIZE[0] - SIDEBAR * 1.4);
-        split.addSplitViewItem(&side);
-        split.addSplitViewItem(&main);
+        if guide {
+            scroll.setAutomaticallyAdjustsContentInsets(false);
+        }
+        let root = Root::new(mtm, around, &scroll, &column);
+        let ([width, height], [least_width, least_height]) = if guide {
+            (GUIDE_SIZE, GUIDE_MIN)
+        } else {
+            (SIZE, MIN_SIZE)
+        };
 
         let style = NSWindowStyleMask::Titled
             | NSWindowStyleMask::Closable
@@ -1020,7 +1428,7 @@ impl SettingsWindow {
         let window = unsafe {
             let window = NSWindow::initWithContentRect_styleMask_backing_defer(
                 NSWindow::alloc(mtm),
-                NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(SIZE[0], SIZE[1])),
+                NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(width, height)),
                 style,
                 NSBackingStoreType::Buffered,
                 false,
@@ -1029,22 +1437,28 @@ impl SettingsWindow {
             window
         };
         window.setTitle(&NSString::from_str(title));
-        window.setContentViewController(Some(&split));
-        window.setContentMinSize(NSSize::new(MIN_SIZE[0], MIN_SIZE[1]));
+        window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
+        window.setTitlebarAppearsTransparent(true);
+        window.setBackgroundColor(Some(&shade(|g| g.ground)));
+        window.setContentView(Some(&root));
+        window.setContentMinSize(NSSize::new(least_width, least_height));
         window.setAutorecalculatesKeyViewLoop(true);
         window.setDelegate(Some(ProtocolObject::from_ref(&*controller)));
-        window.setContentSize(NSSize::new(SIZE[0], SIZE[1]));
+        window.setContentSize(NSSize::new(width, height));
         window.center();
         if let Some(frame) = frame.filter(|frame| on_a_display(*frame, mtm)) {
             window.setFrame_display(to_appkit(frame, mtm), false);
         }
-        window.setInitialFirstResponder(Some(&table));
         let _ = controller.ivars().window.set(window.clone());
-        table.reloadData();
+        if let Some(table) = &table {
+            window.setInitialFirstResponder(Some(table));
+            table.reloadData();
+        }
         Self {
             window,
             controller,
             table,
+            root,
             scroll,
             scale: Cell::new(1.0),
         }
@@ -1057,16 +1471,14 @@ impl SettingsWindow {
         let column = &self.controller.ivars().column;
         let same_tab = self.controller.ivars().tab.replace(Some(tab)) == Some(tab);
         let same_scale = self.scale.replace(scale) == scale;
-        if self.table.selectedRow() != tab as NSInteger {
-            let only = NSIndexSet::indexSetWithIndex(tab);
-            self.table
-                .selectRowIndexes_byExtendingSelection(&only, false);
+        self.select(tab);
+        if let Some(scene) = &page.scene {
+            self.root.show_scene(scene, tab);
         }
         let same_shape = shape(&column.ivars().built.borrow().page) == shape(page);
         if same_tab && same_scale && same_shape {
             let mut built = column.ivars().built.borrow_mut();
-            let rows = page.sections.iter().flat_map(|section| &section.rows);
-            for (view, row) in built.rows.iter_mut().zip(rows) {
+            for (view, row) in built.rows.iter_mut().zip(page.rows()) {
                 if view.row != *row || view.shown() != row.input {
                     view.update(row);
                 }
@@ -1077,8 +1489,12 @@ impl SettingsWindow {
         let focused = same_tab.then(|| self.focused_row()).flatten();
         let built = self.controller.build(page, scale);
         // Ending an edit reports it, which reads the old page: before it goes.
-        self.window
-            .makeFirstResponder(Some(&*self.table as &NSResponder));
+        let table = self.table.as_deref().map(|table| table as &NSResponder);
+        self.window.makeFirstResponder(table);
+        for old in &column.ivars().built.borrow().rows {
+            // Those of the steps are not in the column.
+            old.control.removeFromSuperview();
+        }
         for view in column.subviews().iter() {
             view.removeFromSuperview();
         }
@@ -1101,7 +1517,12 @@ impl SettingsWindow {
             if let Some(description) = &row.description {
                 column.addSubview(description);
             }
-            column.addSubview(&row.control);
+            let is_step = page.steps.rows().any(|step| step.id == row.row.id);
+            if is_step {
+                self.root.addSubview(&row.control);
+            } else {
+                column.addSubview(&row.control);
+            }
         }
         let old = column.ivars().built.replace(built);
         drop(old);
@@ -1114,6 +1535,7 @@ impl SettingsWindow {
             clip.scrollToPoint(NSPoint::new(0.0, -insets.top));
             self.scroll.reflectScrolledClipView(&clip);
         }
+        self.root.lay_out();
         self.window.recalculateKeyViewLoop();
         if let Some(id) = focused {
             self.focus_row(id);
@@ -1127,15 +1549,45 @@ impl SettingsWindow {
             return;
         }
         self.controller.ivars().tabs.replace(tabs.to_vec());
+        if let Frame::Guide { sprouts, .. } = &self.root.ivars().frame {
+            for (sprout, title) in sprouts.iter().zip(tabs) {
+                sprout.setTitle(&NSString::from_str(title));
+            }
+        }
+        self.reload_tabs();
+    }
+
+    fn reload_tabs(&self) {
+        let Some(table) = &self.table else { return };
         // Reloading picks the first one for a moment.
         let tab = self.controller.ivars().tab.take();
-        self.table.reloadData();
+        table.reloadData();
         if let Some(tab) = tab {
-            let only = NSIndexSet::indexSetWithIndex(tab);
-            self.table
-                .selectRowIndexes_byExtendingSelection(&only, false);
+            self.select(tab);
         }
         self.controller.ivars().tab.set(tab);
+    }
+
+    fn select(&self, tab: usize) {
+        let Some(table) = &self.table else { return };
+        if table.selectedRow() != tab as NSInteger {
+            let only = NSIndexSet::indexSetWithIndex(tab);
+            table.selectRowIndexes_byExtendingSelection(&only, false);
+        }
+    }
+
+    /// The names of the system's symbols beside the tabs, in their order.
+    pub fn set_signs(&self, signs: &[&str]) {
+        let signs = signs.iter().map(|&sign| sign.to_owned()).collect();
+        self.controller.ivars().signs.replace(signs);
+        self.reload_tabs();
+    }
+
+    /// The pet on the hills under the tabs.
+    pub fn set_pet(&self, pet: Option<&Portrait>) {
+        if self.table.is_some() {
+            self.root.show_pet(pet);
+        }
     }
 
     /// In front, with the keyboard.
@@ -1223,6 +1675,10 @@ impl SettingsWindow {
                     choice.selectItemAtIndex(*at as NSInteger);
                     Some(Do::Send(control(choice)))
                 }
+                (Widget::Segments(choice), Change::Pick(at)) => {
+                    choice.setSelectedSegment(*at as NSInteger);
+                    Some(Do::Send(control(choice)))
+                }
                 (Widget::Slider(slider, _), Change::Amount(amount)) => {
                     slider.setDoubleValue(*amount);
                     Some(Do::Send(control(slider)))
@@ -1273,6 +1729,7 @@ impl RowView {
         match &self.widget {
             Widget::Switch(view) => as_view(view),
             Widget::Choice(view) => as_view(view),
+            Widget::Segments(view) => as_view(view),
             Widget::Slider(view, _) => as_view(view),
             Widget::Number(view, _) | Widget::Text(view) => as_view(view),
             Widget::Shortcut(view) => as_view(view),
@@ -1287,7 +1744,7 @@ impl Drop for SettingsWindow {
     fn drop(&mut self) {
         self.window.setDelegate(None);
         self.window.orderOut(None);
-        self.window.setContentViewController(None);
+        self.window.setContentView(None);
     }
 }
 

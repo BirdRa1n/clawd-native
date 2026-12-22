@@ -209,7 +209,7 @@ impl App {
         crate::extras::start(&own, settings.extras_choices());
         let active = settings.theme().map(str::to_owned);
         crate::extras::sync_codex_pets(&home, own.join("themes"), active);
-        let chosen = settings.theme().map(str::to_owned);
+        let chosen = themes.first(settings.theme());
         let ready = (chosen.as_deref()).and_then(|id| themes.ready(id, &look_for(&settings, id)));
         // Waits for the conversion with the built-in theme.
         let later = chosen.filter(|_| ready.is_none());
@@ -1575,6 +1575,7 @@ impl App {
             ),
             trust: self.is_certain(&asked.request),
             review,
+            skin: Some(self.pet.skin()),
         };
         let (id, request) = (asked.id, asked.request.clone());
         let far = Permissions::may_go_far(&request, &rules) && self.channels.can_decide();

@@ -27,3 +27,7 @@ Check the origin of the other sounds before use.
 3. Choose another name before any publicity; `clawd-native` is provisional.
 
 Keep permissions in `docs/permissions/`.
+
+## The pet of the first run
+
+Clawd Alive is the pet of who has not chosen one. It is not in this repository nor in the package: the app downloads it from the official catalogue on the first run, and the guide says who made it and under which licence while it does. Its new animations are CC BY-NC-SA 4.0, the art under them is not relicensed, and the character belongs to Anthropic. Downloading avoids copying the art; it is not a permission from its authors, which is needed before the app is made public.

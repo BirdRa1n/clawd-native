@@ -5,17 +5,18 @@
 //! keyboard. Only a click in one of its text fields makes it key, and even then the app is not
 //! brought forward.
 
-use super::bubble::{dress, fit_button, label};
+use super::bubble::label;
+use super::garden::{Look, Pill, Weight, dress, rounded, shade, with_shadow};
 use super::panel::{FLOATING_STYLE, make_floating};
 use super::text_scale::scaled;
 use super::to_appkit;
-use crate::Rect;
 pub use crate::{FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult};
+use crate::{Portrait, Rect};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSButton, NSColor, NSControl,
+    NSAutoresizingMaskOptions, NSBackingStoreType, NSBezierPath, NSButton, NSControl,
     NSControlStateValueOff, NSControlStateValueOn, NSControlTextEditingDelegate, NSFont,
     NSLineBreakMode, NSPanel, NSScrollView, NSTextField, NSTextFieldDelegate, NSTextView, NSView,
 };
@@ -23,11 +24,13 @@ use objc2_foundation::{NSNotification, NSPoint, NSRange, NSRect, NSSize, NSStrin
 use std::cell::{Cell, RefCell};
 
 const WIDTH: f64 = 340.0;
-const PADDING: f64 = 14.0;
+const PADDING: f64 = 18.0;
 const GAP: f64 = 6.0;
-const BUTTON_HEIGHT: f64 = 28.0;
+const BUTTON_HEIGHT: f64 = 32.0;
 const TEXT_LINES: isize = 6;
 const INDENT: f64 = 20.0;
+/// Around the words of an option, inside its own box.
+const INSET: f64 = 10.0;
 const FIELD_HEIGHT: f64 = 24.0;
 
 struct Page {
@@ -35,6 +38,8 @@ struct Page {
     /// Labels, in order, then Other's when there is one.
     labels: Vec<String>,
     choices: Vec<Retained<NSButton>>,
+    /// Behind each choice; a click there is a click on it.
+    backs: Vec<Retained<OptionBack>>,
     multi: bool,
     other: Option<Retained<NSTextField>>,
     field: Option<Retained<NSTextField>>,
@@ -166,6 +171,55 @@ define_class!(
         #[unsafe(method(isFlipped))]
         fn is_flipped(&self) -> bool {
             true
+        }
+    }
+);
+
+define_class!(
+    // SAFETY: NSView has no subclassing requirements and the type has no `Drop`.
+    #[unsafe(super(NSView))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "ClawdOptionBack"]
+    #[ivars = Retained<NSButton>]
+    struct OptionBack;
+
+    impl OptionBack {
+        #[unsafe(method(isFlipped))]
+        fn is_flipped(&self) -> bool {
+            true
+        }
+
+        #[unsafe(method(acceptsFirstMouse:))]
+        fn accepts_first_mouse(&self, _event: Option<&AnyObject>) -> bool {
+            true
+        }
+
+        // Otherwise the release would go elsewhere.
+        #[unsafe(method(mouseDown:))]
+        fn mouse_down(&self, _event: &AnyObject) {}
+
+        #[unsafe(method(mouseUp:))]
+        fn mouse_up(&self, _event: &AnyObject) {
+            // SAFETY: the option's target is the view that holds this one.
+            unsafe { self.ivars().performClick(None) };
+        }
+
+        #[unsafe(method(drawRect:))]
+        fn draw_rect(&self, _dirty: NSRect) {
+            let area = self.bounds();
+            let inside = NSRect::new(
+                NSPoint::new(1.0, 1.0),
+                NSSize::new(area.size.width - 2.0, area.size.height - 2.0),
+            );
+            let shape =
+                NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(inside, 12.0, 12.0);
+            shade(|g| g.soft).setFill();
+            shape.fill();
+            if self.ivars().state() == NSControlStateValueOn {
+                shade(|g| g.accent).setStroke();
+                shape.setLineWidth(2.0);
+                shape.stroke();
+            }
         }
     }
 );
@@ -335,6 +389,9 @@ impl FormView {
         for (button, view) in &page.buttons {
             view.setEnabled(!finished && page.allows(button.needs));
         }
+        for back in &page.backs {
+            back.setNeedsDisplay(true);
+        }
     }
 
     fn target(&self) -> &AnyObject {
@@ -353,6 +410,7 @@ impl FormView {
             view: view.clone(),
             labels: Vec::new(),
             choices: Vec::new(),
+            backs: Vec::new(),
             multi: false,
             other: None,
             field: None,
@@ -371,20 +429,17 @@ impl FormView {
             match item {
                 FormItem::Caption(text) => {
                     let caption = label(mtm, text, &NSFont::systemFontOfSize(scaled(11.0)), false);
-                    caption.setTextColor(Some(&NSColor::secondaryLabelColor()));
+                    caption.setTextColor(Some(&shade(|g| g.muted)));
                     place(&caption, 0.0, caption.fittingSize().height, &mut y);
                 }
                 FormItem::Title(text) => {
-                    let title = label(
-                        mtm,
-                        text,
-                        &NSFont::boldSystemFontOfSize(scaled(14.0)),
-                        false,
-                    );
+                    let title = label(mtm, text, &rounded(scaled(17.0), Weight::Heavy), false);
+                    title.setTextColor(Some(&shade(|g| g.ink)));
                     place(&title, 0.0, title.fittingSize().height, &mut y);
                 }
                 FormItem::Text(text) => {
                     let body = label(mtm, text, &NSFont::systemFontOfSize(scaled(12.0)), true);
+                    body.setTextColor(Some(&shade(|g| g.ink)));
                     body.setMaximumNumberOfLines(TEXT_LINES);
                     body.setPreferredMaxLayoutWidth(inner);
                     body.setToolTip(Some(&NSString::from_str(text)));
@@ -433,23 +488,50 @@ impl FormView {
                         if !about.is_empty() {
                             choice.setToolTip(Some(&NSString::from_str(about)));
                         }
-                        place(&choice, 0.0, choice.fittingSize().height, &mut y);
+                        let inset = scaled(INSET);
+                        let room = inner - 2.0 * inset;
+                        let mut tall = inset * 0.7;
+                        // SAFETY: the designated initializer of NSView.
+                        let back: Retained<OptionBack> = unsafe {
+                            let back = OptionBack::alloc(mtm).set_ivars(choice.clone());
+                            msg_send![super(back), initWithFrame: NSRect::ZERO]
+                        };
+                        let height = choice.fittingSize().height;
+                        choice.setFrame(NSRect::new(
+                            NSPoint::new(inset, tall),
+                            NSSize::new(room, height),
+                        ));
+                        back.addSubview(&choice);
+                        tall += height;
                         if !about.is_empty() {
                             let line =
                                 label(mtm, about, &NSFont::systemFontOfSize(scaled(11.0)), false);
-                            line.setTextColor(Some(&NSColor::secondaryLabelColor()));
+                            line.setTextColor(Some(&shade(|g| g.muted)));
                             line.setLineBreakMode(NSLineBreakMode::ByTruncatingTail);
-                            y -= scaled(GAP) / 2.0;
+                            let height = line.fittingSize().height;
                             // The mark of a choice keeps its size, so its words stay where they were.
-                            place(&line, INDENT, line.fittingSize().height, &mut y);
+                            line.setFrame(NSRect::new(
+                                NSPoint::new(inset + INDENT, tall),
+                                NSSize::new(room - INDENT, height),
+                            ));
+                            back.addSubview(&line);
+                            tall += height;
                         }
+                        let is_other = other.is_some() && index == options.len();
+                        if let Some((_, placeholder)) = other.as_ref().filter(|_| is_other) {
+                            let field = self.field(placeholder, false);
+                            field.setFrame(NSRect::new(
+                                NSPoint::new(inset + INDENT, tall + 4.0),
+                                NSSize::new(room - INDENT, scaled(FIELD_HEIGHT)),
+                            ));
+                            back.addSubview(&field);
+                            tall += 4.0 + scaled(FIELD_HEIGHT) + inset * 0.3;
+                            page.other = Some(field);
+                        }
+                        place(&back, 0.0, (tall + inset * 0.7).ceil(), &mut y);
+                        page.backs.push(back);
                         page.labels.push(text.clone());
                         page.choices.push(choice);
-                    }
-                    if let Some((_, placeholder)) = other {
-                        let field = self.field(placeholder, false);
-                        place(&field, INDENT, scaled(FIELD_HEIGHT), &mut y);
-                        page.other = Some(field);
                     }
                 }
                 FormItem::Field {
@@ -471,17 +553,17 @@ impl FormView {
                     let width = (inner - scaled(GAP) * (count - 1.0)) / count;
                     for (at, button) in buttons.iter().enumerate() {
                         let place_in_page = page.buttons.len();
-                        // SAFETY: the view answers `press:` and outlives its buttons.
-                        let view_button = unsafe {
-                            NSButton::buttonWithTitle_target_action(
-                                &NSString::from_str(&button.title),
-                                Some(self.target()),
-                                Some(sel!(press:)),
-                                mtm,
-                            )
+                        let look = if button.default {
+                            Look::Main
+                        } else {
+                            Look::Plain
                         };
-                        view_button.setBezelStyle(NSBezelStyle::Push);
-                        fit_button(&view_button);
+                        let view_button = Pill::new(mtm, &button.title, look, scaled(13.0));
+                        // SAFETY: the view answers `press:` and outlives its buttons.
+                        unsafe {
+                            view_button.setTarget(Some(self.target()));
+                            view_button.setAction(Some(sel!(press:)));
+                        }
                         view_button.setTag((number * 100 + place_in_page) as isize);
                         if button.default {
                             view_button.setKeyEquivalent(&NSString::from_str("\r"));
@@ -491,7 +573,8 @@ impl FormView {
                             NSSize::new(width, scaled(BUTTON_HEIGHT)),
                         ));
                         view.addSubview(&view_button);
-                        page.buttons.push((button.clone(), view_button));
+                        page.buttons
+                            .push((button.clone(), view_button.into_super()));
                     }
                     y += scaled(BUTTON_HEIGHT) + scaled(GAP);
                 }
@@ -543,6 +626,7 @@ fn scroll_text(
         container.setWidthTracksTextView(true);
         container.setLineFragmentPadding(0.0);
     }
+    text_view.setTextColor(Some(&shade(|g| g.ink)));
     text_view.setString(&NSString::from_str(text));
     if markdown {
         // SAFETY: a text view made with a frame has its storage.
@@ -581,6 +665,16 @@ impl Form {
     pub fn new(
         mtm: MainThreadMarker,
         pages: &[FormPage],
+        on_finish: impl Fn(FormResult) + 'static,
+    ) -> Self {
+        Self::with_pet(mtm, pages, None, on_finish)
+    }
+
+    /// The same, with the pet standing on it.
+    pub fn with_pet(
+        mtm: MainThreadMarker,
+        pages: &[FormPage],
+        pet: Option<&Portrait>,
         on_finish: impl Fn(FormResult) + 'static,
     ) -> Self {
         let view = FormView::alloc(mtm).set_ivars(Ivars {
@@ -632,7 +726,7 @@ impl Form {
             msg_send![FormPanel::alloc(mtm), initWithContentRect: frame, styleMask: FLOATING_STYLE, backing: NSBackingStoreType::Buffered, defer: false]
         };
         make_floating(&panel);
-        dress(&panel, size, &view);
+        let size = dress(&panel, size, &view, pet);
         Self { panel, view, size }
     }
 
@@ -644,7 +738,7 @@ impl Form {
     /// At this place, in top-left coordinates, without taking the keyboard.
     pub fn show(&self, frame: Rect) {
         let mtm = self.view.mtm();
-        let frame = to_appkit(frame, mtm);
+        let frame = to_appkit(with_shadow(frame), mtm);
         // It follows the pet frame by frame: nothing to do when it is already there.
         if self.panel.isVisible() && self.panel.frame() == frame {
             return;

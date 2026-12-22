@@ -306,3 +306,14 @@ A picture takes about 0.4 ms to make and 0.2 ms to give to the system. What the 
 | Walking, 64 moves a second | not measured | 6 to 8% (samples of 1 s) |
 
 Walking is above the target of 5%, as on macOS, and only lasts while the pet walks.
+
+## Garden UI
+
+2026-12-22, macOS, release build, a temporary home for each with Clawd Alive, five copies at the same time. `tools/measure.sh <pid> 20` from 9 s after the start, one sample each. WindowServer drew all five, so it says nothing of any of them.
+
+| | Memory | CPU |
+|---|---|---|
+| Settings open, before this look | 30 MB | 0.80% |
+| Settings open | 30 MB | 0.80% |
+| Settings opened for 3 s, then closed | 27 MB | 0.85% |
+| Guide open, with the pet moving in it | 40 to 42 MB | 0.90 to 2.40% |

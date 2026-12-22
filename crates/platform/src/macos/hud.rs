@@ -4,11 +4,13 @@
 //! they cost nothing while they stand still.
 
 use super::bubble::label;
+use super::garden::paint;
 use super::panel::{floating_panel, set_on_top};
 use super::text_scale::{scaled, text_scale};
 use super::{system_is_dark, to_appkit};
 pub use crate::HudClick;
 use crate::Rect;
+use crate::garden::garden;
 use clawd_core::hud::{Attention, Badge, Label, ROW_HEIGHT, Row, Tone};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -21,7 +23,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::cell::{Cell, RefCell};
 
-const RADIUS: f64 = 8.0;
+const RADIUS: f64 = 12.0;
 const LEFT: f64 = 10.0;
 /// Room for the pin.
 const RIGHT: f64 = 28.0;
@@ -49,11 +51,11 @@ fn pick(dark: bool, on_light: Colour, on_dark: Colour) -> Retained<NSColor> {
 }
 
 fn text_colour(dark: bool) -> Retained<NSColor> {
-    pick(dark, (36, 36, 39, 1.0), (244, 244, 245, 1.0))
+    paint(garden(dark).ink)
 }
 
 fn muted_colour(dark: bool) -> Retained<NSColor> {
-    pick(dark, (107, 107, 112, 1.0), (161, 161, 170, 1.0))
+    paint(garden(dark).muted)
 }
 
 pub(super) fn dot_colour(badge: Badge, dark: bool) -> Retained<NSColor> {
@@ -246,7 +248,9 @@ impl HudView {
             scaled(RADIUS),
             scaled(RADIUS),
         );
-        pick(dark, (255, 255, 255, 0.94), (32, 32, 36, 0.94)).setFill();
+        paint(garden(dark).panel)
+            .colorWithAlphaComponent(0.96)
+            .setFill();
         shape.fill();
         if let Some(row) = self.ivars().over.get() {
             let row = area(
@@ -272,7 +276,7 @@ impl HudView {
             )
             .fill();
         }
-        pick(dark, (0, 0, 0, 0.12), (255, 255, 255, 0.12)).setStroke();
+        paint(garden(dark).soft).setStroke();
         shape.stroke();
     }
 
@@ -327,7 +331,7 @@ impl HudView {
             self.fill_row(row, 1.0 + index as f64 * scaled(ROW_HEIGHT), width, dark);
         }
         let colour = if pinned {
-            colour((245, 158, 11, 1.0))
+            paint(garden(dark).accent)
         } else {
             muted_colour(dark)
         };

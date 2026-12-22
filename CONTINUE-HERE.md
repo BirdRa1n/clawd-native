@@ -18,6 +18,7 @@
 - [ ] Stage 9 on macOS (SSH): built and merged into `main` ([notes and gaps](docs/stages/stage-09.md)); not tried with a real computer
 - [x] Windows base: everything without windows builds and is tested on Windows ([notes](docs/stages/windows-base.md)); not run on a Mac since
 - [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
+- [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS on branch `feat/garden-ui`, not merged; Windows not compiled since
 - [ ] Stage 11 (Linux): not started
 
 **Next action:** the owner tries the Windows program (`dist\Clawd Native\clawd-native.exe`, made by `packaging\windows.ps1`). Then the whole suite runs on a Mac, as the macOS files changed without being compiled, before `stage-06` is merged.
@@ -167,3 +168,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | Windows base: the workspace builds and its tests pass on Windows 11 (725 Rust tests, 113 hook tests, fmt and clippy clean but for unused dependencies of parts not built there). See [its notes](docs/stages/windows-base.md) |
 | 2026-12-22 | Stage 6: the pet, every screen, terminal focus, SSH, sounds, notices, secrets and the package on Windows, at the owner's request in one go. 803 Rust tests and the hook tests pass on Windows. The macOS side was edited and not compiled. See [its notes](docs/stages/stage-06.md) |
 | 2026-12-22 | The smoother motion on Windows too: its own player glides the eyes, fills during a delay and walks at 60 frames; the pet stays behind its open menu. At the owner's request `stage-06` went into `main`. 807 Rust tests and 113 hook tests pass on Windows, clippy clean; the macOS half was not compiled after the Windows work |
+| 2026-12-22 | Garden UI, chosen by the owner from five proposals: a landscape, orange, the pet in the guide, the Settings and on the bubbles; Clawd Alive downloaded on the first run. 827 Rust tests and 113 hook tests pass on macOS; Windows was edited and not compiled. See [its notes](docs/stages/garden-ui.md) |

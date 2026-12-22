@@ -5,6 +5,7 @@
 //! front stays in front, so letting the keyboard go gives it back to where it was.
 
 use super::bubble::label;
+use super::garden::{Look, Pill, Weight, rounded, shade};
 use super::hud::dot_colour;
 use super::{from_appkit, system_is_dark, to_appkit};
 use crate::Rect;
@@ -15,11 +16,11 @@ use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSAccessibility, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezelStyle, NSBox, NSBoxType,
-    NSButton, NSClickGestureRecognizer, NSColor, NSControl, NSControlSize,
-    NSControlTextEditingDelegate, NSEvent, NSEventModifierFlags, NSEventType, NSFont, NSPanel,
-    NSPopUpButton, NSResponder, NSScrollView, NSTextAlignment, NSTextField, NSTextFieldDelegate,
-    NSTextView, NSTitlePosition, NSView, NSWindowDelegate, NSWindowStyleMask,
+    NSAccessibility, NSAutoresizingMaskOptions, NSBackingStoreType, NSBox, NSBoxType, NSButton,
+    NSClickGestureRecognizer, NSColor, NSControl, NSControlSize, NSControlTextEditingDelegate,
+    NSEvent, NSEventModifierFlags, NSEventType, NSFont, NSPanel, NSPopUpButton, NSResponder,
+    NSScrollView, NSTextAlignment, NSTextField, NSTextFieldDelegate, NSTextView, NSTitlePosition,
+    NSView, NSWindowDelegate, NSWindowStyleMask,
 };
 use objc2_foundation::{NSInteger, NSNotification, NSPoint, NSRect, NSSize, NSString};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -571,7 +572,7 @@ impl Controller {
         field.setEditable(true);
         field.setSelectable(true);
         field.setDrawsBackground(true);
-        field.setBackgroundColor(Some(&NSColor::textBackgroundColor()));
+        field.setBackgroundColor(Some(&shade(|g| g.soft)));
         window.makeFirstResponder(Some(&field));
         // SAFETY: selects the field's own text; the sender is not used.
         unsafe { field.selectText(None) };
@@ -615,7 +616,7 @@ impl Controller {
         button.setTitle(&NSString::from_str(sign));
         button.setBordered(false);
         button.setFont(Some(&NSFont::systemFontOfSize(13.0 * scale)));
-        button.setContentTintColor(Some(&NSColor::secondaryLabelColor()));
+        button.setContentTintColor(Some(&shade(|g| g.muted)));
         button.setToolTip(Some(&NSString::from_str(says)));
         self.wire(&button, tag);
         button
@@ -633,9 +634,7 @@ impl Controller {
             back.setFillColor(colour);
             back
         };
-        let back = box_of(&NSColor::quaternarySystemFillColor(), 10.0);
-        back.setBorderWidth(1.0);
-        back.setBorderColor(&NSColor::separatorColor());
+        let back = box_of(&shade(|g| g.panel), 16.0);
         let sign = |text: &str, size: f64, letters: &NSColor, behind: &NSColor, radius: f64| {
             let words = label(
                 mtm,
@@ -652,37 +651,30 @@ impl Controller {
                 words.into_super().into_super(),
             ]
         };
-        let secondary = NSColor::secondaryLabelColor();
+        let secondary = shade(|g| g.muted);
         let live = !card.gone && !card.plain;
-        let icon = (!card.initials.is_empty()).then(|| {
-            sign(
-                &card.initials,
-                11.0,
-                &secondary,
-                &NSColor::tertiarySystemFillColor(),
-                7.0,
-            )
-        });
+        let icon = (!card.initials.is_empty())
+            .then(|| sign(&card.initials, 11.0, &secondary, &shade(|g| g.soft), 9.0));
         let digit = card.digit.map(|digit| {
-            let behind = if card.gone {
-                NSColor::systemGrayColor()
+            let letters = if card.gone {
+                shade(|g| g.panel)
             } else {
-                NSColor::controlAccentColor()
+                shade(|g| g.on_accent)
             };
-            sign(
-                &digit.to_string(),
-                11.0,
-                &NSColor::whiteColor(),
-                &behind,
-                5.0,
-            )
+            let behind = if card.gone {
+                shade(|g| g.muted)
+            } else {
+                shade(|g| g.accent)
+            };
+            sign(&digit.to_string(), 11.0, &letters, &behind, 7.0)
         });
         let title = label(
             mtm,
             &card.title,
-            &NSFont::boldSystemFontOfSize(13.0 * scale),
+            &rounded(14.0 * scale, Weight::Bold),
             false,
         );
+        title.setTextColor(Some(&shade(|g| g.ink)));
         title.setTag(tag_of(at, Part::Title));
         title.setToolTip(Some(&NSString::from_str(&card.title)));
         if live {
@@ -715,18 +707,9 @@ impl Controller {
             &NSFont::monospacedSystemFontOfSize_weight(10.0 * scale, 0.0),
             false,
         );
-        tag.setTextColor(Some(&NSColor::tertiaryLabelColor()));
+        tag.setTextColor(Some(&shade(|g| g.muted)));
         let buttons = card.buttons.iter().take(2).enumerate().map(|(place, it)| {
-            let button = NSButton::new(mtm);
-            button.setTitle(&NSString::from_str(&it.title));
-            button.setBezelStyle(NSBezelStyle::Push);
-            button.setControlSize(if scale > 1.1 {
-                NSControlSize::Large
-            } else {
-                NSControlSize::Regular
-            });
-            button.setFont(Some(&NSFont::systemFontOfSize(12.0 * scale)));
-            button.sizeToFit();
+            let button = Pill::new(mtm, &it.title, Look::Plain, 12.0 * scale).into_super();
             button.setEnabled(it.ready);
             let part = [Part::Main, Part::Second][place];
             self.wire(&button, tag_of(at, part));
@@ -756,7 +739,7 @@ impl Controller {
             .filter(|(_, text)| !text.is_empty())
             .map(|(place, text)| {
                 let font = match place {
-                    0 => NSFont::boldSystemFontOfSize(12.0 * scale),
+                    0 => rounded(12.0 * scale, Weight::Bold),
                     _ => NSFont::systemFontOfSize(11.0 * scale),
                 };
                 let words = label(mtm, text, &font, false);
@@ -788,14 +771,17 @@ impl Controller {
         let mtm = self.mtm();
         let empty = |(at, text): (usize, &String)| {
             let font = match at {
-                0 => NSFont::boldSystemFontOfSize(14.0 * board.scale),
+                0 => rounded(17.0 * board.scale, Weight::Heavy),
                 _ => NSFont::systemFontOfSize(12.0 * board.scale),
             };
             let words = label(mtm, text, &font, true);
             words.setAlignment(NSTextAlignment::Center);
-            if at > 0 {
-                words.setTextColor(Some(&NSColor::secondaryLabelColor()));
-            }
+            let colour = if at > 0 {
+                shade(|g| g.muted)
+            } else {
+                shade(|g| g.ink)
+            };
+            words.setTextColor(Some(&colour));
             words
         };
         let empty = match board.cards.iter().all(|card| card.plain) {
@@ -865,6 +851,8 @@ impl Dashboard {
         };
         // SAFETY: it is released with `self`.
         unsafe { window.setReleasedWhenClosed(false) };
+        window.setTitlebarAppearsTransparent(true);
+        window.setBackgroundColor(Some(&shade(|g| g.ground)));
         window.setHidesOnDeactivate(false);
         window.setFloatingPanel(false);
         window.setBecomesKeyOnlyIfNeeded(false);
@@ -888,10 +876,10 @@ impl Dashboard {
         let notice_back = NSBox::new(mtm);
         notice_back.setBoxType(NSBoxType::Custom);
         notice_back.setTitlePosition(NSTitlePosition::NoTitle);
-        notice_back.setCornerRadius(8.0);
+        notice_back.setCornerRadius(12.0);
         notice_back.setBorderWidth(1.0);
-        notice_back.setBorderColor(&NSColor::controlAccentColor());
-        notice_back.setFillColor(&NSColor::windowBackgroundColor());
+        notice_back.setBorderColor(&shade(|g| g.accent));
+        notice_back.setFillColor(&shade(|g| g.panel));
         notice_back.setAutoresizingMask(
             NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMaxYMargin,
         );

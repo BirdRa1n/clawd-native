@@ -1,11 +1,13 @@
 //! The official themes of the Theme tab (`src/official-theme-*.js` of clawd-on-desk) and the
 //! Codex pets: the ones of a `clawd://import-pet` link, of a `.zip`, and of `~/.codex/pets`.
-//! Nothing is downloaded before the owner asks for it; the list of themes, a small file on
+//! Nothing is downloaded before the owner asks for it, except the preferred pet on the first run,
+//! which the guide shows and can stop; the list of themes, a small file on
 //! GitHub, is asked for once, when the tab is opened.
 
 use super::settings_window::say;
 use super::{App, show_alert, with_app};
 use crate::downloads::{Curl, STOPPED, fetch_catalog, fetch_pet};
+use crate::themes::PREFERRED;
 use extras::catalog::{self, Installed};
 use extras::codex_pet::{self, Parcel};
 use platform::native::{Confirm, choose_file, confirm, move_to_trash};
@@ -127,6 +129,54 @@ fn megabytes(entry: &Value) -> u64 {
     bytes.div_ceil(1024 * 1024)
 }
 
+/// Its name, what is said of it, and what its button does.
+fn row_of(
+    lang: Lang,
+    entry: &Value,
+    installed: Option<&Installed>,
+    taken: bool,
+    job: Option<Stage>,
+    failed: Option<&str>,
+) -> OfficialRow {
+    let (kind, author) = catalog::attribution(entry).unwrap_or_default();
+    let (status, what) = offer(lang, entry, installed, taken, job, failed);
+    let button = match what {
+        Offer::Download => {
+            let size = megabytes(entry).to_string();
+            Some(say(lang, "ownThemeDownload").replace("{size}", &size))
+        }
+        Offer::Retry => Some(say(lang, "themeOfficialRetry")),
+        Offer::Cancel => Some(say(lang, "themeOfficialCancel")),
+        Offer::Uninstall => Some(say(lang, "themeOfficialUninstall")),
+        Offer::Nothing => None,
+    };
+    let kind = say(
+        lang,
+        match kind.as_str() {
+            "community" => "themeBadgeCommunity",
+            _ => "themeBadgeOfficial",
+        },
+    );
+    let author = author.map(|author| say(lang, "ownThemeAuthor").replace("{author}", &author));
+    let license = format!(
+        "{} {}",
+        entry["license"]["spdx"].as_str().unwrap_or_default(),
+        text_of(&entry["license"]["notice"])
+    );
+    let lines = [
+        text_of(&entry["description"]).to_owned(),
+        author.unwrap_or_default(),
+        license.trim().to_owned(),
+        status,
+    ];
+    let lines: Vec<String> = lines.into_iter().filter(|line| !line.is_empty()).collect();
+    OfficialRow {
+        name: format!("{} · {kind}", text_of(&entry["name"])),
+        description: lines.join("\n"),
+        button,
+    }
+}
+
 impl App {
     /// The rows of the official themes, and what is said over them when GitHub is away.
     pub(super) fn official_rows(&self, lang: Lang) -> (Vec<OfficialRow>, Option<String>) {
@@ -141,51 +191,14 @@ impl App {
         let mut shown = Vec::new();
         for entry in &themes {
             let id = entry["id"].as_str().unwrap_or_default();
-            let (kind, author) = catalog::attribution(entry).unwrap_or_default();
-            let (status, what) = offer(
+            rows.push(row_of(
                 lang,
                 entry,
                 installed.get(id),
                 self.themes.folder.join(id).exists(),
                 official.jobs.get(id).map(|job| job.stage),
                 official.failed.get(id).map(String::as_str),
-            );
-            let button = match what {
-                Offer::Download => {
-                    let size = megabytes(entry).to_string();
-                    Some(say(lang, "ownThemeDownload").replace("{size}", &size))
-                }
-                Offer::Retry => Some(say(lang, "themeOfficialRetry")),
-                Offer::Cancel => Some(say(lang, "themeOfficialCancel")),
-                Offer::Uninstall => Some(say(lang, "themeOfficialUninstall")),
-                Offer::Nothing => None,
-            };
-            let kind = say(
-                lang,
-                match kind.as_str() {
-                    "community" => "themeBadgeCommunity",
-                    _ => "themeBadgeOfficial",
-                },
-            );
-            let author =
-                author.map(|author| say(lang, "ownThemeAuthor").replace("{author}", &author));
-            let license = format!(
-                "{} {}",
-                entry["license"]["spdx"].as_str().unwrap_or_default(),
-                text_of(&entry["license"]["notice"])
-            );
-            let lines = [
-                text_of(&entry["description"]).to_owned(),
-                author.unwrap_or_default(),
-                license.trim().to_owned(),
-                status,
-            ];
-            let lines: Vec<String> = lines.into_iter().filter(|line| !line.is_empty()).collect();
-            rows.push(OfficialRow {
-                name: format!("{} · {kind}", text_of(&entry["name"])),
-                description: lines.join("\n"),
-                button,
-            });
+            ));
             shown.push(id.to_owned());
         }
         official.shown = shown;
@@ -193,12 +206,74 @@ impl App {
         (rows, away)
     }
 
-    fn ask_for_the_list(&self) {
+    pub(super) fn has_theme(&self, id: &str) -> bool {
+        self.themes.folder.join(id).exists()
+    }
+
+    /// The saved list, or the one that comes with the app. Nothing is asked of any server.
+    fn read_the_list(&self) {
         let mut official = self.official.borrow_mut();
         if official.list.is_none() {
             let own = &self.places.own();
             official.list = catalog::read_cache(own).or_else(catalog::snapshot);
         }
+    }
+
+    fn entry_of(&self, id: &str) -> Option<Value> {
+        self.read_the_list();
+        let official = self.official.borrow();
+        let themes = official.list.as_ref()?["themes"].as_array()?;
+        themes.iter().find(|entry| entry["id"] == *id).cloned()
+    }
+
+    /// A theme of the list as a row of the guide; `None` once it is here.
+    pub(super) fn pet_offer(&self, lang: Lang, id: &str) -> Option<OfficialRow> {
+        let entry = self.entry_of(id)?;
+        let official = self.official.borrow();
+        let job = official.jobs.get(id).map(|job| job.stage);
+        if job.is_none() && self.has_theme(id) {
+            return None;
+        }
+        let failed = official.failed.get(id).map(String::as_str);
+        let author = catalog::attribution(&entry)
+            .ok()
+            .and_then(|(_, author)| author);
+        let license = entry["license"]["spdx"].as_str().unwrap_or_default();
+        let from = say(lang, "ownGuidePetFrom")
+            .replace("{author}", &author.unwrap_or_default())
+            .replace("{license}", license);
+        let status = offer(lang, &entry, None, false, job, failed).0;
+        let row = row_of(lang, &entry, None, false, job, failed);
+        Some(OfficialRow {
+            name: say(lang, "ownGuidePet"),
+            description: format!("{from}\n{status}").trim().to_owned(),
+            ..row
+        })
+    }
+
+    pub(super) fn pet_offer_pressed(&self, id: &str) {
+        let stop = self
+            .official
+            .borrow()
+            .jobs
+            .get(id)
+            .map(|job| job.stop.clone());
+        match stop {
+            Some(stop) => stop.store(true, Ordering::Relaxed),
+            None => self.download_pet(id),
+        }
+    }
+
+    pub(super) fn download_pet(&self, id: &str) {
+        let entry = self.entry_of(id).filter(catalog::may_be_used_here);
+        if let Some(entry) = entry.filter(|_| !self.has_theme(id)) {
+            self.download_official(id.to_owned(), entry);
+        }
+    }
+
+    fn ask_for_the_list(&self) {
+        self.read_the_list();
+        let mut official = self.official.borrow_mut();
         if std::mem::replace(&mut official.asked, true) {
             return;
         }
@@ -311,8 +386,12 @@ impl App {
                     if let Err(problem) = result.as_ref()
                         && problem != STOPPED
                     {
-                        official.failed.insert(id, problem.clone());
+                        official.failed.insert(id.clone(), problem.clone());
                     }
+                }
+                let none_chosen = app.settings.borrow().theme().is_none();
+                if result.is_ok() && id == PREFERRED && none_chosen {
+                    app.use_theme(id, true);
                 }
                 app.refresh_settings();
             });

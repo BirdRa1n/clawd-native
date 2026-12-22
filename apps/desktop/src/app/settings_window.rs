@@ -100,6 +100,32 @@ fn written(accelerator: &str, on_windows: bool) -> String {
     signs + key
 }
 
+/// The name of the system's symbol beside a tab.
+fn sign(tab: &str) -> &'static str {
+    match tab {
+        "general" => "slider.horizontal.3",
+        "pet" => "pawprint",
+        "companions" => "person.2",
+        "notifications" => "bell",
+        "sessions" => "rectangle.stack",
+        "permissions" => "checkmark.shield",
+        "agents" => "powerplug",
+        "theme" => "paintpalette",
+        "animOverrides" => "speaker.wave.2",
+        "shortcuts" => "keyboard",
+        "remoteSsh" => "server.rack",
+        "phone" => "iphone",
+        "telegram" => "paperplane",
+        "slack" => "number",
+        "discord" => "gamecontroller",
+        "feishu" => "bubble.left.and.bubble.right",
+        "recap" => "chart.bar",
+        "doctor" => "stethoscope",
+        "about" => "info.circle",
+        _ => "circle",
+    }
+}
+
 /// The original's words, or the key when there are none.
 pub(super) fn say(lang: Lang, key: &str) -> String {
     text(lang, key).unwrap_or(key).to_owned()
@@ -144,6 +170,8 @@ impl App {
                     }
                 },
             );
+            let signs: Vec<_> = ui::tabs().iter().map(|tab| sign(tab.id)).collect();
+            window.set_signs(&signs);
             self.settings_window.replace(Some(window));
         }
         edit_menu(self.mtm, self.portuguese());
@@ -191,6 +219,7 @@ impl App {
         let page = self.page(&ui::tabs()[tab]);
         let scale = self.settings.borrow().get("textScale").as_f64();
         window.show_page(tab, &page, scale.unwrap_or(1.0));
+        window.set_pet(self.pet.skin().portrait(clawd_core::State::Idle).as_ref());
     }
 
     /// A setting as the window shows it: some are more than what the file says.
@@ -305,6 +334,7 @@ impl App {
             title: say(lang, tab.title),
             subtitle: tab.subtitle.map_or(String::new(), |key| say(lang, key)),
             sections,
+            ..Page::default()
         }
     }
 

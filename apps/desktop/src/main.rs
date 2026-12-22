@@ -144,8 +144,9 @@ fn main() -> std::io::Result<()> {
     if link.is_some() {
         native::tell_running_copy(link);
     }
-    if arguments == ["guide"] {
-        app.open_guide();
+    if let ["guide", step @ ..] = &arguments[..] {
+        let step = step.first().and_then(|step| step.parse().ok());
+        app.open_guide_at(step.unwrap_or(0));
     }
     native::run(mtm);
     Ok(())

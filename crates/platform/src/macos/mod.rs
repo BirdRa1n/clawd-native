@@ -16,6 +16,7 @@ mod edit_menu;
 mod focus;
 mod form;
 mod fullscreen;
+mod garden;
 mod hit_panel;
 mod hot_keys;
 mod hud;

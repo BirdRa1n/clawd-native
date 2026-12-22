@@ -1,5 +1,7 @@
 //! The permission requests waiting for the owner, one bubble each.
 
+use crate::themes::Skin;
+use clawd_core::State;
 use clawd_core::automation::{self, Action, Intent, Mode};
 use clawd_core::bubble_stack::{self, Bounds, Corner, Follow, Layout};
 use clawd_core::permission::{
@@ -9,12 +11,12 @@ use clawd_core::permission::{
 use clawd_core::reminder;
 use clawd_core::review::Verdict;
 use clawd_core::shortcuts::hotkey_target;
-use platform::Rect;
 use platform::native::MainThreadMarker;
 use platform::native::{
     Bubble, BubbleChoice, BubbleText, Form, FormAction, FormButton, FormItem, FormNeeds, FormPage,
     FormResult,
 };
+use platform::{Portrait, Rect};
 use server::{Asked, Reply};
 use std::time::{Duration, Instant};
 
@@ -109,6 +111,8 @@ pub struct Told<'a> {
     /// A notice, which closes by itself after a while.
     pub passes: bool,
     pub portuguese: bool,
+    /// The pet that stands on the bubble.
+    pub pet: Option<Portrait>,
 }
 
 /// Oldest first.
@@ -141,6 +145,14 @@ pub struct Rules {
     pub trust: bool,
     /// What the owner's own check said of it.
     pub review: Option<Verdict>,
+    /// The pet that stands on the bubble.
+    pub skin: Option<Skin>,
+}
+
+impl Rules {
+    fn portrait(&self, state: State) -> Option<Portrait> {
+        self.skin.as_ref()?.portrait(state)
+    }
 }
 
 /// Whether the owner's own check has something to say: automation would allow this, and nothing
@@ -161,6 +173,7 @@ pub fn held_by_review(request: &Request, rules: &Rules) -> Option<Verdict> {
         from: String::new(),
         review: None,
         reminder: false,
+        skin: None,
         ..*rules
     };
     wants_review(request, &without).then(|| verdict.clone())
@@ -173,6 +186,7 @@ fn offers_trust(request: &Request, rules: &Rules) -> bool {
         automation,
         from: String::new(),
         review: None,
+        skin: None,
         ..*rules
     };
     rules.trust && matches!(automatic(request, &trusted), Some(Choice::Allow))
@@ -288,13 +302,16 @@ impl Permissions {
                     Kind::Tool => None,
                     Kind::Question => questions(&request.input)
                         .ok()
-                        .map(|asked| question_pages(&asked, rules)),
-                    Kind::Plan => Some(plan_pages(&request, rules)),
+                        .map(|asked| (question_pages(&asked, rules), State::Thinking)),
+                    Kind::Plan => Some((plan_pages(&request, rules), State::Working)),
                 };
                 let bubble = match pages {
-                    Some(pages) => Shown::Form(Form::new(mtm, &pages, move |result| {
-                        on_choice(id, Picked::Form(result))
-                    })),
+                    Some((pages, state)) => {
+                        let pet = rules.portrait(state);
+                        Shown::Form(Form::with_pet(mtm, &pages, pet.as_ref(), move |result| {
+                            on_choice(id, Picked::Form(result))
+                        }))
+                    }
                     None => {
                         Shown::Bubble(Bubble::new(mtm, &text(&request, rules), move |choice| {
                             on_choice(id, Picked::Button(choice))
@@ -342,9 +359,12 @@ impl Permissions {
             },
             reply: None,
             passes: told.passes,
-            bubble: Shown::Form(Form::new(mtm, &pages, move |result| {
-                on_choice(id, Picked::Form(result))
-            })),
+            bubble: Shown::Form(Form::with_pet(
+                mtm,
+                &pages,
+                told.pet.as_ref(),
+                move |result| on_choice(id, Picked::Form(result)),
+            )),
             on_screen: false,
         });
     }
@@ -743,6 +763,7 @@ fn text(request: &Request, rules: &Rules) -> BubbleText {
                 )
             }))
             .collect(),
+        pet: rules.portrait(State::Notification),
     }
 }
 
@@ -1012,6 +1033,7 @@ mod tests {
             from,
             trust: false,
             review: None,
+            skin: None,
         }
     }
 
@@ -1145,6 +1167,7 @@ mod tests {
                 go: go.map(str::to_owned),
                 passes: false,
                 portuguese: false,
+                pet: None,
             })
         };
         let pages = told(

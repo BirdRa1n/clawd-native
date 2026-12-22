@@ -3,8 +3,9 @@
 //! It is a non-activating panel shown without becoming key, so the app in front keeps the
 //! keyboard: a click on a button answers without bringing the app forward.
 
+use super::garden::{Look, Pill, Weight, dress, plate, rounded, shade, with_shadow};
 use super::panel::floating_panel;
-use super::text_scale::{scaled, text_scale};
+use super::text_scale::scaled;
 use super::to_appkit;
 use crate::Rect;
 pub use crate::{BubbleChoice, BubbleText};
@@ -12,17 +13,17 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
-    NSBezelStyle, NSButton, NSColor, NSControlSize, NSFont, NSLineBreakMode, NSPanel, NSTextField,
-    NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState,
-    NSVisualEffectView,
+    NSButton, NSFont, NSFontWeightRegular, NSLineBreakMode, NSPanel, NSTextField, NSView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::cell::{Cell, RefCell};
 
 const WIDTH: f64 = 340.0;
-const PADDING: f64 = 14.0;
+const PADDING: f64 = 18.0;
 const GAP: f64 = 6.0;
-const BUTTON_HEIGHT: f64 = 28.0;
+const BUTTON_HEIGHT: f64 = 32.0;
+/// Around what is asked, inside its own box.
+const INSET: f64 = 10.0;
 const SUMMARY_LINES: isize = 4;
 
 struct Ivars {
@@ -90,38 +91,29 @@ impl BubbleView {
     }
 
     fn button(&self, title: &str, action: Sel, choice: BubbleChoice) -> Retained<NSButton> {
+        let look = match choice {
+            BubbleChoice::Allow => Look::Main,
+            BubbleChoice::Deny => Look::Plain,
+            BubbleChoice::Suggestion(_) => Look::Quiet,
+        };
+        let button = Pill::new(self.mtm(), title, look, scaled(13.0));
         let target: &AnyObject = self.as_ref();
         // SAFETY: the view answers the action, and outlives the buttons it holds.
-        let button = unsafe {
-            NSButton::buttonWithTitle_target_action(
-                &NSString::from_str(title),
-                Some(target),
-                Some(action),
-                self.mtm(),
-            )
-        };
-        button.setBezelStyle(NSBezelStyle::Push);
-        fit_button(&button);
+        unsafe {
+            button.setTarget(Some(target));
+            button.setAction(Some(action));
+        }
         if let BubbleChoice::Suggestion(index) = choice {
             button.setTag(index as isize);
+            button.setToolTip(Some(&NSString::from_str(title)));
         }
         self.addSubview(&button);
+        let button = button.into_super();
         self.ivars()
             .buttons
             .borrow_mut()
             .push((choice, button.clone()));
         button
-    }
-}
-
-/// Its words at the chosen size, in a taller button when they need one.
-pub(super) fn fit_button(button: &NSButton) {
-    if text_scale() == 1.0 {
-        return;
-    }
-    button.setFont(Some(&NSFont::systemFontOfSize(scaled(13.0))));
-    if text_scale() > 1.1 {
-        button.setControlSize(NSControlSize::Large);
     }
 }
 
@@ -193,33 +185,41 @@ impl Bubble {
             &NSFont::systemFontOfSize(scaled(11.0)),
             false,
         );
-        caption.setTextColor(Some(&NSColor::secondaryLabelColor()));
+        caption.setTextColor(Some(&shade(|g| g.muted)));
         view.addSubview(&caption);
         place(&caption, caption.fittingSize().height, &mut y);
         let title = label(
             mtm,
             &text.title,
-            &NSFont::boldSystemFontOfSize(scaled(14.0)),
+            &rounded(scaled(17.0), Weight::Heavy),
             false,
         );
+        title.setTextColor(Some(&shade(|g| g.ink)));
         view.addSubview(&title);
         place(&title, title.fittingSize().height, &mut y);
         if !text.summary.is_empty() {
-            let summary = label(
-                mtm,
-                &text.summary,
-                &NSFont::systemFontOfSize(scaled(12.0)),
-                true,
-            );
+            // SAFETY: a constant exported by AppKit.
+            let regular = unsafe { NSFontWeightRegular };
+            let font = NSFont::monospacedSystemFontOfSize_weight(scaled(11.5), regular);
+            let summary = label(mtm, &text.summary, &font, true);
+            let room = inner - 2.0 * scaled(INSET);
+            summary.setTextColor(Some(&shade(|g| g.ink)));
             summary.setMaximumNumberOfLines(SUMMARY_LINES);
-            summary.setPreferredMaxLayoutWidth(inner);
+            summary.setPreferredMaxLayoutWidth(room);
             summary.setSelectable(false);
             if !text.detail.is_empty() {
                 summary.setToolTip(Some(&NSString::from_str(&text.detail)));
             }
-            view.addSubview(&summary);
             let height = summary.fittingSize().height;
-            place(&summary, height, &mut y);
+            y += scaled(GAP) / 2.0;
+            let back = plate(mtm, |g| g.soft, 12.0);
+            view.addSubview(&back);
+            view.addSubview(&summary);
+            summary.setFrame(NSRect::new(
+                NSPoint::new(scaled(PADDING + INSET), y + scaled(INSET) * 0.8),
+                NSSize::new(room, height),
+            ));
+            place(&back, height + scaled(INSET) * 1.6, &mut y);
         }
         if !text.warning.is_empty() {
             let warning = label(
@@ -231,7 +231,7 @@ impl Bubble {
             warning.setLineBreakMode(NSLineBreakMode::ByWordWrapping);
             warning.setMaximumNumberOfLines(2);
             warning.setPreferredMaxLayoutWidth(inner);
-            warning.setTextColor(Some(&NSColor::systemOrangeColor()));
+            warning.setTextColor(Some(&shade(|g| g.danger)));
             view.addSubview(&warning);
             place(&warning, warning.fittingSize().height, &mut y);
         }
@@ -267,7 +267,7 @@ impl Bubble {
                 h: size[1],
             },
         );
-        dress(&panel, size, &view);
+        let size = dress(&panel, size, &view, text.pet.as_ref());
         Self { panel, view, size }
     }
 
@@ -279,7 +279,7 @@ impl Bubble {
     /// At this place, in top-left coordinates, without taking the keyboard.
     pub fn show(&self, frame: Rect) {
         let mtm = self.view.mtm();
-        let frame = to_appkit(frame, mtm);
+        let frame = to_appkit(with_shadow(frame), mtm);
         // It follows the pet frame by frame: nothing to do when it is already there.
         if self.panel.isVisible() && self.panel.frame() == frame {
             return;
@@ -312,27 +312,6 @@ impl Bubble {
             unsafe { button.performClick(None) };
         }
     }
-}
-
-/// A shadow and the popover's look around `view`, which fills the panel.
-pub(super) fn dress(panel: &NSPanel, size: [f64; 2], view: &NSView) {
-    let mtm = panel.mtm();
-    panel.setHasShadow(true);
-    panel.setBecomesKeyOnlyIfNeeded(true);
-    let background = NSVisualEffectView::initWithFrame(
-        NSVisualEffectView::alloc(mtm),
-        NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(size[0], size[1])),
-    );
-    background.setMaterial(NSVisualEffectMaterial::Popover);
-    background.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
-    background.setState(NSVisualEffectState::Active);
-    background.setWantsLayer(true);
-    if let Some(layer) = background.layer() {
-        layer.setCornerRadius(12.0);
-        layer.setMasksToBounds(true);
-    }
-    background.addSubview(view);
-    panel.setContentView(Some(&background));
 }
 
 impl Drop for Bubble {

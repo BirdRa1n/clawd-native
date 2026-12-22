@@ -188,6 +188,7 @@ impl App {
             title: say(lang, "ownDoctor"),
             subtitle: say(lang, "ownDoctorDesc"),
             sections,
+            ..Page::default()
         }
     }
 

@@ -1,14 +1,17 @@
 //! The guide of the first run (`src/tutorial.js` of clawd-on-desk) and the import of its
-//! settings. The guide is the Settings window with its own five pages, so the keyboard and
-//! VoiceOver work in it the same way.
+//! settings. The guide has five pages in a landscape where the pet stands, made of the same rows
+//! as the Settings window, so the keyboard and VoiceOver work in it the same way.
 
 use super::settings_window::{say, works};
 use super::{App, HookStatus, report, show_alert, with_app};
+use crate::themes::PREFERRED;
 use crate::tools;
 use agents::install::Status;
+use clawd_core::State;
 use platform::native::{
     Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow, edit_menu,
 };
+use platform::{Scene, Steps};
 use serde_json::Value;
 use settings::import;
 use std::cell::{Cell, RefCell};
@@ -27,9 +30,11 @@ enum Row {
     Control(&'static Control),
     Go(usize),
     Finish,
-    /// Connects or disconnects Claude Code.
-    Claude(bool),
-    Tool(&'static str, bool),
+    /// Connects or disconnects Claude Code, or another tool.
+    Claude,
+    Tool(&'static str),
+    /// Downloads the preferred pet, or stops doing it.
+    Pet,
     Settings(&'static str),
     Import,
     Nothing,
@@ -71,20 +76,31 @@ impl Build {
         self.sections.push(PageSection { title, rows });
     }
 
+    fn row(&mut self, row: Row, label: String, description: String, input: Input) -> PageRow {
+        let id = self.rows.len();
+        self.rows.push(row);
+        PageRow {
+            id,
+            label,
+            description,
+            input,
+            enabled: true,
+        }
+    }
+
     fn add(&mut self, row: Row, label: String, description: String, input: Input) {
         if self.sections.is_empty() {
             self.section(String::new());
         }
+        let row = self.row(row, label, description, input);
         if let Some(section) = self.sections.last_mut() {
-            section.rows.push(PageRow {
-                id: self.rows.len(),
-                label,
-                description,
-                input,
-                enabled: true,
-            });
-            self.rows.push(row);
+            section.rows.push(row);
         }
+    }
+
+    /// A button under the page.
+    fn step(&mut self, row: Row, title: String) -> Option<PageRow> {
+        Some(self.row(row, title.clone(), String::new(), Input::Button(title)))
     }
 
     fn button(&mut self, row: Row, title: String) {
@@ -129,11 +145,24 @@ fn importable() -> Vec<&'static str> {
     keys
 }
 
+/// What the pet does over each page.
+const POSES: [State; 5] = [
+    State::Idle,
+    State::Working,
+    State::Thinking,
+    State::Notification,
+    State::Attention,
+];
+
 impl App {
     /// On the first run, until it is closed once.
     pub fn offer_guide(&self) {
         if !self.settings.borrow().flag("tutorialSeen") {
             self.open_guide();
+            // The page says what comes, from whom and under which licence, and can stop it.
+            if self.settings.borrow().theme().is_none() && !self.has_theme(PREFERRED) {
+                self.download_pet(PREFERRED);
+            }
         }
     }
 
@@ -142,11 +171,10 @@ impl App {
         if self.guide.window.borrow().is_none() {
             self.guide.step.set(0);
             let weak = self.this.clone();
-            let window = SettingsWindow::new(
+            let window = SettingsWindow::guide(
                 self.mtm,
                 &words(lang, "tutorialWindowTitle"),
                 &STEPS.map(|step| say(lang, step)),
-                None,
                 move |event| {
                     let Some(app) = weak.upgrade() else { return };
                     if matches!(event, SettingsEvent::Closed(_)) {
@@ -163,6 +191,13 @@ impl App {
         if let Some(window) = &*self.guide.window.borrow() {
             window.open();
         }
+    }
+
+    /// For looking at one of its pages.
+    pub fn open_guide_at(&self, step: usize) {
+        self.open_guide();
+        self.guide.step.set(step.min(STEPS.len() - 1));
+        self.show_guide();
     }
 
     pub(super) fn close_guide(&self) {
@@ -206,6 +241,13 @@ impl App {
                         String::new(),
                         input,
                     );
+                }
+                if let Some(pet) = self.pet_offer(lang, PREFERRED) {
+                    let input = match pet.button {
+                        Some(title) => Input::Button(title),
+                        None => Input::Note(String::new()),
+                    };
+                    page.add(Row::Pet, pet.name, pet.description, input);
                 }
                 if import::find(&self.places.home).is_some() {
                     page.button(Row::Import, say(lang, "ownBring"));
@@ -259,31 +301,35 @@ impl App {
                     Row::Settings("general"),
                     say(lang, "tutorialDoneOpenSettings"),
                 );
+                page.button(Row::Settings("theme"), words(lang, "tutorialFeatureThemes"));
                 ("tutorialDoneTitle", "tutorialDoneBody")
             }
         };
-        page.section(format!("{} / {}", step + 1, STEPS.len()));
-        if step + 1 == STEPS.len() {
-            page.button(Row::Finish, say(lang, "tutorialFinish"));
-        } else {
-            let next = if step == 0 {
-                "tutorialGetStarted"
-            } else {
-                "tutorialContinue"
-            };
-            page.button(Row::Go(step + 1), say(lang, next));
-        }
-        if step > 0 {
-            page.button(Row::Go(step - 1), say(lang, "tutorialBack"));
-        }
-        if step + 1 < STEPS.len() {
-            page.button(Row::Finish, say(lang, "tutorialSkip"));
-        }
+        let last = step + 1 == STEPS.len();
+        let steps = Steps {
+            back: (step > 0)
+                .then(|| page.step(Row::Go(step - 1), say(lang, "tutorialBack")))
+                .flatten(),
+            skip: (!last)
+                .then(|| page.step(Row::Finish, say(lang, "tutorialSkip")))
+                .flatten(),
+            next: match step {
+                _ if last => page.step(Row::Finish, say(lang, "tutorialFinish")),
+                0 => page.step(Row::Go(1), say(lang, "tutorialGetStarted")),
+                _ => page.step(Row::Go(step + 1), say(lang, "tutorialContinue")),
+            },
+        };
+        let scene = Scene {
+            pet: self.pet.skin().portrait(POSES[step.min(POSES.len() - 1)]),
+            tall: step == 0 || last,
+        };
         self.guide.rows.replace(page.rows);
         Page {
             title: words(lang, title),
             subtitle: words(lang, subtitle),
             sections: page.sections,
+            scene: Some(scene),
+            steps,
         }
     }
 
@@ -295,9 +341,7 @@ impl App {
             } else {
                 "tutorialAgentsInstallRowDesc"
             };
-            let press = if on { "ownDisconnect" } else { "ownConnect" };
-            let input = Input::Button(say(lang, press));
-            page.add(row, name.into(), words(lang, about), input);
+            page.add(row, name.into(), words(lang, about), Input::Switch(on));
         };
         let mut found = false;
         // Unreadable files are explained in the menu, and left alone here.
@@ -306,14 +350,14 @@ impl App {
         {
             found = true;
             let on = status == HookStatus::Installed;
-            add("Claude Code", on, Row::Claude(!on));
+            add("Claude Code", on, Row::Claude);
         }
         let node = self.hook.borrow().clone().flatten().map(|hook| hook.node);
         for tool in tools::tools(&self.places.home, node.as_deref()) {
             if !matches!(tool.status, Status::Unreadable(_)) {
                 found = true;
                 let on = tool.status == Status::Installed;
-                add(tool.name, on, Row::Tool(tool.id, !on));
+                add(tool.name, on, Row::Tool(tool.id));
             }
         }
         if !found {
@@ -350,10 +394,11 @@ impl App {
                     (Some(Row::Control(control)), change) => self.control_changed(control, change),
                     (Some(Row::Go(step)), Change::Press) => self.guide.step.set(step),
                     (Some(Row::Finish), Change::Press) => return self.close_guide(),
-                    (Some(Row::Claude(true)), Change::Press) => self.install_hooks(),
-                    (Some(Row::Claude(false)), Change::Press) => self.remove_hooks(),
-                    (Some(Row::Tool(id, true)), Change::Press) => self.connect_tool(id.into()),
-                    (Some(Row::Tool(id, false)), Change::Press) => self.disconnect_tool(id.into()),
+                    (Some(Row::Claude), Change::Flag(true)) => self.install_hooks(),
+                    (Some(Row::Claude), Change::Flag(false)) => self.remove_hooks(),
+                    (Some(Row::Tool(id)), Change::Flag(true)) => self.connect_tool(id.into()),
+                    (Some(Row::Tool(id)), Change::Flag(false)) => self.disconnect_tool(id.into()),
+                    (Some(Row::Pet), Change::Press) => self.pet_offer_pressed(PREFERRED),
                     (Some(Row::Settings(tab)), Change::Press) => self.open_settings_at(Some(tab)),
                     (Some(Row::Import), Change::Press) => self.import_original(),
                     _ => return,

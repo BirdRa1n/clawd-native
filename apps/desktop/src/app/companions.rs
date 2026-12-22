@@ -437,6 +437,7 @@ impl App {
             title: say(lang, "companionsTitle"),
             subtitle: say(lang, "companionsDesc"),
             sections,
+            ..Page::default()
         }
     }
 

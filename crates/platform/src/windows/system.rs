@@ -44,13 +44,6 @@ pub(super) fn taskbar_is_dark() -> bool {
     registry::read_number(PERSONALIZE, "SystemUsesLightTheme").unwrap_or(0) == 0
 }
 
-/// The colour the owner picked for buttons, as red, green and blue.
-pub(super) fn accent() -> [u8; 3] {
-    let colour = registry::read_number(r"Software\Microsoft\Windows\DWM", "AccentColor");
-    let [r, g, b, _] = colour.unwrap_or(0xFFD4_7800).to_le_bytes();
-    [r, g, b]
-}
-
 /// Calls back on the main thread when the system switches between light and dark.
 pub struct AppearanceMonitor {
     _listener: Listener,

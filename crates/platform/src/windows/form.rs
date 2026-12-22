@@ -487,6 +487,16 @@ fn build(
 }
 
 impl Form {
+    /// The pet is not drawn here.
+    pub fn with_pet(
+        mtm: MainThreadMarker,
+        pages: &[FormPage],
+        _pet: Option<&crate::Portrait>,
+        on_finish: impl Fn(FormResult) + 'static,
+    ) -> Self {
+        Self::new(mtm, pages, on_finish)
+    }
+
     /// Made hidden, on the first page; [`Form::show`] puts it on screen. `on_finish` is called
     /// once, for the first button that finishes.
     pub fn new(

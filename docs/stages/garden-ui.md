@@ -1,0 +1,50 @@
+# Garden UI
+
+The owner chose the "Garden" proposal on 2026-12-22: one warm look for the guide, the Settings
+window, the bubbles, the HUD and the Dashboard, in light and dark, with Clawd Alive as the main pet.
+
+## Goals
+
+- A landscape instead of plain system windows: day in light, night in dark, orange as the accent.
+- The guide shows its five steps as plants that grow, and the pet stands in the landscape.
+- The pet stands on top of each bubble that asks something.
+- Switches, menus, sliders and fields stay the system's own, so VoiceOver, the keyboard and Liquid
+  Glass come with them.
+
+## Approaches
+
+| Approach | Trade-off |
+|---|---|
+| **Own colours, buttons and landscape around the system's controls** (chosen) | Keeps accessibility and memory use; each window is laid out by us |
+| A web view for each screen | Closest to the mock-up; tens of megabytes and a second process |
+| Everything drawn by us, as on Windows | Same picture everywhere; loses the system's controls on macOS |
+
+## Decisions
+
+- `platform::garden` holds the colours and the landscape, as plain data and SVG, for every system.
+  A test keeps the text contrast at 4.5:1 or more.
+- The pet on a screen is the drawing of the theme in use, played by the same player. No art of
+  Clawd is in this repository.
+- Clawd Alive is **downloaded, not bundled**: on the first run, from the official catalogue, with
+  its size and SHA-256 checked, its author and licence on the welcome page, and a button to stop.
+  Pebble shows until it is ready, and stays when there is no connection.
+- A theme the owner already chose is never replaced.
+- Letters use the system's rounded face; no font is added.
+
+## Not part of it
+
+- The application icon stays, as it cannot use Clawd without permission.
+
+## State on 2026-12-22
+
+Built on branch `feat/garden-ui` for macOS. 827 Rust tests and 113 hook tests pass, fmt and clippy
+clean. A first run in a temporary home downloaded Clawd Alive and switched to it. The guide, the
+Settings, the permission, question and plan bubbles and the Dashboard were looked at in the running
+app in light and dark; the HUD in light. What they cost is in the [measurements](../measurements.md).
+
+Not checked:
+
+- **Windows was not compiled.** It got the same colours, the guide as a list of steps and no pet on
+  its screens. It must be built and tried there before a merge.
+- The first run without a connection, the buttons that stop and retry the download, and VoiceOver.
+- The new buttons were driven by the tests, not by hand with a mouse.

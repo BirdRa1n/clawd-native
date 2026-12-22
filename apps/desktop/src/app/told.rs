@@ -126,6 +126,7 @@ impl App {
             go: self.way_to(session, "Go to Codex", "Ir para o Codex"),
             passes: false,
             portuguese: self.portuguese(),
+            pet: self.pet.skin().portrait(clawd_core::State::Notification),
         };
         self.tell(told, |_| {});
         true
@@ -176,6 +177,7 @@ impl App {
             go: self.way_to(session, "Go to Claude", "Ir para o Claude"),
             passes: false,
             portuguese: self.portuguese(),
+            pet: self.pet.skin().portrait(clawd_core::State::Notification),
         };
         self.tell(told, |_| {});
         true
@@ -225,6 +227,7 @@ impl App {
             go: self.way_to(session, "Go to Terminal", "Ir para o terminal"),
             passes: true,
             portuguese: self.portuguese(),
+            pet: self.pet.skin().portrait(clawd_core::State::Notification),
         };
         self.tell(told, |_| {});
     }
@@ -304,6 +307,7 @@ impl App {
             go: self.way_to(session, "Go to Kiro", "Ir para o Kiro"),
             passes: false,
             portuguese: self.portuguese(),
+            pet: self.pet.skin().portrait(clawd_core::State::Notification),
         };
         self.tell(told, move |app| {
             app.told.seen.borrow_mut().insert(of.clone());

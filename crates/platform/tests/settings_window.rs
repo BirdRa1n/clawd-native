@@ -15,6 +15,7 @@ fn main() {
     use platform::macos::{
         Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow, work_areas,
     };
+    use platform::{Portrait, Scene, Steps};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -99,6 +100,7 @@ fn main() {
                 ],
             },
         ],
+        ..Page::default()
     };
     let work = work_areas(mtm)[0];
     let place = Rect {
@@ -264,5 +266,70 @@ fn main() {
     };
     let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(far), |_| {});
     assert!(window.frame().x < 80_000.0);
+    drop(window);
+
+    // The guide: the same rows, with its steps in a landscape and its own buttons under them.
+    let heard = seen.clone();
+    let steps = ["Hello".to_owned(), "Tools".into(), "Done".into()];
+    let guide = SettingsWindow::guide(mtm, "Guide", &steps, move |event| {
+        heard.borrow_mut().push(event)
+    });
+    let button = |id: usize, title: &str| Some(row(id, "", Input::Button(title.into())));
+    let page = |step: usize| Page {
+        title: steps[step].clone(),
+        sections: vec![PageSection {
+            title: String::new(),
+            rows: vec![row(0, "Claude Code", Input::Switch(false))],
+        }],
+        scene: Some(Scene {
+            // A pet that cannot be read leaves the page as it is.
+            pet: Some(Portrait {
+                dir: std::env::temp_dir().join("clawd-no-such-drawing"),
+                canvas: [0.0, 0.0, 10.0, 10.0],
+                body: [2.0, 2.0, 6.0, 6.0],
+            }),
+            tall: step != 1,
+        }),
+        steps: Steps {
+            back: button(1, "Back").filter(|_| step > 0),
+            skip: button(2, "Skip").filter(|_| step < 2),
+            next: button(3, "Continue"),
+        },
+        ..Page::default()
+    };
+    guide.show_page(0, &page(0), 1.0);
+    guide.open();
+    assert!(guide.is_visible());
+    assert_eq!(guide.shown(1), None, "nothing is before the first step");
+    assert_eq!(guide.shown(2), Some(Input::Button("Skip".into())));
+    guide.show_page(1, &page(1), 1.0);
+    assert_eq!(guide.shown(1), Some(Input::Button("Back".into())));
+    assert_eq!(guide.shown(0), Some(Input::Switch(false)));
+    assert!(guide.act(0, &Change::Flag(true)));
+    assert!(guide.act(1, &Change::Press) && guide.act(3, &Change::Press));
+    let told = seen.take();
+    assert!(
+        matches!(
+            told[..],
+            [
+                SettingsEvent::Changed {
+                    row: 0,
+                    change: Change::Flag(true)
+                },
+                SettingsEvent::Changed {
+                    row: 1,
+                    change: Change::Press
+                },
+                SettingsEvent::Changed {
+                    row: 3,
+                    change: Change::Press
+                },
+            ]
+        ),
+        "{told:?}"
+    );
+    guide.show_page(2, &page(2), 1.0);
+    assert_eq!(guide.shown(2), None, "nothing is left to skip");
+    guide.close();
     println!("settings window: ok");
 }

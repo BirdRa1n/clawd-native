@@ -933,6 +933,7 @@ impl SettingsWindow {
     /// a page of another shape is made again, at the same scroll position within a tab.
     /// `scale` is the text size, 1 for the system's.
     pub fn show_page(&self, tab: usize, page: &Page, scale: f64) {
+        let page = &page.plain();
         let shared = &self.shared;
         let same_tab = shared.tab.replace(Some(tab)) == Some(tab);
         shared.show_tab();
@@ -992,6 +993,22 @@ impl SettingsWindow {
             });
         }
     }
+
+    /// The guide, which here has the list of its steps at the side and no landscape.
+    pub fn guide(
+        mtm: MainThreadMarker,
+        title: &str,
+        steps: &[String],
+        on_event: impl Fn(SettingsEvent) + 'static,
+    ) -> Self {
+        Self::new(mtm, title, steps, None, on_event)
+    }
+
+    /// Not drawn here.
+    pub fn set_signs(&self, _signs: &[&str]) {}
+
+    /// Not drawn here.
+    pub fn set_pet(&self, _pet: Option<&crate::Portrait>) {}
 
     /// Its words in another language, or with other tabs.
     pub fn set_tabs(&self, title: &str, tabs: &[String]) {

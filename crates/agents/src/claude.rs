@@ -207,6 +207,12 @@ pub fn install_status_line_for(
         let script = shown.to_string_lossy().replace('\\', "/");
         format!("{} \"{script}\"", portable_node(&node.to_string_lossy())).into()
     } else {
+        // Of another computer, perhaps, seen from Windows.
+        let shown = if cfg!(windows) {
+            shown.to_string_lossy().replace('\\', "/").into()
+        } else {
+            shown
+        };
         format!("{} {}", quote(node), quote(&shown)).into()
     };
     if before.as_ref() == Some(&ours) {

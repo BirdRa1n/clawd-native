@@ -105,7 +105,7 @@ impl Remote<'_> {
         let wanted: Vec<_> = agents.iter().map(|agent| file_of(agent)).collect();
         let answer = self.files(&node, &json!({ "root": root, "read": wanted }))?;
         let home = PathBuf::from(answer["home"].as_str().unwrap_or_default());
-        if !home.is_absolute() {
+        if !is_absolute_there(&home) {
             return Err(Problem::Other("no home folder there".into()));
         }
         let stage = Stage::new()?;
@@ -154,7 +154,7 @@ impl Remote<'_> {
                         fs::write(stage.0.join("bin").join(program), text)?;
                     }
                 }
-                done.starters = Some(home.join("bin"));
+                done.starters = Some(there(&home.join("bin")));
             }
         }
 
@@ -171,7 +171,7 @@ impl Remote<'_> {
                 continue;
             }
             writes.push(json!({
-                "path": path,
+                "path": there(path),
                 "text": String::from_utf8_lossy(&bytes),
                 "private": secret.is_some_and(|secret| contains(&bytes, secret)),
                 "ours": path.starts_with(FOLDER) || path.starts_with("bin"),
@@ -181,7 +181,7 @@ impl Remote<'_> {
         }
         for path in staged.keys().filter(|path| !after.contains_key(*path)) {
             let text = String::from_utf8_lossy(&before[path]);
-            writes.push(json!({ "path": path, "text": null, "before": text }));
+            writes.push(json!({ "path": there(path), "text": null, "before": text }));
         }
         let answer = self.files(
             &node,
@@ -224,7 +224,7 @@ impl Remote<'_> {
         let text = node.to_string_lossy();
         let odd = |c: char| c.is_control() || c == '\'' || c == '\\';
         // It goes into a command there.
-        if !node.is_absolute() || text.contains(odd) {
+        if !is_absolute_there(&node) || text.contains(odd) {
             return Err(Problem::NoNode);
         }
         Ok(node)
@@ -246,7 +246,9 @@ impl Remote<'_> {
     fn run(&self, command: &str, input: &str) -> Result<String, Problem> {
         let mut arguments = ssh::arguments(self.profile, &[]);
         arguments.push(command.into());
-        let mut child = Command::new(self.program)
+        let mut command = Command::new(self.program);
+        agents::without_window(&mut command);
+        let mut child = command
             .args(arguments)
             .env("LC_ALL", "C")
             .stdin(Stdio::piped())
@@ -318,8 +320,28 @@ impl Drop for Stage {
     }
 }
 
+/// A path of the other computer, which has `/` between its folders whatever this one has.
+fn there(path: &Path) -> PathBuf {
+    if cfg!(windows) {
+        path.to_string_lossy().replace('\\', "/").into()
+    } else {
+        path.into()
+    }
+}
+
+/// Windows would want a drive.
+fn is_absolute_there(path: &Path) -> bool {
+    path.to_str().is_some_and(|text| {
+        // A name may have this sign there, and here it could not be told from a folder.
+        text.starts_with('/') && !(cfg!(windows) && text.contains('\\'))
+    })
+}
+
 fn quoted(path: &Path) -> String {
-    format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
+    format!(
+        "'{}'",
+        there(path).display().to_string().replace('\'', "'\\''")
+    )
 }
 
 /// Starts the relay with the Node.js found when the hooks went in. Without it the forwarding
@@ -363,6 +385,11 @@ fn file_of(agent: &str) -> &'static str {
 /// A path that the other computer named, which must stay in its home folder.
 fn inside(value: &Value) -> Result<PathBuf, Problem> {
     let path = PathBuf::from(value.as_str().unwrap_or_default());
+    if cfg!(windows) && path.to_string_lossy().contains(['\\', ':']) {
+        return Err(Problem::Other(
+            "a path from there that Windows cannot keep".into(),
+        ));
+    }
     let mut parts = path.components().peekable();
     if parts.peek().is_none() || !parts.all(|part| matches!(part, Component::Normal(_))) {
         return Err(Problem::Other("a strange path from there".into()));
@@ -395,7 +422,7 @@ fn add(
         }
         let hook = claude::Hook {
             node: node.into(),
-            script: claude::script_path(home),
+            script: there(&claude::script_path(home)),
             version: None,
             start: None,
         };
@@ -413,7 +440,7 @@ fn add(
     }
     let command = install::Command {
         node: node.into(),
-        script: install::script_path(home),
+        script: there(&install::script_path(home)),
         agent: integration.agent,
     };
     match integration.install(stage, &command)? {
@@ -518,4 +545,62 @@ pub fn new_secret() -> io::Result<String> {
 pub fn is_private(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     fs::metadata(path).is_ok_and(|it| it.permissions().mode() & 0o077 == 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whatever this computer is, the other one is a Unix one.
+    #[test]
+    fn what_goes_there_has_the_paths_of_there() {
+        let stage = Stage::new().unwrap();
+        for folder in [".claude", ".codex", ".gemini", ".cursor", ".qwen"] {
+            fs::create_dir_all(stage.0.join(folder)).unwrap();
+        }
+        let (home, node) = (Path::new("/home/a b"), Path::new("/usr/bin/node"));
+        for agent in [
+            "claude-code",
+            "codex",
+            "gemini-cli",
+            "cursor-agent",
+            "qwen-code",
+        ] {
+            if !is_elsewhere(agent) {
+                assert!(add(agent, &stage.0, home, node, true).unwrap(), "{agent}");
+            }
+        }
+        let mut all = String::new();
+        for (path, bytes) in read_all(&stage.0).unwrap() {
+            let path = there(&path).display().to_string();
+            assert!(!path.contains('\\'), "{path}");
+            if !path.starts_with(FOLDER) {
+                all += &String::from_utf8_lossy(&bytes);
+            }
+        }
+        assert!(all.contains("/home/a b/.clawd-native/hooks/clawd-native-hook.js"));
+        assert!(all.contains("/home/a b/.clawd-native/hooks/clawd-native-agent-hook.js"));
+        let odd = [
+            "b\\\\.clawd",
+            "native\\\\hooks",
+            "hooks\\\\clawd",
+            "powershell",
+        ];
+        assert!(!odd.iter().any(|odd| all.contains(odd)), "{all}");
+
+        let relay = relay_starter(home, node, true);
+        assert!(relay.contains("'/home/a b/.clawd-native/hooks/clawd-native-relay.js'"));
+        assert!(relay.contains("'/home/a b/.codex/sessions'"));
+        let own = starter(home, "claude", "CLAUDE_CONFIG_DIR", &home.join(".claude"));
+        assert!(own.contains("grep -vxF '/home/a b/bin'"));
+        assert!(own.contains("CLAUDE_CONFIG_DIR='/home/a b/.claude'"));
+    }
+
+    #[test]
+    fn a_path_of_there_needs_no_drive() {
+        assert!(is_absolute_there(Path::new("/home/me")));
+        assert!(!is_absolute_there(Path::new("home/me")));
+        assert!(!is_absolute_there(Path::new("")));
+        assert!(!is_absolute_there(Path::new(r"C:\Users\me")));
+    }
 }

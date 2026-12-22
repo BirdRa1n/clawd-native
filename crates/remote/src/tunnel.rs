@@ -144,7 +144,9 @@ fn connect(
     back: &Sender<Message>,
     on_state: &dyn Fn(State),
 ) -> Option<(Reason, bool)> {
-    let child = Command::new(&setup.program)
+    let mut command = Command::new(&setup.program);
+    agents::without_window(&mut command);
+    let child = command
         .args(ssh::tunnel_arguments(&setup.profile, setup.local_port))
         // Its errors are read below.
         .env("LC_ALL", "C")

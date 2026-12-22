@@ -34,7 +34,8 @@ mod own {
         info.permissions().mode() & 0o111 != 0
     }
 
-    pub(crate) fn without_window(_: &mut Command) {}
+    /// Only Windows opens a console for a program.
+    pub fn without_window(_: &mut Command) {}
 }
 
 #[cfg(windows)]
@@ -101,7 +102,7 @@ mod own {
     }
 
     /// The app has no console, so each program would open one.
-    pub(crate) fn without_window(command: &mut Command) {
+    pub fn without_window(command: &mut Command) {
         command.creation_flags(CREATE_NO_WINDOW);
     }
 
@@ -117,6 +118,7 @@ mod own {
     }
 }
 
+pub use own::without_window;
 pub(crate) use own::*;
 
 #[cfg(test)]

@@ -41,13 +41,16 @@ pub fn unpack(package: &Path, folder: &Path) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
     fs::create_dir(folder).map_err(|error| error.to_string())?;
-    let result = files.iter().filter(|file| !file.directory).try_for_each(|file| {
-        let to = folder.join(&file.name);
-        let contents = theme::zip_read(&bytes, &file.name, MAX_FILE_BYTES)?;
-        fs::create_dir_all(to.parent().unwrap_or(folder))
-            .and_then(|()| fs::write(&to, contents))
-            .map_err(|error| error.to_string())
-    });
+    let result = files
+        .iter()
+        .filter(|file| !file.directory)
+        .try_for_each(|file| {
+            let to = folder.join(&file.name);
+            let contents = theme::zip_read(&bytes, &file.name, MAX_FILE_BYTES)?;
+            fs::create_dir_all(to.parent().unwrap_or(folder))
+                .and_then(|()| fs::write(&to, contents))
+                .map_err(|error| error.to_string())
+        });
     if result.is_err() {
         let _ = fs::remove_dir_all(folder);
     }
@@ -82,9 +85,7 @@ impl Swap {
         // The slow part, and the one that needs room, before the old ones are touched.
         let copied = fs::create_dir_all(&new)
             .and_then(|()| fs::create_dir_all(&old))
-            .and_then(|()| {
-                (items.iter()).try_for_each(|(from, name)| copy(from, &new.join(name)))
-            });
+            .and_then(|()| (items.iter()).try_for_each(|(from, name)| copy(from, &new.join(name))));
         if let Err(error) = copied {
             let _ = fs::remove_dir_all(&swap.work);
             return Err(said("copying the new version", error));

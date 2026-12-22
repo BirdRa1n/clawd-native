@@ -332,6 +332,7 @@ dependencies = [
  "settings",
  "theme",
  "ui",
+ "updates",
  "windows-sys",
 ]
 

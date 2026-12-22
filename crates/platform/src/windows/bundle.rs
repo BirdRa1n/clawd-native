@@ -47,6 +47,16 @@ pub fn set_opens_at_login(on: bool) -> Result<(), String> {
     }
 }
 
+const INSTALLED: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Clawd Native";
+
+/// What Settings › Apps says of the copy in `folder`, if `setup.ps1` installed that one.
+pub fn set_installed_version(folder: &std::path::Path, version: &str) {
+    let place = registry::read_text(INSTALLED, "InstallLocation");
+    if place.is_some_and(|place| std::path::Path::new(&place) == folder) {
+        registry::write_text(INSTALLED, "DisplayVersion", version);
+    }
+}
+
 /// Windows have their own buttons in the taskbar.
 pub fn show_in_dock(_mtm: MainThreadMarker, _on: bool) {}
 

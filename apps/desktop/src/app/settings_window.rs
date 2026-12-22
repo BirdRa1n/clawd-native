@@ -45,6 +45,8 @@ pub(super) enum Target {
     Doctor(super::doctor_tab::DoctorRow),
     /// A row of the Theme tab or of *Animation & sound*.
     Theme(super::theme_tabs::ThemeRow),
+    /// The button about a new version of the app.
+    Update,
     Nothing,
 }
 
@@ -304,25 +306,23 @@ impl App {
             sections.splice(1.min(sections.len())..1.min(sections.len()), more);
         }
         if tab.id == "about" {
-            let line = |id, key, words: &str| PageRow {
-                id,
-                label: say(lang, key),
-                description: String::new(),
-                input: Input::Note(words.into()),
-                enabled: true,
+            let rows = self.update_rows(lang, &mut targets);
+            let first = PageSection {
+                title: String::new(),
+                rows,
             };
+            sections.insert(0, first);
             sections.push(PageSection {
                 title: String::new(),
-                rows: vec![
-                    line(targets.len(), "ownVersion", env!("CARGO_PKG_VERSION")),
-                    line(
-                        targets.len() + 1,
-                        "ownBasedOn",
-                        "Clawd on Desk (rullerzhou-afk/clawd-on-desk)",
-                    ),
-                ],
+                rows: vec![PageRow {
+                    id: targets.len(),
+                    label: say(lang, "ownBasedOn"),
+                    description: String::new(),
+                    input: Input::Note("Clawd on Desk (rullerzhou-afk/clawd-on-desk)".into()),
+                    enabled: true,
+                }],
             });
-            targets.extend([Target::Nothing, Target::Nothing]);
+            targets.push(Target::Nothing);
         }
         if tab.id == "sessions" {
             let more = self.quota_sections(lang, &mut targets);
@@ -562,6 +562,7 @@ impl App {
                     Pet(super::companions::PetRow),
                     Program(super::programs::ProgramRow),
                     Performance(super::performance::PerformanceRow),
+                    Update,
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -588,6 +589,7 @@ impl App {
                     Some(Target::Quota(row)) => Todo::Quota(row.clone()),
                     Some(Target::Doctor(row)) => Todo::Doctor(row.clone()),
                     Some(Target::Host(row)) => Todo::Host(row.clone()),
+                    Some(Target::Update) => Todo::Update,
                     _ => return,
                 };
                 match todo {
@@ -599,6 +601,7 @@ impl App {
                     Todo::Quota(row) => self.quota_row_changed(row, change),
                     Todo::Doctor(row) => self.doctor_row_pressed(row),
                     Todo::Host(row) => self.host_row_changed(row, change),
+                    Todo::Update => self.update_pressed(),
                     Todo::Revoke(id) => {
                         let revoked = self.channels.phone(|phone| phone.revoke(&id));
                         self.explain_unsaved(revoked.unwrap_or(Ok(())));

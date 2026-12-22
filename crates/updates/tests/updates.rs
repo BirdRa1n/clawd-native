@@ -37,7 +37,9 @@ impl Drop for Folder {
 }
 
 fn tool(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools").join(name)
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tools")
+        .join(name)
 }
 
 /// A release of 0.2.0 as the workflow makes it: its feed and the public key.
@@ -52,12 +54,14 @@ fn signed(folder: &Folder) -> (Vec<u8>, [u8; 32]) {
     folder.write("out/Clawd-Native-0.2.0-macos-universal.zip", "for Macs");
     folder.write("notes/0.2.0.en.md", "- Something new\r\n");
     folder.write("notes/0.2.0.pt-BR.md", "- Uma novidade é boa");
-    let done = (Command::new("node").arg(tool("sign-release.cjs")).arg("0.2.0"))
-        .args([folder.0.join("out"), folder.0.join("notes")])
-        .env("UPDATE_SIGNING_KEY", fs::read_to_string(&secret).unwrap())
-        .env("UPDATE_PUBLIC_KEY_FILE", &public)
-        .output()
-        .unwrap();
+    let done = (Command::new("node")
+        .arg(tool("sign-release.cjs"))
+        .arg("0.2.0"))
+    .args([folder.0.join("out"), folder.0.join("notes")])
+    .env("UPDATE_SIGNING_KEY", fs::read_to_string(&secret).unwrap())
+    .env("UPDATE_PUBLIC_KEY_FILE", &public)
+    .output()
+    .unwrap();
     assert!(done.status.success(), "{done:?}");
     let hex = fs::read_to_string(&public).unwrap();
     let key = std::array::from_fn(|at| u8::from_str_radix(&hex[at * 2..at * 2 + 2], 16).unwrap());
@@ -90,7 +94,9 @@ fn a_signed_release_is_read_and_only_a_newer_one_counts() {
 fn a_changed_manifest_or_another_key_is_refused() {
     let folder = Folder::new("forged");
     let (feed, key) = signed(&folder);
-    let changed = String::from_utf8(feed.clone()).unwrap().replace("0.2.0", "9.9.9");
+    let changed = String::from_utf8(feed.clone())
+        .unwrap()
+        .replace("0.2.0", "9.9.9");
     for (feed, key) in [
         (changed.as_bytes(), key),
         (&feed[..], updates::key()),
@@ -141,7 +147,8 @@ fn a_release_is_found_and_its_package_is_exactly_the_signed_one() {
     web.0.insert(package, Err(b"for Windowz".to_vec()));
     assert!(download(&mut web, &release, &work).is_err());
     assert_eq!(fs::read_dir(&work).unwrap().count(), 0);
-    web.0.insert(FEED_URL.into(), to("https://example.com/feed"));
+    web.0
+        .insert(FEED_URL.into(), to("https://example.com/feed"));
     assert!(check(&mut web, &work, &key, "0.1.0", "windows-x64").is_err());
 }
 
@@ -187,7 +194,11 @@ fn a_package_is_unpacked_only_inside_its_folder() {
     let package = folder.0.join("package.zip");
     let to = folder.0.join("staged");
     // As PowerShell writes the names.
-    fs::write(&package, zip(&[("App\\a.txt", 0, "a"), ("App\\b\\c.txt", 0, "c")])).unwrap();
+    fs::write(
+        &package,
+        zip(&[("App\\a.txt", 0, "a"), ("App\\b\\c.txt", 0, "c")]),
+    )
+    .unwrap();
     unpack(&package, &to).unwrap();
     assert_eq!(folder.read("staged/App/b/c.txt"), "c");
     assert!(unpack(&package, &to).is_err(), "over another one");
@@ -213,7 +224,9 @@ fn installed(folder: &Folder) -> Vec<(PathBuf, String)> {
     folder.write("new/resources/drawing", "new");
     folder.write("new/added", "new");
     let items = ["resources", "added", "program"];
-    items.map(|name| (folder.0.join("new").join(name), name.into())).into()
+    items
+        .map(|name| (folder.0.join("new").join(name), name.into()))
+        .into()
 }
 
 #[test]

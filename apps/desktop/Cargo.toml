@@ -9,6 +9,10 @@ publish.workspace = true
 name = "clawd-native"
 path = "src/main.rs"
 
+[features]
+# Updates from a local folder, to try them. Never in a published build.
+test-updates = []
+
 [lints]
 workspace = true
 
@@ -26,6 +30,7 @@ server = { path = "../../crates/server" }
 settings = { path = "../../crates/settings" }
 theme = { path = "../../crates/theme" }
 ui = { path = "../../crates/ui" }
+updates = { path = "../../crates/updates" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "=0.2.191"

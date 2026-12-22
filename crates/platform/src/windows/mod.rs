@@ -50,7 +50,8 @@ pub use crate::screens::*;
 pub use area_picker::AreaPicker;
 pub use bubble::Bubble;
 pub use bundle::{
-    ReopenMonitor, bundle_resources, opens_at_login, set_opens_at_login, show_in_dock,
+    ReopenMonitor, bundle_resources, opens_at_login, set_installed_version, set_opens_at_login,
+    show_in_dock,
 };
 pub use dashboard::Dashboard;
 pub use dialogs::{

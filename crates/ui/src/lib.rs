@@ -15,6 +15,7 @@ mod programs;
 mod quota;
 mod recap;
 mod tabs;
+mod updates;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod windows_words;
 
@@ -175,6 +176,7 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(programs::OWN)
         .chain(recap::OWN)
         .chain(quota::OWN)
+        .chain(updates::OWN)
 }
 
 /// The keys of this version's own words, for the test that none is there twice.

@@ -471,7 +471,7 @@ fn shortcuts() -> Tab {
     }
 }
 
-/// The version, the licence and the people; drawn by the app, with no settings.
+/// The version and its updates, which the app draws over these.
 fn about() -> Tab {
     Tab {
         id: "about",
@@ -479,10 +479,13 @@ fn about() -> Tab {
         subtitle: Some("aboutTagline"),
         sections: vec![Section {
             title: None,
-            rows: vec![row(
-                "ownDisconnectAll",
-                button(Command::DisconnectAll, "ownDisconnectAll"),
-            )],
+            rows: vec![
+                row("ownUpdateAuto", switch("autoUpdateCheck")),
+                row(
+                    "ownDisconnectAll",
+                    button(Command::DisconnectAll, "ownDisconnectAll"),
+                ),
+            ],
         }],
     }
 }
@@ -589,15 +592,17 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         #[cfg(windows)]
         ("showDock", "only macOS has a Dock"),
         ("remoteSsh", "kept by the app, from the SSH tab"),
-        ("autoUpdateCheck", "updates come with signed releases"),
-        ("pendingUpdateVersion", "updates come with signed releases"),
+        (
+            "pendingUpdateVersion",
+            "a download is not kept for later here",
+        ),
         (
             "dismissedUpdateVersions",
-            "updates come with signed releases",
+            "set by the box in the notice of an update",
         ),
         (
             "updateBubbleAutoCloseSeconds",
-            "updates come with signed releases",
+            "the notice of an update waits for its answer",
         ),
         (
             "permissionReviewCommand",

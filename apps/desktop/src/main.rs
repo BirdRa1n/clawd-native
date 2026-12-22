@@ -3,6 +3,7 @@
 //! the built-in theme in `CLAWD_THEME`.
 //!
 //! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme,
+//! as `clawd-native apply-update <place>` to put a new version there (`updating.rs`),
 //! and on Windows as `clawd-native play-sound <file> <volume> <seconds>` for a sound.
 
 // No console of its own.
@@ -38,6 +39,8 @@ mod sounds;
 mod themes;
 #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod tools;
+#[cfg(any(windows, target_os = "macos"))]
+mod updating;
 
 use std::time::{Duration, Instant};
 
@@ -68,6 +71,16 @@ fn main() -> std::io::Result<()> {
         {
             return native::be_player(rest).map_err(std::io::Error::other);
         }
+    }
+
+    // The new version, about to take the place of the old one.
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|mode| mode == updating::MODE)
+    {
+        let target = std::env::args_os().nth(2);
+        let target = target.ok_or_else(|| std::io::Error::other("no place to update"))?;
+        return updating::apply(target.as_ref());
     }
 
     // For `packaging/`.
@@ -103,7 +116,8 @@ fn main() -> std::io::Result<()> {
         _ => None,
     };
     // One pet at a time: two would both answer to the same agents. Held until the end.
-    let _only = match only_one()? {
+    let own = own_folder()?;
+    let _only = match only_one(&own)? {
         Some(lock) => lock,
         None => {
             // Windows starts the program again; macOS tells the one that runs by itself.
@@ -119,6 +133,7 @@ fn main() -> std::io::Result<()> {
     native::prepare(mtm);
     // What starting leaves behind goes now, not when the app ends.
     let app = native::pool(|| app::App::start(mtm))?;
+    updating::started(&own);
     if arguments == ["asleep"] {
         app.set_asleep(true);
     }
@@ -197,13 +212,18 @@ fn convert_theme() -> std::io::Result<bool> {
     }
 }
 
-/// `None` when another copy runs with the same home folder. The system frees the lock when
-/// the process ends, however it ends.
 #[cfg(any(windows, target_os = "macos"))]
-fn only_one() -> std::io::Result<Option<std::fs::File>> {
+fn own_folder() -> std::io::Result<std::path::PathBuf> {
     let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
     let folder = home.join(".clawd-native");
     std::fs::create_dir_all(&folder)?;
+    Ok(folder)
+}
+
+/// `None` when another copy runs with the same home folder. The system frees the lock when
+/// the process ends, however it ends.
+#[cfg(any(windows, target_os = "macos"))]
+fn only_one(folder: &std::path::Path) -> std::io::Result<Option<std::fs::File>> {
     let lock = std::fs::File::create(folder.join("running.lock"))?;
     match lock.try_lock() {
         Ok(()) => Ok(Some(lock)),

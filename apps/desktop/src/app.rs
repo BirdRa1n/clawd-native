@@ -27,6 +27,7 @@ mod theme_downloads;
 mod theme_tabs;
 mod told;
 mod tools_menu;
+mod updates;
 
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::automation::Mode;
@@ -137,6 +138,7 @@ pub struct App {
     hosts: hosts::Hosts,
     doctor: doctor_tab::Doctor,
     computer: performance::Computer,
+    updates: updates::Updates,
     companions: companions::Companions,
     told: told::TellState,
     huds: RefCell<Huds>,
@@ -299,6 +301,12 @@ impl App {
                     app.close_overdue_bubbles();
                 }
             };
+            let weak = this.clone();
+            let on_update = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.updates_due();
+                }
+            };
             let notes: Remote = Arc::new(MainThreadBound::new(this.clone(), mtm));
             let channels = Channels::new(&own, move |note| {
                 with_app(notes.clone(), move |app| app.channel_note(note));
@@ -310,6 +318,7 @@ impl App {
                 hosts: hosts::Hosts::default(),
                 doctor: doctor_tab::Doctor::default(),
                 computer: performance::Computer::default(),
+                updates: updates::Updates::new(mtm, on_update),
                 told: told::TellState::new(Timer::new(mtm, on_reminder)),
                 companions: companions::Companions::new(&own, Timer::new(mtm, on_companion)),
                 places: places.clone(),
@@ -518,6 +527,7 @@ impl App {
                 app.show_guide();
             });
         });
+        app.begin_updates();
         Ok(app)
     }
 

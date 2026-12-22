@@ -200,6 +200,11 @@ impl App {
         self.show_guide();
     }
 
+    pub(super) fn guide_is_open(&self) -> bool {
+        let window = self.guide.window.borrow();
+        window.as_ref().is_some_and(SettingsWindow::is_visible)
+    }
+
     pub(super) fn close_guide(&self) {
         if let Some(window) = &*self.guide.window.borrow() {
             window.close();

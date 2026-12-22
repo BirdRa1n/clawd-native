@@ -170,7 +170,11 @@ fn sections(lang: Lang, report: Option<&Report>, test: &Test) -> (Vec<PageSectio
 
 impl App {
     pub(super) fn doctor_page(&self, lang: Lang) -> Page {
-        if self.doctor.report.borrow().is_none() {
+        let portuguese = lang == Lang::Portuguese;
+        let stale = |report: &Option<Report>| {
+            (report.as_ref()).is_none_or(|report| report.portuguese != portuguese)
+        };
+        if stale(&self.doctor.report.borrow()) {
             self.check_health();
         }
         let test = match self.doctor.heard.borrow().clone() {
@@ -201,12 +205,12 @@ impl App {
         ];
         let settings = self.settings.borrow().values(&keys);
         let port = self.server.borrow().as_ref().map(Server::port);
-        let (asleep, remote) = (self.asleep.get(), self.remote());
+        let (now, remote) = ((self.asleep.get(), self.portuguese()), self.remote());
         let (theme, computers) = (self.theme_problem(), self.host_states());
         let feishu = self.feishu_health();
         std::thread::spawn(move || {
             let report =
-                tools::doctor_report(&home, &settings, port, asleep, theme, computers, feishu);
+                tools::doctor_report(&home, &settings, port, now, theme, computers, feishu);
             with_app(remote, move |app| {
                 app.doctor.checking.set(false);
                 app.doctor.report.replace(Some(report));
@@ -230,9 +234,10 @@ impl App {
             return;
         }
         let (home, remote) = (self.places.home.clone(), self.remote());
+        let portuguese = self.portuguese();
         let settings = self.settings.borrow().values(&["agents"]);
         std::thread::spawn(move || {
-            let outcome = tools::test_connection(&home, &settings);
+            let outcome = tools::test_connection(&home, &settings, portuguese);
             with_app(remote, move |app| {
                 app.doctor.listening.set(false);
                 app.doctor.heard.replace(Some(outcome));
@@ -246,7 +251,13 @@ impl App {
         let settings = self.settings.borrow();
         let chosen = settings.theme()?;
         let shown = self.pet.theme();
-        (chosen != shown).then(|| format!("{chosen} is chosen, but {shown} is shown"))
+        (chosen != shown).then(|| {
+            if self.portuguese() {
+                format!("{chosen} é o escolhido, mas {shown} é o que aparece")
+            } else {
+                format!("{chosen} is chosen, but {shown} is shown")
+            }
+        })
     }
 
     pub(super) fn doctor_row_pressed(&self, row: DoctorRow) {
@@ -285,8 +296,9 @@ mod tests {
         };
         let report = Report {
             checks: vec![check],
+            portuguese: false,
         };
-        let outcome = doctor::connection::evaluate(&[], false, None);
+        let outcome = doctor::connection::evaluate(&[], false, None, false);
         let (sections, targets) = sections(Lang::English, Some(&report), &Test::Done(outcome));
         let rows: Vec<_> = sections.iter().flat_map(|section| &section.rows).collect();
         assert!(rows.iter().enumerate().all(|(at, row)| row.id == at));

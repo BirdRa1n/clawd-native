@@ -32,7 +32,13 @@ fn names<'a>(events: impl Iterator<Item = &'a Heard>) -> String {
 }
 
 /// `codex_wrote`: its log changed meanwhile. `codex_problem` as [`crate::codex_problem`].
-pub fn evaluate(heard: &[Heard], codex_wrote: bool, codex_problem: Option<&str>) -> Outcome {
+pub fn evaluate(
+    heard: &[Heard],
+    codex_wrote: bool,
+    codex_problem: Option<&str>,
+    portuguese: bool,
+) -> Outcome {
+    let pick = |english, other| crate::pick(portuguese, english, other);
     let outcome = |status, detail: String| Outcome {
         status,
         is_well: status == "http-verified",
@@ -43,24 +49,41 @@ pub fn evaluate(heard: &[Heard], codex_wrote: bool, codex_problem: Option<&str>)
     if count > 0 {
         let plural = if count == 1 { "" } else { "s" };
         let from = names(accepted);
-        let detail = format!("HTTP path verified ({count} accepted event{plural}: {from}).");
+        let detail = if portuguese {
+            format!("O caminho funciona ({count} evento{plural} recebido{plural}: {from}).")
+        } else {
+            format!("HTTP path verified ({count} accepted event{plural}: {from}).")
+        };
         return outcome("http-verified", detail);
     }
     if !heard.is_empty() {
         let from = names(heard.iter());
-        let detail = format!("HTTP works, but the events were of tools that are off: {from}.");
+        let words = pick(
+            "HTTP works, but the events were of tools that are off",
+            "O caminho funciona, mas os eventos eram de ferramentas desligadas",
+        );
+        let detail = format!("{words}: {from}.");
         return outcome("http-dropped", detail);
     }
     if codex_wrote && codex_problem.is_some_and(|problem| problem.starts_with("needs-review")) {
-        let detail = "Codex did something, but its hooks still need review. Run /hooks in Codex, review ours, then test again.";
-        return outcome("hooks-need-review", detail.into());
+        let detail = pick(
+            "Codex did something, but its hooks still need review. Run /hooks in Codex, review ours, then test again.",
+            "O Codex fez algo, mas os hooks dele ainda precisam de revisão. Use /hooks no Codex, revise os nossos e teste de novo.",
+        );
+        return outcome("hooks-need-review", detail);
     }
     if codex_wrote {
-        let detail = "Codex did something, but no event of its hooks came. A firewall, a security program or a proxy may stop them.";
-        return outcome("http-blocked", detail.into());
+        let detail = pick(
+            "Codex did something, but no event of its hooks came. A firewall, a security program or a proxy may stop them.",
+            "O Codex fez algo, mas nenhum evento dos hooks dele chegou. Um firewall, um programa de segurança ou um proxy pode estar barrando.",
+        );
+        return outcome("http-blocked", detail);
     }
-    let detail = "No event came during the test, and Codex wrote nothing. Ask a tool for something while the test runs.";
-    outcome("no-activity", detail.into())
+    let detail = pick(
+        "No event came during the test, and Codex wrote nothing. Ask a tool for something while the test runs.",
+        "Nenhum evento chegou durante o teste, e o Codex não escreveu nada. Peça algo a uma ferramenta enquanto o teste roda.",
+    );
+    outcome("no-activity", detail)
 }
 
 /// Whether one of Codex's logs changed since then.

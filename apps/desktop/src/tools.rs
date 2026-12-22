@@ -261,7 +261,11 @@ pub fn note_arrival(agent: &str) {
 }
 
 /// The Doctor's connection test. Takes as long as it listens.
-pub fn test_connection(home: &Path, settings: &Map<String, Value>) -> connection::Outcome {
+pub fn test_connection(
+    home: &Path,
+    settings: &Map<String, Value>,
+    portuguese: bool,
+) -> connection::Outcome {
     let start = SystemTime::now();
     let swap = |to| {
         HEARD
@@ -273,7 +277,7 @@ pub fn test_connection(home: &Path, settings: &Map<String, Value>) -> connection
     let heard = swap(None).ok().flatten().unwrap_or_default();
     let wrote = heard.is_empty() && connection::codex_wrote(home, start);
     let problem = wrote.then(|| doctor::codex_problem(home, settings, find_node(home)));
-    connection::evaluate(&heard, wrote, problem.flatten())
+    connection::evaluate(&heard, wrote, problem.flatten(), portuguese)
 }
 
 /// Doctor's report, for the user to read and copy. Slow.
@@ -281,7 +285,7 @@ pub fn doctor_report(
     home: &Path,
     settings: &Map<String, Value>,
     port: Option<u16>,
-    do_not_disturb: bool,
+    (do_not_disturb, portuguese): (bool, bool),
     theme_problem: Option<String>,
     computers: Vec<(String, String, bool)>,
     feishu: doctor::Feishu,
@@ -312,5 +316,6 @@ pub fn doctor_report(
         theme_problem,
         computers,
         feishu,
+        portuguese,
     })
 }

@@ -132,10 +132,15 @@ pub enum Trust {
 
 impl Trust {
     /// The original's words.
-    pub fn detail(&self) -> String {
+    pub fn detail(&self, portuguese: bool) -> String {
+        let pick = |english, other| crate::pick(portuguese, english, other);
         match self {
             Self::Trusted { count } => {
-                format!("{count}/{count} Clawd Codex hook(s) trusted by Codex")
+                let words = pick(
+                    "Clawd Codex hook(s) trusted by Codex",
+                    "hook(s) do Clawd com a confiança do Codex",
+                );
+                format!("{count}/{count} {words}")
             }
             Self::NeedsReview { missing, total } => {
                 let mut events: Vec<&str> = Vec::new();
@@ -144,13 +149,16 @@ impl Trust {
                         events.push(event);
                     }
                 }
-                format!(
-                    "{}/{total} Clawd Codex hook(s) need Codex /hooks review: {}",
-                    missing.len(),
-                    events.join(", ")
-                )
+                let words = pick(
+                    "Clawd Codex hook(s) need Codex /hooks review",
+                    "hook(s) do Clawd precisam de revisão em /hooks no Codex",
+                );
+                format!("{}/{total} {words}: {}", missing.len(), events.join(", "))
             }
-            Self::Uncertain => format!("{} not found in hooks.json", agents::install::SCRIPT_NAME),
+            Self::Uncertain => {
+                let words = pick("not found in", "não está em");
+                format!("{} {words} hooks.json", agents::install::SCRIPT_NAME)
+            }
         }
     }
 }

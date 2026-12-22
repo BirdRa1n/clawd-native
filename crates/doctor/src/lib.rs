@@ -22,7 +22,22 @@ pub enum Level {
     Critical,
 }
 
+/// The text in the owner's language.
+pub(crate) fn pick(portuguese: bool, english: &str, other: &str) -> String {
+    if portuguese { other } else { english }.to_owned()
+}
+
 impl Level {
+    /// As it starts a line about one tool.
+    fn word(self, portuguese: bool) -> &'static str {
+        match (self, portuguese) {
+            (Self::Pass, true) => "certo",
+            (Self::Warning, true) => "aviso",
+            (Self::Critical, true) => "grave",
+            _ => self.name(),
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Pass => "pass",
@@ -123,6 +138,8 @@ pub struct Input<'a> {
     pub computers: Vec<(String, String, bool)>,
     /// What keeps Feishu from working, if it is on.
     pub feishu: Feishu,
+    /// What it says is in Portuguese; the names of the checks and levels stay as they are.
+    pub portuguese: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -135,6 +152,7 @@ pub enum Feishu {
 
 pub struct Report {
     pub checks: Vec<Check>,
+    pub portuguese: bool,
 }
 
 impl Report {
@@ -167,43 +185,71 @@ impl Report {
 }
 
 pub fn run(input: &Input) -> Report {
+    let pt = input.portuguese;
     Report {
+        portuguese: pt,
         checks: vec![
-            settings(input.settings_unreadable),
-            server(&input.server),
+            settings(input.settings_unreadable, pt),
+            server(&input.server, pt),
             agents(input),
-            permission_bubbles(input.settings, input.do_not_disturb),
-            theme(input.theme_problem.as_deref()),
-            feishu(&input.feishu),
+            permission_bubbles(input.settings, input.do_not_disturb, pt),
+            theme(input.theme_problem.as_deref(), pt),
+            feishu(&input.feishu, pt),
         ]
         .into_iter()
-        .chain(computers(&input.computers))
+        .chain(computers(&input.computers, pt))
         .collect(),
     }
 }
 
-fn theme(problem: Option<&str>) -> Check {
+fn theme(problem: Option<&str>, pt: bool) -> Check {
     match problem {
-        Some(problem) => Check::new("theme-health", Level::Warning, problem)
-            .hint("Open Settings → Theme and pick another theme."),
-        None => Check::new("theme-health", Level::Pass, "The chosen theme is shown"),
+        Some(problem) => Check::new("theme-health", Level::Warning, problem).hint(pick(
+            pt,
+            "Open Settings → Theme and pick another theme.",
+            "Abra Configurações → Tema e escolha outro tema.",
+        )),
+        None => Check::new(
+            "theme-health",
+            Level::Pass,
+            pick(
+                pt,
+                "The chosen theme is shown",
+                "O tema escolhido está em uso",
+            ),
+        ),
     }
 }
 
-fn feishu(state: &Feishu) -> Check {
+fn feishu(state: &Feishu, pt: bool) -> Check {
     let id = "feishu-approval";
     match state {
-        Feishu::Off => Check::new(id, Level::Pass, "Feishu/Lark remote approval is disabled"),
-        Feishu::Ready => Check::new(id, Level::Pass, "Feishu/Lark remote approval is configured"),
+        Feishu::Off => Check::new(id, Level::Pass, pick(pt, "Feishu/Lark remote approval is disabled", "A aprovação remota pelo Feishu/Lark está desligada")),
+        Feishu::Ready => Check::new(id, Level::Pass, pick(pt, "Feishu/Lark remote approval is configured", "A aprovação remota pelo Feishu/Lark está configurada")),
         Feishu::Broken(why) => Check::new(
             id,
             Level::Warning,
-            format!("Feishu/Lark remote approval is enabled but unavailable: {why}"),
+            format!(
+                "{}: {why}",
+                pick(
+                    pt,
+                    "Feishu/Lark remote approval is enabled but unavailable",
+                    "A aprovação remota pelo Feishu/Lark está ligada, mas indisponível",
+                )
+            ),
         )
         .hint(if why.ends_with("provenance-unknown") {
-            "The saved credentials predate the choice of platform: choose Feishu or Lark, then save the app and the approver again."
+            pick(
+                pt,
+                "The saved credentials predate the choice of platform: choose Feishu or Lark, then save the app and the approver again.",
+                "As credenciais salvas são de antes da escolha da plataforma: escolha Feishu ou Lark e salve de novo o aplicativo e o aprovador.",
+            )
         } else {
-            "Open Settings → Remote approval and finish Feishu / Lark."
+            pick(
+                pt,
+                "Open Settings → Remote approval and finish Feishu / Lark.",
+                "Abra Configurações → Aprovação remota e termine o Feishu / Lark.",
+            )
         }),
     }
 }
@@ -265,7 +311,7 @@ pub fn tell_once(problem: Option<&str>, told: &str, may_tell: bool) -> (bool, St
 }
 
 /// Nothing when no computer is followed.
-fn computers(computers: &[(String, String, bool)]) -> Option<Check> {
+fn computers(computers: &[(String, String, bool)], pt: bool) -> Option<Check> {
     if computers.is_empty() {
         return None;
     }
@@ -276,59 +322,94 @@ fn computers(computers: &[(String, String, bool)]) -> Option<Check> {
     let level = if bad { Level::Warning } else { Level::Pass };
     let check = Check::new("remote-ssh", level, lines.join("\n"));
     Some(if bad {
-        check.hint("Open Settings → SSH computers.")
+        check.hint(pick(
+            pt,
+            "Open Settings → SSH computers.",
+            "Abra Configurações → Computadores por SSH.",
+        ))
     } else {
         check
     })
 }
 
-fn settings(unreadable: bool) -> Check {
+fn settings(unreadable: bool, pt: bool) -> Check {
     if unreadable {
         Check::new(
             "prefs-readability",
             Level::Warning,
-            "The settings file could not be read; the defaults are in use",
+            pick(
+                pt,
+                "The settings file could not be read; the defaults are in use",
+                "O arquivo de configurações não pôde ser lido; os valores padrão estão em uso",
+            ),
         )
-        .hint("Open the settings file and fix or remove it, then restart.")
+        .hint(pick(
+            pt,
+            "Open the settings file and fix or remove it, then restart.",
+            "Abra o arquivo de configurações, corrija ou remova, e reinicie.",
+        ))
     } else {
-        Check::new("prefs-readability", Level::Pass, "Settings read")
+        Check::new(
+            "prefs-readability",
+            Level::Pass,
+            pick(pt, "Settings read", "Configurações lidas"),
+        )
     }
 }
 
-fn server(server: &Server) -> Check {
+fn server(server: &Server, pt: bool) -> Check {
     let Some(port) = server.port else {
         let mut check = Check::new(
             "local-server",
             Level::Critical,
-            "Local server is not listening",
+            pick(
+                pt,
+                "Local server is not listening",
+                "O servidor local não está escutando",
+            ),
         )
-        .hint("Restart clawd-native. If it persists, check ~/.clawd-native/ permissions.");
+        .hint(pick(
+            pt,
+            "Restart clawd-native. If it persists, check ~/.clawd-native/ permissions.",
+            "Reinicie o clawd-native. Se continuar, confira as permissões de ~/.clawd-native/.",
+        ));
         check.fixes.push(Fix::RestartApp);
         return check;
     };
     if server.runtime_port != Some(port) || !server.runtime_owner_alive {
         let runtime = server
             .runtime_port
-            .map_or_else(|| "missing".to_owned(), |p| p.to_string());
+            .map_or_else(|| pick(pt, "missing", "ausente"), |p| p.to_string());
         let owner = if server.runtime_owner_alive {
-            ""
+            String::new()
         } else {
-            "; runtime owner is not running — hooks will omit process metadata"
+            pick(
+                pt,
+                "; runtime owner is not running — hooks will omit process metadata",
+                "; o dono do arquivo de execução não está rodando — os hooks não dirão o processo",
+            )
         };
+        let text = pick(pt, "runtime port is", "a porta no arquivo de execução é");
+        let listening = listening(port, pt);
         let mut check = Check::new(
             "local-server",
             Level::Warning,
-            format!("Listening on 127.0.0.1:{port}; runtime port is {runtime}{owner}"),
+            format!("{listening}; {text} {runtime}{owner}"),
         )
-        .hint("Restart clawd-native to write the runtime file again.");
+        .hint(pick(
+            pt,
+            "Restart clawd-native to write the runtime file again.",
+            "Reinicie o clawd-native para gravar de novo o arquivo de execução.",
+        ));
         check.fixes.push(Fix::RestartApp);
         return check;
     }
-    Check::new(
-        "local-server",
-        Level::Pass,
-        format!("Listening on 127.0.0.1:{port}"),
-    )
+    Check::new("local-server", Level::Pass, listening(port, pt))
+}
+
+fn listening(port: u16, pt: bool) -> String {
+    let words = pick(pt, "Listening on", "Escutando em");
+    format!("{words} 127.0.0.1:{port}")
 }
 
 /// The agent's flag in `agents`; a missing one is on, as the original.
@@ -345,11 +426,13 @@ struct Notes {
     lines: Vec<String>,
     level: Level,
     fixes: Vec<Fix>,
+    portuguese: bool,
 }
 
 impl Notes {
     fn note(&mut self, line: String, at: Level, fix: Option<Fix>) {
-        self.lines.push(format!("{}: {line}", at.name()));
+        self.lines
+            .push(format!("{}: {line}", at.word(self.portuguese)));
         self.level = self.level.max(at);
         self.fixes.extend(fix);
     }
@@ -362,7 +445,11 @@ fn agents(input: &Input) -> Check {
         script: install::script_path(input.home),
         agent,
     };
-    let mut notes = Notes::default();
+    let pt = input.portuguese;
+    let mut notes = Notes {
+        portuguese: pt,
+        ..Notes::default()
+    };
     let mut needs_node = false;
     let statuses = install::INTEGRATIONS
         .iter()
@@ -380,14 +467,21 @@ fn agents(input: &Input) -> Check {
             Status::NoAgent => continue,
             Status::Installed => {
                 needs_node |= runs_node;
-                notes.lines.push(format!(
-                    "pass: {agent} connected{}",
-                    if enabled { "" } else { " (paused)" }
-                ));
+                let connected = pick(pt, "connected", "conectado");
+                let paused = pick(pt, " (paused)", " (em pausa)");
+                let paused = if enabled { "" } else { &paused };
+                notes.note(format!("{agent} {connected}{paused}"), Level::Pass, None);
             }
             Status::Missing if enabled && flag(input.settings, agent, "integrationInstalled") => {
                 notes.note(
-                    format!("{agent} is turned on but not connected"),
+                    format!(
+                        "{agent} {}",
+                        pick(
+                            pt,
+                            "is turned on but not connected",
+                            "está ligado, mas não conectado"
+                        )
+                    ),
                     Level::Warning,
                     repair,
                 )
@@ -396,13 +490,24 @@ fn agents(input: &Input) -> Check {
             Status::Partial => {
                 needs_node |= runs_node;
                 notes.note(
-                    format!("{agent} is partly connected or out of date"),
+                    format!(
+                        "{agent} {}",
+                        pick(
+                            pt,
+                            "is partly connected or out of date",
+                            "está conectado em parte ou desatualizado"
+                        )
+                    ),
                     Level::Warning,
                     repair,
                 )
             }
             Status::Unreadable(why) => notes.note(
-                format!("{agent}'s configuration is left alone: {why}"),
+                if pt {
+                    format!("a configuração do {agent} não foi tocada: {why}")
+                } else {
+                    format!("{agent}'s configuration is left alone: {why}")
+                },
                 Level::Warning,
                 None,
             ),
@@ -413,7 +518,10 @@ fn agents(input: &Input) -> Check {
             let (found, detail) = codex::feature(&config);
             if found != codex::Found::Enabled {
                 notes.note(
-                    format!("Codex hooks feature: {detail}"),
+                    format!(
+                        "{}: {detail}",
+                        pick(pt, "Codex hooks feature", "Função de hooks do Codex")
+                    ),
                     Level::Warning,
                     None,
                 );
@@ -425,15 +533,19 @@ fn agents(input: &Input) -> Check {
                 .unwrap_or(Value::Null);
             match codex::trust(&config, &hooks, &hooks_path.to_string_lossy()) {
                 trust @ codex::Trust::NeedsReview { .. } => {
-                    notes.note(trust.detail(), Level::Warning, None);
+                    notes.note(trust.detail(pt), Level::Warning, None);
                 }
-                trust => notes.lines.push(format!("pass: {}", trust.detail())),
+                trust => notes.note(trust.detail(pt), Level::Pass, None),
             }
         }
     }
     if needs_node && node.is_none() {
         notes.note(
-            "Node.js was not found: the hooks cannot run".into(),
+            pick(
+                pt,
+                "Node.js was not found: the hooks cannot run",
+                "O Node.js não foi encontrado: os hooks não podem rodar",
+            ),
             Level::Critical,
             None,
         );
@@ -442,32 +554,43 @@ fn agents(input: &Input) -> Check {
         lines,
         level,
         fixes,
+        ..
     } = notes;
     let detail = if lines.is_empty() {
-        "No agent is connected".to_owned()
+        pick(pt, "No agent is connected", "Nenhum agente está conectado")
     } else {
         lines.join("\n")
     };
     let mut check = Check::new("agent-integrations", level, detail);
     if level > Level::Pass {
-        check = check.hint(
+        check = check.hint(pick(
+            pt,
             "Repair the agent under AI Coding Tools. For Codex hooks that need review, run /hooks in Codex and trust them.",
-        );
+            "Conserte o agente em Ferramentas de IA. Para hooks do Codex que precisam de revisão, use /hooks no Codex e confie neles.",
+        ));
     }
     check.fixes = fixes;
     check
 }
 
-fn permission_bubbles(settings: &Map<String, Value>, do_not_disturb: bool) -> Check {
+fn permission_bubbles(settings: &Map<String, Value>, do_not_disturb: bool, pt: bool) -> Check {
     let off = |key: &str| settings.get(key) == Some(&Value::Bool(false));
     let hidden = settings.get("hideBubbles") == Some(&Value::Bool(true));
     if off("permissionBubblesEnabled") || hidden {
         let mut check = Check::new(
             "permission-bubble-policy",
             Level::Warning,
-            "Permission bubbles are globally disabled",
+            pick(
+                pt,
+                "Permission bubbles are globally disabled",
+                "Os balões de permissão estão desligados",
+            ),
         )
-        .hint("Open Settings → Notifications → Bubbles and turn on permission bubbles.");
+        .hint(pick(
+            pt,
+            "Open Settings → Notifications → Bubbles and turn on permission bubbles.",
+            "Abra Configurações → Notificações → Balões e ligue os balões de permissão.",
+        ));
         check.fixes.push(Fix::TurnOnPermissionBubbles);
         return check;
     }
@@ -475,13 +598,21 @@ fn permission_bubbles(settings: &Map<String, Value>, do_not_disturb: bool) -> Ch
         return Check::new(
             "permission-bubble-policy",
             Level::Info,
-            "DND is on; bubbles are suppressed",
+            pick(pt, "DND is on; bubbles are suppressed", "O Não Perturbe está ligado; os balões não aparecem"),
         )
-        .hint("Right-click the pet and toggle DND off if you want bubbles back.");
+        .hint(pick(
+            pt,
+            "Right-click the pet and toggle DND off if you want bubbles back.",
+            "Clique no pet com o botão direito e desligue o Não Perturbe para ter os balões de volta.",
+        ));
     }
     Check::new(
         "permission-bubble-policy",
         Level::Pass,
-        "Permission bubbles are enabled",
+        pick(
+            pt,
+            "Permission bubbles are enabled",
+            "Os balões de permissão estão ligados",
+        ),
     )
 }

@@ -118,7 +118,7 @@ fn reads_codex_trust_as_the_original() {
         };
         assert_eq!(value, case["result"]["value"], "{}", case["name"]);
         assert_eq!(
-            trust.detail(),
+            trust.detail(false),
             case["result"]["detail"].as_str().unwrap(),
             "{}",
             case["name"]
@@ -146,6 +146,7 @@ fn input<'a>(home: &'a Home, settings: &'a Map<String, Value>, node: Option<Path
         theme_problem: None,
         computers: Vec::new(),
         feishu: doctor::Feishu::Off,
+        portuguese: false,
     }
 }
 
@@ -173,9 +174,9 @@ fn the_connection_test_says_what_came() {
         agent: agent.into(),
         followed,
     };
-    let status = |heard: &[Heard], wrote, problem| evaluate(heard, wrote, problem).status;
+    let status = |heard: &[Heard], wrote, problem| evaluate(heard, wrote, problem, false).status;
     let both = [heard("codex", false), heard("claude-code", true)];
-    let outcome = evaluate(&both, true, None);
+    let outcome = evaluate(&both, true, None, false);
     assert!(outcome.is_well && outcome.detail.contains("1 accepted event: claude-code"));
     assert_eq!(status(&both[..1], true, None), "http-dropped");
     let review = Some("needs-review-optional");
@@ -318,4 +319,40 @@ fn the_theme_and_the_computers_are_checked() {
         .computers
         .push(("Lab".into(), "No answer".into(), true));
     assert_eq!(level(&input, "remote-ssh"), Some(Level::Warning));
+}
+
+/// Every sentence has its Portuguese: none of the English ones is left.
+#[test]
+fn it_speaks_portuguese() {
+    let home = Home::new();
+    let mut settings = Map::new();
+    settings.insert("hideBubbles".into(), true.into());
+    let texts = |portuguese| {
+        let mut texts = Vec::new();
+        for broken in [false, true] {
+            let mut input = input(&home, &settings, None);
+            input.portuguese = portuguese;
+            input.do_not_disturb = true;
+            input.computers = vec![("box".into(), "?".into(), true)];
+            if broken {
+                input.settings_unreadable = true;
+                input.server.runtime_port = None;
+                input.server.runtime_owner_alive = false;
+                input.theme_problem = Some("?".into());
+                input.feishu = doctor::Feishu::Broken("?".into());
+            }
+            for check in doctor::run(&input).checks {
+                texts.push((check.id, check.detail));
+                texts.extend(check.hint.map(|hint| (check.id, hint)));
+            }
+        }
+        texts
+    };
+    let (english, other) = (texts(false), texts(true));
+    assert_eq!(english.len(), other.len());
+    // What the caller gives is already in the owner's language.
+    let given = ["?", "box: ?"];
+    for (a, b) in english.iter().zip(&other) {
+        assert!(a.1 != b.1 || given.contains(&a.1.as_str()), "{a:?}");
+    }
 }

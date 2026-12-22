@@ -19,10 +19,10 @@
 - [x] Windows base: everything without windows builds and is tested on Windows ([notes](docs/stages/windows-base.md)); not run on a Mac since
 - [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
 - [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; built and looked at on Windows the same day. `garden::hills`, which macOS shares, changed there and was not compiled on a Mac
-- [ ] **First beta, 0.1.0** ([releasing](docs/releasing.md)): updates built and tried on Windows with releases of a test, on branch `stage-12-updates`; not compiled nor tried on a Mac, and nothing published yet
+- [ ] **First beta, 0.1.0** ([releasing](docs/releasing.md)): updates built and tried on Windows with releases of a test, merged into `main`; not compiled nor tried on a Mac, and nothing published yet
 - [ ] Stage 11 (Linux): not started
 
-**Next action:** push `stage-12-updates` and open a pull request, which makes the packages for Windows and macOS without signing them; then merge, tag `v0.1.0`, try the draft and publish it. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
+**Next action:** tag `v0.1.0`, which makes and signs the packages for Windows and macOS (the macOS half was never compiled, so it may fail there first), try the draft and publish it. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
 
 On macOS: the [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. With an Intel target installed, `ARCHS="arm64 x86_64" packaging/macos.sh` is to be run to its end. Linux (stage 11) starts when the owner asks.
 

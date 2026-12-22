@@ -61,9 +61,27 @@ jobs:
           persist-credentials: false
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - run: cargo test --locked -p updates -p extras -p settings -p ui
+      # Apart for Apple silicon and Intel. The zip for both is only for the updates of 0.1.1.
       - run: packaging/macos.sh
         env:
           ARCHS: arm64 x86_64
+      - name: Each package has its own kind of program, and the DMG its window
+        run: |
+          check() {
+            dmg=$(echo dist/*-macos-"$1".dmg)
+            hdiutil verify -quiet "$dmg"
+            hdiutil attach -quiet -readonly -nobrowse -mountpoint "$RUNNER_TEMP/$1" "$dmg"
+            app="$RUNNER_TEMP/$1/Clawd Native.app"
+            test "$(lipo -archs "$app/Contents/MacOS/clawd-native")" = "$2"
+            codesign --verify --strict "$app"
+            test -s "$RUNNER_TEMP/$1/.DS_Store" && test -s "$RUNNER_TEMP/$1/.background/background.tiff"
+            test "$(readlink "$RUNNER_TEMP/$1/Applications")" = /Applications
+            hdiutil detach -quiet "$RUNNER_TEMP/$1"
+          }
+          check apple-silicon arm64
+          check intel x86_64
+          test "$(ls dist/*.zip | wc -l)" -eq 3
+          test ! -e "$(echo dist/*-macos-universal.dmg)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos

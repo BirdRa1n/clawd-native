@@ -10,6 +10,8 @@ use updates::{
     unpack,
 };
 
+const MACS: [&str; 3] = ["macos-apple-silicon", "macos-intel", "macos-universal"];
+
 struct Folder(PathBuf);
 
 impl Folder {
@@ -54,7 +56,9 @@ fn signed(folder: &Folder) -> (Vec<u8>, [u8; 32]) {
         .unwrap();
     assert!(made.status.success(), "{made:?}");
     folder.write("out/Clawd-Native-0.2.0-windows-x64.zip", "for Windows");
-    folder.write("out/Clawd-Native-0.2.0-macos-universal.zip", "for Macs");
+    for mac in MACS {
+        folder.write(&format!("out/Clawd-Native-0.2.0-{mac}.zip"), mac);
+    }
     folder.write("notes/0.2.0.en.md", "- Something new\r\n");
     folder.write("notes/0.2.0.pt-BR.md", "- Uma novidade é boa");
     let done = (Command::new("node")
@@ -91,6 +95,32 @@ fn a_signed_release_is_read_and_only_a_newer_one_counts() {
     }
     let elsewhere = read(&feed, &key, "0.1.0", "windows-arm64").unwrap();
     assert_eq!(elsewhere.unwrap().package, None);
+}
+
+#[test]
+fn each_kind_of_mac_gets_its_own_package_and_0_1_1_the_one_for_both() {
+    let folder = Folder::new("macs");
+    let (feed, key) = signed(&folder);
+    for mac in MACS {
+        let release = read(&feed, &key, "0.1.1", mac).unwrap().unwrap();
+        let name = format!("Clawd-Native-0.2.0-{mac}.zip");
+        assert_eq!(release.package.unwrap().name, name);
+    }
+    if cfg!(target_os = "macos") {
+        assert!(MACS[..2].contains(&updates::here()));
+    }
+    // The release's page says which file is for whom.
+    let page = folder.read("out/notes.md");
+    for file in [
+        "macos-apple-silicon.dmg",
+        "macos-intel.dmg",
+        "windows-x64-setup.exe",
+    ] {
+        assert!(
+            page.contains(&format!("Clawd-Native-0.2.0-{file}")),
+            "{file}"
+        );
+    }
 }
 
 #[test]

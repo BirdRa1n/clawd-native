@@ -60,8 +60,9 @@ pub fn here() -> &'static str {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("windows", "x86_64") => "windows-x64",
         ("windows", "aarch64") => "windows-arm64",
-        // One program for both kinds of Mac.
-        ("macos", _) => "macos-universal",
+        // Versions up to 0.1.1 ask for "macos-universal".
+        ("macos", "aarch64") => "macos-apple-silicon",
+        ("macos", _) => "macos-intel",
         _ => "other",
     }
 }

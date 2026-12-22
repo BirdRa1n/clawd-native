@@ -10,7 +10,13 @@ const { createHash, createPrivateKey, createPublicKey, sign } = require('node:cr
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PLATFORMS = { 'windows-x64': 'zip', 'macos-universal': 'zip' };
+// `macos-universal` is only what versions up to 0.1.1 ask for; the next update is of their own kind.
+const PLATFORMS = {
+  'windows-x64': 'zip',
+  'macos-apple-silicon': 'zip',
+  'macos-intel': 'zip',
+  'macos-universal': 'zip',
+};
 // The notice that shows the notes does not scroll.
 const MAX_LETTERS = 900;
 const MAX_LINES = 14;
@@ -65,5 +71,22 @@ if (Buffer.from(raw || '', 'base64url').toString('hex') !== expected) {
 }
 const signature = sign(null, Buffer.from(manifest), key).toString('hex');
 fs.writeFileSync(path.join(folder, 'update.json'), JSON.stringify({ manifest, signature }));
-fs.writeFileSync(path.join(folder, 'notes.md'), `${said.en}\n\n---\n\n${said['pt-BR']}\n`);
+
+// Only for the page: the app shows the notes without it.
+const file = (end) => `\`Clawd-Native-${version}-${end}\``;
+const files = (title, silicon, intel, rest) => `### ${title}
+
+- ${silicon}: ${file('macos-apple-silicon.dmg')}
+- ${intel}: ${file('macos-intel.dmg')}
+- Windows 11 (x64): ${file('windows-x64-setup.exe')}
+
+${rest}`;
+const english = files('Which file?', 'Mac with an M1 chip or later', 'Mac with an Intel processor',
+  'The .zip files are for the updates of the app.');
+const portuguese = files('Qual arquivo?', 'Mac com chip M1 ou mais novo', 'Mac com processador Intel',
+  'Os arquivos .zip são para as atualizações do app.');
+fs.writeFileSync(
+  path.join(folder, 'notes.md'),
+  `${said.en}\n\n${english}\n\n---\n\n${said['pt-BR']}\n\n${portuguese}\n`,
+);
 console.log(`signed ${version}`);

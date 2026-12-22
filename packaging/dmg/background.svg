@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 420" width="660" height="420">
+  <!-- The window of the DMG: the landscape of crates/platform/src/garden.rs by day, and Pebble.
+       The names under the icons fall on the near hill, a little lighter
+       than there, where black and white can both be read. draw.sh writes the title. -->
+  <rect width="660" height="420" fill="#ffe6d5"/>
+  <circle cx="574" cy="66" r="46" fill="#ffb84d" fill-opacity=".22"/>
+  <circle cx="574" cy="66" r="31" fill="#ffb84d"/>
+  <g fill="#ffffff" fill-opacity=".85">
+    <path d="M66 74a13 13 0 0 1 13-13 19 19 0 0 1 36-3 15 15 0 0 1 19 16z"/>
+    <path d="M446 48a9 9 0 0 1 9-9 13 13 0 0 1 25-2 10 10 0 0 1 13 11z"/>
+  </g>
+  <path fill="#fbcda9" d="M0 214C104 150 208 160 313 202S538 160 660 192V420H0z"/>
+  <path fill="#bb5a3b" d="M0 262C139 238 287 246 400 256S591 252 660 244V420H0z"/>
+  <path fill="#8f4029" d="M0 366C150 344 300 360 430 366S600 358 660 350V420H0z"/>
+  <!-- From the app to Applications, over the pet. -->
+  <path d="M250 176C284 128 372 126 405 170" fill="none" stroke="#b34a29" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12"/>
+  <path d="M389 168L406 172 405 154" fill="none" stroke="#b34a29" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(282 172) scale(1.5)">
+    <ellipse cx="32" cy="57" rx="19" ry="3" fill="#3d1c18" fill-opacity=".28"/>
+    <path d="M32 24C31 18 33 14 39 11 41 17 38 22 32 24z" fill="#7cc36a"/>
+    <path d="M12 46C12 32 20 23 32 23S52 32 52 46C52 53 46 57 32 57S12 53 12 46z" fill="#3f8fa3"/>
+    <path d="M18 43C18 35 23 29 30 28 24 32 21 37 21 44z" fill="#6fb6c6"/>
+    <g fill="#0b2a33"><ellipse cx="27" cy="40" rx="2.5" ry="4"/><ellipse cx="41" cy="40" rx="2.5" ry="4"/></g>
+  </g>
+  <g fill="none" stroke="#7cc36a" stroke-width="4" stroke-linecap="round">
+    <path d="M52 392v-13m0 5q-9-1-10-9m10 6q9-1 10-9"/>
+    <path d="M604 384v-13m0 5q-9-1-10-9m10 6q9-1 10-9"/>
+    <path d="M338 398v-10m0 4q-7-1-8-7m8 5q7-1 8-7"/>
+  </g>
+</svg>

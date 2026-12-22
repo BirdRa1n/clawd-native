@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+agents = { path = "../agents" }
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 
 [dev-dependencies]

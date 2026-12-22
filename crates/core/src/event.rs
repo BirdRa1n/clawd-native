@@ -64,6 +64,12 @@ pub struct Event {
     /// Name of the folder it works in.
     pub folder: Option<String>,
     pub context: Option<ContextUsage>,
+    /// The agent's own turn id, such as Codex's `turn_id`.
+    pub turn: Option<String>,
+    /// The whole session is a subagent's (Codex runs them as sessions of their own).
+    pub subagent_session: bool,
+    /// One of the agent's own helper threads (Codex's title and suggestion workers): never shown.
+    pub internal: bool,
 }
 
 impl Event {
@@ -96,6 +102,9 @@ impl Event {
             title: None,
             folder: None,
             context: None,
+            turn: None,
+            subagent_session: false,
+            internal: false,
         }
     }
 

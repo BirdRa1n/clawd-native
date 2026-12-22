@@ -15,7 +15,7 @@ pub use placement::{
     DEFAULT_SHARE, SIZE_STEPS, Saved, Sizing, centered, load_saved, nearest_display, pet_side,
     place, rest_range, store_saved,
 };
-pub use process::{Owner, Process, find_owner};
+pub use process::{Owner, Process, find_owner, find_owner_of};
 pub use tint::{ColorMatrix, tint_rgba};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

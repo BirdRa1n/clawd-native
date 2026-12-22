@@ -1,0 +1,7 @@
+{
+  "upstream": "hooks/codewhale-install.js",
+  "status": 0,
+  "files": {
+    ".codewhale/config.toml": "# codewhale Configuration\n\n[hooks]\nenabled = true\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"session_start\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"session_start\"'''\nbackground = true\ntimeout_secs = 5\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"session_end\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"session_end\"'''\ntimeout_secs = 30\ncontinue_on_error = true\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"message_submit\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"message_submit\"'''\nbackground = true\ntimeout_secs = 5\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"tool_call_before\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"tool_call_before\"'''\nbackground = true\ntimeout_secs = 5\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"tool_call_after\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"tool_call_after\"'''\nbackground = true\ntimeout_secs = 5\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"mode_change\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"mode_change\"'''\nbackground = true\ntimeout_secs = 5\n\n[[hooks.hooks]]\n# managed by clawd-on-desk\nevent = \"on_error\"\ncommand = '''\"<NODE>\" \"<UPSTREAM>/hooks/codewhale-hook.js\" \"on_error\"'''\nbackground = true\ntimeout_secs = 5\n"
+  }
+}

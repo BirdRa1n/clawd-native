@@ -1,0 +1,312 @@
+{
+  "upstream": "hooks/grok-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "SessionStart",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "SessionStart",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "SessionEnd"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "SessionEnd",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "SessionEnd",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "sleeping"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "UserPromptSubmit"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "UserPromptSubmit",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "UserPromptSubmit",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PreToolUse",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "PreToolUse",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "working",
+          "tool_name": "bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostToolUse",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "PostToolUse",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "working",
+          "tool_name": "bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUseFailure"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostToolUseFailure",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "PostToolUseFailure",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "error",
+          "tool_name": "bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "Stop",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "StopFailure"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "StopFailure",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "StopFailure",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "error"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "StopCancelled"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "StopCancelled",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "StopCancelled",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Notification"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "Notification",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "Notification",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreCompact"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PreCompact",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "PreCompact",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "sweeping"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostCompact"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PostCompact",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "PostCompact",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PermissionDenied"
+      ],
+      "env": {},
+      "stdin": {
+        "hook_event_name": "PermissionDenied",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "promptId": "p-1"
+      },
+      "stdout": "{}",
+      "posts": [
+        {
+          "agent_id": "grok-build",
+          "event": "Notification",
+          "prompt_id": "p-1",
+          "session_id": "grok-build:s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

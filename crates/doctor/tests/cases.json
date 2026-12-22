@@ -1,0 +1,358 @@
+{
+  "overall": [
+    {
+      "levels": [],
+      "overall": {
+        "status": "pass",
+        "level": null,
+        "issueCount": 0
+      }
+    },
+    {
+      "levels": [
+        null
+      ],
+      "overall": {
+        "status": "pass",
+        "level": null,
+        "issueCount": 0
+      }
+    },
+    {
+      "levels": [
+        "info"
+      ],
+      "overall": {
+        "status": "pass",
+        "level": null,
+        "issueCount": 0
+      }
+    },
+    {
+      "levels": [
+        "warning"
+      ],
+      "overall": {
+        "status": "warning",
+        "level": "warning",
+        "issueCount": 1
+      }
+    },
+    {
+      "levels": [
+        "critical"
+      ],
+      "overall": {
+        "status": "critical",
+        "level": "critical",
+        "issueCount": 1
+      }
+    },
+    {
+      "levels": [
+        "warning",
+        "critical",
+        null
+      ],
+      "overall": {
+        "status": "critical",
+        "level": "critical",
+        "issueCount": 2
+      }
+    },
+    {
+      "levels": [
+        "warning",
+        "warning",
+        "info"
+      ],
+      "overall": {
+        "status": "warning",
+        "level": "warning",
+        "issueCount": 2
+      }
+    }
+  ],
+  "features": [
+    {
+      "text": "",
+      "result": {
+        "value": "uncertain",
+        "detail": "hooks not found"
+      }
+    },
+    {
+      "text": "[features]\nhooks = true\n",
+      "result": {
+        "value": "enabled",
+        "detail": "hooks=true"
+      }
+    },
+    {
+      "text": "[features]\nhooks = false # off\n",
+      "result": {
+        "value": "disabled",
+        "detail": "hooks=false"
+      }
+    },
+    {
+      "text": "[features]\nhooks = \"yes\"\n",
+      "result": {
+        "value": "uncertain",
+        "detail": "hooks is not a boolean"
+      }
+    },
+    {
+      "text": "[features]\ncodex_hooks = true\n",
+      "result": {
+        "value": "enabled",
+        "detail": "codex_hooks=true (deprecated)"
+      }
+    },
+    {
+      "text": "[features]\ncodex_hooks = true\nhooks = false\n",
+      "result": {
+        "value": "disabled",
+        "detail": "hooks=false"
+      }
+    },
+    {
+      "text": "[other]\nhooks = true\n",
+      "result": {
+        "value": "uncertain",
+        "detail": "hooks not found"
+      }
+    },
+    {
+      "text": "# [features]\n[features] \nhooks=TRUE\n",
+      "result": {
+        "value": "enabled",
+        "detail": "hooks=true"
+      }
+    },
+    {
+      "text": "[features]\n# hooks = true\n",
+      "result": {
+        "value": "uncertain",
+        "detail": "hooks not found"
+      }
+    },
+    {
+      "text": "[features]\nx = \"#\"\nhooks = true\n",
+      "result": {
+        "value": "enabled",
+        "detail": "hooks=true"
+      }
+    }
+  ],
+  "settings": {
+    "hooks": {
+      "SessionStart": [
+        {
+          "matcher": "startup|resume",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "'/opt/node/bin/node' '/home/u/.clawd-native/hooks/clawd-native-agent-hook.js' 'codex' 'SessionStart'",
+              "timeout": 30
+            }
+          ]
+        }
+      ],
+      "UserPromptSubmit": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "'/opt/node/bin/node' '/home/u/.clawd-native/hooks/clawd-native-agent-hook.js' 'codex' 'UserPromptSubmit'",
+              "timeout": 30
+            }
+          ]
+        }
+      ],
+      "PreToolUse": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "theirs.sh"
+            }
+          ]
+        },
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "'/opt/node/bin/node' '/home/u/.clawd-native/hooks/clawd-native-agent-hook.js' 'codex' 'PreToolUse'",
+              "timeout": 30
+            }
+          ]
+        }
+      ],
+      "PermissionRequest": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "'/opt/node/bin/node' '/home/u/.clawd-native/hooks/clawd-native-agent-hook.js' 'codex' 'PermissionRequest'",
+              "timeout": 600
+            }
+          ]
+        }
+      ],
+      "Stop": [
+        {
+          "matcher": "ignored",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "'/opt/node/bin/node' '/home/u/.clawd-native/hooks/clawd-native-agent-hook.js' 'codex' 'Stop'",
+              "timeout": 30,
+              "async": true,
+              "statusMessage": "ünï \"q\""
+            }
+          ]
+        }
+      ],
+      "SessionEnd": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "'/opt/node/bin/node' '/home/u/.clawd-native/hooks/clawd-native-agent-hook.js' 'codex' 'SessionEnd'",
+              "timeout": 30
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "hooks_path": "/home/u/.codex/hooks.json",
+  "hashes": [
+    {
+      "event": "SessionStart",
+      "entry": 0,
+      "hook": 0,
+      "hash": "sha256:eb670172c0712c1dfec72dbde3a9f2f97d39dfaefdab26060ebccfce3576ea8d"
+    },
+    {
+      "event": "UserPromptSubmit",
+      "entry": 0,
+      "hook": 0,
+      "hash": "sha256:3ae8aee6b161f82787182dd96ab110c893cf6a1bc1a6cf8c5d29f2f0fd198b89"
+    },
+    {
+      "event": "PreToolUse",
+      "entry": 1,
+      "hook": 0,
+      "hash": "sha256:6fd519182dbbc92f5892466e66831a8e891a72b5ee2ab1794bc3311de84be3ee"
+    },
+    {
+      "event": "PermissionRequest",
+      "entry": 0,
+      "hook": 0,
+      "hash": "sha256:d4b76aac7f11206602317d2eda0100547f2b64ed93e7b6a2fe77e54c9a91a300"
+    },
+    {
+      "event": "Stop",
+      "entry": 0,
+      "hook": 0,
+      "hash": "sha256:c17b142c727b9adbbb8fba5ac087f1aad6662f4cbfdc37e399909b9e620c0501"
+    },
+    {
+      "event": "SessionEnd",
+      "entry": 0,
+      "hook": 0,
+      "hash": "sha256:d94935b0117ad1702062dd9aea49e163255becbede6aee686bebb15e79c418f8"
+    }
+  ],
+  "trust": [
+    {
+      "name": "none",
+      "text": "",
+      "result": {
+        "key": "codex_hook_trust",
+        "value": "needs-review",
+        "detail": "6/6 Clawd Codex hook(s) need Codex /hooks review: SessionStart, UserPromptSubmit, PreToolUse, PermissionRequest, Stop, SessionEnd",
+        "missingEvents": [
+          "SessionStart",
+          "UserPromptSubmit",
+          "PreToolUse",
+          "PermissionRequest",
+          "Stop",
+          "SessionEnd"
+        ],
+        "trustedCount": 0,
+        "totalCount": 6
+      }
+    },
+    {
+      "name": "all",
+      "text": "[features]\nhooks = true\n\n[hooks.state.\"/home/u/.codex/hooks.json:session_start:0:0\"]\ntrusted_hash = \"sha256:eb670172c0712c1dfec72dbde3a9f2f97d39dfaefdab26060ebccfce3576ea8d\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:user_prompt_submit:0:0\"]\ntrusted_hash = \"sha256:3ae8aee6b161f82787182dd96ab110c893cf6a1bc1a6cf8c5d29f2f0fd198b89\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:pre_tool_use:1:0\"]\ntrusted_hash = \"sha256:6fd519182dbbc92f5892466e66831a8e891a72b5ee2ab1794bc3311de84be3ee\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:permission_request:0:0\"]\ntrusted_hash = \"sha256:d4b76aac7f11206602317d2eda0100547f2b64ed93e7b6a2fe77e54c9a91a300\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:stop:0:0\"]\ntrusted_hash = \"sha256:c17b142c727b9adbbb8fba5ac087f1aad6662f4cbfdc37e399909b9e620c0501\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:session_end:0:0\"]\ntrusted_hash = \"sha256:d94935b0117ad1702062dd9aea49e163255becbede6aee686bebb15e79c418f8\"\n",
+      "result": {
+        "key": "codex_hook_trust",
+        "value": "trusted",
+        "detail": "6/6 Clawd Codex hook(s) trusted by Codex",
+        "trustedCount": 6,
+        "totalCount": 6
+      }
+    },
+    {
+      "name": "some",
+      "text": "[hooks.state.\"/home/u/.codex/hooks.json:session_start:0:0\"]\ntrusted_hash = \"sha256:eb670172c0712c1dfec72dbde3a9f2f97d39dfaefdab26060ebccfce3576ea8d\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:user_prompt_submit:0:0\"]\ntrusted_hash = \"sha256:3ae8aee6b161f82787182dd96ab110c893cf6a1bc1a6cf8c5d29f2f0fd198b89\"\n",
+      "result": {
+        "key": "codex_hook_trust",
+        "value": "needs-review",
+        "detail": "4/6 Clawd Codex hook(s) need Codex /hooks review: PreToolUse, PermissionRequest, Stop, SessionEnd",
+        "missingEvents": [
+          "PreToolUse",
+          "PermissionRequest",
+          "Stop",
+          "SessionEnd"
+        ],
+        "trustedCount": 2,
+        "totalCount": 6
+      }
+    },
+    {
+      "name": "stale",
+      "text": "[hooks.state.\"/home/u/.codex/hooks.json:session_start:0:0\"]\ntrusted_hash = \"sha256:00\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:user_prompt_submit:0:0\"]\ntrusted_hash = \"sha256:3ae8aee6b161f82787182dd96ab110c893cf6a1bc1a6cf8c5d29f2f0fd198b89\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:pre_tool_use:1:0\"]\ntrusted_hash = \"sha256:6fd519182dbbc92f5892466e66831a8e891a72b5ee2ab1794bc3311de84be3ee\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:permission_request:0:0\"]\ntrusted_hash = \"sha256:d4b76aac7f11206602317d2eda0100547f2b64ed93e7b6a2fe77e54c9a91a300\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:stop:0:0\"]\ntrusted_hash = \"sha256:c17b142c727b9adbbb8fba5ac087f1aad6662f4cbfdc37e399909b9e620c0501\"\n\n[hooks.state.\"/home/u/.codex/hooks.json:session_end:0:0\"]\ntrusted_hash = \"sha256:d94935b0117ad1702062dd9aea49e163255becbede6aee686bebb15e79c418f8\"\n",
+      "result": {
+        "key": "codex_hook_trust",
+        "value": "needs-review",
+        "detail": "1/6 Clawd Codex hook(s) need Codex /hooks review: SessionStart",
+        "missingEvents": [
+          "SessionStart"
+        ],
+        "trustedCount": 5,
+        "totalCount": 6
+      }
+    },
+    {
+      "name": "quoted",
+      "text": "[hooks.state.'/home/u/.codex/hooks.json:session_start:0:0'] # reviewed\ntrusted_hash = \"sha256:eb670172c0712c1dfec72dbde3a9f2f97d39dfaefdab26060ebccfce3576ea8d\"\n\n[hooks.state.'/home/u/.codex/hooks.json:user_prompt_submit:0:0'] # reviewed\ntrusted_hash = \"sha256:3ae8aee6b161f82787182dd96ab110c893cf6a1bc1a6cf8c5d29f2f0fd198b89\"\n\n[hooks.state.'/home/u/.codex/hooks.json:pre_tool_use:1:0'] # reviewed\ntrusted_hash = \"sha256:6fd519182dbbc92f5892466e66831a8e891a72b5ee2ab1794bc3311de84be3ee\"\n\n[hooks.state.'/home/u/.codex/hooks.json:permission_request:0:0'] # reviewed\ntrusted_hash = \"sha256:d4b76aac7f11206602317d2eda0100547f2b64ed93e7b6a2fe77e54c9a91a300\"\n\n[hooks.state.'/home/u/.codex/hooks.json:stop:0:0'] # reviewed\ntrusted_hash = \"sha256:c17b142c727b9adbbb8fba5ac087f1aad6662f4cbfdc37e399909b9e620c0501\"\n\n[hooks.state.'/home/u/.codex/hooks.json:session_end:0:0'] # reviewed\ntrusted_hash = \"sha256:d94935b0117ad1702062dd9aea49e163255becbede6aee686bebb15e79c418f8\"\n",
+      "result": {
+        "key": "codex_hook_trust",
+        "value": "trusted",
+        "detail": "6/6 Clawd Codex hook(s) trusted by Codex",
+        "trustedCount": 6,
+        "totalCount": 6
+      }
+    },
+    {
+      "name": "no_ours",
+      "text": "",
+      "settings": {
+        "hooks": {}
+      },
+      "result": {
+        "key": "codex_hook_trust",
+        "value": "uncertain",
+        "detail": "clawd-native-agent-hook.js not found in hooks.json"
+      }
+    }
+  ]
+}

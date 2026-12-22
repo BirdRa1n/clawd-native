@@ -1,0 +1,196 @@
+{
+  "upstream": "hooks/reasonix-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "SessionStart"
+      ],
+      "stdin": {
+        "event": "SessionStart",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "SessionStart",
+          "session_id": "reasonix:s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "SessionEnd"
+      ],
+      "stdin": {
+        "event": "SessionEnd",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "SessionEnd",
+          "session_id": "reasonix:s-1",
+          "state": "sleeping"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "UserPromptSubmit"
+      ],
+      "stdin": {
+        "event": "UserPromptSubmit",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "UserPromptSubmit",
+          "session_id": "reasonix:s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreToolUse"
+      ],
+      "stdin": {
+        "event": "PreToolUse",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "PreToolUse",
+          "session_id": "reasonix:s-1",
+          "state": "working",
+          "tool_name": "bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PostToolUse"
+      ],
+      "stdin": {
+        "event": "PostToolUse",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "PostToolUse",
+          "session_id": "reasonix:s-1",
+          "state": "working",
+          "tool_name": "bash"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Stop"
+      ],
+      "stdin": {
+        "event": "Stop",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "Stop",
+          "session_id": "reasonix:s-1",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "SubagentStop"
+      ],
+      "stdin": {
+        "event": "SubagentStop",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "SubagentStop",
+          "session_id": "reasonix:s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "Notification"
+      ],
+      "stdin": {
+        "event": "Notification",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "Notification",
+          "session_id": "reasonix:s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "PreCompact"
+      ],
+      "stdin": {
+        "event": "PreCompact",
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "reasonix",
+          "event": "PreCompact",
+          "session_id": "reasonix:s-1",
+          "state": "sweeping"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

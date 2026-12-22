@@ -2,7 +2,15 @@
 //! asks for it.
 
 pub mod claude;
+pub mod codex;
+pub mod codex_log;
+pub mod custom;
+mod file;
+pub mod install;
 pub mod node;
+pub mod plugins;
 mod program;
+pub mod registry;
+mod toml_hooks;
 
 pub use program::search_folders;

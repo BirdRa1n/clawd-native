@@ -72,8 +72,24 @@ impl Owner {
     }
 }
 
-/// Walks up from `pid`. `read` returns `None` for a process that is gone.
+/// Walks up from `pid` for Claude Code. `read` returns `None` for a process that is gone.
 pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
+    walk(pid, &is_claude, read)
+}
+
+/// Walks up from `pid` for an agent whose program has one of these names (as the original's
+/// `processNames`, case aside).
+pub fn find_owner_of(pid: u32, names: &[String], read: impl Fn(u32) -> Option<Process>) -> Owner {
+    let is_agent =
+        |name: &str, _: &[String]| names.iter().any(|known| known.to_lowercase() == name);
+    walk(pid, &is_agent, read)
+}
+
+fn walk(
+    pid: u32,
+    is_agent: &dyn Fn(&str, &[String]) -> bool,
+    read: impl Fn(u32) -> Option<Process>,
+) -> Owner {
     let mut owner = Owner::default();
     let (mut pid, mut outermost, mut terminal) = (pid, None, None);
     for _ in 0..MAX_DEPTH {
@@ -81,7 +97,7 @@ pub fn find_owner(pid: u32, read: impl Fn(u32) -> Option<Process>) -> Owner {
             break;
         };
         let name = name(&process.args);
-        if owner.agent.is_none() && is_claude(&name, &process.args) {
+        if owner.agent.is_none() && is_agent(&name, &process.args) {
             owner.agent = Some(pid);
             let mut args = process.args.iter();
             owner.headless = args.any(|arg| arg == "-p" || arg == "--print");
@@ -109,6 +125,9 @@ fn name(args: &[String]) -> String {
 }
 
 fn is_claude(name: &str, args: &[String]) -> bool {
+    if name != "claude" && name != "node" {
+        return false;
+    }
     let is_script = |arg: &String| arg.contains("@anthropic-ai") || arg.contains("claude-code");
     name == "claude" || (name == "node" && args.iter().any(is_script))
 }

@@ -1,0 +1,299 @@
+{
+  "upstream": "hooks/copilot-hook.js",
+  "cases": [
+    {
+      "argv": [
+        "sessionStart"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "event": "sessionStart",
+          "session_id": "s-1",
+          "state": "idle"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "sessionEnd"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "copilot_event_ts": 1,
+          "event": "sessionEnd",
+          "session_id": "s-1",
+          "state": "sleeping"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "userPromptSubmitted"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "copilot_event_ts": 1,
+          "event": "userPromptSubmitted",
+          "session_id": "s-1",
+          "state": "thinking"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "preToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "event": "preToolUse",
+          "session_id": "s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "postToolUse"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "copilot_event_ts": 1,
+          "event": "postToolUse",
+          "session_id": "s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "postToolUseFailure"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "copilot_event_ts": 1,
+          "event": "postToolUseFailure",
+          "session_id": "s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "errorOccurred"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "event": "errorOccurred",
+          "session_id": "s-1",
+          "state": "error"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "agentStop"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "copilot_event_ts": 1,
+          "event": "agentStop",
+          "session_id": "s-1",
+          "state": "attention"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "subagentStart"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "event": "subagentStart",
+          "session_id": "s-1",
+          "state": "juggling"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "subagentStop"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "event": "subagentStop",
+          "session_id": "s-1",
+          "state": "working"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "preCompact"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "event": "preCompact",
+          "session_id": "s-1",
+          "state": "sweeping"
+        }
+      ],
+      "asked_permission": false
+    },
+    {
+      "argv": [
+        "notification"
+      ],
+      "env": {},
+      "stdin": {
+        "sessionId": "s-1",
+        "cwd": "/work/demo-project",
+        "toolName": "bash",
+        "toolArgs": "{\"command\":\"ls\"}",
+        "timestamp": 1,
+        "notificationType": "permission_prompt"
+      },
+      "stdout": "",
+      "posts": [
+        {
+          "agent_id": "copilot-cli",
+          "copilot_event_ts": 1,
+          "event": "Notification",
+          "session_id": "s-1",
+          "state": "notification"
+        }
+      ],
+      "asked_permission": false
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "upstream": "hooks/antigravity-install.js",
+  "status": 0,
+  "files": {
+    ".gemini/antigravity-cli/settings.json": "{\n  \"statusLine\": {\n    \"type\": \"\",\n    \"command\": \"'<NODE>' '<UPSTREAM>/hooks/antigravity-statusline.js'\",\n    \"enabled\": true\n  }\n}"
+  }
+}

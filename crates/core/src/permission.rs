@@ -152,6 +152,8 @@ fn clamp_preview(text: Option<&str>, max: usize) -> String {
 pub struct Request {
     /// `None` when the body did not say.
     pub event: Option<String>,
+    /// The agent that asks; `None` is Claude Code, whose own hook does not say.
+    pub agent: Option<String>,
     pub session: String,
     pub tool: String,
     /// Always an object.
@@ -181,6 +183,7 @@ impl Request {
             .unwrap_or(Value::Null);
         Some(Self {
             event: text("hook_event_name").or_else(|| text("event")),
+            agent: text("agent_id").filter(|id| !id.is_empty() && id.len() <= 64),
             session: session.unwrap_or_else(|| "default".into()),
             tool: text("tool_name").unwrap_or_else(|| "Unknown".into()),
             input: input.cloned().unwrap_or_else(|| json!({})),

@@ -70,6 +70,11 @@ struct Body {
     session_crons_count: u32,
     #[serde(default)]
     stop_hook_active: bool,
+    turn_id: Option<String>,
+    #[serde(default)]
+    subagent_session: bool,
+    #[serde(default)]
+    internal_thread: bool,
     #[serde(default, deserialize_with = "hint")]
     display_hint: Hint,
     // Only shown: a strange value here does not spoil the event.
@@ -111,7 +116,8 @@ fn hint<'de, D: Deserializer<'de>>(input: D) -> Result<Hint, D::Error> {
 
 impl Report {
     /// `Ok(None)` is a good request from an agent we do not follow.
-    pub(crate) fn parse(body: &[u8]) -> Result<Option<Self>, ()> {
+    /// `is_custom` tells the custom applications the owner registered.
+    pub(crate) fn parse(body: &[u8], is_custom: &dyn Fn(&str) -> bool) -> Result<Option<Self>, ()> {
         let body: Body = serde_json::from_slice(body).map_err(drop)?;
         let state = State::from_name(&body.state).ok_or(())?;
         let ids = [&body.session_id, &body.event, &body.agent_id];
@@ -121,6 +127,7 @@ impl Report {
             &body.tool_use_id,
             &body.subagent_id,
             &body.session_start_source,
+            &body.turn_id,
         ];
         let hint = match &body.display_hint {
             Hint::Set(hint) => Some(hint),
@@ -135,7 +142,7 @@ impl Report {
         if body.tool_use_ids.len() > MAX_BATCH || !fine {
             return Err(());
         }
-        if body.agent_id != "claude-code" {
+        if !is_followed(&body.agent_id, is_custom) {
             return Ok(None);
         }
         let event = Event {
@@ -156,6 +163,9 @@ impl Report {
             title: name(&body.session_title),
             folder: name(&body.folder),
             context: context(&body.context_usage),
+            turn: body.turn_id,
+            subagent_session: body.subagent_session,
+            internal: body.internal_thread,
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };
         Ok(Some(Self {
@@ -168,4 +178,15 @@ impl Report {
 
 fn is_id(text: &str) -> bool {
     !text.is_empty() && text.len() <= MAX_ID && !text.chars().any(char::is_control)
+}
+
+/// An agent of the table, or a registered custom application, as the original's
+/// `resolveHookAgentId`.
+fn is_followed(agent: &str, is_custom: &dyn Fn(&str) -> bool) -> bool {
+    agents::registry::find(agent).is_some() || (is_custom_id(agent) && is_custom(agent))
+}
+
+/// `custom-<name>-<12 hex digits>`, as `src/custom-applications.js` makes them.
+pub fn is_custom_id(id: &str) -> bool {
+    agents::custom::is_id(id)
 }

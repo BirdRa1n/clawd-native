@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+agents = { path = "../agents" }
 clawd-core = { path = "../core" }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"

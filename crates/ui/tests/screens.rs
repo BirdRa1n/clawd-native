@@ -224,3 +224,50 @@ fn rows_show_and_enable_by_other_keys() {
     assert!(!start.enabled(&with("manageClaudeHooksAutomatically", json!(false))));
     assert!(row("rowLanguage").visible(&with("lang", json!("en"))));
 }
+
+/// A card for every agent but Claude Code, with the switches its capabilities allow, as the
+/// original's AI Coding Tools tab.
+#[test]
+fn each_agent_has_a_card() {
+    let tab = tabs().iter().find(|tab| tab.id == "agents").unwrap();
+    let card = |name: &str| {
+        let section = (tab.sections.iter())
+            .find(|section| section.title == Some(name))
+            .unwrap_or_else(|| panic!("no card for {name}"));
+        section.rows.iter().map(|row| row.label).collect::<Vec<_>>()
+    };
+    assert_eq!(tab.sections.len(), 1 + agents::registry::all().len() - 1);
+    let codex = card("Codex CLI");
+    assert!(codex.contains(&"rowAgentPermissions"));
+    assert!(codex.contains(&"rowCodexNativeNotificationSound"));
+    assert!(card("Kiro IDE").contains(&"rowKiroReminder"));
+    assert!(!card("Antigravity CLI").contains(&"rowAgentPermissions"));
+    for name in ["Codex CLI", "OpenCode", "Pi"] {
+        let rows = card(name);
+        assert_eq!(
+            rows[..3],
+            [
+                "agentIntegrationInstall",
+                "agentIntegrationUninstall",
+                "ownAgentFollow"
+            ]
+        );
+    }
+    // A flag the file does not have is on, as the original.
+    let switch = Control::AgentSwitch {
+        agent: "pi",
+        flag: "notificationHookEnabled",
+    };
+    assert_eq!(switch.shown(&|_| json!({})), Some(Shown::Flag(true)));
+    let changes = switch.changes(
+        &Shown::Flag(false),
+        &|_| json!({ "codex": { "enabled": true } }),
+    );
+    assert_eq!(
+        changes,
+        vec![(
+            "agents",
+            json!({ "codex": { "enabled": true }, "pi": { "notificationHookEnabled": false } })
+        )]
+    );
+}

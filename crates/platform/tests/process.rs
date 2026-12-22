@@ -1,4 +1,4 @@
-use platform::{Owner, Process, find_owner};
+use platform::{Owner, Process, find_owner, find_owner_of};
 use std::collections::HashMap;
 
 fn owner(chain: &[(u32, u32, &[&str])]) -> Owner {
@@ -208,4 +208,42 @@ fn reads_real_processes() {
     // Belongs to another user, so its arguments are secret, but not its name.
     assert_eq!(read_process(1).expect("launchd").args, ["launchd"]);
     assert!(read_process(u32::MAX).is_none());
+}
+
+#[test]
+fn finds_another_agent_by_its_names() {
+    let processes: HashMap<u32, Process> = [
+        (50, 40, vec!["/bin/sh", "-c", "node hook"]),
+        (
+            40,
+            35,
+            vec![
+                "node",
+                "/usr/local/lib/node_modules/@google/gemini-cli/gemini",
+            ],
+        ),
+        (35, 30, vec!["/opt/homebrew/bin/Gemini"]),
+        (30, 10, vec!["-zsh"]),
+        (
+            10,
+            1,
+            vec!["/Applications/Ghostty.app/Contents/MacOS/ghostty"],
+        ),
+    ]
+    .into_iter()
+    .map(|(pid, parent, args)| {
+        let args = args.into_iter().map(str::to_owned).collect();
+        (pid, Process { parent, args })
+    })
+    .collect();
+    let read = |pid: u32| processes.get(&pid).cloned();
+    let names = ["gemini".to_owned()];
+    let found = find_owner_of(50, &names, read);
+    // The program itself, not node running a script of another name.
+    assert_eq!(found.agent, Some(35));
+    assert_eq!(found.source, Some(10));
+    assert!(found.terminal);
+    // Claude Code's rule does not take it.
+    assert_eq!(find_owner(50, read).agent, None);
+    assert_eq!(find_owner_of(50, &[], read).agent, None);
 }

@@ -22,6 +22,8 @@ mod settings;
 mod sounds;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod themes;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod tools;
 
 #[cfg(target_os = "macos")]
 use std::time::{Duration, Instant};

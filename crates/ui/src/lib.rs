@@ -2,6 +2,7 @@
 //! each control changes, when it shows, and its words in English and Portuguese. A renderer
 //! (`platform` on macOS) draws it; `apps/desktop` connects the two.
 
+mod agents;
 mod tabs;
 
 pub use tabs::{not_shown, tabs};
@@ -48,6 +49,16 @@ const OWN: &[(&str, &str, &str)] = &[
         "Para um balão cuja conexão do hook fica semiviva. 0 nunca o fecha.",
     ),
     ("ownClaudeCode", "Claude Code", "Claude Code"),
+    (
+        "ownAgentFollow",
+        "Follow this tool",
+        "Acompanhar esta ferramenta",
+    ),
+    (
+        "ownAgentFollowDesc",
+        "Off: the pet no longer reacts to it; its hooks stay installed.",
+        "Desligado: o pet deixa de reagir a ela; os hooks continuam instalados.",
+    ),
     ("ownRoamArea", "Where the pet roams", "Onde o pet passeia"),
 ];
 
@@ -72,7 +83,13 @@ pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
     if let Some((_, en, pt)) = OWN.iter().find(|(own, ..)| *own == key) {
         return Some(if lang == Lang::Portuguese { pt } else { en });
     }
-    RECORDED[lang.id()].get(key).map(String::as_str)
+    if let Some(found) = RECORDED[lang.id()].get(key) {
+        return Some(found);
+    }
+    // An agent's name, the title of its card.
+    (::agents::registry::all().iter())
+        .find(|agent| agent.name == key)
+        .map(|agent| agent.name.as_str())
 }
 
 /// The key itself, when it has words; lets a description name `…Desc` only when it exists.
@@ -191,6 +208,10 @@ pub enum Command {
     ResetSessionCleanup,
     ChooseRoamArea,
     ResetRoamArea,
+    /// Installs or repairs an agent's hooks or plugin.
+    Connect(&'static str),
+    /// Removes them.
+    Disconnect(&'static str),
 }
 
 #[derive(Debug)]
@@ -223,6 +244,11 @@ pub enum Control {
     },
     /// One entry of `shortcuts`.
     Shortcut { action: &'static str },
+    /// A flag of an agent's entry in `agents`; a missing flag is on, as the original.
+    AgentSwitch {
+        agent: &'static str,
+        flag: &'static str,
+    },
     Button {
         command: Command,
         label: &'static str,
@@ -249,6 +275,7 @@ impl Control {
             | Self::Slider { key, .. }
             | Self::Number { key, .. } => vec![key],
             Self::Shortcut { .. } => vec!["shortcuts"],
+            Self::AgentSwitch { .. } => vec!["agents"],
             Self::Button { .. } => vec![],
         }
     }
@@ -260,7 +287,7 @@ impl Control {
             Self::Slider { unit, .. } => unit.iter().copied().collect(),
             Self::Number { unit, zero, .. } => [Some(*unit), *zero].into_iter().flatten().collect(),
             Self::Button { label, .. } => vec![label],
-            Self::Switch { .. } | Self::Shortcut { .. } => vec![],
+            Self::Switch { .. } | Self::Shortcut { .. } | Self::AgentSwitch { .. } => vec![],
         }
     }
 
@@ -278,6 +305,9 @@ impl Control {
             Self::Shortcut { action } => {
                 let saved = get("shortcuts");
                 Shown::Keys(saved[*action].as_str().unwrap_or_default().to_owned())
+            }
+            Self::AgentSwitch { agent, flag } => {
+                Shown::Flag(get("agents")[*agent][*flag].as_bool() != Some(false))
             }
             Self::Button { .. } => return None,
         })
@@ -332,6 +362,17 @@ impl Control {
                 };
                 saved.insert((*action).into(), value);
                 vec![("shortcuts", Value::Object(saved))]
+            }
+            (Self::AgentSwitch { agent, flag }, Shown::Flag(on)) => {
+                let mut saved = get("agents").as_object().cloned().unwrap_or_default();
+                let entry = saved
+                    .entry(*agent)
+                    .or_insert_with(|| Value::Object(Map::new()));
+                if !entry.is_object() {
+                    *entry = Value::Object(Map::new());
+                }
+                entry[*flag] = (*on).into();
+                vec![("agents", Value::Object(saved))]
             }
             _ => vec![],
         }

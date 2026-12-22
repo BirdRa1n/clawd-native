@@ -444,6 +444,7 @@ static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
         crate::animations::animations(),
         shortcuts(),
         crate::recap::tab(),
+        crate::hosts::tab(),
         about(),
     ]
 });
@@ -525,7 +526,7 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("telegramMigrationLastNotified", REMOTE),
         ("feishuApprovalMigrationLastNotified", REMOTE),
         ("tgMigration", REMOTE),
-        ("remoteSsh", "SSH hosts come in the remote stage"),
+        ("remoteSsh", "kept by the app, from the SSH tab"),
         ("autoUpdateCheck", "updates come with signed releases"),
         ("pendingUpdateVersion", "updates come with signed releases"),
         (

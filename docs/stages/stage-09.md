@@ -11,7 +11,7 @@
 ## How it works
 
 1. A **profile** is a host (`name` or `user@name`), and optionally a port, a key file and a label. Profiles live in the setting `remoteSsh.profiles`, with the original's rules.
-2. **Connect** opens a listener on `127.0.0.1` for that profile only (the *ingress*) and runs the system's `ssh -N -R 127.0.0.1:<remote port>:127.0.0.1:<ingress port> host`. The remote port is one of 23433 to 23437, the same rule as the original's five.
+2. **Follow** opens a listener on `127.0.0.1` for that profile only (the *ingress*) and runs the system's `ssh -N -R 127.0.0.1:<remote port>:127.0.0.1:<ingress port> host`. The remote port is 23437, the last of the app's five, because a pet running there takes the first.
 3. **Install** writes our hook scripts and `~/.clawd-native/remote.json` (port and secret, mode 0600) there, and adds our entries to the agents' files. The files are fetched to a temporary folder here, changed by the same installers used on this Mac, and written back only if nobody changed them meanwhile.
 4. The hooks there post to the remote end of the tunnel with the profile's secret.
 
@@ -35,5 +35,21 @@
 - [x] **4. Tunnel** (`crates/remote/src/tunnel.rs`): run, watch, try again, stop; tested with a made-up `ssh` program.
 - [x] **5. Hook scripts**: `remote.json` instead of `runtime.json` when it exists.
 - [x] **6. Install and remove** (`crates/remote/src/deploy.rs`): probe, fetch, change, write back; tested with a made-up `ssh` that runs `sh` in a temporary home.
-- [ ] **7. Settings tab and wiring**: list, add, remove, connect, install; connect at start when asked; the host in the HUD and Dashboard.
+- [x] **7. Settings tab and wiring**: list, add, remove, follow, install; the computer's name beside the folder's in the HUD and Dashboard.
 - [ ] **8. Acceptance**: a real host (the owner's), a dropped network, sleep and wake, memory with a tunnel open.
+
+## What was tested
+
+- `crates/remote/tests/real_ssh.rs` runs the system's `ssh` against a temporary `sshd` on `127.0.0.1` with keys and a home folder made for the test: an unknown host key is refused, the hooks go in, an event and a permission come through, the tunnel comes back after the server falls, nothing stays open after it ends, and the settings file comes back as it was.
+- `deploy.rs` and `tunnel.rs` use a made-up `ssh`: a file changed meanwhile, a broken file, linked files, refused keys, a port still held.
+
+## Not tested
+
+Another computer, Linux, a dropped network, sleep and wake, the tab by hand or with VoiceOver, the secret in the real Keychain, the agents themselves, memory with a tunnel open.
+
+## Gaps
+
+- Only Claude Code, Codex, Gemini CLI, Cursor, Copilot and Qwen Code. Plugins (Pi, OpenCode, OpenClaw) and the other tools are not installed there.
+- A port or a key file other than SSH's own choice: the port can be typed; the key file comes from `~/.ssh/config`.
+- No *Open Terminal*, diagnostics, per-profile isolated folders, jump host mode, Codex log reading or status line there.
+- When a tunnel falls, its sessions stay as they were until they go stale.

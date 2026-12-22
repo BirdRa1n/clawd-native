@@ -98,6 +98,7 @@ fn tabs_and_ids_are_unique() {
             "animOverrides",
             "shortcuts",
             "recap",
+            "remoteSsh",
             "about"
         ]
     );

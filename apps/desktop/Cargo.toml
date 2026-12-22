@@ -13,6 +13,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+remote = { path = "../../crates/remote" }
 agents = { path = "../../crates/agents" }
 anim = { path = "../../crates/anim" }
 channels = { path = "../../crates/channels" }

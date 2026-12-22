@@ -298,6 +298,7 @@ dependencies = [
  "objc2",
  "objc2-app-kit",
  "platform",
+ "remote",
  "serde_json",
  "server",
  "settings",
@@ -1215,6 +1216,7 @@ version = "0.0.1"
 dependencies = [
  "agents",
  "serde_json",
+ "server",
 ]
 
 [[package]]

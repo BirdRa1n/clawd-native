@@ -14,6 +14,7 @@ use ::channels::remote::Verdict;
 
 mod dashboard;
 mod guide;
+mod hosts;
 mod settings_window;
 mod theme_tabs;
 mod tools_menu;
@@ -120,6 +121,7 @@ pub struct App {
     permissions: RefCell<Permissions>,
     /// Telegram, Feishu, Slack, the phone and Discord.
     channels: Channels,
+    hosts: hosts::Hosts,
     huds: RefCell<Huds>,
     /// The limits last read, by machine.
     quota: RefCell<Vec<serde_json::Value>>,
@@ -264,6 +266,7 @@ impl App {
                 mtm,
                 this: this.clone(),
                 channels,
+                hosts: hosts::Hosts::default(),
                 places: places.clone(),
                 wanted: RefCell::new(pet.theme()),
                 pet,
@@ -392,6 +395,7 @@ impl App {
         let weak = app.this.clone();
         let woke = WakeMonitor::new(mtm, move || {
             if let Some(app) = weak.upgrade() {
+                app.hosts.try_now();
                 app.check_meeting();
             }
         });
@@ -434,6 +438,7 @@ impl App {
         app.update(Machine::tick);
         app.follow_codex_log(&home);
         app.configure_channels();
+        app.follow_hosts();
 
         if let Some(id) = later {
             app.use_theme(id, false);

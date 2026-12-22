@@ -27,6 +27,8 @@ pub(super) enum Target {
     Agent,
     /// Forgets this paired phone.
     Revoke(String),
+    /// A row about a computer followed through SSH.
+    Host(super::hosts::HostRow),
     /// A row of the Theme tab or of *Animation & sound*.
     Theme(super::theme_tabs::ThemeRow),
     Nothing,
@@ -190,6 +192,7 @@ impl App {
         let lang = self.lang();
         match tab.id {
             "theme" => return self.theme_page(lang),
+            "remoteSsh" => return self.hosts_page(lang),
             "animOverrides" => return self.animations_page(lang),
             _ => {}
         }
@@ -481,6 +484,7 @@ impl App {
                     Control(&'static Control),
                     Revoke(String),
                     Theme(super::theme_tabs::ThemeRow),
+                    Host(super::hosts::HostRow),
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -492,11 +496,13 @@ impl App {
                     }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     Some(Target::Theme(row)) => Todo::Theme(*row),
+                    Some(Target::Host(row)) => Todo::Host(row.clone()),
                     _ => return,
                 };
                 match todo {
                     Todo::Control(control) => self.control_changed(control, change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
+                    Todo::Host(row) => self.host_row_changed(row, change),
                     Todo::Revoke(id) => {
                         let revoked = self.channels.phone(|phone| phone.revoke(&id));
                         self.explain_unsaved(revoked.unwrap_or(Ok(())));

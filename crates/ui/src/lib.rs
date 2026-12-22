@@ -7,6 +7,7 @@ mod animations;
 mod channels;
 pub mod dashboard;
 pub mod guide;
+mod hosts;
 mod quota;
 mod recap;
 mod tabs;
@@ -154,6 +155,7 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(animations::OWN)
         .chain(dashboard::OWN)
         .chain(guide::OWN)
+        .chain(hosts::OWN)
 }
 
 /// The keys of this version's own words, for the test that none is there twice.

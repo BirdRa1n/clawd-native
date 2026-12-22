@@ -10,7 +10,7 @@ use crate::tools;
 use agents::install::Status;
 use clawd_core::{Shown, State};
 use extras::companions::{Catalog, Facts, Op, Recent, Session, assignments, displayed_on, project};
-use platform::macos::{Change, Input, Page, PageRow, PageSection, Timer};
+use platform::native::{Change, Input, Page, PageRow, PageSection, Timer};
 use platform::{MenuItem, pet_side};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};

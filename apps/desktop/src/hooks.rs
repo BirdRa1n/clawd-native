@@ -67,9 +67,9 @@ impl Places {
 
     /// Slow.
     pub fn install(&self, starts: bool) -> io::Result<Hook> {
-        let hook = self
-            .find_hook(starts)
-            .ok_or_else(|| io::Error::other("Node.js 18 or later was not found on this Mac."))?;
+        let hook = self.find_hook(starts).ok_or_else(|| {
+            io::Error::other("Node.js 18 or later was not found on this computer.")
+        })?;
         claude::write_script(&self.home)?;
         claude::install(&self.claude, &hook)?;
         Ok(hook)
@@ -77,8 +77,9 @@ impl Places {
 
     /// Claude Code's status line, which tells the limits. Slow.
     pub fn install_status_line(&self) -> io::Result<()> {
-        let node = node::find(&self.home, &search_folders(&self.home))
-            .ok_or_else(|| io::Error::other("Node.js 18 or later was not found on this Mac."))?;
+        let node = node::find(&self.home, &search_folders(&self.home)).ok_or_else(|| {
+            io::Error::other("Node.js 18 or later was not found on this computer.")
+        })?;
         claude::install_status_line(&self.claude, &self.home, &node)
     }
 

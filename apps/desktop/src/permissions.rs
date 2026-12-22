@@ -9,9 +9,9 @@ use clawd_core::permission::{
 use clawd_core::reminder;
 use clawd_core::review::Verdict;
 use clawd_core::shortcuts::hotkey_target;
-use objc2::MainThreadMarker;
 use platform::Rect;
-use platform::macos::{
+use platform::native::MainThreadMarker;
+use platform::native::{
     Bubble, BubbleChoice, BubbleText, Form, FormAction, FormButton, FormItem, FormNeeds, FormPage,
     FormResult,
 };

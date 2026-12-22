@@ -13,8 +13,8 @@ use crate::tools;
 use ::channels::secrets::account::{DEEPSEEK_KEY, KIMI_KEY};
 use extras::accounts::{Account, Ledger, is_key};
 use extras::ring;
-use objc2::MainThreadMarker;
-use platform::macos::{Change, Input, PageRow, PageSection, Timer};
+use platform::native::MainThreadMarker;
+use platform::native::{Change, Input, PageRow, PageSection, Timer};
 use serde_json::Value;
 use std::cell::Cell;
 use std::time::Duration;
@@ -390,7 +390,11 @@ impl App {
     fn save_key(&self, account: Account, key: &str) -> bool {
         let saved = (self.channels).save_secret(secret(account), key, &Value::Null);
         if !saved {
-            show_alert(self.mtm, &say(self.lang(), "ownNotSaved"), "Keychain");
+            show_alert(
+                self.mtm,
+                &say(self.lang(), "ownNotSaved"),
+                ::channels::secrets::STORE,
+            );
         }
         saved
     }

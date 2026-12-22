@@ -18,6 +18,8 @@ type Progress = Box<dyn FnMut(u64) + Send>;
 
 pub struct Curl {
     program: PathBuf,
+    /// Before our own arguments; only tests have any.
+    first: Vec<PathBuf>,
     /// The longest a request may take.
     limit: Duration,
     stop: Arc<AtomicBool>,
@@ -27,10 +29,18 @@ pub struct Curl {
     pinned: Option<String>,
 }
 
+fn system_curl() -> PathBuf {
+    #[cfg(windows)]
+    return platform::native::system_program("curl.exe");
+    #[cfg(not(windows))]
+    PathBuf::from("/usr/bin/curl")
+}
+
 impl Curl {
     pub fn new(limit: Duration) -> Self {
         Self {
-            program: "/usr/bin/curl".into(),
+            program: system_curl(),
+            first: Vec::new(),
             limit,
             stop: Arc::default(),
             progress: Box::new(|_| ()),
@@ -45,8 +55,8 @@ impl Curl {
     }
 
     #[cfg(test)]
-    fn through(mut self, program: PathBuf) -> Self {
-        self.program = program;
+    fn through(mut self, program: PathBuf, first: Vec<PathBuf>) -> Self {
+        (self.program, self.first) = (program, first);
         self
     }
 }
@@ -55,6 +65,8 @@ impl Fetcher for Curl {
     fn get(&mut self, url: &str, max_bytes: u64, out: &Path) -> Result<Fetched, String> {
         // `-q` first: the owner's `.curlrc` could turn checks off.
         let mut curl = Command::new(&self.program);
+        agents::without_window(&mut curl);
+        curl.args(&self.first);
         curl.args([
             "-q",
             "-sS",
@@ -270,7 +282,6 @@ fn public_address(host: &str, found: impl Iterator<Item = IpAddr>) -> Result<IpA
 mod tests {
     use super::*;
     use std::cell::RefCell;
-    use std::os::unix::fs::PermissionsExt;
 
     struct Folder(PathBuf);
 
@@ -283,17 +294,18 @@ mod tests {
             Self(folder)
         }
 
-        /// A stand-in for `curl`: `$out` is where the file goes. No test uses the network.
+        /// A stand-in for `curl`, in JavaScript: `out` is where the file goes. No test uses
+        /// the network.
         fn curl(&self, does: &str) -> Curl {
-            let program = self.0.join("curl");
-            let script = format!(
-                "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{0}/args'\nwhile [ $# -gt 0 ]; do\n  \
-                 [ \"$1\" = -o ] && out=$2\n  shift\ndone\n{does}\n",
-                self.0.display()
+            let script = self.0.join("curl.js");
+            let text = format!(
+                "const fs = require('fs'); const args = process.argv.slice(2);\n\
+                 fs.writeFileSync(__dirname + '/args', args.join('\\n'));\n\
+                 const out = args[args.indexOf('-o') + 1];\n\
+                 const say = (text) => process.stdout.write(text);\n{does}\n"
             );
-            std::fs::write(&program, script).unwrap();
-            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
-            Curl::new(Duration::from_secs(5)).through(program)
+            std::fs::write(&script, text).unwrap();
+            Curl::new(Duration::from_secs(5)).through("node".into(), vec![script])
         }
     }
 
@@ -308,7 +320,7 @@ mod tests {
         let folder = Folder::new("answers");
         let out = folder.0.join("out");
         let url = "https://example.com/x";
-        let mut curl = folder.curl("printf hello > \"$out\"; printf '200 '");
+        let mut curl = folder.curl("fs.writeFileSync(out, 'hello'); say('200 ')");
         assert_eq!(curl.get(url, 5, &out), Ok(Fetched::Body));
         assert!(curl.get(url, 4, &out).unwrap_err().contains("exceeds 4"));
         let args = std::fs::read_to_string(folder.0.join("args")).unwrap();
@@ -318,12 +330,12 @@ mod tests {
         assert!(!args.contains(&"-L") && !args.contains(&"-k"));
         assert_eq!(args[args.len() - 2..], ["--", url]);
 
-        let mut curl = folder.curl("printf '302 https://example.com/y'");
+        let mut curl = folder.curl("say('302 https://example.com/y')");
         let next = Fetched::Redirect("https://example.com/y".into());
         assert_eq!(curl.get(url, 5, &out), Ok(next));
-        let mut curl = folder.curl("printf '404 '");
+        let mut curl = folder.curl("say('404 ')");
         assert_eq!(curl.get(url, 5, &out).unwrap_err(), "HTTP 404");
-        let mut curl = folder.curl("echo 'no route' >&2; exit 7");
+        let mut curl = folder.curl("console.error('no route'); process.exitCode = 7");
         assert_eq!(curl.get(url, 5, &out).unwrap_err(), "no route");
     }
 
@@ -335,7 +347,7 @@ mod tests {
         let asked = stop.clone();
         // Stops at the first news of progress.
         let progress = Box::new(move |_| asked.store(true, Ordering::Relaxed));
-        let slow = "printf 12345678 > \"$out\"; exec sleep 20";
+        let slow = "fs.writeFileSync(out, '12345678'); setTimeout(() => {}, 20000)";
         let mut curl = folder.curl(slow).watched(stop, progress);
         assert_eq!(curl.get("https://e.com", 99, &out).unwrap_err(), STOPPED);
         let mut curl = folder.curl(slow);
@@ -347,14 +359,14 @@ mod tests {
     fn the_list_is_saved_only_when_it_is_whole_and_not_older() {
         let folder = Folder::new("catalog");
         std::fs::write(folder.0.join("list"), catalog::SNAPSHOT).unwrap();
-        let copy = format!("cp '{}/list' \"$out\"; printf '200 '", folder.0.display());
+        let copy = "fs.copyFileSync(__dirname + '/list', out); say('200 ')";
         let now = "2026-01-02T03:04:05.000Z";
-        let list = fetch_catalog(&mut folder.curl(&copy), &folder.0, Some(13), now).unwrap();
+        let list = fetch_catalog(&mut folder.curl(copy), &folder.0, Some(13), now).unwrap();
         assert_eq!(list["catalogVersion"], 13);
         assert_eq!(catalog::read_cache(&folder.0).unwrap()["cachedAt"], now);
-        let older = fetch_catalog(&mut folder.curl(&copy), &folder.0, Some(14), now);
+        let older = fetch_catalog(&mut folder.curl(copy), &folder.0, Some(14), now);
         assert!(older.unwrap_err().contains("older"));
-        let mut away = folder.curl("printf '302 https://example.com/list'");
+        let mut away = folder.curl("say('302 https://example.com/list')");
         assert!(fetch_catalog(&mut away, &folder.0, None, now).is_err());
         let left = std::fs::read_dir(folder.0.join("downloads")).unwrap();
         assert_eq!(left.count(), 0);

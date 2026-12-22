@@ -134,7 +134,7 @@ impl App {
                     };
                     let lang = app.lang();
                     let (title, body) = (say(lang, title), say(lang, body));
-                    std::thread::spawn(move || crate::extras::show_notification(&title, &body));
+                    std::thread::spawn(move || platform::native::show_notification(&title, &body));
                 }
             });
         });

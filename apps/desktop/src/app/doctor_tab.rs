@@ -5,7 +5,7 @@ use super::{App, Server, show_alert, with_app};
 use crate::tools;
 use doctor::connection::Outcome;
 use doctor::{Fix, Level, Report};
-use platform::macos::{Input, Page, PageRow, PageSection};
+use platform::native::{Input, Page, PageRow, PageSection};
 use std::cell::{Cell, RefCell};
 use ui::Lang;
 

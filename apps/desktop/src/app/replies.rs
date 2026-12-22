@@ -7,7 +7,7 @@ use agents::codex_queue::{self, Outcome};
 use channels::hub::Replied;
 use clawd_core::hud::Badge;
 use clawd_core::{SessionView, State};
-use platform::macos::copy_text;
+use platform::native::copy_text;
 use serde_json::Value;
 
 /// More than this is only copied, never sent by itself.

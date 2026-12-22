@@ -10,15 +10,21 @@ use ::remote::profile::{PORTS, Profile, list};
 use ::remote::ssh::{self, Reason};
 use ::remote::tunnel::{Setup, State, Tunnel};
 use agents::codex_log::Log;
-use platform::macos::{Change, Input, Page, PageRow, PageSection};
+use platform::native::{Change, Input, Page, PageRow, PageSection};
 use serde_json::{Value, json};
 use server::{Ingress, Origin};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use ui::Lang;
 
-const SSH: &str = "/usr/bin/ssh";
+/// The system's own.
+fn ssh_program() -> PathBuf {
+    #[cfg(windows)]
+    return platform::native::system_program(r"OpenSSH\ssh.exe");
+    #[cfg(not(windows))]
+    PathBuf::from("/usr/bin/ssh")
+}
 
 /// Dropped in this order: the tunnel ends before its way in.
 struct Followed {
@@ -113,7 +119,12 @@ fn typed(text: &str, taken: &[Profile]) -> Option<Profile> {
 /// As the owner writes a path. Empty is the choice of `~/.ssh/config`.
 fn key_file(text: &str, home: &Path) -> Option<String> {
     let text = text.trim();
-    match text.strip_prefix("~/") {
+    // Windows is written both ways.
+    let own = |sign: char| sign == '/' || (cfg!(windows) && sign == '\\');
+    match text
+        .strip_prefix('~')
+        .and_then(|rest| rest.strip_prefix(own))
+    {
         Some(rest) => Some(home.join(rest).to_str()?.to_owned()),
         None => Some(text.to_owned()),
     }
@@ -408,7 +419,7 @@ impl App {
                 let Some(host) = self.host_list().into_iter().find(|host| host.id == id) else {
                     return;
                 };
-                let mut words = vec![SSH.to_owned()];
+                let mut words = vec![ssh_program().display().to_string()];
                 words.extend(ssh::terminal_arguments(&host));
                 let remote = self.remote();
                 std::thread::spawn(move || {
@@ -429,7 +440,7 @@ impl App {
                     None => "not followed".into(),
                 };
                 let has_hooks = Keychain.get(&account(&id)).is_some();
-                if platform::macos::copy_text(&details(&host, &state, has_hooks)) {
+                if platform::native::copy_text(&details(&host, &state, has_hooks)) {
                     let title = say(self.lang(), "ownHostCopied");
                     show_alert(self.mtm, &title, &say(self.lang(), "ownHostCopiedDesc"));
                 }
@@ -549,7 +560,7 @@ impl App {
         });
         let started = ingress.and_then(|ingress| {
             let setup = Setup {
-                program: SSH.into(),
+                program: ssh_program(),
                 profile: host,
                 local_port: ingress.port(),
                 wait: ssh::wait,
@@ -636,7 +647,7 @@ impl App {
                     .filter(|secret| Keychain.set(&account(id), secret).is_ok());
                 let Some(secret) = made else {
                     let title = say(self.lang(), "ownNotSaved");
-                    return show_alert(self.mtm, &title, "Keychain");
+                    return show_alert(self.mtm, &title, ::channels::secrets::STORE);
                 };
                 secret
             }
@@ -650,7 +661,7 @@ impl App {
         let remote = self.remote();
         std::thread::spawn(move || {
             let there = Remote {
-                program: Path::new(SSH),
+                program: &ssh_program(),
                 profile: &host,
                 line,
             };
@@ -727,7 +738,10 @@ mod tests {
     #[test]
     fn a_key_file_is_written_as_in_a_shell() {
         let home = Path::new("/Users/me");
-        assert_eq!(key_file(" ~/.ssh/k ", home).unwrap(), "/Users/me/.ssh/k");
+        let expected = home.join(".ssh/k").to_str().unwrap().to_owned();
+        assert_eq!(key_file(" ~/.ssh/k ", home).unwrap(), expected);
+        #[cfg(windows)]
+        assert_eq!(key_file(r"~\.ssh/k", home).unwrap(), expected);
         assert_eq!(key_file("", home).unwrap(), "");
     }
 

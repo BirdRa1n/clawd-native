@@ -282,7 +282,7 @@ impl Settings {
     }
 
     /// What Footprints, the quota store and its reminders follow (stage 10).
-    #[cfg(target_os = "macos")]
+    #[cfg(any(windows, target_os = "macos"))]
     pub fn extras_choices(&self) -> crate::extras::Choices {
         crate::extras::Choices {
             recap: self.flag("recapEnabled"),
@@ -293,7 +293,7 @@ impl Settings {
                 recovery: self.flag("quotaRecoveryAlertsEnabled"),
                 suppressed: false,
             },
-            portuguese: self.portuguese(platform::macos::prefers_portuguese()),
+            portuguese: self.portuguese(platform::native::prefers_portuguese()),
         }
     }
 

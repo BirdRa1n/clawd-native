@@ -14,16 +14,15 @@ use clawd_core::permission::Request;
 use clawd_core::{SessionView, Snapshot};
 use extras::quota_lines::{self, Section};
 use platform::Rect;
-use platform::macos::{
+use platform::native::{
     Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent, Picker, Timer,
-    confirm, edit_menu, show_alert, work_areas,
+    confirm, edit_menu, open_folder, show_alert, work_areas,
 };
 use serde_json::json;
 use settings::aliases;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 use ui::Lang;
 use ui::dashboard as words;
@@ -656,13 +655,7 @@ impl App {
             let why = say(lang, "sessionOpenFolderUnavailable");
             return show_alert(self.mtm, &title, &why);
         };
-        let mut open = Command::new("/usr/bin/open");
-        // A folder such as `Some.app` would start; it is only shown.
-        if Path::new(&folder).extension().is_some() {
-            open.arg("-R");
-        }
-        // Returns at once.
-        report(open.arg(folder).status().map(drop));
+        report(open_folder(Path::new(&folder)));
     }
 
     pub(super) fn close_dashboard(&self) {

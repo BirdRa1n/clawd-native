@@ -24,11 +24,11 @@ const BUILT_IN: [(&str, &str); 2] = [
 /// The converted drawings of the built-in themes: in the app bundle, or where they were built.
 pub fn drawings_folder() -> &'static Path {
     static FOLDER: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
-        #[cfg(target_os = "macos")]
-        if let Some(folder) = platform::macos::bundle_resources() {
+        #[cfg(any(windows, target_os = "macos"))]
+        if let Some(folder) = platform::native::bundle_resources() {
             return folder.join("themes");
         }
-        PathBuf::from(env!("OUT_DIR"))
+        Path::new(env!("OUT_DIR")).join("themes")
     });
     &FOLDER
 }
@@ -212,6 +212,7 @@ impl Themes {
         let program = std::env::current_exe().map_err(|error| error.to_string())?;
         let convert = |theme: &Path, out: &Path, only: &[String]| {
             let mut command = Command::new(&program);
+            agents::without_window(&mut command);
             command.arg("convert-theme").arg(theme).arg(out);
             if dark {
                 command.arg("--dark");

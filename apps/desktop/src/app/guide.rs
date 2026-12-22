@@ -6,7 +6,7 @@ use super::settings_window::{say, works};
 use super::{App, HookStatus, report, show_alert, with_app};
 use crate::tools;
 use agents::install::Status;
-use platform::macos::{
+use platform::native::{
     Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow, edit_menu,
 };
 use serde_json::Value;

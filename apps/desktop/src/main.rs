@@ -2,71 +2,85 @@
 //! `clawd-native show <state> [sessions]` only shows one drawing, without hooks or menu, of
 //! the built-in theme in `CLAWD_THEME`.
 //!
-//! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme.
+//! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme,
+//! and on Windows as `clawd-native play-sound <file> <volume> <seconds>` for a sound.
 
-#[cfg(target_os = "macos")]
+// No console of its own.
+#![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
+
+#[cfg(any(windows, target_os = "macos"))]
 mod accounts;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod app;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod downloads;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod extras;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod hooks;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod hud;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod menu;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod permissions;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod pet;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod remote;
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 mod roam_area;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod settings;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod sounds;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod themes;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod tools;
 
 use std::time::{Duration, Instant};
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn main() -> std::io::Result<()> {
     if !convert_theme()? {
-        eprintln!("Only macOS has windows so far.");
+        eprintln!("Only macOS and Windows have windows so far.");
     }
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 fn main() -> std::io::Result<()> {
-    use objc2::MainThreadMarker;
-    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+    use platform::native::{self, MainThreadMarker};
 
+    #[cfg(windows)]
+    use_console_of_parent();
     // First, so that the second process never opens a window.
     if convert_theme()? {
         return Ok(());
     }
 
-    // For `packaging/macos.sh`.
+    #[cfg(windows)]
+    {
+        let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+        if let [first, rest @ ..] = &arguments[..]
+            && first == native::PLAYER
+        {
+            return native::be_player(rest).map_err(std::io::Error::other);
+        }
+    }
+
+    // For `packaging/`.
     if std::env::args().nth(1).as_deref() == Some("drawings-folder") {
         println!("{}", themes::drawings_folder().display());
         return Ok(());
     }
 
     let mtm = MainThreadMarker::new().expect("main thread");
-    let application = NSApplication::sharedApplication(mtm);
-    application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     if let ["show", state, sessions @ ..] = &arguments[..] {
+        native::prepare(mtm);
         let shown = clawd_core::State::from_name(state).map(|state| clawd_core::Shown {
             state,
             tier: sessions.first().and_then(|n| n.parse().ok()).unwrap_or(1),
@@ -79,33 +93,46 @@ fn main() -> std::io::Result<()> {
         let skin = themes::Skin::built_in(&id).unwrap_or_else(themes::Skin::fallback);
         let side = |work| platform::pet_side(platform::DEFAULT_SHARE, work);
         let _pet = pet::Pet::new(mtm, saved_at, skin, shown, false, side)?;
-        application.run();
+        native::run(mtm);
         return Ok(());
     }
+    // The address that opened it, as Windows gives it.
+    #[cfg(windows)]
+    let link = match arguments[..] {
+        [link] if link.starts_with("clawd://") => Some(link),
+        _ => None,
+    };
     // One pet at a time: two would both answer to the same agents. Held until the end.
     let _only = match only_one()? {
         Some(lock) => lock,
         None => {
+            // Windows starts the program again; macOS tells the one that runs by itself.
+            #[cfg(windows)]
+            if arguments.is_empty() || link.is_some() {
+                native::tell_running_copy(link);
+                return Ok(());
+            }
             eprintln!("clawd-native is already running");
             return Ok(());
         }
     };
+    native::prepare(mtm);
     // What starting leaves behind goes now, not when the app ends.
-    let app = objc2::rc::autoreleasepool(|_| app::App::start(mtm))?;
+    let app = native::pool(|| app::App::start(mtm))?;
     if arguments == ["asleep"] {
         app.set_asleep(true);
     }
     // For measuring and looking at the window without the menu; it closes after
     // these seconds, if given, and shows this tab, such as `agents`.
     if let ["settings", seconds @ ..] = &arguments[..] {
-        objc2::rc::autoreleasepool(|_| app.open_settings_at(seconds.get(1).copied()));
+        native::pool(|| app.open_settings_at(seconds.get(1).copied()));
         if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
             app.close_settings_after(std::time::Duration::from_secs(seconds));
         }
     }
     // The same for the Dashboard.
     if let ["dashboard", seconds @ ..] = &arguments[..] {
-        objc2::rc::autoreleasepool(|_| app.open_dashboard());
+        native::pool(|| app.open_dashboard());
         if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
             app.close_dashboard_after(std::time::Duration::from_secs(seconds));
         }
@@ -113,11 +140,26 @@ fn main() -> std::io::Result<()> {
     if arguments.is_empty() {
         app.offer_guide();
     }
+    #[cfg(windows)]
+    if link.is_some() {
+        native::tell_running_copy(link);
+    }
     if arguments == ["guide"] {
         app.open_guide();
     }
-    application.run();
+    native::run(mtm);
     Ok(())
+}
+
+/// What it says goes to the console it was started from, if any.
+#[cfg(windows)]
+fn use_console_of_parent() {
+    use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+    // The usual start has nothing to say, and must not end with that console.
+    if std::env::args_os().len() > 1 {
+        // SAFETY: a plain call, which fails without a console there.
+        unsafe { AttachConsole(ATTACH_PARENT_PROCESS) };
+    }
 }
 
 /// The second process that converts a theme. Whether this is one.
@@ -156,7 +198,7 @@ fn convert_theme() -> std::io::Result<bool> {
 
 /// `None` when another copy runs with the same home folder. The system frees the lock when
 /// the process ends, however it ends.
-#[cfg(target_os = "macos")]
+#[cfg(any(windows, target_os = "macos"))]
 fn only_one() -> std::io::Result<Option<std::fs::File>> {
     let home = std::env::home_dir().ok_or_else(|| std::io::Error::other("no home folder"))?;
     let folder = home.join(".clawd-native");
@@ -234,7 +276,7 @@ fn memory_in_use() -> u64 {
     0
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 fn report(result: std::io::Result<()>) {
     if let Err(error) = result {
         eprintln!("{error}");

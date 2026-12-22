@@ -3,6 +3,7 @@
 use clawd_core::{Area, FenceRead, MAX_AREA_FILE};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
+#[cfg(unix)]
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -51,13 +52,16 @@ impl AreaFile {
         fs::create_dir_all(self.path.parent().unwrap_or(Path::new(".")))?;
         let temporary = self.path.with_extension("json.tmp");
         let _ = fs::remove_file(&temporary);
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&temporary)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        // On Windows the owner's folder already keeps others out.
+        #[cfg(unix)]
+        options.mode(0o600);
+        let mut file = options.open(&temporary)?;
         file.write_all(format!("{}\n", serde_json::to_string_pretty(json)?).as_bytes())?;
         file.sync_all()?;
+        drop(file);
+        #[cfg(unix)]
         fs::set_permissions(&temporary, fs::Permissions::from_mode(0o600))?;
         fs::rename(&temporary, &self.path)
     }
@@ -65,10 +69,15 @@ impl AreaFile {
 
 /// `None` for anything but a regular file of at most 64 KiB. Opening does not wait on a pipe.
 fn read_bounded(path: &Path) -> io::Result<Option<String>> {
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NONBLOCK)
-        .open(path)?;
+    // Windows does not open a folder at all.
+    if fs::metadata(path)?.is_dir() {
+        return Ok(None);
+    }
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    options.custom_flags(libc::O_NONBLOCK);
+    let file = options.open(path)?;
     let before = file.metadata()?;
     if !before.is_file() || before.len() > MAX_AREA_FILE {
         return Ok(None);
@@ -120,8 +129,8 @@ mod tests {
             bottom: 1.0,
         };
         file.save(area).unwrap();
-        let mode = fs::metadata(folder.join("roam-area.json"))
-            .unwrap()
+        #[cfg(unix)]
+        let mode = (fs::metadata(folder.join("roam-area.json")).unwrap())
             .permissions()
             .mode();
         let text = fs::read_to_string(folder.join("roam-area.json")).unwrap();
@@ -129,6 +138,7 @@ mod tests {
         file.remove().unwrap();
         let off = status(&file, &mut fence);
         fs::remove_dir_all(&folder).unwrap();
+        #[cfg(unix)]
         assert_eq!(mode & 0o777, 0o600);
         assert!(text.contains("\"top\": 0.142857"), "{text}");
         assert_eq!(off, FenceStatus::Off);

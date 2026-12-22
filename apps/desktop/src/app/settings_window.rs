@@ -13,7 +13,7 @@ use ::channels::hub::Channel;
 use agents::claude::{self, StatusLine};
 use agents::install::Status;
 use platform::Rect;
-use platform::macos::{
+use platform::native::{
     Change, Confirm, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
     bundle_resources, edit_menu, opens_at_login, set_opens_at_login, show_in_dock,
 };
@@ -57,12 +57,18 @@ pub(super) fn works(control: &Control) -> bool {
     }
 }
 
-/// `⌃⌥⇧⌘Y`, as macOS writes it.
+/// `⌃⌥⇧⌘Y`, as macOS writes it, or `Ctrl+Alt+Shift+Y`, as Windows does.
 fn readable(accelerator: &str) -> String {
+    written(accelerator, cfg!(windows))
+}
+
+fn written(accelerator: &str, on_windows: bool) -> String {
     let mut signs = [false; 4];
     let mut key = "";
     for part in accelerator.split('+') {
         match part {
+            // One key on Windows.
+            "CommandOrControl" if on_windows => signs[0] = true,
             "Control" => signs[0] = true,
             "Alt" => signs[1] = true,
             "Shift" => signs[2] = true,
@@ -75,6 +81,8 @@ fn readable(accelerator: &str) -> String {
         "Down" => "↓",
         "Left" => "←",
         "Right" => "→",
+        "Escape" if on_windows => "Esc",
+        _ if on_windows => key,
         "Enter" => "↩",
         "Escape" => "⎋",
         "Tab" => "⇥",
@@ -82,7 +90,12 @@ fn readable(accelerator: &str) -> String {
         "Delete" => "⌦",
         other => other,
     };
-    let signs = signs.iter().zip(["⌃", "⌥", "⇧", "⌘"]);
+    let names = if on_windows {
+        ["Ctrl+", "Alt+", "Shift+", ""]
+    } else {
+        ["⌃", "⌥", "⇧", "⌘"]
+    };
+    let signs = signs.iter().zip(names);
     let signs: String = signs.filter(|(on, _)| **on).map(|(_, sign)| sign).collect();
     signs + key
 }
@@ -888,7 +901,8 @@ impl App {
 
     /// The icon in the menu bar, there or not as the setting says.
     pub(super) fn apply_status_item(&self) -> io::Result<()> {
-        if !self.settings.borrow().flag("showTray") {
+        // As the original: on Windows the icon is always there.
+        if !cfg!(windows) && !self.settings.borrow().flag("showTray") {
             self.status_item.take();
             return Ok(());
         }
@@ -905,7 +919,7 @@ impl App {
         let feishu = self.settings.borrow().get("feishuApproval").clone();
         if !self.channels.save_secret(account, secret, &feishu) {
             let title = say(self.lang(), "ownNotSaved");
-            show_alert(self.mtm, &title, "Keychain");
+            show_alert(self.mtm, &title, ::channels::secrets::STORE);
             return;
         }
         if account.starts_with("feishu") {
@@ -968,7 +982,7 @@ impl App {
             Command::TestNotification => {
                 let words = say(self.lang(), "notificationTest");
                 std::thread::spawn(move || {
-                    crate::extras::show_notification("Clawd Native", &words);
+                    platform::native::show_notification("Clawd Native", &words);
                 });
             }
         }
@@ -1160,13 +1174,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn combinations_read_as_macos_writes_them() {
-        for (saved, shown) in [
-            ("CommandOrControl+Shift+Y", "⇧⌘Y"),
-            ("CommandOrControl+Control+Shift+Alt+Up", "⌃⌥⇧⌘↑"),
-            ("Alt+F5", "⌥F5"),
+    fn combinations_read_as_each_system_writes_them() {
+        for (saved, on_mac, on_windows) in [
+            ("CommandOrControl+Shift+Y", "⇧⌘Y", "Ctrl+Shift+Y"),
+            (
+                "CommandOrControl+Control+Shift+Alt+Up",
+                "⌃⌥⇧⌘↑",
+                "Ctrl+Alt+Shift+↑",
+            ),
+            ("Alt+F5", "⌥F5", "Alt+F5"),
         ] {
-            assert_eq!(readable(saved), shown);
+            assert_eq!(written(saved, false), on_mac);
+            assert_eq!(written(saved, true), on_windows);
         }
     }
 

@@ -4,9 +4,9 @@ use clawd_core::SessionView;
 use clawd_core::bubble_stack::{Bounds, Edges};
 use clawd_core::hud::{self, Attention, LOOK_EVERY_MS, Options, Placed, Reminders, Reveal, Unread};
 use extras::ring::{Coin, Flashes};
-use objc2::MainThreadMarker;
 use platform::Rect;
-use platform::macos::{AttentionBadge, Hud, HudClick, QuotaRing, RingArc, RingCoin};
+use platform::native::MainThreadMarker;
+use platform::native::{AttentionBadge, Hud, HudClick, QuotaRing, RingArc, RingCoin};
 use serde_json::{Value, json};
 
 /// What the owner clicked.

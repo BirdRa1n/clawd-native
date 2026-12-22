@@ -4,8 +4,8 @@ use anim::{Clip, body_offset, eye_offset, rest_after, shadow};
 use clawd_core::{
     DragSamples, Edge, Fall, FallStep, Mini, MiniState, Mover, Path, Shown, Side, State, Walls,
 };
-use objc2::MainThreadMarker;
-use platform::macos::{
+use platform::native::MainThreadMarker;
+use platform::native::{
     DisplayMonitor, Fade, FrameClock, HitPanel, PetPanel, cursor_position, reduce_motion, screens,
     work_areas,
 };

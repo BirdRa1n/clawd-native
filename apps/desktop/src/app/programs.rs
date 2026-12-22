@@ -6,7 +6,7 @@ use super::{App, Server, show_alert, with_app};
 use crate::tools::{self, Tool};
 use agents::custom::{self, Application};
 use agents::install::Status;
-use platform::macos::{Input, PageRow, PageSection, choose_program};
+use platform::native::{Input, PageRow, PageSection, choose_program};
 use serde_json::Value;
 use std::path::Path;
 use ui::Lang;

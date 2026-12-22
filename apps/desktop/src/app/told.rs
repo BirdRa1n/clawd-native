@@ -10,7 +10,7 @@ use agents::codex_log::Question;
 use agents::kiro_log::{Asked, Key, Pending, Record};
 use clawd_core::turn_ask::{self, Reminders, Step, TurnAsk};
 use clawd_core::{Event, State};
-use platform::macos::Timer;
+use platform::native::Timer;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::time::{Duration, SystemTime};

@@ -8,7 +8,7 @@ use super::{App, show_alert, with_app};
 use crate::downloads::{Curl, STOPPED, fetch_catalog, fetch_pet};
 use extras::catalog::{self, Installed};
 use extras::codex_pet::{self, Parcel};
-use platform::macos::{Confirm, choose_file, confirm, move_to_trash};
+use platform::native::{Confirm, choose_file, confirm, move_to_trash};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::PathBuf;

@@ -39,16 +39,13 @@ use clawd_core::{
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
     State, Way, fits_area, roam_target, selection_to_area,
 };
-use dispatch2::MainThreadBound;
-use objc2::MainThreadMarker;
-use objc2_app_kit::NSApplication;
-use platform::macos::{
+use platform::native::{
     AppearanceMonitor, AreaPicker, BubbleChoice, Confirm, CursorMonitor, ExitMonitor, HotKeys,
-    KeepAwake, PickerText, PowerMonitor, ReopenMonitor, Review, SettingsWindow, SpaceMonitor,
-    StatusItem, Timer, WakeMonitor, all_processes, choose_file, command_is_held, confirm,
-    cursor_position, fullscreen_in_front, low_power_mode, on_ac_power, on_main, prefers_portuguese,
-    read_process, reduce_motion, screens, set_text_scale, show_alert, show_in_dock, system_is_dark,
-    tmux_clients, tmux_program,
+    KeepAwake, MainThreadBound, MainThreadMarker, PickerText, PowerMonitor, ReopenMonitor, Review,
+    SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, all_processes, choose_file,
+    command_is_held, confirm, cursor_position, fullscreen_in_front, low_power_mode, offset_minutes,
+    on_ac_power, on_main, prefers_portuguese, read_process, reduce_motion, screens, set_text_scale,
+    show_alert, show_in_dock, system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Asked, Permission, Report, Server, Tmux};
@@ -1395,10 +1392,10 @@ impl App {
         }
         self.close_dashboard();
         self.close_guide();
-        // `terminate` ends the process without running `Drop`.
+        // The process ends without running `Drop`.
         self.reviews.borrow_mut().clear();
         self.server.replace(None);
-        NSApplication::sharedApplication(self.mtm).terminate(None);
+        platform::native::quit(self.mtm);
     }
 
     fn screens(&self) -> Vec<Screen> {
@@ -1635,7 +1632,7 @@ impl App {
                 .unwrap_or_default(),
         );
         let remote = self.remote();
-        let running = platform::macos::review(command, payload, move |verdict| {
+        let running = platform::native::review(command, payload, move |verdict| {
             with_app(remote, move |app| {
                 // Gone when the agent stopped waiting, or on Do Not Disturb.
                 let waited = app.reviews.borrow_mut().remove(&id);
@@ -1724,7 +1721,7 @@ impl App {
     fn start_focus(&self, target: Target) {
         let remote = self.remote();
         let done = move || with_app(remote, App::focus_done);
-        platform::macos::focus(target, self.tmux.clone(), done);
+        platform::native::focus(target, self.tmux.clone(), done);
     }
 
     fn focus_done(&self) {
@@ -1847,7 +1844,7 @@ impl App {
         let Some(pet_work) = self.pet.work_area() else {
             return;
         };
-        let main_work = platform::macos::work_areas(self.mtm)
+        let main_work = platform::native::work_areas(self.mtm)
             .first()
             .copied()
             .unwrap_or(pet_work);
@@ -2334,16 +2331,10 @@ fn wall_ms() -> u64 {
 
 /// Hours and minutes of a wall time, as the clock here shows them.
 fn clock_time(at_ms: u64) -> String {
-    let seconds = libc::time_t::try_from(at_ms / 1000).unwrap_or_default();
-    let mut local = std::mem::MaybeUninit::<libc::tm>::uninit();
-    // SAFETY: both pointers are valid; `localtime_r` fills `local` or returns null.
-    let local = unsafe {
-        if libc::localtime_r(&seconds, local.as_mut_ptr()).is_null() {
-            return String::new();
-        }
-        local.assume_init()
-    };
-    format!("{:02}:{:02}", local.tm_hour, local.tm_min)
+    let at_ms = i64::try_from(at_ms).unwrap_or_default();
+    let minutes = at_ms.div_euclid(60_000) + i64::from(offset_minutes(at_ms));
+    let minutes = minutes.rem_euclid(24 * 60);
+    format!("{:02}:{:02}", minutes / 60, minutes % 60)
 }
 
 /// The original's warning before permission automation is turned on.

@@ -9,14 +9,14 @@ use clawd_core::Event;
 use extras::recap::{self, Identity, Input, Recap};
 use extras::recap_time::Zone;
 use extras::{alerts, codex_pet, history, quota};
+use platform::native::{show_notification, started_at};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// The system's time zone, as `localtime_r` gives it.
+/// The system's time zone, as the system gives it.
 pub struct SystemZone;
 
 impl Zone for SystemZone {
@@ -25,15 +25,7 @@ impl Zone for SystemZone {
     }
 
     fn offset_minutes(&self, epoch_ms: i64) -> i32 {
-        let seconds = epoch_ms.div_euclid(1000) as libc::time_t;
-        // SAFETY: `localtime_r` only writes the `tm` it is given.
-        unsafe {
-            let mut tm: libc::tm = std::mem::zeroed();
-            if libc::localtime_r(&seconds, &mut tm).is_null() {
-                return 0;
-            }
-            (tm.tm_gmtoff / 60) as i32
-        }
+        platform::native::offset_minutes(epoch_ms)
     }
 }
 
@@ -71,29 +63,6 @@ pub fn now_ms() -> f64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     since.as_millis() as f64
-}
-
-/// When the Mac last started, from `kern.boottime`.
-fn boot_ms() -> Option<f64> {
-    let mut time = libc::timeval {
-        tv_sec: 0,
-        tv_usec: 0,
-    };
-    let mut size = std::mem::size_of::<libc::timeval>();
-    let mut name = [libc::CTL_KERN, libc::KERN_BOOTTIME];
-    // SAFETY: the buffer is a `timeval` of the size given.
-    let done = unsafe {
-        libc::sysctl(
-            name.as_mut_ptr(),
-            2,
-            (&raw mut time).cast(),
-            &mut size,
-            std::ptr::null_mut(),
-            0,
-        )
-    };
-    (done == 0 && time.tv_sec > 0)
-        .then(|| time.tv_sec as f64 * 1000.0 + f64::from(time.tv_usec) / 1000.0)
 }
 
 fn open_recap(own: &Path, choices: &Choices) -> Option<Recap> {
@@ -174,7 +143,7 @@ pub fn start(own: &Path, choices: Choices) {
         recap_saved_at: now,
         pending_starts: HashMap::new(),
         history: own.join(history::DIR_NAME),
-        boot: boot_ms(),
+        boot: started_at(),
         quota: quota::Store::open(Some(&own.join("quota-accounts.json")), now),
         alerts: alerts::Alerts::open(Some(&own.join("quota-alerts.json")), now),
         choices,
@@ -227,30 +196,42 @@ pub fn recent(home: &Path) -> Vec<Recent> {
     .collect()
 }
 
-/// Opens Terminal on `claude --resume` for this row. Waits for it, so never on the main thread.
+/// Opens a terminal on `claude --resume` for this row. May wait for it, so never on the main
+/// thread.
 pub fn resume(home: &Path, key: &str) -> bool {
-    let words = || {
+    let found = || {
         let (dir, boot) = history_place()?;
         let row = history::resume_target(&dir, key, now_ms(), boot)?;
         let claude = agents::cli_plugins::find_program("claude", home)?;
-        history::resume_command(claude.to_str()?, &row)
+        Some((row, claude.to_str()?.to_owned()))
     };
-    words().is_some_and(run_script)
+    found().is_some_and(|(row, claude)| resume_row(&row, &claude))
 }
 
-/// Opens Terminal on a program with these arguments. Waits for it, too.
+#[cfg(windows)]
+fn resume_row(row: &history::Row, claude: &str) -> bool {
+    let Some(words) = history::resume_words(claude, row) else {
+        return false;
+    };
+    let folder = (!row.cwd.is_empty()).then(|| Path::new(&row.cwd));
+    let profile = match &row.profile {
+        history::Profile::Default => None,
+        history::Profile::Custom(dir) => Some(dir.as_str()),
+    };
+    platform::native::open_terminal(&words, folder, Some(("CLAUDE_CONFIG_DIR", profile)))
+}
+
+#[cfg(not(windows))]
+fn resume_row(row: &history::Row, claude: &str) -> bool {
+    history::resume_command(claude, row).is_some_and(|words| platform::native::run_script(&words))
+}
+
+/// Opens a terminal on a program with these arguments. May wait for it, too.
 pub fn open_terminal(words: &[String]) -> bool {
-    run_script(history::terminal_script(words))
-}
-
-fn run_script(words: Vec<String>) -> bool {
-    let mut command = Command::new("/usr/bin/osascript");
-    command
-        .args(words)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    command.status().is_ok_and(|status| status.success())
+    #[cfg(windows)]
+    return platform::native::open_terminal(words, None, None);
+    #[cfg(not(windows))]
+    platform::native::run_script(&history::terminal_script(words))
 }
 
 /// Footprints and the session history of one event. Called on a server thread.
@@ -481,27 +462,6 @@ fn notify(alert: &Value, portuguese: bool) -> bool {
         ),
     };
     show_notification(&title, &body)
-}
-
-/// A system notification through AppleScript, until the app is a signed bundle that can ask
-/// for its own.
-pub fn show_notification(title: &str, body: &str) -> bool {
-    let quoted = |text: &str| {
-        let clean: String = text.chars().filter(|c| !c.is_control()).collect();
-        format!("\"{}\"", clean.replace('\\', "\\\\").replace('"', "\\\""))
-    };
-    let script = format!(
-        "display notification {} with title {}",
-        quoted(body),
-        quoted(title)
-    );
-    Command::new("/usr/bin/osascript")
-        .args(["-e", &script])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
 }
 
 /// Makes themes of the packages in `~/.codex/pets`, on a thread of its own.

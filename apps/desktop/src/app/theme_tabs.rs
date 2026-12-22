@@ -7,7 +7,7 @@ use crate::settings::{Settings, export_overrides, import_overrides};
 use crate::sounds::{Cue, KINDS, keep_picked};
 use crate::themes::Skin;
 use clawd_core::{Rules, State};
-use platform::macos::{
+use platform::native::{
     Change, Input, Page, PageRow, PageSection, choose_file, choose_where_to_save, move_to_trash,
 };
 use serde_json::{Value, json};
@@ -906,12 +906,9 @@ impl App {
     pub(super) fn open_folder(&self, folder: &Path) {
         let open = || {
             std::fs::create_dir_all(folder)?;
-            // Returns at once.
-            std::process::Command::new("/usr/bin/open")
-                .arg(folder)
-                .status()
+            platform::native::open_folder(folder)
         };
-        report(open().map(drop));
+        report(open());
     }
 }
 

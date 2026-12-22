@@ -6,7 +6,7 @@ use super::settings_window::{Target, say};
 use crate::remote::agent_name;
 use extras::recap::{Cell, CellState, Grid, Row, depth, shown};
 use extras::recap_time::{days_from_civil, parse_date};
-use platform::macos::{Input, PageRow, PageSection, Square, Squares};
+use platform::native::{Input, PageRow, PageSection, Square, Squares};
 use ui::Lang;
 
 /// What is picked in the tab.

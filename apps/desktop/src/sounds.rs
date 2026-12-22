@@ -4,13 +4,13 @@ use crate::themes::Skin;
 use clawd_core::State;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::time::Duration;
 use std::{fs, io};
 use theme::{Theme, find_sound};
 
 /// Between two sounds, in milliseconds.
 const QUIET: u64 = 10_000;
-const LONGEST_SECONDS: &str = "10";
+const LONGEST: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cue {
@@ -91,16 +91,7 @@ impl Sounds {
                         own
                     }
                 };
-                // In its own process: a broken file cannot harm the pet, and its memory goes away.
-                Command::new("/usr/bin/afplay")
-                    .args(["-t", LONGEST_SECONDS])
-                    .args(["-v", &volume.clamp(0.0, 1.0).to_string()])
-                    .arg(file)
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status()
-                    .map(drop)
+                platform::native::play_sound(&file, volume, LONGEST)
             };
             crate::report(play());
         });

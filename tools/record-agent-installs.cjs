@@ -15,7 +15,7 @@ const OUT = path.join(__dirname, "../crates/agents/tests/installs");
 
 // Installer -> the agent folders that must exist (relative to home), and its arguments.
 const INSTALLERS = {
-  "antigravity-install.js": { dirs: [".gemini/antigravity-cli"] },
+  "antigravity-install.js": { dirs: [".gemini/antigravity-cli", ".gemini/config"] },
   "codebuddy-install.js": { dirs: [".codebuddy"] },
   "codewhale-install.js": { dirs: [".codewhale"] },
   "codex-install.js": { dirs: [".codex"] },

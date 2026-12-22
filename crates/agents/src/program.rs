@@ -1,5 +1,7 @@
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 /// A release such as 2.1.280.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -43,4 +45,49 @@ pub(crate) fn version(program: &Path, folders: &[PathBuf]) -> Option<Version> {
     }
     let output = command.output().ok()?;
     Version::find(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Runs a program without input, and stops it when it takes longer than `wait`.
+pub(crate) fn run(command: &mut Command, wait: Duration) -> io::Result<Output> {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn()?;
+    // Read while it runs: a full pipe would stop it. What it leaves running may keep the pipe
+    // open, so these threads are not waited for longer than a moment.
+    fn read(from: Option<impl Read + Send + 'static>) -> std::sync::mpsc::Receiver<Vec<u8>> {
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            if let Some(from) = from {
+                let _ = from.take(1024 * 1024).read_to_end(&mut bytes);
+            }
+            let _ = send.send(bytes);
+        });
+        receive
+    }
+    let stdout = read(child.stdout.take());
+    let stderr = read(child.stderr.take());
+    let started = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if started.elapsed() > wait {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "it took too long and was stopped",
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let moment = Duration::from_secs(2);
+    Ok(Output {
+        status,
+        stdout: stdout.recv_timeout(moment).unwrap_or_default(),
+        stderr: stderr.recv_timeout(moment).unwrap_or_default(),
+    })
 }

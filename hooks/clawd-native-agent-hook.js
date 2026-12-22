@@ -105,6 +105,7 @@ const AGENTS = {
       subagentStop: "working",
       preCompact: "sweeping",
       notification: ["Notification", "notification"],
+      permissionRequest: PERMISSION,
     },
   },
   "cursor-agent": {
@@ -448,7 +449,12 @@ function main() {
   const exit = () => process.exit(0);
   process.on("uncaughtException", exit);
   if (!AGENTS[agentId]) exit();
-  const reading = setTimeout(exit, STDIN_TIMEOUT_MS);
+  const reading = setTimeout(() => {
+    // Some agents never close stdin, and wait for this all the same.
+    const out = stdoutFor(agentId, raw);
+    if (out === undefined) exit();
+    else process.stdout.write(`${out}\n`, exit);
+  }, STDIN_TIMEOUT_MS);
   const chunks = [];
   process.stdin.on("data", (chunk) => chunks.push(chunk));
   process.stdin.on("end", () => {

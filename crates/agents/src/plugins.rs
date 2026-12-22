@@ -6,8 +6,10 @@
 //! - OpenCode and MiMo Code load the folders listed in their configuration's `plugin` array: our
 //!   folders stay under `~/.clawd-native/plugins`, and only our entries in the array change.
 
+use crate::cli_plugins as cli;
 use crate::file::{Config, invalid};
 use crate::install::Status;
+use crate::program::{Version, search_folders, version};
 use serde_json::{Map, Value, json};
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -21,6 +23,8 @@ const OPENCODE_CORE: (&str, &str) = (
     "clawd-native-opencode.mjs",
     include_str!("../../../hooks/clawd-native-opencode.mjs"),
 );
+/// OpenCode 2 reads another list, `plugins`, of plugins of another form.
+const OPENCODE_V2: &str = "clawd-native-opencode-v2";
 const OPENCLAW: &str = include_str!("../../../hooks/clawd-native-openclaw.js");
 const OPENCLAW_CONFIG: &str = ".openclaw/openclaw.json";
 /// Says the extension folder is ours, so removing it never takes the user's.
@@ -29,13 +33,18 @@ const FOLDER: &str = "clawd-native";
 
 pub enum Kind {
     /// A folder of its own in `extensions`.
-    Extension { extensions: &'static str },
+    Extension {
+        extensions: &'static str,
+    },
     /// An entry in the `plugin` array of the first configuration file that exists, else of
     /// the first one.
     Listed {
         config: &'static str,
         files: &'static [&'static str],
     },
+    /// Turned on by the agent's own command line.
+    Hermes,
+    Dsh,
     /// A path in `plugins.load.paths` of OpenClaw's configuration, and an entry that turns it on.
     OpenClaw,
 }
@@ -48,6 +57,16 @@ pub struct Plugin {
 }
 
 pub static PLUGINS: &[Plugin] = &[
+    Plugin {
+        agent: "hermes",
+        folder: ".hermes",
+        kind: Kind::Hermes,
+    },
+    Plugin {
+        agent: "deepseek-harness",
+        folder: ".dsh",
+        kind: Kind::Dsh,
+    },
     Plugin {
         agent: "openclaw",
         folder: ".openclaw",
@@ -93,6 +112,8 @@ impl Plugin {
     /// The files we write, and where.
     fn files(&self, home: &Path) -> Vec<(PathBuf, String)> {
         match self.kind {
+            // Theirs are in `cli_plugins`.
+            Kind::Hermes | Kind::Dsh => Vec::new(),
             Kind::Extension { extensions } => {
                 let folder = home.join(extensions).join(FOLDER);
                 let entry = format!(
@@ -166,11 +187,23 @@ impl Plugin {
                     }))
                     .unwrap_or_default()
                 );
-                vec![
+                let mut files = vec![
                     (plugins.join(OPENCODE_CORE.0), OPENCODE_CORE.1.to_owned()),
                     (folder.join("index.mjs"), entry),
-                    (folder.join("package.json"), package),
-                ]
+                    (folder.join("package.json"), package.clone()),
+                ];
+                if self.agent == "opencode" {
+                    let folder = plugins.join(OPENCODE_V2);
+                    let entry = format!(
+                        "// Installed by clawd-native: tells the desktop pet what OpenCode 2 is doing.\n\
+                         import {{ createPluginV2 }} from \"../{}\";\n\n\
+                         export default createPluginV2(\"opencode\");\n",
+                        OPENCODE_CORE.0,
+                    );
+                    files.push((folder.join("index.mjs"), entry));
+                    files.push((folder.join("package.json"), package));
+                }
+                files
             }
         }
     }
@@ -201,6 +234,11 @@ impl Plugin {
     }
 
     pub fn status(&self, home: &Path) -> Status {
+        match self.kind {
+            Kind::Hermes => return cli::hermes_status(home),
+            Kind::Dsh => return cli::dsh_status(home),
+            _ => {}
+        }
         if !home.join(self.folder).is_dir() {
             return Status::NoAgent;
         }
@@ -210,7 +248,7 @@ impl Plugin {
             .all(|(path, text)| fs::read(path).is_ok_and(|bytes| bytes == text.as_bytes()));
         let any = files.iter().any(|(path, _)| path.exists());
         let (listed, mentioned) = match self.kind {
-            Kind::Extension { .. } => (true, false),
+            Kind::Hermes | Kind::Dsh | Kind::Extension { .. } => (true, false),
             Kind::OpenClaw => {
                 let read = Config::read(&home.join(OPENCLAW_CONFIG));
                 let root = match read.and_then(|config| parse(&config)) {
@@ -228,15 +266,18 @@ impl Plugin {
                     Ok(root) => root,
                     Err(error) => return Status::Unreadable(error.to_string()),
                 };
-                let name = format!("clawd-native-{}", self.agent);
-                let list = root.get("plugin").and_then(Value::as_array);
-                let wanted = self.listed_folder(home).to_string_lossy().into_owned();
-                (
-                    list.is_some_and(|list| {
-                        list.iter().any(|entry| entry.as_str() == Some(&wanted))
-                    }),
-                    list.is_some_and(|list| list.iter().any(|entry| is_ours(entry, &name))),
-                )
+                let mut listed = 0;
+                let mut mentioned = false;
+                for (key, folder) in self.lists(home) {
+                    let list = root.get(key).and_then(Value::as_array);
+                    let mut ours = (list.into_iter().flatten())
+                        .filter(|entry| is_ours(entry, name_of(&folder)))
+                        .peekable();
+                    mentioned |= ours.peek().is_some();
+                    listed += usize::from(ours.any(|entry| *entry == path_value(&folder)));
+                }
+                // Each version of OpenCode refuses the other's: one of the two.
+                (listed == 1, mentioned)
             }
         };
         if same && listed {
@@ -246,6 +287,15 @@ impl Plugin {
         } else {
             Status::Missing
         }
+    }
+
+    /// The lists of the configuration that may have us, and what each has.
+    fn lists(&self, home: &Path) -> Vec<(&'static str, PathBuf)> {
+        let mut lists = vec![("plugin", self.listed_folder(home))];
+        if self.agent == "opencode" {
+            lists.push(("plugins", plugins_folder(home).join(OPENCODE_V2)));
+        }
+        lists
     }
 
     /// Adds OpenClaw's path and entry, and leaves the rest.
@@ -305,6 +355,11 @@ impl Plugin {
 
     /// Writes our plugin, or brings it up to date.
     pub fn install(&self, home: &Path) -> io::Result<()> {
+        match self.kind {
+            Kind::Hermes => return cli::hermes_install(home),
+            Kind::Dsh => return cli::dsh_install(home),
+            _ => {}
+        }
         let folder = home.join(self.folder);
         if !folder.is_dir() {
             return Err(io::Error::new(
@@ -349,7 +404,7 @@ impl Plugin {
                 let config = Config::read(&self.config_in(home).unwrap_or_default())?;
                 Some((parse(&config)?, config))
             }
-            Kind::Extension { .. } | Kind::OpenClaw => None,
+            _ => None,
         };
         for (path, text) in self.files(home) {
             write_if_changed(&path, &text)?;
@@ -357,28 +412,66 @@ impl Plugin {
         let Some((mut root, config)) = config else {
             return Ok(());
         };
-        let wanted = self.listed_folder(home).to_string_lossy().into_owned();
-        let list = match root
-            .entry("plugin")
-            .or_insert_with(|| Value::Array(Vec::new()))
-        {
-            Value::Array(list) => list,
-            _ => return Err(invalid("\"plugin\" is not a list".into())),
+        let before = root.clone();
+        let lists = self.lists(home);
+        let current = if lists.len() > 1 {
+            self.reads(home, &root)
+        } else {
+            0
         };
-        let name = format!("clawd-native-{}", self.agent);
-        match list.iter().position(|entry| is_ours(entry, &name)) {
-            Some(at) if list[at] == Value::String(wanted.clone()) => return Ok(()),
-            // An old place: moved in place.
-            Some(at) => list[at] = Value::String(wanted),
-            None => list.push(Value::String(wanted)),
+        for (at, (key, folder)) in lists.iter().enumerate() {
+            if at != current {
+                take_out(&mut root, key, name_of(folder));
+                continue;
+            }
+            let list = root
+                .entry(*key)
+                .or_insert_with(|| Value::Array(Vec::new()))
+                .as_array_mut()
+                .ok_or_else(|| invalid(format!("\"{key}\" is not a list")))?;
+            let wanted = path_value(folder);
+            match list
+                .iter()
+                .position(|entry| is_ours(entry, name_of(folder)))
+            {
+                // An old place: moved in place.
+                Some(at) => list[at] = wanted,
+                None => list.push(wanted),
+            }
+        }
+        if root == before {
+            return Ok(());
         }
         config.back_up()?;
         config.replace(pretty(&Value::Object(root)).as_bytes())
     }
 
+    /// Which of [`Self::lists`] the OpenCode installed here reads. Without an answer, the one
+    /// we are in stays, and the first is written: only a version 2 accepts the other.
+    fn reads(&self, home: &Path, root: &Map<String, Value>) -> usize {
+        let folders = search_folders(home);
+        let programs = [home.join(".opencode/bin/opencode")]
+            .into_iter()
+            .chain(folders.iter().map(|folder| folder.join("opencode")));
+        let found = programs
+            .filter(|path| path.is_file())
+            .find_map(|path| version(&path, &folders));
+        if let Some(Version(major, ..)) = found {
+            return usize::from(major >= 2);
+        }
+        let lists = self.lists(home);
+        let has = |(key, folder): &(&str, PathBuf)| {
+            let list = root.get(*key).and_then(Value::as_array);
+            list.is_some_and(|list| list.iter().any(|entry| is_ours(entry, name_of(folder))))
+        };
+        lists.iter().position(has).unwrap_or(0)
+    }
+
     /// Removes our plugin. Gives back the configuration as it was, if nothing else changed.
     pub fn uninstall(&self, home: &Path) -> io::Result<()> {
         match self.kind {
+            Kind::Hermes => return cli::hermes_uninstall(home),
+            Kind::Dsh => return cli::dsh_uninstall(home),
             Kind::OpenClaw => {
                 let config = Config::read(&home.join(OPENCLAW_CONFIG))?;
                 let mut root = parse(&config)?;
@@ -425,16 +518,21 @@ impl Plugin {
                 }
             }
             Kind::Listed { config, files } => {
-                let name = format!("clawd-native-{}", self.agent);
                 // Every candidate: an entry left in one that is not read now could come back.
                 for file in files {
-                    unlist(&Config::read(&home.join(config).join(file))?, &name)?;
+                    unlist(
+                        &Config::read(&home.join(config).join(file))?,
+                        &self.lists(home),
+                    )?;
                 }
                 let folder = self.listed_folder(home);
                 for (path, _) in self.files(home).iter().skip(1) {
                     remove(path)?;
                 }
                 let _ = fs::remove_dir(&folder);
+                if self.agent == "opencode" {
+                    let _ = fs::remove_dir(plugins_folder(home).join(OPENCODE_V2));
+                }
                 // The shared core, once no plugin of ours is left.
                 let plugins = plugins_folder(home);
                 let others = fs::read_dir(&plugins)
@@ -502,21 +600,42 @@ fn is_ours(entry: &Value, name: &str) -> bool {
     absolute && text.trim_end_matches('/').rsplit('/').next() == Some(name)
 }
 
-fn unlist(config: &Config, name: &str) -> io::Result<()> {
+fn name_of(folder: &Path) -> &str {
+    folder
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default()
+}
+
+fn path_value(folder: &Path) -> Value {
+    Value::String(folder.to_string_lossy().into_owned())
+}
+
+/// Takes our entry out of a list, and the list when that was all. Says whether it was there.
+fn take_out(root: &mut Map<String, Value>, key: &str, name: &str) -> bool {
+    let Some(Value::Array(list)) = root.get_mut(key) else {
+        return false;
+    };
+    let before = list.len();
+    list.retain(|entry| !is_ours(entry, name));
+    let found = list.len() != before;
+    if found && list.is_empty() {
+        root.shift_remove(key);
+    }
+    found
+}
+
+fn unlist(config: &Config, lists: &[(&str, PathBuf)]) -> io::Result<()> {
     if config.before.is_none() {
         return Ok(());
     }
     let mut root = parse(config)?;
-    let Some(Value::Array(list)) = root.get_mut("plugin") else {
-        return Ok(());
-    };
-    let before = list.len();
-    list.retain(|entry| !is_ours(entry, name));
-    if list.len() == before {
-        return Ok(());
+    let mut found = false;
+    for (key, folder) in lists {
+        found |= take_out(&mut root, key, name_of(folder));
     }
-    if list.is_empty() {
-        root.remove("plugin");
+    if !found {
+        return Ok(());
     }
     let backup_path = config.backup_path();
     let backup = fs::read(&backup_path).ok();
@@ -541,17 +660,16 @@ fn unlist(config: &Config, name: &str) -> io::Result<()> {
 
 /// The file held nothing but our entry: we made it.
 fn is_ours_alone(config: &Config) -> bool {
-    parse(config).is_ok_and(|root| root.len() == 1 && root.contains_key("plugin"))
+    parse(config).is_ok_and(|root| {
+        root.len() == 1 && (root.contains_key("plugin") || root.contains_key("plugins"))
+    })
 }
 
 fn without_empty_list(mut root: Map<String, Value>) -> Map<String, Value> {
-    if root
-        .get("plugin")
-        .and_then(Value::as_array)
-        .is_some_and(Vec::is_empty)
-    {
-        root.remove("plugin");
-    }
+    root.retain(|key, value| {
+        !["plugin", "plugins"].contains(&key.as_str())
+            || value.as_array().is_none_or(|list| !list.is_empty())
+    });
     root
 }
 

@@ -190,6 +190,35 @@ pub static INTEGRATIONS: &[Integration] = &[
         },
     },
     Integration {
+        agent: "antigravity-cli",
+        file: ".gemini/config/hooks.json",
+        folder: ".gemini/config",
+        shape: Shape::Json {
+            at: &["clawd-native"],
+            // No `PreToolUse`: Antigravity asks by itself, and nothing can take its place.
+            events: &["PreInvocation", "PostToolUse", "PostInvocation", "Stop"],
+            entry: |cmd, event| {
+                // It waits for an answer even when Node.js is gone.
+                let answer = if event == "Stop" {
+                    r#"{"decision":"allow"}"#
+                } else {
+                    "{}"
+                };
+                let hook = json!({
+                    "type": "command",
+                    "command": format!("{} || echo '{answer}'", cmd.shell(event)),
+                    "timeout": 10,
+                });
+                if event == "PostToolUse" {
+                    group(Some("*"), hook)
+                } else {
+                    hook
+                }
+            },
+            setup: nothing,
+        },
+    },
+    Integration {
         agent: "kirocrew",
         file: ".kiro/crew/hooks.json",
         folder: ".kiro/crew",
@@ -244,7 +273,6 @@ pub static INTEGRATIONS: &[Integration] = &[
         folder: ".copilot",
         shape: Shape::Json {
             at: &["hooks"],
-            // `permissionRequest` is left out: Copilot asks in its terminal (see the stage notes).
             events: &[
                 "sessionStart",
                 "userPromptSubmitted",
@@ -258,13 +286,14 @@ pub static INTEGRATIONS: &[Integration] = &[
                 "subagentStop",
                 "preCompact",
                 "notification",
+                COPILOT_ASKS,
             ],
             entry: |cmd, event| {
                 json!({
                     "type": "command",
                     "bash": cmd.shell(event),
                     "powershell": cmd.powershell(event),
-                    "timeoutSec": 5,
+                    "timeoutSec": if event == COPILOT_ASKS { 600 } else { 5 },
                 })
             },
             setup: |root| {
@@ -569,6 +598,8 @@ pub static INTEGRATIONS: &[Integration] = &[
     },
 ];
 
+const COPILOT_ASKS: &str = "permissionRequest";
+
 const QODER_EVENTS: &[&str] = &[
     "SessionStart",
     "UserPromptSubmit",
@@ -615,7 +646,9 @@ impl Integration {
         let found = match &self.shape {
             Shape::Json {
                 at, events, entry, ..
-            } => json_status(&config, at, events, |event| entry(cmd, event)),
+            } => json_status(&config, at, &self.events_in(home, events), |event| {
+                entry(cmd, event)
+            }),
             Shape::Own(make) => Ok(own_status(&config, &make(cmd))),
             Shape::Folder { hooks, beside } => self.folder_status(home, &hooks(cmd), beside()),
             Shape::KiroCrew => kirocrew::status(&config, cmd),
@@ -629,6 +662,16 @@ impl Integration {
             return Status::Partial;
         }
         found
+    }
+
+    /// The events to have. Copilot joins every file's hooks and a later allow undoes an earlier
+    /// deny, so beside a permission hook of the user's we have none, as the original.
+    fn events_in(&self, home: &Path, events: &[&'static str]) -> Vec<&'static str> {
+        let mut events = events.to_vec();
+        if self.agent == "copilot-cli" && copilot_asks_elsewhere(home) {
+            events.retain(|event| *event != COPILOT_ASKS);
+        }
+        events
     }
 
     /// The plugin's folder, for [`Shape::Folder`].
@@ -699,7 +742,13 @@ impl Integration {
                 events,
                 entry,
                 setup,
-            } => json_install(&config, at, events, |event| entry(cmd, event), *setup)?,
+            } => json_install(
+                &config,
+                at,
+                &self.events_in(home, events),
+                |event| entry(cmd, event),
+                *setup,
+            )?,
             Shape::Own(make) => {
                 let text = pretty(&make(cmd));
                 if config.before.as_deref() != Some(text.as_bytes()) {
@@ -761,6 +810,24 @@ impl Integration {
         }
         Ok(())
     }
+}
+
+/// Whether a permission hook that is not ours is in one of the files Copilot reads.
+fn copilot_asks_elsewhere(home: &Path) -> bool {
+    let copilot = home.join(".copilot");
+    let hooks = fs::read_dir(copilot.join("hooks")).into_iter().flatten();
+    let files = hooks
+        .flatten()
+        .map(|item| item.path())
+        .filter(|path| path.extension().is_some_and(|kind| kind == "json"));
+    files.chain([copilot.join("settings.json")]).any(|path| {
+        let root = Config::read(&path).and_then(|config| parse_object(&config));
+        root.is_ok_and(|root| {
+            let hooks = root.get("hooks").and_then(|hooks| hooks.get(COPILOT_ASKS));
+            let hooks = hooks.and_then(Value::as_array);
+            hooks.is_some_and(|hooks| hooks.iter().any(|hook| !is_ours(hook)))
+        })
+    })
 }
 
 /// Our scripts, where they stay when the app moves.

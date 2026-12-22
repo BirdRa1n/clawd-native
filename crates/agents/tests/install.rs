@@ -64,6 +64,7 @@ fn recorded(agent: &str) -> (String, String) {
         "workbuddy" => ("workbuddy", ".workbuddy-ai/settings.json"),
         "zcode" => ("zcode", ".zcode/cli/config.json"),
         "codewhale" => ("codewhale", ".codewhale/config.toml"),
+        "antigravity-cli" => ("antigravity", ".gemini/config/hooks.json"),
         "minimax" => ("minimax", ".minimax/plugins/clawd-state/hooks/hooks.json"),
         other => panic!("no recording for {other}"),
     };
@@ -153,12 +154,10 @@ fn writes_the_originals_entries() {
             continue;
         }
         let mut theirs: Value = serde_json::from_str(&theirs).unwrap();
-        if integration.agent == "copilot-cli" {
-            // Left out on purpose: Copilot's own permission answer is not built.
-            theirs["hooks"]
-                .as_object_mut()
-                .unwrap()
-                .remove("permissionRequest");
+        if integration.agent == "antigravity-cli" {
+            // A group of hooks has its owner's name.
+            let group = theirs.as_object_mut().unwrap().remove("clawd").unwrap();
+            theirs["clawd-native"] = group;
         }
         let ours: Value = serde_json::from_str(&ours).unwrap();
         assert_eq!(
@@ -508,4 +507,41 @@ fn kirocrew_keeps_the_owners_list_and_waits_for_its_gateway() {
 
     crew.uninstall(&home.0).unwrap();
     assert_eq!(fs::read_to_string(&file).unwrap(), text);
+}
+
+#[test]
+fn copilot_does_not_answer_beside_a_permission_hook_of_the_users() {
+    let integration = install::find("copilot-cli").unwrap();
+    let theirs =
+        json!({ "hooks": { "permissionRequest": [{ "type": "command", "bash": "audit" }] } });
+    for file in ["hooks/audit.json", "settings.json", "hooks/hooks.json"] {
+        let home = Home::with_agent(integration);
+        let cmd = cmd(&home.0, "copilot-cli");
+        integration.install(&home.0, &cmd).unwrap();
+        let hooks = integration.file_in(&home.0);
+        let asks = || -> Vec<Value> {
+            let root: Value = serde_json::from_str(&fs::read_to_string(&hooks).unwrap()).unwrap();
+            let list = root["hooks"]["permissionRequest"].as_array().cloned();
+            list.unwrap_or_default()
+        };
+        assert_eq!(asks().len(), 1);
+        let path = home.0.join(".copilot").join(file);
+        if path == hooks {
+            let mut root: Value =
+                serde_json::from_str(&fs::read_to_string(&hooks).unwrap()).unwrap();
+            let list = root["hooks"]["permissionRequest"].as_array_mut().unwrap();
+            list.push(theirs["hooks"]["permissionRequest"][0].clone());
+            fs::write(&path, root.to_string()).unwrap();
+        } else {
+            fs::write(&path, theirs.to_string()).unwrap();
+        }
+        assert_eq!(integration.status(&home.0, &cmd), Status::Partial, "{file}");
+        integration.install(&home.0, &cmd).unwrap();
+        assert_eq!(
+            integration.status(&home.0, &cmd),
+            Status::Installed,
+            "{file}"
+        );
+        assert!(asks().iter().all(|hook| hook["bash"] == "audit"), "{file}");
+    }
 }

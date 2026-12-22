@@ -320,3 +320,154 @@ fn an_openclaw_file_we_do_not_understand_is_left_alone() {
         assert!(!home.0.join(".clawd-native").exists(), "{text}");
     }
 }
+
+/// A program of the agent's, in the home's own `.local/bin`.
+fn program(home: &Path, name: &str, script: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    let path = home.join(".local/bin").join(name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, format!("#!/bin/sh\n{script}")).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[test]
+fn opencode_2_gets_a_plugin_of_its_form_in_its_list() {
+    let plugin = plugin("opencode");
+    let home = Home::with(plugin);
+    let config = home.0.join(".config/opencode/opencode.json");
+    let original = "{\n  \"plugins\": [\n    \"theirs\"\n  ]\n}\n";
+    fs::write(&config, original).unwrap();
+    program(&home.0, "opencode", "echo 'opencode v1.18.32'\n");
+    plugin.install(&home.0).unwrap();
+    assert_eq!(read_json(&config)["plugin"].as_array().unwrap().len(), 1);
+    assert_eq!(read_json(&config)["plugins"], json!(["theirs"]));
+
+    // Brought up to date, it refuses the old list.
+    program(&home.0, "opencode", "echo 'opencode v2.0.26'\n");
+    plugin.install(&home.0).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Installed);
+    let now = read_json(&config);
+    assert_eq!(now.get("plugin"), None);
+    let ours = PathBuf::from(now["plugins"][1].as_str().unwrap());
+    assert!(ours.ends_with("clawd-native-opencode-v2"));
+    let script = "import(process.argv[1]).then((m) => { const p = m.default; \
+         if (Object.keys(m).join() !== 'default' || typeof p.id !== 'string' || typeof p.setup !== 'function') process.exit(1); })\
+         .catch(() => process.exit(2))";
+    let node = Command::new("node")
+        .args(["-e", script, &ours.join("index.mjs").to_string_lossy()])
+        .status();
+    if let Ok(status) = node {
+        assert!(status.success(), "{status}");
+    }
+    // Without its program, it stays where it was.
+    fs::remove_file(home.0.join(".local/bin/opencode")).unwrap();
+    plugin.install(&home.0).unwrap();
+    assert_eq!(read_json(&config), now);
+
+    plugin.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_to_string(&config).unwrap(), original);
+    assert!(!home.0.join(".clawd-native/plugins").exists());
+}
+
+#[test]
+fn hermes_is_turned_on_by_its_own_command_in_every_profile() {
+    let plugin = plugin("hermes");
+    let home = Home::with(plugin);
+    let root = home.0.join(".hermes");
+    let work = root.join("profiles/work");
+    fs::create_dir_all(&work).unwrap();
+    for folder in [&root, &work] {
+        fs::write(folder.join("config.yaml"), "model: x\n").unwrap();
+    }
+    assert_eq!(plugin.status(&home.0), Status::Missing);
+    // Without its command the files are there, and the user is told.
+    assert!(plugin.install(&home.0).is_err());
+    assert_eq!(plugin.status(&home.0), Status::Partial);
+
+    program(
+        &home.0,
+        "hermes",
+        "case \"$2\" in\n\
+         enable) printf 'model: x\\nplugins:\\n  enabled:\\n    - %s\\n' \"$3\" > \"$HERMES_HOME/config.yaml\";;\n\
+         disable) printf 'model: x\\n' > \"$HERMES_HOME/config.yaml\";;\n\
+         *) echo 'no such command' >&2; exit 2;;\nesac\n",
+    );
+    plugin.install(&home.0).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Installed);
+    for folder in [&root, &work] {
+        assert!(folder.join("plugins/clawd-native/__init__.py").is_file());
+    }
+    plugin.uninstall(&home.0).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Missing);
+    for folder in [&root, &work] {
+        assert!(!folder.join("plugins/clawd-native").exists());
+        let config = fs::read_to_string(folder.join("config.yaml")).unwrap();
+        assert_eq!(config, "model: x\n");
+    }
+    // A plugin of that name that is not ours stays.
+    let theirs = root.join("plugins/clawd-native/mine.py");
+    fs::create_dir_all(theirs.parent().unwrap()).unwrap();
+    fs::write(&theirs, "").unwrap();
+    assert!(plugin.install(&home.0).is_err());
+    plugin.uninstall(&home.0).unwrap();
+    assert!(theirs.is_file());
+}
+
+/// Does what `dsh plugin add` and `remove` do to a profile.
+const DSH: &str = r#"[ "$1" = --version ] && { echo "$(cat "$DSH_HOME/version")"; exit; }
+file="$DSH_HOME/profiles/$3/package.json"
+echo "$*" >> "$DSH_HOME/calls"
+mkdir -p "$(dirname "$file")"
+case "$4" in
+add) printf '{"dependencies":{"@dsh-external/clawd-native-bridge":"file:%s"},"dsh":{"profile":{"bundles":["@dsh-external/clawd-native-bridge"]}}}' "$5" > "$file";;
+remove) echo '{}' > "$file";;
+esac
+"#;
+
+#[test]
+fn deepseek_harness_adds_and_removes_the_bridge_by_itself() {
+    let plugin = plugin("deepseek-harness");
+    let home = Home::with(plugin);
+    let root = home.0.join(".dsh");
+    assert_eq!(plugin.status(&home.0), Status::Missing);
+    assert!(plugin.install(&home.0).is_err(), "no dsh");
+
+    program(&home.0, "dsh", DSH);
+    fs::write(root.join("version"), "0.9.0").unwrap();
+    let error = plugin.install(&home.0).unwrap_err().to_string();
+    assert!(error.contains("0.9.0"), "{error}");
+    assert!(!root.join("calls").exists(), "nothing was changed");
+
+    fs::write(root.join("version"), "0.3.0-rc.2").unwrap();
+    plugin.install(&home.0).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Installed);
+    let bridge = agents::cli_plugins::dsh_bridge(&home.0);
+    assert!(bridge.join("index.js").is_file());
+    plugin.install(&home.0).unwrap();
+    let calls = || fs::read_to_string(root.join("calls")).unwrap();
+    assert_eq!(calls().lines().count(), 1, "again changes nothing");
+
+    // An older bridge gives way to this one.
+    let profile = root.join("profiles/web/package.json");
+    let old = bridge.with_file_name("clawd-native-dsh-000000000000");
+    fs::rename(&bridge, &old).unwrap();
+    let text = fs::read_to_string(&profile).unwrap();
+    let (now, before) = (bridge.to_string_lossy(), old.to_string_lossy());
+    fs::write(&profile, text.replace(&*now, &before)).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Partial);
+    plugin.install(&home.0).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Installed);
+    assert!(!old.exists());
+
+    plugin.uninstall(&home.0).unwrap();
+    assert_eq!(plugin.status(&home.0), Status::Missing);
+    assert!(!home.0.join(".clawd-native/dsh").exists());
+
+    // Another's package of that name is left alone.
+    let theirs = r#"{"dependencies":{"@dsh-external/clawd-native-bridge":"^1.0.0"}}"#;
+    fs::write(&profile, theirs).unwrap();
+    assert!(matches!(plugin.status(&home.0), Status::Unreadable(_)));
+    assert!(plugin.install(&home.0).is_err());
+    assert!(plugin.uninstall(&home.0).is_err());
+    assert_eq!(fs::read_to_string(&profile).unwrap(), theirs);
+}

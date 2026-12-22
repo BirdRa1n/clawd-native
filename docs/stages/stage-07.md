@@ -133,7 +133,9 @@ Groups, from the plan: OpenCode family; Kiro; Qwen and Qoder; Pi and OMP; Copilo
 | MiniMax Code | a plugin folder of ours that runs the shared hook | yes |
 | KiroCrew | the shared hook in its `hooks.json`, only while its gateway is stopped | yes |
 | OpenClaw | a plugin of ours listed in `openclaw.json`; one with comments or `$include` is left alone | yes |
-| Antigravity, Hermes Agent, DeepSeek Harness | the hook understands their events if they run it | **no installer yet** |
+| Antigravity | the shared hook, in a group of our own in `~/.gemini/config/hooks.json` | yes |
+| Hermes Agent | a Python plugin, turned on by `hermes plugins enable`, in every profile | yes, needs its command |
+| DeepSeek Harness | a bridge package, added by `dsh plugin add` to the web and desktop profiles | yes, needs its command and a version the original was tried with |
 | Registered custom applications | they post to `/state` themselves | registered in `customApplications` |
 
 Permission bubbles: Codex, Qwen Code and ZCode ask the app; CodeBuddy's permission entry is the original's HTTP one. Anything but a clear allow or deny is the agent's *no decision*.
@@ -142,9 +144,10 @@ MiniMax Code, KiroCrew and OpenClaw got their installers on 2026-12-21, tested i
 
 ### Gaps
 
-- **No installer** for Antigravity (the original's only writes a status line), Hermes Agent and DeepSeek Harness.
-- **OpenCode 2.x** reads a `plugins` key with another plugin form; only 1.x's `plugin` key is written. A configuration with comments (JSONC) is left alone and reported, never rewritten.
-- **Copilot CLI**'s permission hook is not registered: it asks in its terminal.
+- **Antigravity**'s status line is not written: it is only a second source of context usage. Antigravity asks for permission by itself; nothing can take its place.
+- **OpenCode 2.x** reads a `plugins` list with another plugin form. The version of the `opencode` command decides which list has us; without an answer we stay where we are. A configuration with comments (JSONC) is left alone and reported, never rewritten.
+- **Copilot CLI**'s permission hook is registered only when no other permission hook is in its files, and steps aside for a project's own: Copilot joins them all, and a later allow undoes an earlier deny.
+- **Hermes Agent, DeepSeek Harness, OpenCode (both forms), Copilot CLI and Antigravity were tested only against stand-ins**: none is on this Mac.
 - **Kiro CLI**: our agent file is `clawd-native.json`; the user may have to pick that agent in Kiro.
 - The **Codex log reader** also follows, since 2026-12-22, subagent threads, `request_user_input` questions, plan progress, context, limits and titles (`session_index.jsonl` too), replayed against recordings of the original's reader. Notes:
   - A session with subagents at work juggles, and is celebrated when the last one ends. A subagent quiet for 20 minutes stops counting. The state shown in the HUD and Dashboard stays the session's own.

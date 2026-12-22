@@ -2,6 +2,7 @@
 //! asks for it.
 
 pub mod claude;
+pub mod cli_plugins;
 pub mod codex;
 pub mod codex_log;
 pub mod custom;

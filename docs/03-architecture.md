@@ -100,7 +100,7 @@ permission request → server → permissions → bubble and remote channels →
 ## Animation
 
 - The converter turns each SVG into **layers** and **timelines** (`transform`, `opacity`, `visibility`).
-- macOS uses Core Animation, in steps (see the stage 1 result). Windows uses Windows Composition. Both read the same format.
+- macOS uses Core Animation, in steps (see the stage 1 result). Windows draws layered windows by itself ([stage 6](stages/stage-06.md)). Both read the same format.
 - 47 SVGs animate only those properties. The 27 Cloudling ones carry script and must be redone or turned into frames. Calico uses APNG. Details in [assets.md](catalog/assets.md).
 - Eyes, body and shadow are named layers moved by the cursor.
 - User themes go through the same converter. Anything unsupported becomes a still image with a warning; never script.
@@ -112,7 +112,7 @@ permission request → server → permissions → bubble and remote channels →
 | Screens in the same process as the pet? | **Decided in stage 5:** native AppKit windows in the same process; see [stage 5](stages/stage-05.md) | before 4 |
 | Text input with dead keys and IME in GPUI | **Retired in stage 5:** the screens use the system's text fields | 4 |
 | GPUI is not at version 1.0 | Pin the exact version and isolate it in `ui` | 1 |
-| Pet layers on Windows | Prototype with Windows Composition | 6 |
+| Pet layers on Windows | **Decided in stage 6:** a layered window drawn by the program; see [stage 6](stages/stage-06.md) | 6 |
 | Wayland: position and click-through | Test per environment; XWayland as fallback | 11 |
 | Scripts in Cloudling themes | Layers or frames, after measuring | 3 |
 

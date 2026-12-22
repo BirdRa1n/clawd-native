@@ -57,7 +57,7 @@ In four parts; the first is planned in [stage-03.md](stages/stage-03.md).
 **Acceptance:** every key in [settings.md](catalog/settings.md) has a control or a justification; screen reader and keyboard work; memory returns after closing. Areas from later stages stay hidden, not broken.
 
 ### 6. Windows
-1. Pet with Windows Composition. 2. Click without activation, fullscreen and multiple displays. 3. Terminal focus. 4. Tray and auto-start. 5. All screens.
+1. Pet in a layered window ([decided in stage 6](stages/stage-06.md)). 2. Click without activation, fullscreen and multiple displays. 3. Terminal focus. 4. Tray and auto-start. 5. All screens.
 **Acceptance:** the script of stages 1 to 5 repeated on Windows x64 and ARM64.
 
 ### 7. Remaining agents

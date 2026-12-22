@@ -278,3 +278,19 @@ The limit of 23 MB after closing is still not met. At rest, with a review comman
 2026-12-22. The owner compared both apps and found the original much smoother. Loops now change 24 times a second instead of 12, as the original's themes ask for; motions that play once and walks run at 60; the eyes glide for 0.2 s.
 
 `tools/measure.sh compare 4 4`, Clawd Alive working at `P:9`, temporary homes, the original and another copy of ours open: WindowServer increase of -1.2% (-2.5 to 2.5) before and 2.5% (-2.5 to 5.0) after. The ranges overlap and one step is 2.5%, so this only shows that the difference is small; the same copy measured 11.7% earlier that day, with 6 s windows. Memory while working: 19 MB, as before. Walking at 60 was not measured again: in stage 3 it cost WindowServer 31% against 22% at 30, only while the pet walks.
+
+## Windows
+
+2026-12-22, Windows 11 x64, one display at 150% (the pet's window has 620 × 620 pixels), release build, a temporary home. Memory is the private memory, with the working set beside it. The processor is counted in cycles (`QueryProcessCycleTime`, against 3.7 GHz), in % of one core: the system's own clock ticks too slowly to see such short work, and said 0.00%.
+
+| | Memory | Working set | Processor |
+|---|---|---|---|
+| Asleep | 5.6 MB | 22 MB | 0.00% |
+| Awake, nothing to do | 5.6 MB | 29 MB | 0.46% |
+| Working, 12 pictures a second | not measured | not measured | 0.8% (22 samples of 2 s) |
+| Settings open, then closed | 6.2 MB, 6.1 MB | 29 MB, 29 MB | not measured |
+| Dashboard open, then closed | 5.4 MB, 5.3 MB | 28 MB, 29 MB | not measured |
+
+A picture takes about 0.4 ms to make and 0.2 ms to give to the system. What the system's compositor (`dwm.exe`) adds was not measured.
+
+**Open:** in two earlier runs the main thread used about 0.9 s of processor within a few seconds, once right after the first event and once about half a minute after the start. It did not happen again in the 44 s sampled, nor with every message timed. The computer was in use, so it may have been the mouse on the pet; the cause is not known.

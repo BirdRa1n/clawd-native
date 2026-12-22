@@ -16,10 +16,13 @@
 - [ ] Stage 10: quotas, history and extras ([notes and gaps](docs/stages/stage-10.md); merged into `main`)
 - [ ] Stage 12 on macOS: app and DMG are made ([notes](docs/stages/stage-12.md)); signing and notarization wait for the owner's Developer ID
 - [ ] Stage 9 on macOS (SSH): built and merged into `main` ([notes and gaps](docs/stages/stage-09.md)); not tried with a real computer
-- [ ] Windows base: everything without windows builds and is tested on Windows ([notes and gaps](docs/stages/windows-base.md)); not run on a Mac since, not committed
-- [ ] Stages 6 and 11 (Windows, Linux): the pet and screens are not started
+- [x] Windows base: everything without windows builds and is tested on Windows ([notes](docs/stages/windows-base.md)); not run on a Mac since
+- [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
+- [ ] Stage 11 (Linux): not started
 
-**Next action:** the owner's. The [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. With an Intel target installed, `ARCHS="arm64 x86_64" packaging/macos.sh` is to be run to its end. Windows and Linux (stages 6 and 11) start when the owner asks.
+**Next action:** the owner tries the Windows program (`dist\Clawd Native\clawd-native.exe`, made by `packaging\windows.ps1`). Then the whole suite runs on a Mac, as the macOS files changed without being compiled, before `stage-06` is merged.
+
+On macOS: the [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. With an Intel target installed, `ARCHS="arm64 x86_64" packaging/macos.sh` is to be run to its end. Linux (stage 11) starts when the owner asks.
 
 Before that: stages 3 and 4 are merged into `main`. In [stage 4](docs/stages/stage-04.md) tasks 1 to 9 are done (permission bubble, questions and plans, stack, automation, HUD and badge, terminal focus, menus with meeting mode and keep-awake, global shortcuts) and tested with `curl` and unit tests. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD, and a click on one of its rows or on *Go to Terminal* brings that session's terminal forward. The menus are now grouped as the original's and in Portuguese; meeting mode follows the original (a timed hide with Do Not Disturb, not camera or microphone detection). Global shortcuts as the original: ⌘⇧⌥C shows or hides the pet, ⌘⇧Y and ⌘⇧N allow or deny the newest tool bubble while one is on screen. Left for the owner (stage 4, task 9, step 3): allow, deny, a question and a plan with a real Claude Code session, and the menus by hand; a Claude Code started from an agent session cannot sign in, so it cannot be done from here. [Stage 5](docs/stages/stage-05.md) (the screens) started on branch `stage-05`: the screens are native AppKit windows described by a new `ui` crate, and a new `settings` crate holds the original's schema. Task 1 (the settings engine) is done: the settings file now uses the original's 124 keys and rules, and a file of an earlier build is renamed once on load. Task 2 is done: the `ui` crate describes the eight tabs of this version with the original's words in English and pt-BR, and gives every other key a reason. On 2026-12-21 the owner asked to finish the project on macOS in one go, with full freedom: the order and the parallel sessions are in the [finishing plan](docs/finish-plan.md). The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
@@ -38,13 +41,13 @@ node tools/coverage.cjs ../clawd-on-desk
 
 The last two commands must leave no Git differences.
 
-To see the pet on a Mac:
+To see the pet on a Mac or Windows:
 
 ```bash
 cargo run --release -p desktop
 ```
 
-Right-click it, or use its icon in the menu bar, to sleep, mute, change the theme, install or remove the Claude Code hooks, and quit.
+Right-click it, or use its icon in the menu bar or notification area, to sleep, mute, change the theme, install or remove the Claude Code hooks, and quit.
 
 To run every test:
 
@@ -162,3 +165,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | The owner ran the release build and asked to merge `stage-05` into `main`: stages 5, 7, 8, 9, 10 and the package of stage 12, as far as macOS goes. The owner's checks of the parity audit are not recorded as done |
 | 2026-12-22 | Motion as smooth as the original's after the owner compared both: loops at 24 changes a second, single motions and walks at 60, eyes that glide, `steps(1)` and fills during a delay, idle drawings that play between walks. [Comparison of memory and CPU](docs/comparison-with-original.md) with Clawd on Desk 1.8.0. 806 Rust tests and 113 hook tests pass, clippy clean |
 | 2026-12-22 | Windows base: the workspace builds and its tests pass on Windows 11 (725 Rust tests, 113 hook tests, fmt and clippy clean but for unused dependencies of parts not built there). See [its notes](docs/stages/windows-base.md) |
+| 2026-12-22 | Stage 6: the pet, every screen, terminal focus, SSH, sounds, notices, secrets and the package on Windows, at the owner's request in one go. 803 Rust tests and the hook tests pass on Windows. The macOS side was edited and not compiled. See [its notes](docs/stages/stage-06.md) |

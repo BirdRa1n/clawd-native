@@ -26,10 +26,6 @@ Everything so far was built on macOS. This makes the parts without windows build
 - Any real agent, Discord, or a real `settings.json`.
 - These changes on a Mac. The code for Unix was checked for Linux with `cargo check`, except `channels` and `desktop`, which need the OpenSSL of Linux. **Run the whole suite on a Mac before merging anything on top.**
 
-## Still missing for Windows
+## What came after
 
-- [ ] The pet, screens, tray, shortcuts, sounds, open at login and installer (stages 6 and 12). The program only converts themes.
-- [ ] Reading the processes of Windows, and bringing a terminal forward.
-- [ ] SSH from Windows: `remote::deploy` builds the paths of the other computer with `Path::join`, which writes `\`.
-- [ ] DeepSeek Harness's desktop app, and `file:` addresses with `\` in the real `dsh`.
-- [ ] Footprints and settings trust the user's folder to be private; its permissions are not checked.
+The pet, the screens, processes and terminal focus, SSH from Windows and the package: [stage 6](stage-06.md), with what is still left out.

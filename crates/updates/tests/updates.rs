@@ -5,9 +5,10 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 use updates::{
     FEED_URL, Lang, Release, Swap, check, contents, download, only_one, read, remove_program,
-    unpack,
+    unpack, wait_for_end,
 };
 
 const MACS: [&str; 3] = ["macos-apple-silicon", "macos-intel", "macos-universal"];
@@ -342,5 +343,6 @@ fn files_change_only_while_no_copy_runs() {
     let first = only_one(&folder.0).unwrap();
     assert!(first.is_some() && only_one(&folder.0).unwrap().is_none());
     drop(first);
-    assert!(only_one(&folder.0).unwrap().is_some());
+    // A process that another test starts has a copy of the lock for a moment.
+    assert!(wait_for_end(&folder.0, Duration::from_secs(5)).is_some());
 }

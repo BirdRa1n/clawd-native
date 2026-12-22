@@ -25,6 +25,7 @@ fn payloads_match_the_recording() {
             suggestions: &suggestions,
             cwd: case["cwd"].as_str().unwrap(),
             reminder: None,
+            review: None,
         };
         let name = case["name"].as_str().unwrap();
         let got = payload(&asked, lang);

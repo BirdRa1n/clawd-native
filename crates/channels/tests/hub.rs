@@ -106,6 +106,7 @@ fn ask(hub: &mut Hub, id: u64, request: &Request, remote_only: bool) -> usize {
         suggestions: &request.suggestions,
         cwd: "/Users/me/projects/clawd",
         reminder: None,
+        review: None,
     };
     hub.ask(id, &entry, request, remote_only)
 }

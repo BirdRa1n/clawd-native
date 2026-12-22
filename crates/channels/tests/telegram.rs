@@ -131,6 +131,7 @@ fn bash() -> Payload {
             suggestions: &suggestions,
             cwd: "/p/app",
             reminder: None,
+            review: None,
         },
         Lang::English,
     )
@@ -303,6 +304,7 @@ fn question(count: usize, multi: bool) -> Payload {
             suggestions: &[],
             cwd: "",
             reminder: None,
+            review: None,
         },
         Lang::English,
     )

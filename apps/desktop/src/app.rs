@@ -29,9 +29,10 @@ mod tools_menu;
 
 use agents::claude::{self, Hook, HookStatus};
 use clawd_core::automation::Mode;
-use clawd_core::focus::{Gate, Submit, Target};
+use clawd_core::focus::{Gate, Pane, Submit, Target};
 use clawd_core::meeting::{Effects, Meeting, World};
-use clawd_core::permission::Route;
+use clawd_core::permission::{Request, Route};
+use clawd_core::review;
 use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
@@ -43,14 +44,14 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, BubbleChoice, Confirm, CursorMonitor, ExitMonitor, HotKeys,
-    KeepAwake, PickerText, PowerMonitor, ReopenMonitor, SettingsWindow, SpaceMonitor, StatusItem,
-    Timer, WakeMonitor, choose_file, command_is_held, confirm, cursor_position,
-    fullscreen_in_front, low_power_mode, on_ac_power, on_main, prefers_portuguese, read_process,
-    reduce_motion, screens, set_text_scale, show_alert, show_in_dock, system_is_dark, tmux_clients,
-    tmux_program,
+    KeepAwake, PickerText, PowerMonitor, ReopenMonitor, Review, SettingsWindow, SpaceMonitor,
+    StatusItem, Timer, WakeMonitor, all_processes, choose_file, command_is_held, confirm,
+    cursor_position, fullscreen_in_front, low_power_mode, on_ac_power, on_main, prefers_portuguese,
+    read_process, reduce_motion, screens, set_text_scale, show_alert, show_in_dock, system_is_dark,
+    tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
-use server::{Permission, Report, Server, Tmux};
+use server::{Asked, Permission, Report, Server, Tmux};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::BTreeMap;
 use std::io;
@@ -131,6 +132,8 @@ pub struct App {
     spaces: OnceCell<SpaceMonitor>,
     /// Requests waiting for the owner, one bubble each.
     permissions: RefCell<Permissions>,
+    /// Requests that wait for the owner's own check, by id.
+    reviews: RefCell<std::collections::HashMap<u64, (Asked, Review)>>,
     /// Telegram, Feishu, Slack, the phone and Discord.
     channels: Channels,
     hosts: hosts::Hosts,
@@ -353,6 +356,7 @@ impl App {
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
                 spaces: OnceCell::new(),
                 permissions: RefCell::default(),
+                reviews: RefCell::default(),
                 huds: RefCell::default(),
                 quota: RefCell::default(),
                 dashboard: dashboard::DashboardState::new(Timer::new(mtm, on_dashboard)),
@@ -518,6 +522,7 @@ impl App {
 
     /// Every waiting request goes back to its terminal, and its cards elsewhere close.
     fn leave_requests(&self) {
+        self.reviews.borrow_mut().clear();
         let left = self.permissions.borrow_mut().leave_all();
         for id in left {
             self.channels.finish(id, false);
@@ -1391,6 +1396,7 @@ impl App {
         self.close_dashboard();
         self.close_guide();
         // `terminate` ends the process without running `Drop`.
+        self.reviews.borrow_mut().clear();
         self.server.replace(None);
         NSApplication::sharedApplication(self.mtm).terminate(None);
     }
@@ -1535,57 +1541,111 @@ impl App {
     fn permission(&self, event: Permission) {
         match event {
             Permission::Asked(asked) => {
-                let asked = *asked;
                 tools::note_arrival(asked.request.agent.as_deref().unwrap_or("claude-code"));
-                let weak = self.this.clone();
-                let on_choice = move |id: u64, choice: Picked| {
-                    if let Some(app) = weak.upgrade() {
-                        app.permission_chosen(id, choice);
-                    }
-                };
-                let rules = Rules {
-                    // An agent whose bubbles are off is left to its terminal, as while asleep.
-                    asleep: self.asleep.get()
-                        || !tools::asks_here(
-                            asked.request.agent.as_deref().unwrap_or("claude-code"),
-                        ),
-                    bubbles: self.settings.borrow().permission_bubbles(),
-                    portuguese: self.portuguese(),
-                    automation: self.automation_for(&asked.request),
-                    reminder: self.settings.borrow().destructive_reminder(),
-                    from: crate::permissions::from(
-                        asked.request.agent.as_deref(),
-                        self.host_of(&asked.request.session).as_deref(),
-                    ),
-                    trust: self.is_certain(&asked.request),
-                };
-                let (id, request) = (asked.id, asked.request.clone());
-                let far = Permissions::may_go_far(&request, &rules) && self.channels.can_decide();
-                let route = if far {
-                    self.permissions.borrow_mut().wait_far(asked);
-                    Route::Ask
-                } else {
-                    (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice)
-                };
-                if route == Route::Ask {
-                    let snapshot = self.sessions_named();
-                    let view = snapshot.sessions.iter().find(|s| s.id == request.session);
-                    self.channels.asked(
-                        id,
-                        &request,
-                        view,
-                        crate::permissions::held(&request, &rules),
-                        far,
-                    );
-                }
-                self.close_overdue_bubbles();
+                self.asked(*asked, None);
             }
             Permission::Withdrawn(id) => {
+                self.reviews.borrow_mut().remove(&id);
                 self.permissions.borrow_mut().withdraw(id);
                 self.channels.finish(id, false);
             }
         }
         self.bubbles_changed();
+    }
+
+    /// Decides a request or shows its bubble. `review` is what the owner's own check said.
+    fn asked(&self, asked: Asked, review: Option<review::Verdict>) {
+        if self.nobody_watches(&asked.request) {
+            return asked.reply.leave();
+        }
+        let weak = self.this.clone();
+        let on_choice = move |id: u64, choice: Picked| {
+            if let Some(app) = weak.upgrade() {
+                app.permission_chosen(id, choice);
+            }
+        };
+        let rules = Rules {
+            // An agent whose bubbles are off is left to its terminal, as while asleep.
+            asleep: self.asleep.get()
+                || !tools::asks_here(asked.request.agent.as_deref().unwrap_or("claude-code")),
+            bubbles: self.settings.borrow().permission_bubbles(),
+            portuguese: self.portuguese(),
+            automation: self.automation_for(&asked.request),
+            reminder: self.settings.borrow().destructive_reminder(),
+            from: crate::permissions::from(
+                asked.request.agent.as_deref(),
+                self.host_of(&asked.request.session).as_deref(),
+            ),
+            trust: self.is_certain(&asked.request),
+            review,
+        };
+        let (id, request) = (asked.id, asked.request.clone());
+        let far = Permissions::may_go_far(&request, &rules) && self.channels.can_decide();
+        if rules.review.is_none()
+            && !far
+            && let Some(command) = self.settings.borrow().review_command()
+            && crate::permissions::wants_review(&request, &rules)
+        {
+            return self.start_review(asked, command);
+        }
+        let route = if far {
+            self.permissions.borrow_mut().wait_far(asked);
+            Route::Ask
+        } else {
+            (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice)
+        };
+        if route == Route::Ask {
+            let snapshot = self.sessions_named();
+            let view = snapshot.sessions.iter().find(|s| s.id == request.session);
+            self.channels.asked(
+                id,
+                &request,
+                view,
+                (
+                    crate::permissions::held(&request, &rules),
+                    crate::permissions::held_by_review(&request, &rules)
+                        .map(|verdict| verdict.note),
+                ),
+                far,
+            );
+        }
+        self.close_overdue_bubbles();
+    }
+
+    /// Its session runs without a window, so a bubble would only make it wait: the agent decides,
+    /// as it does without this app. Codex's helpers ask for the conversation the owner sees.
+    fn nobody_watches(&self, request: &Request) -> bool {
+        request.agent.as_deref() != Some("codex")
+            && (self.machine.borrow().snapshot().sessions.iter())
+                .any(|session| session.id == request.session && session.headless)
+    }
+
+    /// Asks the owner's own check first; the request comes back to [`Self::asked`] with its
+    /// verdict, and is decided by the rules of that moment.
+    fn start_review(&self, asked: Asked, command: review::Command) {
+        let (id, request) = (asked.id, &asked.request);
+        let snapshot = self.machine.borrow().snapshot();
+        let view = snapshot.sessions.iter().find(|s| s.id == request.session);
+        let payload = clawd_core::review::payload(
+            &request.tool,
+            &request.input,
+            request.agent.as_deref().unwrap_or("claude-code"),
+            &request.session,
+            view.and_then(|view| view.cwd.as_deref())
+                .unwrap_or_default(),
+        );
+        let remote = self.remote();
+        let running = platform::macos::review(command, payload, move |verdict| {
+            with_app(remote, move |app| {
+                // Gone when the agent stopped waiting, or on Do Not Disturb.
+                let waited = app.reviews.borrow_mut().remove(&id);
+                if let Some((asked, _)) = waited {
+                    app.asked(asked, Some(verdict));
+                    app.bubbles_changed();
+                }
+            });
+        });
+        self.reviews.borrow_mut().insert(id, (asked, running));
     }
 
     /// The bubbles that wait changed: they take their places, and the HUD and pets hear of it.
@@ -2407,6 +2467,9 @@ fn receive(
         {
             let clients = tmux_clients(&program, socket.as_deref(), pane);
             event.tmux_client = owner.through_tmux(*server, &clients, read_process);
+        }
+        if matches!(event.pane, Some(Pane::Herdr { .. })) && !owner.terminal {
+            owner.through_herdr(&all_processes());
         }
         event.agent_pid = owner.agent;
         event.source_pid = owner.source;

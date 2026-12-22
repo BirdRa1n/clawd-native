@@ -272,6 +272,7 @@ fn bash() -> Payload {
             suggestions: &suggestions,
             cwd: "/home/me/proj",
             reminder: None,
+            review: None,
         },
         Lang::English,
     )
@@ -292,6 +293,7 @@ fn questions() -> Payload {
             suggestions: &[],
             cwd: "/home/me/proj",
             reminder: None,
+            review: None,
         },
         Lang::English,
     )

@@ -22,6 +22,7 @@ mod movement;
 pub mod permission;
 mod reactions;
 pub mod reminder;
+pub mod review;
 mod roam;
 mod sessions;
 pub mod shortcuts;

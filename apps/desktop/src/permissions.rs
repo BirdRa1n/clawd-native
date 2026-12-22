@@ -1,12 +1,13 @@
 //! The permission requests waiting for the owner, one bubble each.
 
-use clawd_core::automation::{self, Action, Mode};
+use clawd_core::automation::{self, Action, Intent, Mode};
 use clawd_core::bubble_stack::{self, Bounds, Corner, Follow, Layout};
 use clawd_core::permission::{
     Choice, Kind, Question, Request, Route, claude_answer, detail, mcp_label, questions,
     suggestion_label, summary,
 };
 use clawd_core::reminder;
+use clawd_core::review::Verdict;
 use clawd_core::shortcuts::hotkey_target;
 use objc2::MainThreadMarker;
 use platform::Rect;
@@ -138,6 +139,31 @@ pub struct Rules {
     pub from: String,
     /// Its session is certain, so the owner may stop being asked in it.
     pub trust: bool,
+    /// What the owner's own check said of it.
+    pub review: Option<Verdict>,
+}
+
+/// Whether the owner's own check has something to say: automation would allow this, and nothing
+/// else holds it.
+pub fn wants_review(request: &Request, rules: &Rules) -> bool {
+    let route = clawd_core::permission::route(request, rules.asleep, rules.bubbles);
+    let is_tool = matches!(
+        automation::classify(&request.tool).intent,
+        Intent::Tool | Intent::Unknown
+    );
+    route == Route::Ask && is_tool && matches!(automatic(request, rules), Some(Choice::Allow))
+}
+
+/// The last thing the owner's own check said, when it is why the request waits.
+pub fn held_by_review(request: &Request, rules: &Rules) -> Option<Verdict> {
+    let verdict = rules.review.as_ref().filter(|verdict| verdict.holds)?;
+    let without = Rules {
+        from: String::new(),
+        review: None,
+        reminder: false,
+        ..*rules
+    };
+    wants_review(request, &without).then(|| verdict.clone())
 }
 
 /// The last button of a bubble, when automation could answer this kind of request.
@@ -146,6 +172,7 @@ fn offers_trust(request: &Request, rules: &Rules) -> bool {
     let trusted = Rules {
         automation,
         from: String::new(),
+        review: None,
         ..*rules
     };
     rules.trust && matches!(automatic(request, &trusted), Some(Choice::Allow))
@@ -183,7 +210,8 @@ pub fn held(request: &Request, rules: &Rules) -> Option<channels::remote::Held> 
 /// The answer automation gives, when it gives one.
 fn automatic(request: &Request, rules: &Rules) -> Option<Choice> {
     let interaction = automation::classify(&request.tool);
-    let hold = rules.reminder && reminder::evaluate(&request.tool, &request.input).is_some();
+    let hold = rules.reminder && reminder::evaluate(&request.tool, &request.input).is_some()
+        || rules.review.as_ref().is_some_and(|verdict| verdict.holds);
     match automation::evaluate(rules.automation, &interaction, hold) {
         Action::Defer => None,
         Action::Allow => Some(Choice::Allow),
@@ -614,6 +642,33 @@ fn answer(reply: Reply, request: &Request, choice: &Choice) {
 
 /// The original's badge: why automation stopped, or that the command may not be undone.
 fn warning(request: &Request, rules: &Rules) -> String {
+    let reminder = reminder_warning(request, rules);
+    let Some(verdict) = held_by_review(request, rules) else {
+        return reminder;
+    };
+    let pick =
+        |english: &str, other: &str| if rules.portuguese { other } else { english }.to_string();
+    let mut text = pick(
+        "Automatic approval paused: external review",
+        "A aprovação automática foi pausada: revisão externa",
+    );
+    if let Some(note) = &verdict.note {
+        text = format!("{text} — {note}");
+    }
+    if verdict.warning {
+        let flagged = pick(
+            "External review flagged a warning",
+            "A revisão externa sinalizou um aviso",
+        );
+        text = format!("{text} ({flagged})");
+    }
+    if rules.reminder && !reminder.is_empty() {
+        return format!("{reminder} · {text}");
+    }
+    format!("⚠ {text}")
+}
+
+fn reminder_warning(request: &Request, rules: &Rules) -> String {
     let Some(hold) = reminder::evaluate(&request.tool, &request.input) else {
         return String::new();
     };
@@ -956,6 +1011,7 @@ mod tests {
             reminder,
             from,
             trust: false,
+            review: None,
         }
     }
 
@@ -1013,6 +1069,57 @@ mod tests {
         let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
         let request = Request::parse(body).unwrap();
         assert!(held(&request, &rules(Mode::Off, true, String::new())).is_none());
+    }
+
+    #[test]
+    fn the_owners_check_only_holds() {
+        use clawd_core::review::Ended;
+        let parse = |tool: &str, input: serde_json::Value| {
+            let body =
+                serde_json::json!({"session_id": "s", "tool_name": tool, "tool_input": input});
+            Request::parse(body.to_string().as_bytes()).unwrap()
+        };
+        let bash = |command: &str| parse("Bash", serde_json::json!({ "command": command }));
+        let with = |mode, reminder, review: Option<(i32, &str)>| Rules {
+            review: review.map(|(code, said)| Verdict::new(Ended::Exit(code), said)),
+            ..rules(mode, reminder, String::new())
+        };
+        let ls = bash("ls");
+        let push = bash("git push --force");
+        // Asked only where an automatic allow would come.
+        assert!(wants_review(&ls, &with(Mode::AutoTools, true, None)));
+        assert!(!wants_review(&ls, &with(Mode::Off, true, None)));
+        assert!(!wants_review(&push, &with(Mode::AutoTools, true, None)));
+        assert!(wants_review(&push, &with(Mode::AutoTools, false, None)));
+        let mut asleep = with(Mode::AutoTools, false, None);
+        asleep.asleep = true;
+        assert!(!wants_review(&ls, &asleep));
+        let plan = parse("ExitPlanMode", serde_json::json!({ "plan": "x" }));
+        assert!(!wants_review(&plan, &with(Mode::Unattended, false, None)));
+
+        let allows = |request: &Request, rules: &Rules| {
+            matches!(automatic(request, rules), Some(Choice::Allow))
+        };
+        assert!(allows(
+            &ls,
+            &with(Mode::AutoTools, false, Some((0, "fine")))
+        ));
+        assert!(!allows(&ls, &with(Mode::AutoTools, false, Some((1, "")))));
+        // Zero is not an allow of its own.
+        assert!(!allows(&ls, &with(Mode::Off, false, Some((0, "")))));
+        assert!(!allows(&push, &with(Mode::AutoTools, true, Some((0, "")))));
+
+        let badge = |request: &Request, rules: &Rules| text(request, rules).warning;
+        assert_eq!(
+            badge(
+                &ls,
+                &with(Mode::AutoTools, false, Some((2, "touches prod")))
+            ),
+            "⚠ Automatic approval paused: external review — touches prod \
+             (External review flagged a warning)"
+        );
+        // Not the reason once automation is off.
+        assert_eq!(badge(&ls, &with(Mode::Off, false, Some((1, "no")))), "");
     }
 
     #[test]

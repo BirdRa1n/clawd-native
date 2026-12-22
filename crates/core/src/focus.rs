@@ -2,8 +2,13 @@
 //! open the app bundle the terminal runs from (or ask System Events when there is none), then
 //! pick the iTerm2 tab and the tmux pane. The commands are given to a runner, so nothing here
 //! starts a process.
-//!
-//! Not ported: the editor extension's tab switch, Ghostty, cmux, Superset, Orca and herdr.
+
+mod panes;
+
+pub use panes::{
+    CmuxPanel, Pane, SupersetHome, cmux_panel, cmux_tab, editor_tab, ghostty_tab, herdr_pane,
+    orca_pane, superset_workspace,
+};
 
 /// Two requests closer than this are one, as in the original.
 pub const THROTTLE_MS: u64 = 1500;
@@ -26,6 +31,9 @@ pub struct Target {
     chain: Vec<u32>,
     pub tmux_socket: Option<String>,
     pub tmux_client: Option<String>,
+    /// The session's folder.
+    pub cwd: Option<String>,
+    pub pane: Option<Pane>,
 }
 
 impl Target {
@@ -47,6 +55,8 @@ impl Target {
             chain: clean,
             tmux_socket,
             tmux_client,
+            cwd: None,
+            pane: None,
         }
     }
 
@@ -62,6 +72,10 @@ pub struct Command {
     pub args: Vec<String>,
     pub timeout_ms: u64,
     pub delay_ms: u64,
+    /// Added to the environment.
+    pub env: Vec<(String, String)>,
+    /// What starts so in the environment is left out first.
+    pub without: Option<&'static str>,
 }
 
 impl Command {
@@ -71,6 +85,8 @@ impl Command {
             args: args.iter().map(|arg| (*arg).to_owned()).collect(),
             timeout_ms,
             delay_ms: 0,
+            env: Vec::new(),
+            without: None,
         }
     }
 }

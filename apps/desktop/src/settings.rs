@@ -218,6 +218,14 @@ impl Settings {
         self.flag("destructiveActionReminder")
     }
 
+    /// The owner's own check of what automation would allow, set in the file only.
+    pub fn review_command(&self) -> Option<clawd_core::review::Command> {
+        clawd_core::review::Command::from_settings(
+            self.store.get("permissionReviewCommand"),
+            self.store.get("permissionReviewTimeoutMs"),
+        )
+    }
+
     /// The session HUD, on until turned off, and whether it stays open.
     pub fn hud(&self) -> (bool, bool) {
         (

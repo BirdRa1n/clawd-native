@@ -257,6 +257,36 @@ fn tmux_for_terminal_focus() {
 }
 
 #[test]
+fn the_pane_a_terminal_names() {
+    use clawd_core::focus::Pane;
+    let _alone = alone();
+    let home = Home::new();
+    let (server, reports) = start(&home.0);
+    let read = |pane: &str| {
+        let body = format!(
+            r#"{{"state":"working","event":"PreToolUse","session_id":"a","agent_id":"codex","pane":{pane}}}"#
+        );
+        let answer = post(server.port(), &plain(server.port()), &body);
+        assert_eq!(status(&answer), "200", "{pane}");
+        reports.try_recv().unwrap().event.pane
+    };
+    assert_eq!(
+        read(r#"{"kind":"herdr","id":"w5:p4","socket":"/tmp/h"}"#),
+        Pane::herdr("w5:p4", Some("/tmp/h"))
+    );
+    assert_eq!(read(r#"{"kind":"orca","id":"t:l"}"#), Pane::orca("t:l"));
+    // Never a reason to drop the event.
+    for pane in [
+        "5",
+        "{}",
+        r#"{"kind":"orca","id":"--x"}"#,
+        r#"{"kind":"x","id":"t:l"}"#,
+    ] {
+        assert_eq!(read(pane), None, "{pane}");
+    }
+}
+
+#[test]
 fn a_null_hint_is_not_a_missing_one() {
     let _alone = alone();
     let home = Home::new();

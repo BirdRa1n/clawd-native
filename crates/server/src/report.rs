@@ -1,3 +1,4 @@
+use clawd_core::focus::Pane;
 use clawd_core::turn_ask::TurnAsk;
 use clawd_core::{ContextUsage, Event, Hint, State, focus};
 use serde::{Deserialize, Deserializer};
@@ -36,6 +37,18 @@ pub struct Tmux {
     pub server: Option<u32>,
     /// Such as `%7`.
     pub pane: Option<String>,
+}
+
+/// The pane named by the terminal: `{ kind, id, socket }`.
+fn pane(value: &Value) -> Option<Pane> {
+    let id = value["id"].as_str()?;
+    let socket = value["socket"].as_str();
+    match value["kind"].as_str()? {
+        "orca" => Pane::orca(id),
+        "herdr" => Pane::herdr(id, socket),
+        "cmux" => Pane::cmux(id, socket),
+        _ => None,
+    }
 }
 
 impl Tmux {
@@ -118,6 +131,8 @@ struct Body {
     tmux: Value,
     #[serde(default)]
     tmux_pane: Value,
+    #[serde(default)]
+    pane: Value,
 }
 
 fn name(value: &Value) -> Option<String> {
@@ -211,6 +226,7 @@ impl Report {
             turn: body.turn_id,
             subagent_session: body.subagent_session,
             internal: body.internal_thread,
+            pane: pane(&body.pane),
             temporary: body.temporary_chat,
             ..Event::new(&body.agent_id, &body.session_id, &body.event, state)
         };

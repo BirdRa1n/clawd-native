@@ -103,7 +103,7 @@ fn an_event_comes_without_what_acts_here() {
     assert_eq!(report.event.session, "ssh:box1:s1");
     assert_eq!(report.event.folder.as_deref(), Some("api · Work"));
     assert!(report.hook_pid.is_none() && report.tmux.is_none() && report.quota.is_none());
-    assert!(report.event.cwd.is_none());
+    assert!(report.event.cwd.is_none() && report.event.pane.is_none());
 
     let quota = EVENT.replacen('{', r#"{"metadata_only":true,"#, 1);
     answer(post(ingress.port(), &format!("/state/{SECRET}"), &quota));

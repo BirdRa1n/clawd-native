@@ -315,6 +315,37 @@ test("tmux is named for terminal focus", async () => {
   assert.equal(odd.tmux_pane, undefined);
 });
 
+const { terminalIn } = require("../clawd-native-agent-hook.js");
+const TERMINAL = `term_${"0f".repeat(16)}`;
+const PANES = [
+  [{ TERM_PROGRAM: "Orca", ORCA_PANE_KEY: "t:l" }, { kind: "orca", id: "t:l" }],
+  [{ TERM_PROGRAM: "iTerm.app", ORCA_PANE_KEY: "t:l" }, undefined],
+  [{ TERM_PROGRAM: "Orca", ORCA_PANE_KEY: "t:l", KITTY_WINDOW_ID: "1" }, undefined],
+  [{ HERDR_ENV: "1", HERDR_PANE_ID: "w5:p4", HERDR_SOCKET_PATH: "/tmp/h" }, { kind: "herdr", id: "w5:p4", socket: "/tmp/h" }],
+  [{ HERDR_ENV: "1", HERDR_PANE_ID: "w5:p4", TMUX: "/tmp/t,1,0" }, undefined],
+  [{ TERM_PROGRAM: "cmux", CMUX_TUI_TERMINAL_ID: TERMINAL }, { kind: "cmux", id: TERMINAL }],
+  [{ TERM_PROGRAM: "ghostty", CMUX_TUI_TERMINAL_ID: TERMINAL }, undefined],
+  [{ TERM_PROGRAM: "ghostty", CMUX_TUI_TERMINAL_ID: TERMINAL, CMUX_TUI_CODEX_WRAPPER_ACTIVE: "1" }, { kind: "cmux", id: TERMINAL }],
+];
+
+test("the pane is named by terminals that have one", async () => {
+  for (const [env, want] of PANES) {
+    const clean = { TERM_PROGRAM: "", TMUX: "", KITTY_WINDOW_ID: "", ...env };
+    received = [];
+    assert.deepEqual((await report("SessionStart", {}, clean)).pane, want, JSON.stringify(env));
+    const other = terminalIn(env).pane;
+    assert.deepEqual(other && JSON.parse(JSON.stringify(other)), want, JSON.stringify(env));
+  }
+});
+
+test("both hook scripts find the terminal the same way", () => {
+  const text = (name) => {
+    const all = fs.readFileSync(path.join(__dirname, "..", name), "utf8");
+    return all.slice(all.indexOf("const INNER_TERMINALS"), all.indexOf("\n}\n", all.indexOf("function terminalIn")));
+  };
+  assert.equal(text("clawd-native-hook.js"), text("clawd-native-agent-hook.js"));
+});
+
 test("other agents that read Claude's settings are left out", async () => {
   assert.equal(await report("Stop", {}, { GROK_HOOK_EVENT: "Stop" }), undefined);
   assert.equal(await report("Stop", { cursor_version: "3.0" }), undefined);

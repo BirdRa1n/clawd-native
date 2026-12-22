@@ -2,8 +2,9 @@
 //! The cases come from `tools/record-focus.cjs`, which runs the original with a fake system.
 
 use clawd_core::focus::{
-    Command, Gate, Output, Submit, Target, bundle_of, first_tty, iterm_tab, raise, tmux_client,
-    tmux_pane, tmux_socket, tmux_socket_from_env,
+    Command, Gate, Output, Pane, Submit, SupersetHome, Target, bundle_of, cmux_panel, cmux_tab,
+    editor_tab, first_tty, ghostty_tab, herdr_pane, iterm_tab, orca_pane, raise,
+    superset_workspace, tmux_client, tmux_pane, tmux_socket, tmux_socket_from_env,
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -79,10 +80,10 @@ impl Fake<'_> {
                 .iter()
                 .map(|pid| format!("{pid} {}\n", lookup("tty", pid).unwrap_or("??".into())))
                 .collect()),
-            ("ps", ["-o", "comm=", ..]) => ok(format!(
-                "{}\n",
-                lookup("comm", &pids()[0]).unwrap_or_default()
-            )),
+            ("ps", ["-o", "comm=", ..]) => ok(pids()
+                .iter()
+                .map(|pid| format!("{}\n", lookup("comm", pid).unwrap_or_default()))
+                .collect()),
             ("/usr/bin/open", _) if scene["openFails"] == true => Output {
                 ok: false,
                 stdout: String::new(),
@@ -173,6 +174,131 @@ fn scenes_match_the_original() {
         checked += 1;
     }
     assert_eq!(checked, 18);
+}
+
+#[test]
+fn tabs_and_panes_match_the_original() {
+    let cases = cases();
+    let panes = cases["panes"].as_array().unwrap();
+    for case in panes {
+        let name = case["name"].as_str().unwrap();
+        let scene = &case["scene"];
+        let text = |key: &str| scene[key].as_str();
+        let mut target = target(scene).unwrap();
+        target.cwd = text("cwd").map(str::to_owned);
+        target.pane = (text("orca").and_then(Pane::orca))
+            .or_else(|| Pane::herdr(text("herdr")?, text("socket")))
+            .or_else(|| Pane::cmux(text("terminal")?, text("socket")));
+        let folders: Vec<String> = target.cwd.iter().cloned().collect();
+        let homes: Vec<SupersetHome> = (scene["superset"].as_array().into_iter().flatten())
+            .map(|folder| SupersetHome {
+                folder: folder.as_str().unwrap().into(),
+                database: format!("~/{}/local.db", folder.as_str().unwrap()),
+            })
+            .collect();
+        let session = json!({ "windows": [{}, { "tabManager": { "workspaces": [
+            { "workspaceId": "W1", "panels": [{ "ttyName": "ttys001", "id": "P1" }] },
+            { "workspaceId": "W2", "panels": [{ "ttyName": "ttys003", "id": "P\"2" }] },
+        ] } }] });
+        let mut calls = Vec::new();
+        let mut run = |command: &Command| {
+            let line = format!("{} {}", command.program, command.args.join(" "));
+            let mut fake = Fake {
+                scene,
+                calls: Vec::new(),
+            };
+            let out = fake.run(command);
+            let mut call = fake.calls.remove(0);
+            if !command.env.is_empty() {
+                let env = command.env.iter().cloned().map(|(k, v)| (k, json!(v)));
+                call["env"] = Value::Object(env.collect());
+            }
+            if command.program != "ps" {
+                calls.push(call);
+            }
+            let said =
+                |list: &Value| -> Vec<Value> { list.as_array().cloned().unwrap_or_default() };
+            if said(&scene["fails"])
+                .iter()
+                .any(|words| line.contains(words.as_str().unwrap()))
+            {
+                return Output::default();
+            }
+            let replies = said(&scene["replies"]);
+            let reply = replies
+                .iter()
+                .find(|reply| line.contains(reply[0].as_str().unwrap()));
+            reply.map_or(out, |reply| Output {
+                ok: true,
+                stdout: reply[1].as_str().unwrap().into(),
+            })
+        };
+        ghostty_tab(&target, &folders, &mut run);
+        cmux_tab(
+            &target,
+            &mut |tty| cmux_panel(&session.to_string(), tty),
+            &mut run,
+        );
+        orca_pane(
+            &target,
+            "orca",
+            &["/Applications/Orca.app".into()],
+            &mut run,
+        );
+        herdr_pane(&target, "herdr", &mut run);
+        superset_workspace(&target, &folders, &homes, &mut run);
+        let mut want = case["calls"].as_array().unwrap().clone();
+        for call in &mut want {
+            if let Some(env) = call.get_mut("env").and_then(Value::as_object_mut) {
+                // Left by the terminal the recorder ran in; only cmux's program must not see it.
+                env.remove("CMUX_LEFT");
+            }
+        }
+        assert_eq!(json!(calls), json!(want), "{name}");
+    }
+    assert_eq!(panes.len(), 19);
+}
+
+#[test]
+fn panes_are_checked() {
+    assert_eq!(Pane::orca(" t-1:l_2 "), Some(Pane::Orca("t-1:l_2".into())));
+    for bad in ["", "a", ":", "a:", "a:b:c", "a b:c", "a:b;rm"] {
+        assert_eq!(Pane::orca(bad), None, "{bad:?}");
+    }
+    assert_eq!(Pane::herdr("-w5:p4", None), None);
+    let herdr = Pane::herdr("w5:p4", Some("relative.sock"));
+    assert_eq!(
+        herdr,
+        Some(Pane::Herdr {
+            id: "w5:p4".into(),
+            socket: None
+        })
+    );
+    let terminal = format!("term_{}", "0f".repeat(16));
+    assert!(Pane::cmux(&terminal, None).is_some());
+    assert_eq!(Pane::cmux(&terminal.to_uppercase(), None), None);
+    assert_eq!(Pane::cmux("term_12", None), None);
+}
+
+#[test]
+fn an_editor_is_asked_for_its_tab_only_when_it_is_the_terminal() {
+    let asked = |program: &str| {
+        let scene = json!({ "comm": { "9": program } });
+        let mut fake = Fake {
+            scene: &scene,
+            calls: Vec::new(),
+        };
+        let target = Target::new(9, vec![1, 5, 9], None, None);
+        editor_tab(&target, &mut |command| fake.run(command));
+        fake.calls.pop().filter(|call| call["cmd"] != "ps")
+    };
+    let code = "/Applications/Visual Studio Code.app/Contents/MacOS/Electron";
+    let call = asked(code).unwrap();
+    let args = call["args"].to_string();
+    assert!(args.contains(r#"{\"pids\":[1,5,9]}"#), "{args}");
+    assert!(args.contains("http://127.0.0.1:[23456-23460]/focus-tab"));
+    assert!(asked("/Applications/Cursor.app/Contents/MacOS/Cursor").is_some());
+    assert!(asked("/Applications/iTerm.app/Contents/MacOS/iTerm2").is_none());
 }
 
 #[test]

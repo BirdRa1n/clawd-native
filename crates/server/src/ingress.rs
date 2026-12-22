@@ -63,6 +63,7 @@ impl Ingress {
             event.agent_pid = None;
             event.source_pid = None;
             event.pid_chain.clear();
+            event.pane = None;
             event.desktop = false;
             event.folder = Some(match event.folder.take() {
                 Some(folder) => format!("{folder} · {label}"),

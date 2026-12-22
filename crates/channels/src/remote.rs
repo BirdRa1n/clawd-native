@@ -44,6 +44,8 @@ pub struct Entry<'a> {
     pub cwd: &'a str,
     /// The destructive-action reminder's reason, when it applies.
     pub reminder: Option<Held>,
+    /// The owner's own check paused an automatic allow, with the last thing it said.
+    pub review: Option<Option<String>>,
 }
 
 /// Why the reminder speaks: it held an automatic allow (`paused`), or the action is only
@@ -302,6 +304,13 @@ pub fn payload(entry: &Entry, lang: Lang) -> Option<Payload> {
             fields.push((word(lang, "approvalDetailSummary").into(), summary.clone()));
             if let Some(reminder) = reminder {
                 fields.push((word(lang, "approvalDetailReminder").into(), reminder));
+            }
+            if let Some(note) = &entry.review {
+                let mut value = word(lang, "approvalDetailReviewValue").to_owned();
+                if let Some(note) = note {
+                    value = format!("{value} — {note}");
+                }
+                fields.push((word(lang, "approvalDetailReview").into(), value));
             }
             let detail = (fields.iter())
                 .map(|(label, value)| format!("{label}: {value}"))

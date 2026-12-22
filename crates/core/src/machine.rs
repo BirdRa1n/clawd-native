@@ -405,12 +405,15 @@ impl Machine {
                 .source_pid
                 .filter(|_| !session.source_gone)
                 .map(|source| {
-                    Target::new(
+                    let mut target = Target::new(
                         source,
                         session.pid_chain.clone(),
                         session.tmux_socket.clone(),
                         session.tmux_client.clone(),
-                    )
+                    );
+                    target.cwd.clone_from(&session.cwd);
+                    target.pane.clone_from(&session.pane);
+                    target
                 }),
         };
         Snapshot {
@@ -843,6 +846,7 @@ fn update(
         session.pid_chain.clone_from(&event.pid_chain);
         session.tmux_socket.clone_from(&event.tmux_socket);
         session.tmux_client.clone_from(&event.tmux_client);
+        session.pane.clone_from(&event.pane);
     }
     session.updated_at = now_ms;
     for (known, new) in [

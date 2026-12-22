@@ -39,6 +39,8 @@ pub struct Event {
     pub tmux_socket: Option<String>,
     /// The tmux client in the terminal, such as its tty.
     pub tmux_client: Option<String>,
+    /// Its pane in a terminal that names them.
+    pub pane: Option<crate::focus::Pane>,
     /// Why a session started: `startup`, `clear`, `resume` or `compact`.
     pub start_source: Option<String>,
     /// The subagent it comes from, if not the main one.
@@ -94,6 +96,7 @@ impl Event {
             pid_chain: Vec::new(),
             tmux_socket: None,
             tmux_client: None,
+            pane: None,
             start_source: None,
             subagent: None,
             synthetic_subagent: false,

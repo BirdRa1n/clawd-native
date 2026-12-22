@@ -91,7 +91,7 @@ impl Channels {
         id: u64,
         request: &Request,
         view: Option<&SessionView>,
-        reminder: Option<Held>,
+        (reminder, review): (Option<Held>, Option<Option<String>>),
         remote_only: bool,
     ) {
         let agent = (request.agent.as_deref())
@@ -105,6 +105,7 @@ impl Channels {
             suggestions: &request.suggestions,
             cwd,
             reminder,
+            review,
         };
         self.hub.borrow_mut().ask(id, &entry, request, remote_only);
     }

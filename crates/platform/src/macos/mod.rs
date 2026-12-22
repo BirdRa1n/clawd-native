@@ -26,6 +26,7 @@ mod player;
 mod power;
 mod process;
 mod quota_ring;
+mod review;
 mod rich_text;
 mod settings_window;
 mod squares;
@@ -48,7 +49,10 @@ pub use dashboard::{
 pub use display_link::FrameClock;
 pub use displays::{DisplayMonitor, screens, work_areas};
 pub use edit_menu::edit_menu;
-pub use focus::{focus, run as run_command, tmux_clients, tmux_program};
+pub use focus::{
+    all_processes, cmux_panel, focus, run as run_command, superset_homes, tmux_clients,
+    tmux_program,
+};
 pub use form::{Form, FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult};
 pub use fullscreen::{SpaceMonitor, fullscreen_in_front};
 pub use hit_panel::HitPanel;
@@ -61,6 +65,7 @@ pub use player::Fade;
 pub use power::{KeepAwake, PowerMonitor, WakeMonitor, on_ac_power};
 pub use process::{ExitMonitor, read_process};
 pub use quota_ring::{QuotaRing, RingArc, RingCoin, RingPaint};
+pub use review::{Review, review};
 pub use settings_window::{
     Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
 };

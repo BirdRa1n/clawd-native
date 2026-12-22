@@ -870,6 +870,9 @@ impl App {
                 self.update(|machine, now| machine.forget_agent(&agent.id, now));
             }
             if !tools::asks_here(&agent.id) {
+                self.reviews.borrow_mut().retain(|_, (asked, _)| {
+                    asked.request.agent.as_deref().unwrap_or("claude-code") != agent.id
+                });
                 let left = self.permissions.borrow_mut().leave_agent(&agent.id);
                 for id in left {
                     self.channels.finish(id, false);

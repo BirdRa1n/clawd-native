@@ -59,6 +59,39 @@ function toId(value) {
   return id && id.length <= MAX_ID && !/\p{Cc}/u.test(id) ? id : undefined;
 }
 
+// Set by terminals and multiplexers. One started from a pane inherits the pane's variables
+// without living there.
+const INNER_TERMINALS = [
+  "WT_SESSION", "ALACRITTY_WINDOW_ID", "WEZTERM_PANE", "KITTY_WINDOW_ID", "KONSOLE_VERSION",
+  "GNOME_TERMINAL_SCREEN", "ConEmuPID", "TMUX", "STY", "ZELLIJ",
+];
+
+/** Where the session runs, to bring its pane to the front. The same in both hook scripts. */
+function terminalIn(env) {
+  const plain = (value) => typeof value === "string" && value.length <= 4096 && !/[\0\r\n]/.test(value);
+  const found = {};
+  // Inside tmux the processes end at its server, so the app asks tmux for the terminal.
+  if (plain(env.TMUX)) {
+    found.tmux = env.TMUX;
+    if (/^%\d{1,9}$/.test(env.TMUX_PANE || "")) found.tmux_pane = env.TMUX_PANE;
+  }
+  if (INNER_TERMINALS.some((name) => env[name])) return found;
+  const pane = (kind, id, socket) => {
+    if (typeof id === "string" && id.length <= 256) {
+      found.pane = { kind, id, socket: plain(socket) ? socket : undefined };
+    }
+    return found;
+  };
+  if (env.HERDR_ENV === "1") return pane("herdr", env.HERDR_PANE_ID, env.HERDR_SOCKET_PATH);
+  // Its wrappers for the agents say they are Ghostty.
+  const wrapped = env.CMUX_TUI_CLAUDE_WRAPPER_ACTIVE || env.CMUX_TUI_CODEX_WRAPPER_ACTIVE;
+  if (env.TERM_PROGRAM === "cmux" || (env.TERM_PROGRAM === "ghostty" && wrapped)) {
+    return pane("cmux", env.CMUX_TUI_TERMINAL_ID, env.CMUX_TUI_SOCKET);
+  }
+  if (env.TERM_PROGRAM === "Orca") return pane("orca", env.ORCA_PANE_KEY);
+  return found;
+}
+
 function buildBody(event, payload, env) {
   const session = toId(payload.session_id);
   if (!session) return null;
@@ -83,11 +116,7 @@ function buildBody(event, payload, env) {
   body.context_usage = contextIn(entries);
   body.model = toId(payload.model);
   if (env.CLAUDE_CODE_ENTRYPOINT === "claude-desktop") body.claude_entrypoint = "claude-desktop";
-  // Inside tmux the processes end at its server, so the app asks tmux for the terminal.
-  if (typeof env.TMUX === "string" && env.TMUX.length <= 4096 && !/[\0\r\n]/.test(env.TMUX)) {
-    body.tmux = env.TMUX;
-    if (/^%\d{1,9}$/.test(env.TMUX_PANE || "")) body.tmux_pane = env.TMUX_PANE;
-  }
+  Object.assign(body, terminalIn(env));
 
   switch (event) {
     case "SessionStart":

@@ -18,10 +18,10 @@
 - [ ] Stage 9 on macOS (SSH): built and merged into `main` ([notes and gaps](docs/stages/stage-09.md)); not tried with a real computer
 - [x] Windows base: everything without windows builds and is tested on Windows ([notes](docs/stages/windows-base.md)); not run on a Mac since
 - [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
-- [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; Windows was edited and not compiled since, so build it there first
+- [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; built and looked at on Windows the same day. `garden::hills`, which macOS shares, changed there and was not compiled on a Mac
 - [ ] Stage 11 (Linux): not started
 
-**Next action:** the owner tries the Windows program (`dist\Clawd Native\clawd-native.exe`, made by `packaging\windows.ps1`). Then the whole suite runs on a Mac, as the macOS files changed without being compiled, before `stage-06` is merged.
+**Next action:** the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
 
 On macOS: the [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. With an Intel target installed, `ARCHS="arm64 x86_64" packaging/macos.sh` is to be run to its end. Linux (stage 11) starts when the owner asks.
 
@@ -171,3 +171,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | Garden UI, chosen by the owner from five proposals: a landscape, orange, the pet in the guide, the Settings and on the bubbles; Clawd Alive downloaded on the first run. 827 Rust tests and 113 hook tests pass on macOS; Windows was edited and not compiled. See [its notes](docs/stages/garden-ui.md) |
 | 2026-12-22 | Performance tab: the computer, five profiles (Potato to NASA), frames a second and a switch for each animation. 836 Rust tests and 113 hook tests pass on macOS; the Linux part of `platform` compiles, Windows was edited and not compiled |
 | 2026-12-22 | Screens move at 60 frames a second, with an opening for the guide; the desktop pet stays at 24. 828 Rust tests and 113 hook tests pass on macOS |
+| 2026-12-22 | Garden UI on Windows from the owner's design pictures: the window's buttons at the top right over the landscape, the pet in the guide, the Settings and on the bubbles, moves, a scroll bar of ours. 829 Rust tests, 16 parts with windows and 113 hook tests pass on Windows. See [its notes](docs/stages/garden-ui.md) |

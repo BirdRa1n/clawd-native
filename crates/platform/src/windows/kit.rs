@@ -2,12 +2,12 @@
 //! know it, but painted here and moved by the mouse and the keyboard here: that way they look
 //! alike in light and dark, and work in a window that never takes the keyboard.
 
-use super::canvas::{Canvas, Colour, Drawn, circle, paint_window, round, round_line};
+use super::canvas::{Canvas, Colour, Drawn, circle, line, paint_window, round, round_line};
 use super::main_loop::MainThreadMarker;
 use super::menu::popup_menu_at;
 use super::palette::Palette;
 use super::text::{
-    self, BOLD, DT_CENTER, DT_RIGHT, DT_VCENTER, Face, Font, MEDIUM, ONE_LINE, REGULAR, SEMIBOLD,
+    self, BOLD, DT_CENTER, DT_RIGHT, DT_VCENTER, Face, Font, HEAVY, ONE_LINE, REGULAR, SEMIBOLD,
     WRAPPED, handle, sign,
 };
 use super::window::{Make, Window, point_of, wide};
@@ -19,7 +19,7 @@ use std::rc::{Rc, Weak};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     ClientToScreen, CreateSolidBrush, GetDC, HBRUSH, HDC, InvalidateRect, ReleaseDC, SelectObject,
-    SetBkColor, SetBkMode, SetTextColor, TRANSPARENT,
+    SetBkColor, SetBkMode, SetTextColor, TRANSPARENT, ValidateRect,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::SystemServices::{SS_NOPREFIX, SS_NOTIFY};
@@ -37,6 +37,19 @@ pub(super) enum Kind {
     },
     /// Only a sign or a word, with something behind it under the pointer.
     Bare,
+    /// Only words, beside a button that matters more.
+    Quiet,
+    /// The same, at the left and with a line under them.
+    Link,
+    /// A button that its parent draws.
+    Clear,
+    /// One of a few choices side by side, which share what is behind them.
+    Segment {
+        first: bool,
+        last: bool,
+    },
+    /// Words in a box of their own.
+    Plate(Words),
     /// A line in the list at the side.
     Tab,
     Check,
@@ -133,6 +146,16 @@ impl Words {
     }
 }
 
+/// A drawing as tall as a letter.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) enum Sign {
+    #[default]
+    None,
+    /// From the system's own font.
+    Letter(&'static str),
+    Pet,
+}
+
 /// What is behind a control.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Back {
@@ -184,6 +207,10 @@ struct Inner {
     /// Said by screen readers in place of the words on it.
     name: RefCell<Option<String>>,
     placeholder: RefCell<String>,
+    /// Under the words of a choice, small.
+    about: RefCell<String>,
+    /// Before the words of a tab.
+    sign: RefCell<Sign>,
     value: Cell<f64>,
     checked: Cell<bool>,
     /// Words are being put in by the program.
@@ -220,12 +247,14 @@ impl PartialEq for Control {
 impl Control {
     pub fn new(parent: HWND, kind: Kind, back: Back, text: &str) -> Self {
         let (class, style) = match kind {
-            Kind::Label(_) | Kind::Drawing => ("STATIC", SS_NOPREFIX | SS_NOTIFY),
-            Kind::Button { .. } | Kind::Bare | Kind::Choice => {
+            Kind::Label(_) | Kind::Plate(_) | Kind::Drawing => ("STATIC", SS_NOPREFIX | SS_NOTIFY),
+            Kind::Button { .. } | Kind::Bare | Kind::Quiet | Kind::Link | Kind::Choice => {
                 ("BUTTON", BS_PUSHBUTTON as u32 | WS_TABSTOP)
             }
             Kind::Check | Kind::Switch => ("BUTTON", BS_CHECKBOX as u32 | WS_TABSTOP),
-            Kind::Radio | Kind::Tab => ("BUTTON", BS_RADIOBUTTON as u32 | WS_TABSTOP),
+            Kind::Radio | Kind::Tab | Kind::Clear | Kind::Segment { .. } => {
+                ("BUTTON", BS_RADIOBUTTON as u32 | WS_TABSTOP)
+            }
             Kind::Slider(_) => {
                 // SAFETY: a plain structure with its size.
                 unsafe {
@@ -280,6 +309,8 @@ impl Control {
             text: RefCell::new(text.to_owned()),
             name: RefCell::default(),
             placeholder: RefCell::default(),
+            about: RefCell::default(),
+            sign: RefCell::default(),
             value: Cell::new(0.0),
             checked: Cell::new(false),
             quiet: Cell::new(false),
@@ -339,7 +370,7 @@ impl Control {
         if let Kind::Field { many, .. } = inner.kind.get() {
             inner.around.set([left, top, right, bottom]);
             let font = inner.font();
-            let across = (7.0 * scale).round() as i32;
+            let across = (9.0 * scale).round() as i32;
             let line = text::line_height(font) as i32;
             let down = if many {
                 (5.0 * scale).round() as i32
@@ -443,6 +474,27 @@ impl Control {
     pub fn set_placeholder(&self, text: &str) {
         if let Some(inner) = self.inner.upgrade() {
             inner.placeholder.replace(text.to_owned());
+            self.redraw();
+        }
+    }
+
+    /// Whether the pointer is over it, and whether it has the keyboard and shows it.
+    pub fn is_looked_at(&self) -> (bool, bool) {
+        let over = (self.inner.upgrade()).is_some_and(|inner| inner.over.get());
+        (over, self.has_focus() && KEYBOARD.get())
+    }
+
+    /// Under the words of a choice.
+    pub fn set_about(&self, about: &str) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.about.replace(about.to_owned());
+            self.redraw();
+        }
+    }
+
+    pub fn set_sign(&self, sign: Sign) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.sign.replace(sign);
             self.redraw();
         }
     }
@@ -602,9 +654,11 @@ impl Inner {
     fn font(&self) -> Font {
         let times = self.scale.get() * self.size.get();
         match self.kind.get() {
-            Kind::Label(words) | Kind::Quote(words) => words.font(times),
-            Kind::Button { .. } => Font::new(13.0 * times, MEDIUM),
-            Kind::Field { .. } => Font::new(12.5 * times, REGULAR),
+            Kind::Label(words) | Kind::Plate(words) | Kind::Quote(words) => words.font(times),
+            Kind::Button { .. } | Kind::Quiet => Font::new(BUTTON_SIZE * times, BOLD),
+            Kind::Check | Kind::Radio => CHOICE.font(times),
+            Kind::Tab => Font::new(13.0 * times, SEMIBOLD),
+            Kind::Segment { .. } => Font::new(13.0 * times, SEMIBOLD),
             _ => Font::new(13.0 * times, REGULAR),
         }
     }
@@ -661,6 +715,12 @@ impl Inner {
         let field = matches!(kind, Kind::Field { .. });
         match message {
             WM_ERASEBKGND if !field => return Some(1),
+            WM_PAINT if kind == Kind::Clear => {
+                // SAFETY: our own window, which has nothing to draw.
+                unsafe { ValidateRect(window, null()) };
+                self.tell(Event::Changed);
+                return Some(0);
+            }
             WM_PAINT if !field => {
                 paint_window(window, |canvas, from, size| {
                     self.paint(window, canvas, from, size)
@@ -709,7 +769,7 @@ impl Inner {
         if field {
             return self.hear_field(window, message, w, l);
         }
-        if matches!(kind, Kind::Label(_) | Kind::Drawing) {
+        if matches!(kind, Kind::Label(_) | Kind::Plate(_) | Kind::Drawing) {
             return match message {
                 WM_LBUTTONDBLCLK => {
                     self.tell(Event::Twice);
@@ -881,7 +941,16 @@ impl Inner {
         let (over, down) = (self.over.get() && enabled, self.down.get());
         let ink = if enabled { palette.text } else { palette.faint };
         match self.kind.get() {
-            Kind::Label(words) => {
+            Kind::Label(words) | Kind::Plate(words) => {
+                let whole = if let Kind::Plate(_) = self.kind.get() {
+                    canvas.fill_round(whole, 12.0 * scale, palette.line);
+                    let [across, down] = PLATE.map(|n| n * scale * self.size.get());
+                    // A little more, as the words were measured.
+                    let room = [w - 2.0 * across + 1.0, h - 2.0 * down + scale];
+                    [x0 + across, y0 + down, room[0], room[1]]
+                } else {
+                    whole
+                };
                 let ink = match words.ink {
                     Ink::Text => palette.text,
                     Ink::Muted => palette.muted,
@@ -897,7 +966,11 @@ impl Inner {
                 text::draw(canvas, &text, font, whole, how | side, ink);
             }
             Kind::Button { strong } => {
-                let (fill, line, ink) = if strong && enabled {
+                let (fill, ink) = if strong && !enabled {
+                    let behind = self.back.get().colour(palette);
+                    let fade = |colour: Colour| colour.alpha(0.45).over(behind);
+                    (fade(palette.accent), fade(palette.on_accent))
+                } else if strong {
                     let fill = if down {
                         Colour::BLACK.alpha(0.18).over(palette.accent)
                     } else if over {
@@ -905,22 +978,78 @@ impl Inner {
                     } else {
                         palette.accent
                     };
-                    (fill, fill, palette.on_accent)
+                    (fill, palette.on_accent)
                 } else {
-                    (button_colour(palette, over, down), palette.button_line, ink)
+                    (button_colour(palette, over, down), ink)
                 };
-                let radius = 5.0 * scale;
+                let radius = (h / 2.0).min(18.0 * scale);
                 canvas.fill_round(whole, radius, fill);
-                canvas.stroke_round(whole, radius, line, scale.max(1.0));
                 let room = [x0 + 6.0 * scale, y0, w - 12.0 * scale, h];
                 text::draw(canvas, &text, font, room, ONE_LINE | DT_CENTER, ink);
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, radius, palette);
+                }
+            }
+            Kind::Quiet => {
+                let radius = (h / 2.0).min(18.0 * scale);
+                if over || down {
+                    canvas.fill_round(whole, radius, button_colour(palette, false, down));
+                }
+                let ink = if enabled { palette.muted } else { ink };
+                let room = [x0 + 6.0 * scale, y0, w - 12.0 * scale, h];
+                text::draw(canvas, &text, font, room, ONE_LINE | DT_CENTER, ink);
+                if ring {
+                    self.ring(canvas, whole, radius, palette);
+                }
+            }
+            Kind::Link => {
+                let ink = match (enabled, over || down) {
+                    (false, _) => palette.faint,
+                    (true, false) => palette.muted,
+                    (true, true) => palette.text,
+                };
+                text::draw(canvas, &text, font, whole, ONE_LINE, ink);
+                let long = text::width(&text, font).min(w);
+                let y = y0 + (h + text::line_height(font)) / 2.0 - scale;
+                canvas.fill_round([x0, y.round(), long, scale.round().max(1.0)], 0.0, ink);
+                if ring {
+                    self.ring(canvas, whole, 6.0 * scale, palette);
+                }
+            }
+            Kind::Segment { first, last } => {
+                let radius = h * 0.35;
+                // The ends go over the edges where the next one follows.
+                let left = if first { 0.0 } else { 2.0 * radius };
+                let right = if last { 0.0 } else { 2.0 * radius };
+                let track = [x0 - left, y0, w + left + right, h];
+                canvas.fill_round(track, radius, palette.line);
+                let inset = 3.0 * scale;
+                let inside = [
+                    x0 + if first { inset } else { inset / 2.0 },
+                    y0 + inset,
+                    w - inset / 2.0 * if first && last { 4.0 } else { 3.0 }
+                        + if first || last { 0.0 } else { inset / 2.0 },
+                    h - 2.0 * inset,
+                ];
+                let on = self.checked.get();
+                let near = radius - inset * 0.7;
+                if on {
+                    let [x, y, w, h] = inside;
+                    let below = [x, y + scale, w, h];
+                    canvas.fill_round(below, near, Colour::BLACK.alpha(0.12));
+                    canvas.fill_round(inside, near, palette.picked);
+                } else if over || down {
+                    canvas.fill_round(inside, near, button_colour(palette, over, down));
+                }
+                let ink = if on || !enabled { ink } else { palette.muted };
+                text::draw(canvas, &text, font, whole, ONE_LINE | DT_CENTER, ink);
+                if ring {
+                    self.ring(canvas, inside, near, palette);
                 }
             }
             Kind::Bare => {
                 if over || down {
-                    canvas.fill_round(whole, 4.0 * scale, button_colour(palette, over, down));
+                    canvas.fill_round(whole, 6.0 * scale, button_colour(palette, over, down));
                 }
                 let is_sign = text.chars().all(|c| ('\u{E000}'..'\u{F8FF}').contains(&c));
                 let font = if is_sign {
@@ -932,39 +1061,49 @@ impl Inner {
                 let ink = if enabled { ink } else { palette.faint };
                 text::draw(canvas, &text, font, whole, ONE_LINE | DT_CENTER, ink);
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, 6.0 * scale, palette);
                 }
             }
             Kind::Tab => {
                 let on = self.checked.get();
-                if on {
-                    let fill = palette.pick(Colour::WHITE, palette.button);
-                    canvas.fill_round(whole, 5.0 * scale, fill);
-                    let mark = [x0 + 2.0 * scale, y0 + h * 0.28, 3.0 * scale, h * 0.44];
-                    canvas.fill_round(mark, 1.5 * scale, palette.accent);
-                } else if over || down {
-                    canvas.fill_round(whole, 5.0 * scale, button_colour(palette, over, down));
-                }
-                let room = [x0 + 14.0 * scale, y0, w - 20.0 * scale, h];
-                let font = if on {
-                    Font {
-                        weight: SEMIBOLD,
-                        ..font
-                    }
+                let radius = 10.0 * scale;
+                let ink = if on {
+                    canvas.fill_round(whole, radius, palette.accent);
+                    palette.on_accent
                 } else {
-                    font
+                    if over || down {
+                        let shade = palette.text.alpha(if down { 0.12 } else { 0.07 });
+                        canvas.fill_round(whole, radius, shade);
+                    }
+                    palette.muted
                 };
+                let sign = *self.sign.borrow();
+                let left = if sign == Sign::None { 14.0 } else { 36.0 } * scale;
+                let place = [x0 + 10.0 * scale, y0 + scale, 17.0 * scale, h];
+                match sign {
+                    Sign::None => {}
+                    Sign::Letter(sign) => {
+                        let signs = Font::signs(15.0 * scale);
+                        text::draw(canvas, sign, signs, place, ONE_LINE | DT_CENTER, ink);
+                    }
+                    Sign::Pet => little_pet(canvas, place, scale, ink),
+                }
+                let room = [x0 + left, y0, w - left - 6.0 * scale, h];
                 text::draw(canvas, &text, font, room, ONE_LINE, ink);
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, radius, palette);
                 }
             }
             Kind::Check | Kind::Radio => {
-                let side = 16.0 * scale;
-                // Beside the first line of the words.
-                let line = text::line_height(font);
-                let top = y0 + ((line.min(h) - side) / 2.0).max(0.0) + 1.0;
-                let mark = [x0 + 1.0, top, side, side];
+                let round = 12.0 * scale;
+                let behind = if over || down {
+                    button_colour(palette, over, down)
+                } else {
+                    palette.line
+                };
+                canvas.fill_round(whole, round, behind);
+                let side = 15.0 * scale;
+                let mark = [x0 + 10.0 * scale, y0 + (h - side) / 2.0, side, side];
                 let radio = self.kind.get() == Kind::Radio;
                 let radius = if radio { side / 2.0 } else { 4.0 * scale };
                 let on = self.checked.get();
@@ -989,20 +1128,28 @@ impl Inner {
                         }
                     }
                 } else {
-                    let fill = if over {
-                        palette.button_over
-                    } else {
-                        palette.field
-                    };
-                    canvas.fill_round(mark, radius, fill);
-                    canvas.stroke_round(mark, radius, palette.field_line, scale.max(1.0));
+                    canvas.stroke_round(mark, radius, palette.muted, 1.8 * scale);
                 }
-                let left = CHECK_ROOM * scale;
-                let room = [x0 + left, y0, w - left, h.max(line)];
-                let how = if h > line * 1.6 { WRAPPED } else { ONE_LINE };
-                text::draw(canvas, &text, font, room, how, ink);
+                let times = scale * self.size.get();
+                let [left, right, down] = CHOICE_ROOM.map(|n| n * times);
+                let wide = w - left - right;
+                let about = self.about.borrow();
+                let small = ABOUT.font(times);
+                let under = if about.is_empty() {
+                    0.0
+                } else {
+                    text::height(&about, small, wide, None)
+                };
+                let room = [x0 + left, y0 + down, wide, h - 2.0 * down - under];
+                let tall = text::height(&text, font, wide, None).min(room[3]);
+                let words = [room[0], room[1] + (room[3] - tall) / 2.0, wide, tall + 1.0];
+                text::draw(canvas, &text, font, words, WRAPPED, ink);
+                if under > 0.0 {
+                    let place = [room[0], y0 + h - down - under, wide, under + 1.0];
+                    text::draw(canvas, &about, small, place, WRAPPED, palette.muted);
+                }
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, round, palette);
                 }
             }
             Kind::Switch => {
@@ -1011,35 +1158,32 @@ impl Inner {
                 let track = [x0 + inset, y0 + inset, w - 2.0 * inset, h - 2.0 * inset];
                 let [tx, ty, tw, th] = track;
                 let radius = th / 2.0;
-                let (fill, knob) = match (on, enabled) {
-                    (true, true) => (palette.accent, palette.on_accent),
-                    (true, false) => (palette.faint, palette.card),
-                    (false, _) => (palette.field, palette.muted),
-                };
-                canvas.fill_round(track, radius, fill);
-                if !on {
-                    canvas.stroke_round(track, radius, palette.field_line, scale.max(1.0));
-                }
-                let small = if over { 0.68 } else { 0.6 };
-                let x = if on { tx + tw - radius } else { tx + radius };
-                let dot = circle([x, ty + radius], radius * small);
-                dot.inspect(|dot| canvas.fill(dot, knob));
+                let fill = if on { palette.accent } else { palette.off };
+                let behind = self.back.get().colour(palette);
+                let strong = if enabled { 1.0 } else { 0.45 };
+                canvas.fill_round(track, radius, fill.alpha(strong).over(behind));
+                let gap = 3.0 * scale;
+                let [wide, tall] = [tw * 0.58, th - 2.0 * gap];
+                let x = if on { tx + tw - gap - wide } else { tx + gap };
+                let below = [x, ty + gap + scale, wide, tall];
+                canvas.fill_round(below, tall / 2.0, Colour::BLACK.alpha(0.16 * strong));
+                let knob = Colour::WHITE.alpha(if enabled { 1.0 } else { 0.7 });
+                canvas.fill_round([x, ty + gap, wide, tall], tall / 2.0, knob);
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, h / 2.0, palette);
                 }
             }
             Kind::Choice => {
-                let radius = 5.0 * scale;
+                let radius = h * 0.35;
                 canvas.fill_round(whole, radius, button_colour(palette, over, down));
-                canvas.stroke_round(whole, radius, palette.button_line, scale.max(1.0));
-                let room = [x0 + 9.0 * scale, y0, w - 32.0 * scale, h];
+                let room = [x0 + 12.0 * scale, y0, w - 36.0 * scale, h];
                 text::draw(canvas, &text, font, room, ONE_LINE, ink);
-                let place = [x0 + w - 22.0 * scale, y0, 14.0 * scale, h];
+                let place = [x0 + w - 24.0 * scale, y0, 14.0 * scale, h];
                 let signs = Font::signs(9.0 * scale);
                 let how = ONE_LINE | DT_CENTER;
                 text::draw(canvas, sign::DOWN, signs, place, how, palette.muted);
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, radius, palette);
                 }
             }
             Kind::Slider([least, most, _]) => {
@@ -1066,24 +1210,53 @@ impl Inner {
                 let core = circle(at, knob * core);
                 core.inspect(|it| canvas.fill(it, fill));
                 if ring {
-                    self.ring(canvas, whole, palette);
+                    self.ring(canvas, whole, 6.0 * scale, palette);
                 }
             }
-            Kind::Field { .. } | Kind::Quote(_) | Kind::Drawing => {}
+            Kind::Field { .. } | Kind::Quote(_) | Kind::Drawing | Kind::Clear => {}
         }
     }
 
     /// Around what has the keyboard.
-    fn ring(&self, canvas: &mut Canvas, whole: [f64; 4], palette: Palette) {
+    fn ring(&self, canvas: &mut Canvas, whole: [f64; 4], radius: f64, palette: Palette) {
         let scale = self.scale.get();
-        canvas.stroke_round(whole, 5.0 * scale, palette.text, 2.0 * scale.max(1.0));
+        canvas.stroke_round(whole, radius, palette.text, 2.0 * scale.max(1.0));
     }
 }
 
 /// Half the width of a slider's knob.
 const KNOB: f64 = 9.0;
-/// The mark of a choice, and the space after it.
-pub(super) const CHECK_ROOM: f64 = 24.0;
+/// Around the words of a choice: at the left with its mark, at the right, above and below.
+pub(super) const CHOICE_ROOM: [f64; 3] = [34.0, 12.0, 8.0];
+/// Around the words of a plate: at the sides, above and below.
+pub(super) const PLATE: [f64; 2] = [10.0, 8.0];
+pub(super) const BUTTON_SIZE: f64 = 13.0;
+
+/// The pet as a sign: a body with arms and legs.
+fn little_pet(canvas: &mut Canvas, [x, y, w, h]: [f64; 4], scale: f64, ink: Colour) {
+    let (left, top) = (x + w / 2.0 - 7.0 * scale, y + h / 2.0 - 5.0 * scale);
+    let mut lines = Drawn::default();
+    let path: [&[[f64; 2]]; 5] = [
+        &[[3.0, 1.0], [11.0, 1.0], [11.0, 7.0], [3.0, 7.0], [3.0, 0.3]],
+        &[[0.4, 4.0], [3.0, 4.0]],
+        &[[11.0, 4.0], [13.6, 4.0]],
+        &[[5.0, 7.0], [5.0, 9.8]],
+        &[[9.0, 7.0], [9.0, 9.8]],
+    ];
+    for line in path {
+        for (at, [x, y]) in line.iter().enumerate() {
+            let (x, y) = (left + x * scale, top + y * scale);
+            if at == 0 {
+                lines.go(x, y);
+            } else {
+                lines.to(x, y);
+            }
+        }
+    }
+    if let Some(lines) = lines.finish() {
+        canvas.stroke(&lines, ink, &line(1.5 * scale));
+    }
+}
 
 fn button_colour(palette: Palette, over: bool, down: bool) -> Colour {
     if down {
@@ -1272,13 +1445,13 @@ fn frames(window: HWND, canvas: &mut Canvas, from: [f64; 2], palette: Palette) {
         let scale = control.scale.get();
         let [left, top, right, bottom] = control.around.get().map(f64::from);
         let area = [left - from[0], top - from[1], right - left, bottom - top];
-        canvas.fill_round(area, 4.0 * scale, palette.field);
+        canvas.fill_round(area, 8.0 * scale, palette.field);
         let (line, width) = if focused {
             (palette.accent, 2.0 * scale)
         } else {
             (palette.field_line, scale.max(1.0))
         };
-        canvas.stroke_round(area, 4.0 * scale, line, width);
+        canvas.stroke_round(area, 8.0 * scale, line, width);
     }
 }
 
@@ -1320,15 +1493,17 @@ pub(super) fn is_down(key: u16) -> bool {
     unsafe { GetKeyState(i32::from(key)) < 0 }
 }
 
-pub(super) const BIG: Words = words(14.0, BOLD, Ink::Text);
-pub(super) const CAPTION: Words = words(11.0, REGULAR, Ink::Muted);
-pub(super) const BODY: Words = words(12.0, REGULAR, Ink::Text);
-pub(super) const WARNING: Words = words(11.0, BOLD, Ink::Warning);
+pub(super) const BIG: Words = words(16.0, HEAVY, Ink::Text).wrapped();
+pub(super) const CAPTION: Words = words(12.0, REGULAR, Ink::Muted);
+pub(super) const BODY: Words = words(13.0, REGULAR, Ink::Text);
+pub(super) const WARNING: Words = words(12.0, BOLD, Ink::Warning);
+/// A choice of a form, and what is under it.
+pub(super) const CHOICE: Words = words(13.5, SEMIBOLD, Ink::Text).wrapped();
+pub(super) const ABOUT: Words = words(12.5, REGULAR, Ink::Muted).wrapped();
 
 pub(super) fn round_card(canvas: &mut Canvas, area: [f64; 4], scale: f64, palette: Palette) {
-    if let Some(path) = round(area, 8.0 * scale) {
+    if let Some(path) = round(area, 18.0 * scale) {
         canvas.fill(&path, palette.card);
-        canvas.stroke_round(area, 8.0 * scale, palette.line, scale.max(1.0));
     }
 }
 

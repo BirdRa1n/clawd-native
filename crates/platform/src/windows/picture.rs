@@ -1,6 +1,7 @@
 //! The pictures a drawing is made of, and how they are laid over a canvas.
 
-use crate::ColorMatrix;
+use crate::{ColorMatrix, garden};
+use resvg::{tiny_skia, usvg};
 use std::io;
 use std::path::Path;
 
@@ -117,6 +118,32 @@ impl Picture {
         })
     }
 
+    /// Draws a part of the landscape with this many pixels per point.
+    pub fn of(drawing: &garden::Picture, scale: f64) -> Option<Self> {
+        Self::from_svg(&drawing.svg, drawing.size, scale)
+    }
+
+    pub fn from_svg(svg: &str, points: [f64; 2], scale: f64) -> Option<Self> {
+        let options = usvg::Options::default();
+        let tree = usvg::Tree::from_data(svg.as_bytes(), &options, &usvg::Resolvers::default());
+        let tree = tree.ok()?;
+        let [w, h] = points.map(|side| (side * scale).ceil().max(1.0) as u32);
+        let mut pixmap = tiny_skia::Pixmap::new(w, h)?;
+        let own = tree.size();
+        let place = tiny_skia::Transform::from_scale(
+            (points[0] * scale) as f32 / own.width(),
+            (points[1] * scale) as f32 / own.height(),
+        );
+        resvg::render(&tree, place, &mut pixmap.as_mut());
+        let pixels = (pixmap.pixels().iter())
+            .map(|it| u32::from_le_bytes([it.blue(), it.green(), it.red(), it.alpha()]))
+            .collect();
+        Some(Self {
+            size: [w as usize, h as usize],
+            pixels,
+        })
+    }
+
     /// Each pixel is the average of those it takes the place of.
     fn shrunk(&self, size: [usize; 2]) -> Self {
         let across = shares(self.size[0], size[0]);
@@ -220,6 +247,27 @@ pub(super) struct Target<'a> {
     pub pixels: &'a mut [u32],
     pub width: usize,
     pub clip: [i32; 4],
+}
+
+/// Lays the picture over the target on whole pixels, much faster than [`draw`].
+pub(super) fn stamp(target: &mut Target, picture: &Picture, [x, y]: [i32; 2]) {
+    let [left, top, right, bottom] = target.clip;
+    let [wide, tall] = picture.size.map(|side| side as i32);
+    let (first, last) = (x.max(left), (x + wide).min(right));
+    if first >= last {
+        return;
+    }
+    for row in y.max(top)..(y + tall).min(bottom) {
+        let from = (row - y) as usize * wide as usize;
+        let own = &picture.pixels[from + (first - x) as usize..from + (last - x) as usize];
+        let start = row as usize * target.width;
+        let below = &mut target.pixels[start + first as usize..start + last as usize];
+        for (below, colour) in below.iter_mut().zip(own) {
+            if *colour != 0 {
+                lay(below, *colour);
+            }
+        }
+    }
 }
 
 /// Lays the picture over the target. `place` takes the picture's pixels to the target's.
@@ -393,6 +441,31 @@ mod tests {
                 .iter()
                 .all(|it| *it == 0)
         );
+    }
+
+    #[test]
+    fn a_stamp_is_the_same_as_a_drawing_on_whole_pixels() {
+        for at in [[3, 5], [-2, -1], [8, 9], [20, 0]] {
+            let picture = plain([4, 2], 0x8080_0000);
+            let place = Affine::translate(f64::from(at[0]), f64::from(at[1]));
+            let mut pixels = vec![0; 100];
+            let mut target = Target {
+                pixels: &mut pixels,
+                width: 10,
+                clip: [0, 0, 10, 10],
+            };
+            stamp(&mut target, &picture, at);
+            assert_eq!(pixels, drawn(&picture, place, 1.0), "{at:?}");
+        }
+    }
+
+    #[test]
+    fn a_drawing_of_ours_has_the_size_and_colour_asked_for() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2"><path d="M0 0h4v2h-4z" fill="#ff8000"/></svg>"##;
+        let picture = Picture::from_svg(svg, [4.0, 2.0], 1.5).unwrap();
+        assert_eq!(picture.size, [6, 3]);
+        assert!(picture.pixels.iter().all(|it| *it == 0xFFFF_8000));
+        assert!(Picture::from_svg("<nothing", [1.0; 2], 1.0).is_none());
     }
 
     #[test]

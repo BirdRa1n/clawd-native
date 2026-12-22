@@ -86,13 +86,22 @@ pub struct Picture {
 }
 
 /// The hills, the far one and the near one, this wide and as if the whole were at least this
-/// tall. They stand on the bottom of the landscape.
+/// tall. They stand on the bottom of the landscape. In a very wide window they get longer, not
+/// higher, so that the sky stays in sight.
 pub fn hills(dark: bool, width: f64, tall: f64) -> [Picture; 2] {
     let colours = garden(dark);
     let scale = (width / 760.0).max(tall / 240.0).max(0.01);
+    let high = scale.min((tall / 240.0).max(1.4)) / scale;
     let hill = |top: f64, line: &str, paint: Paint| {
-        let shape = format!("<path d=\"{line}V240H0z\" fill=\"{}\"/>", css(paint));
-        svg([0.0, top, 760.0, 240.0 - top], scale, &shape)
+        let shape = format!(
+            "<path transform=\"scale(1 {high})\" d=\"{line}V240H0z\" fill=\"{}\"/>",
+            css(paint)
+        );
+        svg(
+            [0.0, top * high, 760.0, (240.0 - top) * high],
+            scale,
+            &shape,
+        )
     };
     [
         hill(
@@ -193,6 +202,13 @@ mod tests {
                 assert!(found >= 4.5, "{what}, dark {dark}: {found:.2}");
             }
         }
+    }
+
+    #[test]
+    fn wide_hills_leave_the_sky_in_sight() {
+        let [far, _] = hills(true, 2300.0, 330.0);
+        assert!((far.size[0] - 2300.0).abs() < 1.0);
+        assert!(far.size[1] < 180.0, "{:?}", far.size);
     }
 
     #[test]

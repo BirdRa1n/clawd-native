@@ -22,7 +22,9 @@ pub(super) struct Palette {
     pub button: Colour,
     pub button_over: Colour,
     pub button_down: Colour,
-    pub button_line: Colour,
+    /// Behind the one picked of a few, and a switch that is off.
+    pub picked: Colour,
+    pub off: Colour,
     pub field: Colour,
     pub field_line: Colour,
 }
@@ -58,7 +60,16 @@ impl Palette {
             button: solid(garden.soft),
             button_over: mix(garden.ink, garden.soft, 7),
             button_down: mix(garden.ink, garden.soft, 14),
-            button_line: mix(garden.ink, garden.soft, 10),
+            picked: if dark {
+                mix(garden.muted, garden.soft, 25)
+            } else {
+                solid(garden.panel)
+            },
+            off: if dark {
+                mix(garden.muted, garden.panel, 40)
+            } else {
+                mix(garden.near_hill, garden.panel, 42)
+            },
             field: solid(garden.panel),
             field_line: mix(garden.muted, garden.panel, 60),
         }

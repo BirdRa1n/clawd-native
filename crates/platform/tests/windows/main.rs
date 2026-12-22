@@ -23,7 +23,7 @@ fn main() {
     let mtm = MainThreadMarker::new().expect("main thread");
     prepare(mtm);
     type Part = (&'static str, fn(MainThreadMarker));
-    let parts: [Part; 15] = [
+    let parts: [Part; 16] = [
         ("loop", system::the_loop),
         ("keys", system::hot_keys),
         ("menu", system::menu),
@@ -39,6 +39,7 @@ fn main() {
         ("picker", beside::picker),
         ("dashboard", screens::dashboard),
         ("settings", screens::settings),
+        ("guide", screens::guide),
     ];
     let wanted: Vec<String> = std::env::args()
         .skip(1)

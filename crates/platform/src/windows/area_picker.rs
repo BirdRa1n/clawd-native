@@ -145,7 +145,7 @@ impl Shared {
                 (false, _) => (palette.button, palette.text),
             };
             canvas.fill_round(area, 6.0 * scale, fill);
-            canvas.stroke_round(area, 6.0 * scale, palette.button_line, scale.max(1.0));
+            canvas.stroke_round(area, 6.0 * scale, palette.button_down, scale.max(1.0));
             let font = Font::new(13.0 * scale, MEDIUM);
             canvas.text(title, font, area, ONE_LINE | DT_CENTER, ink);
         }

@@ -2,46 +2,70 @@
 //! description of the page.
 
 use super::canvas::Canvas;
-use super::kit::{self, Back, Control, Event, Ink, Kind, Side, Words, is_down, words};
+use super::kit::{self, ABOUT, Back, Control, Event, Ink, Kind, Side, Sign, Words, is_down, words};
 use super::main_loop::MainThreadMarker;
-use super::screen::{Mark, Said, Screen, put};
+use super::motion::Arrival;
+use super::scenery::Scenery;
+use super::screen::{BAR, Mark, Said, Screen, put};
 use super::squares::SquaresView;
-use super::text::{BOLD, MEDIUM, REGULAR, SEMIBOLD};
+use super::text::{BOLD, HEAVY, REGULAR, SEMIBOLD};
 use super::{accelerator_of, work_areas};
 use crate::screens::{page_shape, read_number, written};
-use crate::{Change, Input, Page, PageRow, Rect, SettingsEvent};
+use crate::{Change, Input, Page, PageRow, Portrait, Rect, Scene, SettingsEvent};
 use resvg::{tiny_skia, usvg};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_ESCAPE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN,
-    VK_MENU, VK_RCONTROL, VK_RETURN, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_UP,
+    VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_ESCAPE, VK_LCONTROL, VK_LEFT, VK_LMENU, VK_LSHIFT,
+    VK_LWIN, VK_MENU, VK_RCONTROL, VK_RETURN, VK_RIGHT, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT,
+    VK_UP,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{MSG, WM_KEYDOWN, WM_SYSKEYDOWN};
 
-const SIZE: [f64; 2] = [866.0, 640.0];
+const SIZE: [f64; 2] = [936.0, 700.0];
 const MIN_SIZE: [f64; 2] = [656.0, 440.0];
-const SIDEBAR: f64 = 230.0;
+const SIDEBAR: f64 = 236.0;
+/// Over the tabs; and their height, which gets smaller when there is no room.
+const ABOVE_TABS: f64 = 14.0;
+const TAB: [f64; 2] = [26.0, 33.0];
+/// The hills under the tabs, and how tall the body of the pet on them is.
+const HILLS: f64 = 80.0;
+const SIDE_BODY: f64 = 52.0;
+
+const GUIDE_SIZE: [f64; 2] = [774.0, 667.0];
+const GUIDE_MIN: [f64; 2] = [656.0, 540.0];
+/// The landscape of a guide and the body of its pet, tall and not.
+const SCENE: [f64; 2] = [330.0, 236.0];
+const SCENE_BODY: [f64; 2] = [102.0, 84.0];
+/// The buttons under the page of a guide.
+const STEPS: f64 = 72.0;
+
 /// The column of sections never gets wider than this.
 const COLUMN: f64 = 680.0;
-const MARGIN: f64 = 24.0;
-const PADDING: f64 = 12.0;
+const MARGIN: f64 = 32.0;
+/// Inside a row: at its sides, over it and under it.
+const ACROSS: f64 = 16.0;
+const PADDING: f64 = 9.0;
 const GAP: f64 = 16.0;
-/// The height of a control, and of a line in the list of tabs.
-const TALL: f64 = 28.0;
-const TAB: f64 = 34.0;
+/// The height of a control, and of a button of a guide.
+const TALL: f64 = 32.0;
+const STEP: f64 = 36.0;
 
-const TITLE: Words = words(20.0, SEMIBOLD, Ink::Text).wrapped();
-const SUBTITLE: Words = words(12.0, REGULAR, Ink::Muted).wrapped();
-const SECTION: Words = words(13.0, BOLD, Ink::Text).wrapped();
-const LABEL: Words = words(13.0, REGULAR, Ink::Text).wrapped();
-const ABOUT: Words = words(11.0, REGULAR, Ink::Muted).wrapped();
+const TITLE: Words = words(26.0, HEAVY, Ink::Text).wrapped();
+const SUBTITLE: Words = words(15.0, REGULAR, Ink::Muted).wrapped();
+const SECTION: Words = words(14.0, BOLD, Ink::Text).wrapped();
+const LABEL: Words = words(14.0, SEMIBOLD, Ink::Text).wrapped();
+const NOTE: Words = words(13.0, REGULAR, Ink::Text).wrapped();
 const VALUE: Words = words(13.0, REGULAR, Ink::Text);
+/// The words on a button.
+const PRESSED: Words = words(kit::BUTTON_SIZE, BOLD, Ink::Text);
 
 enum Widget {
     Switch(Control),
     Choice(Control, Cell<usize>),
+    /// The same with all of them in sight.
+    Segments(Vec<Control>, Cell<usize>),
     Slider(Control, Control),
     Number(Control, Control),
     Shortcut(Control, RefCell<String>),
@@ -80,6 +104,13 @@ struct Shared {
     mtm: MainThreadMarker,
     on_event: Box<dyn Fn(SettingsEvent)>,
     screen: OnceCell<Screen>,
+    /// Hills under the tabs, or the landscape over the page of a guide.
+    scenery: OnceCell<Scenery>,
+    is_guide: bool,
+    /// The landscape takes more of the window.
+    tall: Cell<bool>,
+    pet: RefCell<Option<Portrait>>,
+    signs: RefCell<Vec<Sign>>,
     tabs: RefCell<Vec<Control>>,
     titles: RefCell<Vec<String>>,
     /// The tab whose page shows.
@@ -121,19 +152,24 @@ impl RowView {
         let size = fit.size;
         let tall = TALL * size;
         let button = |control: &Control, least: f64| {
-            let title = Words {
-                weight: MEDIUM,
-                ..VALUE
-            };
-            [(fit.width(title, &control.text()) + 28.0).max(least), tall]
+            [
+                (fit.width(PRESSED, &control.text()) + 30.0).max(least),
+                tall,
+            ]
         };
         match (&self.widget, &self.row.input) {
-            (Widget::Switch(control), _) => vec![(control, [46.0 * size, 24.0 * size])],
+            (Widget::Switch(control), _) => vec![(control, [54.0 * size, 30.0 * size])],
             (Widget::Choice(control, _), Input::Choice { options, .. }) => {
                 let widest = options.iter().map(|it| fit.width(VALUE, it));
-                let wide = widest.fold(60.0, f64::max) + 40.0;
+                let wide = widest.fold(60.0, f64::max) + 46.0;
                 vec![(control, [wide.min(300.0 * size), tall])]
             }
+            (Widget::Segments(all, _), _) => (all.iter())
+                .map(|it| {
+                    let wide = fit.width(PRESSED, &it.text()) + 26.0;
+                    (it, [wide.max(38.0 * size), tall])
+                })
+                .collect(),
             (Widget::Slider(control, words), _) => {
                 vec![(control, [180.0, 24.0]), (words, [52.0 * size, tall])]
             }
@@ -142,7 +178,7 @@ impl RowView {
                 vec![(field, [72.0 * size, tall]), (words, [widest + 2.0, tall])]
             }
             (Widget::Shortcut(control, _), Input::Shortcut { listening, .. }) => {
-                let least = fit.width(VALUE, listening) + 28.0;
+                let least = fit.width(PRESSED, listening) + 30.0;
                 vec![(control, button(control, least.max(150.0 * size)))]
             }
             (Widget::Text(field), _) => vec![(field, [240.0 * size, tall])],
@@ -154,7 +190,7 @@ impl RowView {
             (Widget::Button(control), _) => vec![(control, button(control, 0.0))],
             (Widget::Picture(picture, words), Input::Picture { text, side, .. }) => {
                 let wide = (420.0 - side) * size;
-                let height = fit.height(LABEL, text, wide) + 4.0;
+                let height = fit.height(NOTE, text, wide) + 4.0;
                 vec![(picture, [*side, *side]), (words, [wide, height])]
             }
             _ => Vec::new(),
@@ -164,12 +200,18 @@ impl RowView {
     /// Returns the row's height.
     fn lay_out(&self, fit: Fit, x: f64, y: f64, width: f64) -> f64 {
         let parts = self.parts(fit);
-        let across = (parts.iter()).map(|(_, [w, _])| w + GAP / 2.0).sum::<f64>() - GAP / 2.0;
+        // Those of one choice touch each other.
+        let apart = if matches!(self.widget, Widget::Segments(..)) {
+            0.0
+        } else {
+            GAP / 2.0
+        };
+        let across = parts.iter().map(|(_, [w, _])| w + apart).sum::<f64>() - apart;
         let tallest = parts.iter().map(|(_, [_, h])| *h).fold(0.0, f64::max);
         let set = |mut left: f64, top: f64| {
             for (control, [w, h]) in &parts {
                 fit.put(control, left, top + (tallest - h) / 2.0, *w, *h);
-                left += w + GAP / 2.0;
+                left += w + apart;
             }
         };
         let Some(label) = &self.label else {
@@ -189,7 +231,7 @@ impl RowView {
         let text_height = label_height + about_height.map_or(0.0, |h| h + 2.0);
         let under = match (&self.widget, &self.row.input) {
             (Widget::Note(control), Input::Note(text)) => {
-                let height = fit.height(LABEL, text, width - 4.0) + 4.0;
+                let height = fit.height(NOTE, text, width - 4.0) + 4.0;
                 fit.put(control, x, y + PADDING + text_height + 6.0, width, height);
                 height
             }
@@ -238,6 +280,16 @@ impl RowView {
                 picked.set(*at);
                 show_choice(choice, &row.label, options, *at);
             }
+            (
+                Widget::Segments(all, picked),
+                Input::Choice {
+                    picked: at,
+                    options,
+                },
+            ) => {
+                picked.set(*at);
+                show_segments(all, &row.label, options, *at);
+            }
             (Widget::Slider(slider, words), Input::Slider { value, unit, .. }) => {
                 slider.set_value(*value);
                 words.set_text(&amount(*value, unit));
@@ -279,6 +331,12 @@ impl RowView {
             | Widget::Shortcut(it, _)
             | Widget::Text(it)
             | Widget::Button(it) => vec![it],
+            // The one picked first: it is where the keyboard goes.
+            Widget::Segments(all, picked) => {
+                let first = all.get(picked.get());
+                let rest = all.iter().filter(|it| Some(*it) != first);
+                first.into_iter().chain(rest).collect()
+            }
             Widget::Secret(it, remove) => std::iter::once(it).chain(remove).collect(),
             Widget::Note(_) | Widget::Squares(_) | Widget::Picture(..) => Vec::new(),
         }
@@ -303,7 +361,10 @@ impl RowView {
     fn shown(&self) -> Input {
         match (&self.widget, &self.row.input) {
             (Widget::Switch(switch), _) => Input::Switch(switch.is_checked()),
-            (Widget::Choice(_, picked), Input::Choice { options, .. }) => Input::Choice {
+            (
+                Widget::Choice(_, picked) | Widget::Segments(_, picked),
+                Input::Choice { options, .. },
+            ) => Input::Choice {
                 options: options.clone(),
                 picked: picked.get(),
             },
@@ -345,6 +406,21 @@ fn show_choice(choice: &Control, label: &str, options: &[String], at: usize) {
     let picked = options.get(at).map(String::as_str).unwrap_or_default();
     choice.set_text(picked);
     choice.set_name(&format!("{label}, {picked}"));
+}
+
+fn show_segments(all: &[Control], label: &str, options: &[String], picked: usize) {
+    for (at, (segment, option)) in all.iter().zip(options).enumerate() {
+        segment.set_checked(at == picked);
+        // The arrows go from one to the next.
+        segment.set_tab_stop(at == picked);
+        segment.set_name(&format!("{label}, {option}"));
+    }
+}
+
+/// Few and short enough to show them all side by side.
+fn in_sight(options: &[String]) -> bool {
+    let letters: usize = options.iter().map(|option| option.chars().count()).sum();
+    (2..=3).contains(&options.len()) && letters <= 26
 }
 
 impl Shared {
@@ -399,11 +475,21 @@ impl Shared {
             let Some(row) = built.rows.get(at) else {
                 return;
             };
-            if let (Widget::Choice(choice, picked), Input::Choice { options, .. }) =
-                (&row.widget, &row.row.input)
-            {
-                picked.set(option);
-                show_choice(choice, &row.row.label, options, option);
+            let Input::Choice { options, .. } = &row.row.input else {
+                return;
+            };
+            match &row.widget {
+                Widget::Choice(choice, picked) => {
+                    picked.set(option);
+                    show_choice(choice, &row.row.label, options, option);
+                }
+                Widget::Segments(all, picked) => {
+                    if picked.replace(option) == option {
+                        return;
+                    }
+                    show_segments(all, &row.row.label, options, option);
+                }
+                _ => return,
             }
         }
         self.changed(at, Change::Pick(option));
@@ -557,6 +643,16 @@ impl Shared {
                 }
                 true
             }
+            (Some(Kind::Segment { .. }), VK_LEFT | VK_RIGHT) => {
+                let at = self.focused_place();
+                at.inspect(|at| self.pick_beside(*at, key == VK_RIGHT));
+                true
+            }
+            // Without another button to press, the way ahead.
+            (None, VK_RETURN) if self.is_guide => {
+                let next = self.next_step();
+                next.is_some_and(|next| next.press())
+            }
             (Some(Kind::Field { .. }), VK_RETURN) => {
                 let at = self.focused_place();
                 at.inspect(|at| self.finished_typing(*at));
@@ -570,6 +666,34 @@ impl Shared {
             }
             _ => false,
         }
+    }
+
+    fn pick_beside(&self, at: usize, after: bool) {
+        let next = {
+            let built = self.built.borrow();
+            let Some(Widget::Segments(all, picked)) = built.rows.get(at).map(|row| &row.widget)
+            else {
+                return;
+            };
+            let next = if after {
+                picked.get() + 1
+            } else {
+                picked.get().wrapping_sub(1)
+            };
+            let Some(control) = all.get(next) else { return };
+            kit::set_keyboard(true);
+            control.focus();
+            next
+        };
+        self.pick(at, next);
+    }
+
+    /// The button that leads on through a guide.
+    fn next_step(&self) -> Option<Control> {
+        let built = self.built.borrow();
+        let id = built.page.steps.next.as_ref()?.id;
+        let row = built.rows.iter().find(|row| row.row.id == id)?;
+        row.controls().first().map(|it| (*it).clone())
     }
 
     /// The place of the row whose control has the keyboard.
@@ -594,18 +718,96 @@ impl Shared {
         }
     }
 
+    fn show_signs(&self) {
+        let signs = self.signs.borrow();
+        for (tab, sign) in self.tabs.borrow().iter().zip(&*signs) {
+            tab.set_sign(*sign);
+        }
+    }
+
+    /// The landscape of a guide, with this step's pet in it. The land comes from where the page
+    /// was, and the pet jumps; another one in the same place falls into it.
+    fn show_scene(&self, scene: &Scene, step: usize) {
+        let Some(scenery) = self.scenery.get() else {
+            return;
+        };
+        let of = |tall: bool| usize::from(!tall);
+        let before = self.tall.replace(scene.tall);
+        let is_other = scenery.set_pet(scene.pet.as_ref(), SCENE_BODY[of(scene.tall)]);
+        self.lay_out();
+        let moved = scenery.go_to(step, SCENE[of(before)] - SCENE[of(scene.tall)]);
+        if is_other && !moved {
+            scenery.arrive(Arrival::Fall(300.0), 300.0);
+        }
+    }
+
+    /// The hills under the tabs, when there is room for them.
+    fn lay_out_tabs(&self, scale: f64, height: f64) {
+        let tabs = self.tabs.borrow();
+        let count = tabs.len().max(1) as f64;
+        let [least, most] = TAB;
+        let has_hills = height - ABOVE_TABS - count * least >= HILLS;
+        let hills = if has_hills { HILLS } else { 0.0 };
+        // All of them always show.
+        let each = most.min((height - ABOVE_TABS - hills) / count);
+        for (at, tab) in tabs.iter().enumerate() {
+            let y = ABOVE_TABS + at as f64 * each;
+            put(tab, 12.0, y, SIDEBAR - 24.0, each - 1.0, scale, 1.0);
+        }
+        if let Some(scenery) = self.scenery.get() {
+            let area = Rect {
+                x: 0.0,
+                y: height - hills,
+                w: SIDEBAR,
+                h: hills,
+            };
+            scenery.place(area, scale);
+        }
+    }
+
+    /// The way back at the left of the page, the way ahead at its right.
+    fn lay_out_steps(&self, built: &Built, fit: Fit, [width, height]: [f64; 2]) {
+        let find = |row: &Option<PageRow>| {
+            let id = row.as_ref()?.id;
+            let row = built.rows.iter().find(|view| view.row.id == id)?;
+            let control = *row.controls().first()?;
+            Some((control, fit.width(PRESSED, &control.text()) + 32.0))
+        };
+        let steps = &built.page.steps;
+        // In line with the page, which has its bar beside it.
+        let (left, inner) = column(width - BAR);
+        let tall = (STEP * fit.size).min(STEPS);
+        let y = height - STEPS + (STEPS - tall) / 2.0;
+        if let Some((back, wide)) = find(&steps.back) {
+            fit.put(back, left, y, wide, tall);
+        }
+        let mut right = left + inner;
+        for (step, wide) in [find(&steps.next), find(&steps.skip)].into_iter().flatten() {
+            right -= wide;
+            fit.put(step, right, y, wide, tall);
+            right -= GAP / 2.0;
+        }
+    }
+
     fn lay_out(&self) {
         let Some(screen) = self.screen.get() else {
             return;
         };
         let scale = screen.scale();
-        let [_, h] = screen.size();
-        let tabs = self.tabs.borrow();
-        // All of them always show.
-        let each = TAB.min((h - 20.0) / tabs.len().max(1) as f64);
-        for (at, tab) in tabs.iter().enumerate() {
-            let y = 10.0 + at as f64 * each;
-            put(tab, 8.0, y, SIDEBAR - 16.0, each - 4.0, scale, 1.0);
+        let [w, h] = screen.size();
+        if self.is_guide {
+            let above = SCENE[usize::from(!self.tall.get())];
+            screen.set_room(above, STEPS);
+            if let Some(scenery) = self.scenery.get() {
+                let area = Rect {
+                    w,
+                    h: above,
+                    ..Rect::default()
+                };
+                scenery.place(area, scale);
+            }
+        } else {
+            self.lay_out_tabs(scale, h);
         }
         let Ok(built) = self.built.try_borrow() else {
             return;
@@ -614,6 +816,9 @@ impl Shared {
             scale,
             size: built.size.max(0.1),
         };
+        if self.is_guide {
+            self.lay_out_steps(&built, fit, [w, h]);
+        }
         screen.lay_out(|width| {
             let (height, marks) = built.lay_out(fit, width);
             self.height.set(height);
@@ -622,12 +827,18 @@ impl Shared {
     }
 }
 
+/// Where the sections begin on a page this wide, and their width.
+fn column(width: f64) -> (f64, f64) {
+    let inner = (width - 2.0 * MARGIN).clamp(200.0, COLUMN);
+    (((width - inner) / 2.0).max(MARGIN), inner)
+}
+
 impl Built {
     fn lay_out(&self, fit: Fit, width: f64) -> (f64, Vec<Mark>) {
         let mut marks = Vec::new();
-        let inner = (width - 2.0 * MARGIN).clamp(200.0, COLUMN);
-        let left = ((width - inner) / 2.0).max(MARGIN);
-        let mut y = MARGIN * 0.75;
+        let (left, inner) = column(width);
+        // The top of the window is over a page that has no landscape.
+        let mut y = if self.page.scene.is_some() { 20.0 } else { 4.0 };
         for (line, words) in &self.heading {
             let height = fit.height(*words, &line.text(), inner);
             fit.put(line, left, y, inner, height);
@@ -646,13 +857,13 @@ impl Built {
                 let Some(row) = rows.next() else { break };
                 if at > 0 {
                     marks.push(Mark::Line(Rect {
-                        x: left + PADDING,
+                        x: left,
                         y,
-                        w: inner - 2.0 * PADDING,
+                        w: inner,
                         h: 1.0,
                     }));
                 }
-                y += row.lay_out(fit, left + PADDING, y, inner - 2.0 * PADDING);
+                y += row.lay_out(fit, left + ACROSS, y, inner - 2.0 * ACROSS);
             }
             let card = Rect {
                 x: left,
@@ -689,9 +900,17 @@ fn draw_svg(canvas: &mut Canvas, from: [f64; 2], size: [f64; 2], tree: &usvg::Tr
     }
 }
 
-fn row_view(own: &Weak<Shared>, page: HWND, row: &PageRow, at: usize, size: f64) -> RowView {
+/// `step` is the look of a button of a guide, which is under the page.
+fn row_view(
+    own: &Weak<Shared>,
+    page: HWND,
+    row: &PageRow,
+    at: usize,
+    size: f64,
+    step: Option<Kind>,
+) -> RowView {
     // A button that says what its row says needs no label.
-    let bare = matches!(&row.input, Input::Button(title) if *title == row.label);
+    let bare = step.is_some() || matches!(&row.input, Input::Button(title) if *title == row.label);
     let label = |words, text: &str| Control::new(page, Kind::Label(words), Back::Card, text);
     // The label comes last before its control: that is where screen readers look for its name.
     let description =
@@ -724,8 +943,13 @@ fn row_view(own: &Weak<Shared>, page: HWND, row: &PageRow, at: usize, size: f64)
     };
     let press = |title: &str, react: fn(&Shared, usize)| {
         let own = own.clone();
-        let kind = Kind::Button { strong: false };
-        Control::new(page, kind, Back::Card, title).on(move |event| {
+        let kind = step.unwrap_or(Kind::Button { strong: false });
+        let back = if step.is_some() {
+            Back::Window
+        } else {
+            Back::Card
+        };
+        Control::new(page, kind, back, title).on(move |event| {
             if let (Event::Press, Some(shared)) = (event, own.upgrade()) {
                 react(&shared, at);
             }
@@ -738,6 +962,23 @@ fn row_view(own: &Weak<Shared>, page: HWND, row: &PageRow, at: usize, size: f64)
                     shared.flip(at);
                 }
             })))
+        }
+        Input::Choice { picked, options } if in_sight(options) => {
+            let last = options.len() - 1;
+            let segment = |(place, title): (usize, &String)| {
+                let own = own.clone();
+                let kind = Kind::Segment {
+                    first: place == 0,
+                    last: place == last,
+                };
+                Control::new(page, kind, Back::Card, title).on(move |event| {
+                    if let (Event::Press, Some(shared)) = (event, own.upgrade()) {
+                        shared.pick(at, place);
+                    }
+                })
+            };
+            let all = options.iter().enumerate().map(segment).collect();
+            Widget::Segments(all, Cell::new(*picked))
         }
         Input::Choice { picked, .. } => {
             let choice = control(Kind::Choice, "", |shared, at, event| {
@@ -833,7 +1074,7 @@ fn row_view(own: &Weak<Shared>, page: HWND, row: &PageRow, at: usize, size: f64)
 }
 
 fn quote(page: HWND, text: &str) -> Control {
-    let control = Control::new(page, Kind::Quote(LABEL), Back::Card, "");
+    let control = Control::new(page, Kind::Quote(NOTE), Back::Card, "");
     control.set_text(text);
     control
 }
@@ -855,12 +1096,25 @@ fn build(own: &Weak<Shared>, screen: &Screen, page: &Page, size: f64) -> Built {
         let title = (!section.title.is_empty()).then(|| label(SECTION, &section.title));
         for row in &section.rows {
             let at = built.rows.len();
-            built.rows.push(row_view(own, window, row, at, size));
+            (built.rows).push(row_view(own, window, row, at, size, None));
         }
         built.sections.push(SectionView {
             title,
             rows: section.rows.len(),
         });
+    }
+    let steps = &page.steps;
+    let looks = [
+        (&steps.back, Kind::Button { strong: false }),
+        (&steps.skip, Kind::Quiet),
+        (&steps.next, Kind::Button { strong: true }),
+    ];
+    for (row, look) in looks {
+        if let Some(row) = row {
+            let at = built.rows.len();
+            let view = row_view(own, screen.window(), row, at, size, Some(look));
+            built.rows.push(view);
+        }
     }
     built
 }
@@ -879,9 +1133,35 @@ impl SettingsWindow {
         frame: Option<Rect>,
         on_event: impl Fn(SettingsEvent) + 'static,
     ) -> Self {
+        Self::made(mtm, title, tabs, frame, on_event, false)
+    }
+
+    /// The same without tabs: steps that grow in a landscape over the page.
+    pub fn guide(
+        mtm: MainThreadMarker,
+        title: &str,
+        steps: &[String],
+        on_event: impl Fn(SettingsEvent) + 'static,
+    ) -> Self {
+        Self::made(mtm, title, steps, None, on_event, true)
+    }
+
+    fn made(
+        mtm: MainThreadMarker,
+        title: &str,
+        tabs: &[String],
+        frame: Option<Rect>,
+        on_event: impl Fn(SettingsEvent) + 'static,
+        is_guide: bool,
+    ) -> Self {
+        let (size, least, side) = if is_guide {
+            (GUIDE_SIZE, GUIDE_MIN, 0.0)
+        } else {
+            (SIZE, MIN_SIZE, SIDEBAR)
+        };
         let works = work_areas(mtm);
         let work = works.first().copied().unwrap_or_default();
-        let [w, h] = [SIZE[0].min(work.w), SIZE[1].min(work.h)];
+        let [w, h] = [size[0].min(work.w), size[1].min(work.h)];
         let middle = Rect {
             x: work.x + ((work.w - w) / 2.0).round(),
             y: work.y + ((work.h - h) / 2.0).round(),
@@ -895,6 +1175,11 @@ impl SettingsWindow {
             mtm,
             on_event: Box::new(on_event),
             screen: OnceCell::new(),
+            scenery: OnceCell::new(),
+            is_guide,
+            tall: Cell::new(true),
+            pet: RefCell::default(),
+            signs: RefCell::default(),
             tabs: RefCell::default(),
             titles: RefCell::default(),
             tab: Cell::new(None),
@@ -921,7 +1206,10 @@ impl SettingsWindow {
         };
         let own: Weak<Shared> = Rc::downgrade(&shared);
         let key = move |message: &MSG| own.upgrade().is_some_and(|it| it.key(message));
-        let screen = Screen::new(mtm, title, frame, MIN_SIZE, SIDEBAR, said, key);
+        let screen = Screen::new(mtm, title, frame, least, side, said, key);
+        let caption = is_guide.then(|| screen.caption());
+        let scenery = Scenery::new(mtm, screen.window(), caption);
+        let _ = shared.scenery.set(scenery);
         let _ = shared.screen.set(screen);
         let window = Self { shared };
         window.set_tabs(title, tabs);
@@ -932,17 +1220,23 @@ impl SettingsWindow {
     /// a page of another shape is made again, at the same scroll position within a tab.
     /// `scale` is the text size, 1 for the system's.
     pub fn show_page(&self, tab: usize, page: &Page, scale: f64) {
-        let page = &page.plain();
         let shared = &self.shared;
+        let before = shared.tab.get();
         let same_tab = shared.tab.replace(Some(tab)) == Some(tab);
         shared.show_tab();
+        // It may move otherwise than before.
+        if let Some(scene) = &page.scene {
+            shared.show_scene(scene, tab);
+        } else {
+            self.show_side_pet();
+        }
         let same = {
             let built = shared.built.borrow();
             built.size == scale && page_shape(&built.page) == page_shape(page)
         };
         if same_tab && same {
             let mut built = shared.built.borrow_mut();
-            let rows = page.sections.iter().flat_map(|section| &section.rows);
+            let rows = page.rows();
             let listening = shared.listening.get();
             for (at, (view, row)) in built.rows.iter_mut().zip(rows).enumerate() {
                 if listening != Some(at) && (view.row != *row || view.shown() != row.input) {
@@ -984,6 +1278,13 @@ impl SettingsWindow {
             screen.scroll_to_top();
         }
         shared.lay_out();
+        if !same_tab && before.is_some() && screen.is_visible() {
+            screen.page_comes(0.0, 14.0);
+            // The keyboard was on a button of the step before.
+            if shared.is_guide && kit::focused_kind().is_none() {
+                shared.next_step().inspect(Control::focus);
+            }
+        }
         if let Some(id) = focused {
             self.with_row(id, |row| {
                 if let Some(control) = row.controls().first() {
@@ -993,21 +1294,31 @@ impl SettingsWindow {
         }
     }
 
-    /// The guide, which here has the list of its steps at the side and no landscape.
-    pub fn guide(
-        mtm: MainThreadMarker,
-        title: &str,
-        steps: &[String],
-        on_event: impl Fn(SettingsEvent) + 'static,
-    ) -> Self {
-        Self::new(mtm, title, steps, None, on_event)
+    /// A drawing before the title of each tab, by the names of the shared pages.
+    pub fn set_signs(&self, signs: &[&str]) {
+        let signs = signs.iter().map(|name| sign_of(name)).collect();
+        self.shared.signs.replace(signs);
+        self.shared.show_signs();
     }
 
-    /// Not drawn here.
-    pub fn set_signs(&self, _signs: &[&str]) {}
+    /// Stands under the tabs.
+    pub fn set_pet(&self, pet: Option<&Portrait>) {
+        self.shared.pet.replace(pet.cloned());
+        self.show_side_pet();
+    }
 
-    /// Not drawn here.
-    pub fn set_pet(&self, _pet: Option<&crate::Portrait>) {}
+    fn show_side_pet(&self) {
+        let shared = &self.shared;
+        if shared.is_guide {
+            return;
+        }
+        if let Some(scenery) = shared.scenery.get() {
+            let is_other = scenery.set_pet(shared.pet.borrow().as_ref(), SIDE_BODY);
+            if is_other && shared.screen().is_visible() {
+                scenery.arrive(Arrival::Pop, 0.0);
+            }
+        }
+    }
 
     /// Its words in another language, or with other tabs.
     pub fn set_tabs(&self, title: &str, tabs: &[String]) {
@@ -1018,6 +1329,18 @@ impl SettingsWindow {
             return;
         }
         shared.titles.replace(tabs.to_vec());
+        if shared.is_guide {
+            let own = Rc::downgrade(shared);
+            let press = move |at: usize| {
+                if let Some(shared) = own.upgrade() {
+                    shared.pick_tab(at);
+                }
+            };
+            if let Some(scenery) = shared.scenery.get() {
+                scenery.set_steps(tabs, press);
+            }
+            return shared.lay_out();
+        }
         let made: Vec<Control> = (tabs.iter().enumerate())
             .map(|(at, title)| {
                 let own = Rc::downgrade(shared);
@@ -1030,16 +1353,33 @@ impl SettingsWindow {
             .collect();
         let old = shared.tabs.replace(made);
         old.iter().for_each(Control::remove);
+        shared.show_signs();
         shared.show_tab();
         shared.lay_out();
     }
 
     /// In front, with the keyboard.
     pub fn open(&self) {
-        self.shared.screen().open();
-        // SAFETY: a plain question.
+        let screen = self.shared.screen();
+        let scenery = self.shared.scenery.get();
+        let comes = !screen.is_visible();
+        if comes {
+            scenery.inspect(|scenery| scenery.enter());
+            let (wait, far) = if self.shared.is_guide {
+                (550.0, 22.0)
+            } else {
+                (0.0, 14.0)
+            };
+            screen.page_comes(wait, far);
+        }
+        screen.open();
+        if comes {
+            scenery.inspect(|scenery| scenery.wake());
+        }
         let nothing = kit::focused_kind().is_none();
-        if nothing {
+        if nothing && self.shared.is_guide {
+            self.shared.next_step().inspect(Control::focus);
+        } else if nothing {
             let tab = {
                 let tabs = self.shared.tabs.borrow();
                 tabs.get(self.shared.tab.get().unwrap_or(0)).cloned()
@@ -1117,7 +1457,9 @@ impl SettingsWindow {
                 (Widget::Switch(switch), Change::Flag(on)) => {
                     (switch.is_checked() != *on).then(|| Do::Press(switch.clone()))
                 }
-                (Widget::Choice(..), Change::Pick(option)) => Some(Do::Pick(at, *option)),
+                (Widget::Choice(..) | Widget::Segments(..), Change::Pick(option)) => {
+                    Some(Do::Pick(at, *option))
+                }
                 (Widget::Slider(slider, _), Change::Amount(amount)) => {
                     Some(Do::Slide(slider.clone(), *amount))
                 }
@@ -1168,6 +1510,34 @@ impl SettingsWindow {
     pub fn window(&self) -> isize {
         self.shared.screen().window() as isize
     }
+}
+
+/// The system's own sign for a name from the shared pages, which are those of macOS.
+fn sign_of(name: &str) -> Sign {
+    Sign::Letter(match name {
+        "" => return Sign::None,
+        "pawprint" => return Sign::Pet,
+        "slider.horizontal.3" => "\u{E9E9}",
+        "speedometer" => "\u{EC4A}",
+        "person.2" => "\u{E716}",
+        "bell" => "\u{EA8F}",
+        "rectangle.stack" => "\u{E756}",
+        "checkmark.shield" => "\u{EA18}",
+        "powerplug" => "\u{E95F}",
+        "paintpalette" => "\u{E790}",
+        "speaker.wave.2" => "\u{E767}",
+        "keyboard" => "\u{E765}",
+        "server.rack" => "\u{E977}",
+        "iphone" => "\u{E8EA}",
+        "paperplane" => "\u{E724}",
+        "number" => "\u{E8BD}",
+        "gamecontroller" => "\u{E7FC}",
+        "bubble.left.and.bubble.right" => "\u{E8F2}",
+        "chart.bar" => "\u{E9D2}",
+        "stethoscope" => "\u{E9D9}",
+        "info.circle" => "\u{E946}",
+        _ => "\u{EA3A}",
+    })
 }
 
 /// Enough of it to grab is on some display.

@@ -114,6 +114,20 @@ pub fn photo(window: isize, name: &str) {
     }
 }
 
+/// What the system would call this place of a window, given in points from its corner.
+pub fn place_at(window: isize, [x, y]: [f64; 2]) -> isize {
+    let scale = scale(window);
+    // SAFETY: questions about our own window.
+    unsafe {
+        let mut area = RECT::default();
+        GetWindowRect(window as HWND, &mut area);
+        let x = area.left + (x * scale) as i32;
+        let y = area.top + (y * scale) as i32;
+        let at = (y << 16) | (x & 0xffff);
+        SendMessageW(window as HWND, WM_NCHITTEST, 0, at as LPARAM)
+    }
+}
+
 pub fn in_front() -> isize {
     // SAFETY: a plain question.
     unsafe { GetForegroundWindow() as isize }

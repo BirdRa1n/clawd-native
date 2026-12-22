@@ -18,6 +18,7 @@ pub fn bubble(mtm: MainThreadMarker) {
         allow: "Allow".into(),
         deny: "Deny".into(),
         suggestions,
+        pet: None,
     };
     let chosen = Rc::new(RefCell::new(Vec::new()));
     let seen = chosen.clone();
@@ -42,6 +43,16 @@ pub fn bubble(mtm: MainThreadMarker) {
     assert!(one < two && two < many, "{one} {two} {many}");
     assert_eq!(many, more);
     assert!(plain.size()[1] < h, "a suggestion adds a row");
+    // A pet that cannot be read takes no room.
+    let unread = BubbleText {
+        pet: Some(Portrait {
+            dir: std::env::temp_dir().join("clawd-no-such-drawing"),
+            canvas: [0.0, 0.0, 10.0, 10.0],
+            body: [2.0, 2.0, 6.0, 6.0],
+        }),
+        ..text(Vec::new())
+    };
+    assert_eq!(Bubble::new(mtm, &unread, |_| {}).size(), plain.size());
 
     bubble.show(Rect {
         x: 100.0,
@@ -56,7 +67,7 @@ pub fn bubble(mtm: MainThreadMarker) {
     assert_ne!(in_front(), bubble.window());
 
     // A real click on the button at the bottom.
-    click(bubble.window(), [w / 2.0, h - 24.0]);
+    click(bubble.window(), [80.0, h - 36.0]);
     run_for(mtm, Duration::from_millis(80));
     assert!(!bubble.is_key(), "nor after a click");
     bubble.click(BubbleChoice::Allow);

@@ -6,13 +6,14 @@
 
 use super::bubble::{BUTTON_HEIGHT, GAP, PADDING, WIDTH};
 use super::kit::{
-    self, BIG, BODY, Back, CAPTION, CHECK_ROOM, Control, Event, Kind, Words, is_down,
+    self, ABOUT, BIG, BODY, Back, CAPTION, CHOICE, CHOICE_ROOM, Control, Event, Kind, Words,
+    is_down,
 };
 use super::main_loop::MainThreadMarker;
-use super::popup::{Placed, Popup};
+use super::popup::{Placed, Popup, inside};
 use super::rich_text::RichText;
 use super::scale::{scaled, text_scale};
-use crate::{FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult, Rect};
+use crate::{FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult, Portrait, Rect};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 use windows_sys::Win32::UI::Controls::EM_REPLACESEL;
@@ -24,7 +25,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 const TEXT_LINES: u32 = 6;
-const FIELD_HEIGHT: f64 = 26.0;
+const FIELD_HEIGHT: f64 = 32.0;
 
 #[derive(Default)]
 struct Page {
@@ -307,7 +308,7 @@ impl Layout {
     fn fit(&self, scale: f64, words: f64) {
         self.placed.fit(scale, words);
         for (text, area) in &*self.texts.borrow() {
-            text.place(*area, scale, words);
+            text.place(inside(*area), scale, words);
         }
     }
 }
@@ -362,7 +363,7 @@ fn build(
         field.set_placeholder(placeholder);
         field
     };
-    for item in items {
+    for (at, item) in items.iter().enumerate() {
         match item {
             FormItem::Caption(text) | FormItem::Title(text) => {
                 let words = if matches!(item, FormItem::Caption(_)) {
@@ -373,7 +374,10 @@ fn build(
                 let h = height(words, text, inner, None);
                 let label = Control::new(window, Kind::Label(words), Back::Card, text);
                 put(&mut page, label, area(0.0, y, inner, h), false);
-                y += h + scaled(GAP);
+                // The caption belongs to the title under it.
+                let over_title =
+                    words == CAPTION && matches!(items.get(at + 1), Some(FormItem::Title(_)));
+                y += h + if over_title { 0.0 } else { scaled(GAP) };
             }
             FormItem::Text(text) => {
                 let words = BODY.wrapped();
@@ -416,35 +420,24 @@ fn build(
                             shared.clicked(index);
                         }
                     });
-                    let words = kit::words(13.0, super::text::REGULAR, kit::Ink::Text).wrapped();
-                    let room = inner - scaled(CHECK_ROOM);
-                    let h = height(words, text, room, Some(4)).max(scaled(20.0));
-                    popup.hints.set(choice.window(), about);
+                    let [left, right, down] = CHOICE_ROOM.map(scaled);
+                    let room = inner - left - right;
+                    let mut h = height(CHOICE, text, room, Some(4)) + 2.0 * down;
+                    if !about.is_empty() {
+                        h += height(ABOUT, about, room, None);
+                        choice.set_about(about);
+                        choice.set_name(&format!("{text}, {about}"));
+                    }
                     page.labels.push(text.clone());
                     page.choices.push(choice.clone());
                     put(&mut page, choice, area(0.0, y, inner, h), false);
-                    y += h + scaled(GAP);
-                    if !about.is_empty() {
-                        let h = height(CAPTION, about, room, None);
-                        let line = Control::new(window, Kind::Label(CAPTION), Back::Card, about)
-                            .on(|_| {});
-                        popup.hints.set(line.window(), about);
-                        y -= scaled(GAP) / 2.0;
-                        put(&mut page, line, area(scaled(CHECK_ROOM), y, room, h), false);
-                        y += h + scaled(GAP);
-                    }
+                    y += h + scaled(GAP) * 0.75;
                 }
                 if let Some((_, placeholder)) = other {
                     let field = field(placeholder, false);
-                    let room = inner - scaled(CHECK_ROOM);
                     let h = scaled(FIELD_HEIGHT);
                     page.other = Some(field.clone());
-                    put(
-                        &mut page,
-                        field,
-                        area(scaled(CHECK_ROOM), y, room, h),
-                        false,
-                    );
+                    put(&mut page, field, area(0.0, y, inner, h), false);
                     y += h + scaled(GAP);
                 }
             }
@@ -487,16 +480,6 @@ fn build(
 }
 
 impl Form {
-    /// The pet is not drawn here.
-    pub fn with_pet(
-        mtm: MainThreadMarker,
-        pages: &[FormPage],
-        _pet: Option<&crate::Portrait>,
-        on_finish: impl Fn(FormResult) + 'static,
-    ) -> Self {
-        Self::new(mtm, pages, on_finish)
-    }
-
     /// Made hidden, on the first page; [`Form::show`] puts it on screen. `on_finish` is called
     /// once, for the first button that finishes.
     pub fn new(
@@ -504,9 +487,19 @@ impl Form {
         pages: &[FormPage],
         on_finish: impl Fn(FormResult) + 'static,
     ) -> Self {
+        Self::with_pet(mtm, pages, None, on_finish)
+    }
+
+    /// The same, with this pet standing on it.
+    pub fn with_pet(
+        mtm: MainThreadMarker,
+        pages: &[FormPage],
+        pet: Option<&Portrait>,
+        on_finish: impl Fn(FormResult) + 'static,
+    ) -> Self {
         let slot: Rc<OnceCell<Weak<Shared>>> = Rc::default();
         let own = slot.clone();
-        let popup = Popup::new(mtm, [scaled(WIDTH), 100.0], move |message| {
+        let popup = Popup::new(mtm, [scaled(WIDTH), 100.0], pet, move |message| {
             let shared = own.get().and_then(Weak::upgrade);
             shared.is_some_and(|shared| shared.key(message))
         });
@@ -539,6 +532,7 @@ impl Form {
             shared.pages.borrow_mut().push(page);
         }
         layout.fit(popup.scale(), text_scale());
+        let above = popup.above();
         if !pages.is_empty() {
             shared.show_page(0);
         }
@@ -547,7 +541,7 @@ impl Form {
             shared,
             layout,
             words: text_scale(),
-            size: [scaled(WIDTH), height],
+            size: [scaled(WIDTH), height + above],
         }
     }
 

@@ -4,7 +4,7 @@
 use super::kit::{self, Back, Control, Event, Ink, Kind, Side, Words, is_down, words};
 use super::main_loop::MainThreadMarker;
 use super::screen::{Mark, Said, Screen, put};
-use super::text::{BOLD, REGULAR, sign};
+use super::text::{BOLD, HEAVY, REGULAR, sign};
 use crate::screens::board_shape;
 use crate::{Board, Card, CardAction, DashboardEvent, Rect};
 use clawd_core::dashboard::DigitKey;
@@ -17,18 +17,18 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     HWND_TOP, MSG, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WM_KEYDOWN, WM_KEYUP,
 };
 
-const MARGIN: f64 = 14.0;
-const PADDING: f64 = 10.0;
+const MARGIN: f64 = 16.0;
+const PADDING: f64 = 14.0;
 const GAP: f64 = 8.0;
-const ICON: f64 = 28.0;
+const ICON: f64 = 32.0;
 const DOT: f64 = 7.0;
 const SMALL_BUTTON: f64 = 22.0;
-const BUTTON: f64 = 26.0;
+const BUTTON: f64 = 30.0;
 /// Under this width a card's button goes below its words.
 const WIDE: f64 = 400.0;
 
-const TITLE: Words = words(13.0, BOLD, Ink::Text);
-const LINE: Words = words(11.0, REGULAR, Ink::Muted);
+const TITLE: Words = words(14.0, BOLD, Ink::Text);
+const LINE: Words = words(12.0, REGULAR, Ink::Muted);
 const TAG: Words = Words {
     fixed: true,
     ..words(10.0, REGULAR, Ink::Faint)
@@ -180,8 +180,8 @@ impl CardView {
 
         let tall = BUTTON * size;
         let wide = |button: &Control| {
-            let title = words(13.0, 500, Ink::Text);
-            title.width(&button.text(), fit.dense()) * size + 26.0
+            let title = words(kit::BUTTON_SIZE, BOLD, Ink::Text);
+            title.width(&button.text(), fit.dense()) * size + 30.0
         };
         let widest = self.buttons.iter().map(wide).fold(0.0, f64::max);
         let stacked = self.buttons.len() as f64 * (tall + 4.0);
@@ -310,7 +310,7 @@ fn choice_width(options: &[String], fit: &Fit) -> f64 {
     let widest = (options.iter())
         .map(|it| font.width(it, fit.dense()) * fit.size)
         .fold(0.0, f64::max);
-    widest + 38.0
+    widest + 44.0
 }
 
 /// How points become pixels, and how large the words are.
@@ -555,7 +555,7 @@ impl Built {
     fn lay_out(&self, fit: &Fit, width: f64) -> (f64, Vec<Mark>) {
         let inner = width - 2.0 * MARGIN;
         let mut marks = Vec::new();
-        let mut y = MARGIN;
+        let mut y = GAP / 2.0;
         if !self.empty.is_empty() {
             y += 40.0;
         }
@@ -660,9 +660,9 @@ fn build(own: &Weak<Shared>, screen: &Screen, board: &Board) -> Built {
         (board.empty.iter().enumerate())
             .map(|(at, text)| {
                 let words = if at == 0 {
-                    words(14.0, BOLD, Ink::Text)
+                    words(17.0, HEAVY, Ink::Text)
                 } else {
-                    words(12.0, REGULAR, Ink::Muted)
+                    words(13.0, REGULAR, Ink::Muted)
                 };
                 let words = words.wrapped().at(Side::Middle);
                 let kind = Kind::Label(words);
@@ -727,8 +727,8 @@ impl Dashboard {
                 let board = &shared.built.borrow().board;
                 let palette = super::palette::Palette::now();
                 let area = [-x, -y, w, h];
-                canvas.fill_round(area, 8.0 * scale, palette.card);
-                canvas.stroke_round(area, 8.0 * scale, palette.accent, scale);
+                canvas.fill_round(area, 12.0 * scale, palette.card);
+                canvas.stroke_round(area, 12.0 * scale, palette.accent, scale);
                 let words = board.notice.as_deref().unwrap_or_default();
                 let font = NOTICE.font(scale * board.scale);
                 let how = super::text::ONE_LINE | super::text::DT_CENTER;
@@ -757,6 +757,7 @@ impl Dashboard {
             format!("{} — {}", board.title, board.count)
         };
         screen.set_title(&title);
+        screen.show_title(&title);
         let editing = {
             let editing = shared.editing.borrow();
             editing.as_ref().map(|it| it.session.clone())
@@ -861,7 +862,11 @@ impl Dashboard {
 
     /// In front with the keyboard.
     pub fn open(&self) {
-        self.shared.screen().open();
+        let screen = self.shared.screen();
+        if !screen.is_visible() {
+            screen.page_comes(0.0, 18.0);
+        }
+        screen.open();
     }
 
     /// Gives the keyboard back to the window that had it, and stays on screen.

@@ -1,6 +1,6 @@
 //! The Dashboard and Settings: their controls, what they report, and their keys.
 
-use crate::look::{photo, show};
+use crate::look::{photo, place_at, show};
 use clawd_core::dashboard::DigitKey;
 use clawd_core::hud::Badge;
 use platform::windows::*;
@@ -501,4 +501,85 @@ pub fn settings(mtm: MainThreadMarker) {
     };
     let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(far), |_| {});
     assert!(window.frame().x < 80_000.0);
+}
+
+/// The steps in the landscape, the buttons under the page, and the top of the window.
+pub fn guide(mtm: MainThreadMarker) {
+    let seen: Rc<RefCell<Vec<SettingsEvent>>> = Rc::default();
+    let heard = seen.clone();
+    let steps = ["Hello".to_owned(), "Tools".into(), "Done".into()];
+    let window = SettingsWindow::guide(mtm, "Guide", &steps, move |event| {
+        heard.borrow_mut().push(event);
+    });
+    let button = |id: usize, title: &str| {
+        Some(PageRow {
+            id,
+            label: String::new(),
+            description: String::new(),
+            input: Input::Button(title.into()),
+            enabled: true,
+        })
+    };
+    let page = |step: usize| Page {
+        title: steps[step].clone(),
+        subtitle: "What this step is for".into(),
+        sections: vec![PageSection {
+            title: String::new(),
+            rows: vec![PageRow {
+                id: 0,
+                label: "Language".into(),
+                description: String::new(),
+                input: Input::Choice {
+                    options: vec!["Português".into(), "English".into()],
+                    picked: 0,
+                },
+                enabled: true,
+            }],
+        }],
+        scene: Some(Scene {
+            pet: None,
+            tall: step != 1,
+        }),
+        steps: Steps {
+            back: button(1, "Back").filter(|_| step > 0),
+            skip: button(2, "Skip").filter(|_| step < 2),
+            next: button(3, "Continue"),
+        },
+    };
+    window.show_page(0, &page(0), 1.0);
+    window.open();
+    run_for(mtm, Duration::from_millis(2500));
+    photo(window.window(), "guide");
+
+    // The system asks the window where its buttons are, for the menu of places to snap to.
+    let [caption, smaller, larger, close] = [2, 8, 9, 20];
+    let wide = window.frame().w;
+    let from_right = |x: f64| place_at(window.window(), [wide - x, 16.0]);
+    assert_eq!(
+        [30.0, 80.0, 124.0].map(from_right),
+        [close, larger, smaller]
+    );
+    assert_eq!(from_right(300.0), caption, "it is dragged by its sky");
+
+    let pressed = |row| SettingsEvent::Changed {
+        row,
+        change: Change::Press,
+    };
+    assert_eq!(window.shown(1), None, "nothing is before the first step");
+    assert!(window.act(2, &Change::Press));
+    window.act(0, &Change::Pick(1));
+    window.act(0, &Change::Pick(1));
+    let picked = SettingsEvent::Changed {
+        row: 0,
+        change: Change::Pick(1),
+    };
+    assert_eq!(seen.take(), [pressed(2), picked], "once for each change");
+    window.show_page(1, &page(1), 1.0);
+    run_for(mtm, Duration::from_millis(1200));
+    photo(window.window(), "guide-second");
+    assert_eq!(window.shown(1), Some(Input::Button("Back".into())));
+    assert!(window.act(1, &Change::Press) && window.act(3, &Change::Press));
+    assert_eq!(seen.take(), [pressed(1), pressed(3)]);
+    window.close();
+    assert!(matches!(seen.take()[..], [SettingsEvent::Closed(_)]));
 }

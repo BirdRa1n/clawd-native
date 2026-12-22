@@ -38,6 +38,11 @@ const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Per
 
 /// Whether apps show dark windows now.
 pub fn system_is_dark() -> bool {
+    // To look at both without changing the owner's system.
+    #[cfg(debug_assertions)]
+    if let Some(look) = std::env::var_os("CLAWD_LOOK") {
+        return look == "dark";
+    }
     registry::read_number(PERSONALIZE, "AppsUseLightTheme") == Some(0)
 }
 

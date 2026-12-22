@@ -4,6 +4,7 @@
 //! something visible changes. Between two of them the program sleeps.
 
 use super::canvas::{Canvas, Colour, round};
+use super::motion::{self as moves, Arrival};
 use super::picture::{Affine, Picture, Target, draw};
 use crate::motion;
 use crate::{ColorMatrix, Fade, Rect};
@@ -23,10 +24,10 @@ struct Played {
 }
 
 impl Played {
-    fn new(track: &Track, reach: f64, tolerance: f64) -> Self {
+    fn new(track: &Track, ticks: f64, reach: f64, tolerance: f64) -> Self {
         Self {
             track: track.clone(),
-            held: steps_of(track, motion().pet.ticks(), reach, tolerance),
+            held: steps_of(track, ticks, reach, tolerance),
         }
     }
 
@@ -190,6 +191,8 @@ struct Drawing {
     seen: bool,
     points_per_unit: f64,
     pixels_per_point: f64,
+    /// The clock of its loops, in changes a second.
+    ticks: f64,
     dir: PathBuf,
     tint: Vec<ColorMatrix>,
 }
@@ -201,14 +204,21 @@ impl Drawing {
         area: Rect,
         tint: &[ColorMatrix],
         scale: f64,
+        ticks: f64,
     ) -> io::Result<Self> {
         let [_, _, w, h] = clip.view_box;
         // Keeps the proportions, as a browser does.
         let points_per_unit = (area.w / w).min(area.h / h);
-        let clip = on_ticks_of(clip, motion().pet.ticks());
+        let clip = on_ticks_of(clip, ticks);
         let mut named = HashMap::new();
         let density = points_per_unit * scale;
-        let root = build(&clip.root, dir, tint, 1.0, density, &mut named)?;
+        let making = Making {
+            dir,
+            tint,
+            density,
+            ticks,
+        };
+        let root = build(&clip.root, &making, 1.0, &mut named)?;
         Ok(Self {
             root,
             view_box: clip.view_box,
@@ -217,6 +227,7 @@ impl Drawing {
             seen: false,
             points_per_unit,
             pixels_per_point: scale,
+            ticks,
             dir: dir.to_path_buf(),
             tint: tint.to_vec(),
         })
@@ -229,12 +240,13 @@ impl Drawing {
             return;
         }
         self.pixels_per_point = scale;
-        refit(
-            &mut self.root,
-            &self.dir,
-            &self.tint,
-            self.points_per_unit * scale,
-        );
+        let making = Making {
+            dir: &self.dir,
+            tint: &self.tint,
+            density: self.points_per_unit * scale,
+            ticks: self.ticks,
+        };
+        refit(&mut self.root, &making);
     }
 
     /// Lays it over the canvas; `place` takes points of the window to pixels. Returns how long
@@ -337,34 +349,40 @@ impl Drawing {
     }
 }
 
-fn read(
-    source: &Layer,
-    dir: &Path,
-    tint: &[ColorMatrix],
-    around: f64,
+/// What every layer of a drawing is made with.
+struct Making<'a> {
+    dir: &'a Path,
+    tint: &'a [ColorMatrix],
+    /// Pixels per unit of the drawing.
     density: f64,
-) -> io::Result<Option<Picture>> {
+    ticks: f64,
+}
+
+fn read(source: &Layer, making: &Making, around: f64) -> io::Result<Option<Picture>> {
     let Some(image) = &source.image else {
         return Ok(None);
     };
-    let most = around * largest_scale(source) * density;
+    let most = around * largest_scale(source) * making.density;
     let [_, _, w, h] = image.rect;
-    Picture::read(&dir.join(&image.file), tint, [w * most, h * most]).map(Some)
+    Picture::read(
+        &making.dir.join(&image.file),
+        making.tint,
+        [w * most, h * most],
+    )
+    .map(Some)
 }
 
-fn play(source: &Layer, reach: f64, around: f64, density: f64) -> Vec<Played> {
-    let tolerance = VISIBLE_PIXELS / (density * around).max(1e-6);
+fn play(source: &Layer, making: &Making, reach: f64, around: f64) -> Vec<Played> {
+    let tolerance = VISIBLE_PIXELS / (making.density * around).max(1e-6);
     (source.tracks.iter())
-        .map(|track| Played::new(track, reach, tolerance))
+        .map(|track| Played::new(track, making.ticks, reach, tolerance))
         .collect()
 }
 
 fn build(
     source: &Layer,
-    dir: &Path,
-    tint: &[ColorMatrix],
+    making: &Making,
     around: f64,
-    density: f64,
     named: &mut HashMap<String, Named>,
 ) -> io::Result<Node> {
     if let Some(id) = &source.id {
@@ -378,12 +396,12 @@ fn build(
     }
     let inner = around * largest_scale(source);
     let children = (source.children.iter())
-        .map(|child| build(child, dir, tint, inner, density, named))
+        .map(|child| build(child, making, inner, named))
         .collect::<io::Result<_>>()?;
     let reach = reach(source);
     Ok(Node {
-        picture: read(source, dir, tint, around, density)?,
-        played: play(source, reach, around, density),
+        picture: read(source, making, around)?,
+        played: play(source, making, reach, around),
         reach,
         around,
         children,
@@ -394,13 +412,13 @@ fn build(
     })
 }
 
-fn refit(node: &mut Node, dir: &Path, tint: &[ColorMatrix], density: f64) {
-    if let Ok(picture) = read(&node.source, dir, tint, node.around, density) {
+fn refit(node: &mut Node, making: &Making) {
+    if let Ok(picture) = read(&node.source, making, node.around) {
         node.picture = picture;
     }
-    node.played = play(&node.source, node.reach, node.around, density);
+    node.played = play(&node.source, making, node.reach, node.around);
     for child in &mut node.children {
-        refit(child, dir, tint, density);
+        refit(child, making);
     }
 }
 
@@ -441,6 +459,10 @@ pub(super) struct Player {
     squash: Option<(Once, f64, [f64; 2])>,
     shake: Option<(Once, [f64; 2])>,
     confetti: Vec<Once>,
+    /// How it comes onto a screen, since when, and where its feet are.
+    arrival: Option<(Arrival, f64, [f64; 2])>,
+    /// On a screen and not on the desktop, which have a pace each.
+    on_screen: bool,
     visible_part: Option<[f64; 2]>,
     /// Applied to each picture as it is loaded.
     tint: Vec<ColorMatrix>,
@@ -499,6 +521,8 @@ impl Player {
             squash: None,
             shake: None,
             confetti: Vec::new(),
+            arrival: None,
+            on_screen: false,
             visible_part: None,
             tint: Vec::new(),
         }
@@ -506,6 +530,16 @@ impl Player {
 
     fn now(&self) -> f64 {
         self.begun.elapsed().as_secs_f64() * 1000.0
+    }
+
+    /// Follows the pace of the screens from the next clip on.
+    pub fn set_on_screen(&mut self) {
+        self.on_screen = true;
+    }
+
+    /// Comes in after `delay` milliseconds; its feet are in points from the top left corner.
+    pub fn arrive(&mut self, how: Arrival, feet: [f64; 2], delay: f64) {
+        self.arrival = Some((how, self.now() + delay, feet));
     }
 
     /// Colours the pictures of the clips loaded from now on.
@@ -523,7 +557,13 @@ impl Player {
         scale: f64,
         change: Fade,
     ) -> io::Result<()> {
-        let mut drawing = Drawing::new(clip, dir, area, &self.tint, scale)?;
+        let pace = if self.on_screen {
+            motion().screens
+        } else {
+            motion().pet
+        };
+        let ticks = pace.ticks();
+        let mut drawing = Drawing::new(clip, dir, area, &self.tint, scale, ticks)?;
         drawing.turn_back(&self.mirror);
         let now = self.now();
         let stopped_at = match self.clock {
@@ -536,7 +576,8 @@ impl Player {
         } else {
             Fade::default()
         };
-        let track = |ms, appears| fade(ms, appears).map(|track| Played::new(&track, 0.0, 1.0));
+        let track =
+            |ms, appears| fade(ms, appears).map(|track| Played::new(&track, ticks, 0.0, 1.0));
         self.leaving = (old.zip(stopped_at).zip(track(change.before, false)))
             .map(|((old, at), track)| (old, at, now, track));
         self.appearing =
@@ -721,8 +762,22 @@ impl Player {
 
     /// Draws this moment. Returns how long it stays as it is, in milliseconds, if it changes.
     pub fn draw(&mut self, canvas: &mut Canvas, size: [f64; 2], scale: f64) -> Option<f64> {
-        let now = self.now() + AHEAD_MS;
         canvas.clear();
+        let [w, h] = canvas.size();
+        self.draw_over(canvas, size, [0.0; 2], scale, [0, 0, w, h])
+    }
+
+    /// The same over what is there, `from` this point, and only inside `clip`: left, top, right
+    /// and bottom in pixels.
+    pub fn draw_over(
+        &mut self,
+        canvas: &mut Canvas,
+        size: [f64; 2],
+        from: [f64; 2],
+        scale: f64,
+        clip: [i32; 4],
+    ) -> Option<f64> {
+        let now = self.now() + AHEAD_MS;
         let over = |once: &Once| once.progress(now).is_none();
         if self.squash.as_ref().is_some_and(|(once, ..)| over(once)) {
             self.squash = None;
@@ -742,10 +797,26 @@ impl Player {
         if self.squash.is_some() || self.shake.is_some() || !self.confetti.is_empty() {
             sooner(Some(FRAME_MS));
         }
-        let place = self.place(size, now);
-        let pixels = place.then(Affine::scale(scale, scale));
+        let mut place = self.place(size, now);
+        let mut shows = 1.0;
+        if let Some((how, start, feet)) = self.arrival {
+            if let Some((comes, part)) = how.at(now, start, feet) {
+                place = place.then(comes);
+                shows = part;
+                sooner(Some(moves::frame_time().as_secs_f64() * 1000.0));
+            } else {
+                self.arrival = None;
+            }
+        }
+        let pixels =
+            (place.then(Affine::translate(from[0], from[1]))).then(Affine::scale(scale, scale));
         let [w, h] = canvas.size();
-        let mut clip = [0, 0, w, h];
+        let mut clip = [
+            clip[0].max(0),
+            clip[1].max(0),
+            clip[2].min(w),
+            clip[3].min(h),
+        ];
         if let Some([left, right]) = self.visible_part {
             clip[0] = clip[0].max((left * scale).round() as i32);
             clip[2] = clip[2].min((right.max(left) * scale).round() as i32);
@@ -764,10 +835,10 @@ impl Player {
                 self.leaving = None;
             }
         }
-        let mut opacity = 1.0;
+        let mut opacity = shows;
         if let Some((since, track)) = &self.appearing {
             let (pose, held) = track.at(Pose::IDENTITY, now - since);
-            opacity = pose.opacity;
+            opacity *= pose.opacity;
             sooner(held);
             if held.is_none() {
                 self.appearing = None;
@@ -858,7 +929,7 @@ mod tests {
 
     /// Follows a track by its own word on when it changes, against the clip's own sampling.
     fn follow(track: &Track, until: f64) -> Vec<f64> {
-        let played = Played::new(track, 0.0, 0.05);
+        let played = Played::new(track, anim::TICKS_PER_SECOND, 0.0, 0.05);
         let (mut at, mut seen) = (0.0, Vec::new());
         while at < until {
             let (pose, held) = played.at(Pose::IDENTITY, at + 0.001);
@@ -880,9 +951,10 @@ mod tests {
         assert_eq!(follow(&track(Some(1.0), false, true), 9000.0).len(), 62);
         assert_eq!(follow(&track(Some(2.0), true, true), 9000.0).len(), 122);
         assert!(follow(&track(None, true, false), 20_500.0).len() <= 482);
-        let still = Played::new(&track(Some(1.0), false, false), 0.0, 0.5);
+        let ticks = anim::TICKS_PER_SECOND;
+        let still = Played::new(&track(Some(1.0), false, false), ticks, 0.0, 0.5);
         assert_eq!(still.at(Pose::IDENTITY, 1600.0), (Pose::IDENTITY, None));
-        let back = Played::new(&track(Some(2.0), true, true), 0.0, 0.5);
+        let back = Played::new(&track(Some(2.0), true, true), ticks, 0.0, 0.5);
         assert_eq!(back.at(Pose::IDENTITY, 9000.0).0.translate[0], 0.0);
         // During the delay, the first pose for one that fills backwards.
         let base = Pose {
@@ -890,9 +962,12 @@ mod tests {
             ..Pose::IDENTITY
         };
         let mut filled = track(Some(1.0), false, false);
-        assert_eq!(Played::new(&filled, 0.0, 0.5).at(base, 100.0).0, base);
+        assert_eq!(
+            Played::new(&filled, ticks, 0.0, 0.5).at(base, 100.0).0,
+            base
+        );
         filled.fill_backwards = true;
-        let (pose, held) = Played::new(&filled, 0.0, 0.5).at(base, 100.0);
+        let (pose, held) = Played::new(&filled, ticks, 0.0, 0.5).at(base, 100.0);
         assert_eq!((pose.translate[0], held), (0.0, Some(400.0)));
     }
 

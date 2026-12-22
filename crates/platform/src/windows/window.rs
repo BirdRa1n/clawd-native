@@ -266,7 +266,13 @@ impl Panel {
 
     /// Shows this picture, of the panel's size.
     pub fn present(&self, canvas: &Canvas) {
+        self.present_as(canvas, 1.0, 0.0);
+    }
+
+    /// The same, showing only this much of it, this far below its place in points.
+    pub fn present_as(&self, canvas: &Canvas, shows: f64, down: f64) {
         let [x, y, ..] = self.place.get().pixels;
+        let y = y + (down * self.scale()).round() as i32;
         let [w, h] = canvas.size();
         let size = SIZE { cx: w, cy: h };
         let at = POINT { x, y };
@@ -274,7 +280,7 @@ impl Panel {
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             BlendFlags: 0,
-            SourceConstantAlpha: 255,
+            SourceConstantAlpha: (shows * 255.0).round() as u8,
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
         // SAFETY: the canvas holds its bitmap in this context, with colours multiplied by alpha.

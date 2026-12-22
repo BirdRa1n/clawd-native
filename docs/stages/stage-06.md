@@ -32,7 +32,7 @@ It is **not signed**: on another computer SmartScreen warns about it.
 
 ## Checked
 
-- `crates/platform/tests/windows`: 14 parts with real windows, moved by messages, with a picture of each when `CLAWD_PHOTOS` names a folder.
+- `crates/platform/tests/windows`: 16 parts with real windows, moved by messages, with a picture of each when `CLAWD_PHOTOS` names a folder.
 - The whole app with a temporary home: a session through the real hook, a permission allowed by a click in the bubble, one without an answer (nothing was granted), *Go to Terminal* from the Dashboard to a PowerShell window, Settings, guide.
 - The Credential Manager, by hand: `cargo test -p channels -- --ignored credential`.
 - The system's `ssh` against a door where nobody answers.
@@ -43,7 +43,7 @@ Resources are in [measurements](../measurements.md).
 ## Not tested
 
 - A real agent, Telegram, Slack, Feishu, Discord or phone from Windows, and a real SSH computer. `crates/remote/tests/deploy.rs` and `tunnel.rs` need `sh`; on Windows only their paths and the start of `ssh` are tested.
-- A second display, displays with different scales, light mode, a screen reader, an input method.
+- A second display, displays with different scales, a screen reader, an input method.
 - ARM64, and Windows 10.
 - *Open at login* and `clawd://` for real: they write to the account.
 - **These changes on a Mac.** The macOS files were edited to share types and functions, and could not be compiled here. Run the whole suite on a Mac before merging.

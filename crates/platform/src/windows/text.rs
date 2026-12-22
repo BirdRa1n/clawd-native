@@ -17,6 +17,8 @@ pub(super) const REGULAR: i32 = 400;
 pub(super) const MEDIUM: i32 = 500;
 pub(super) const SEMIBOLD: i32 = 600;
 pub(super) const BOLD: i32 = 700;
+/// For titles: the system has it as a face of its own.
+pub(super) const HEAVY: i32 = 900;
 
 /// A font, by what it looks like; `size` is in pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,6 +92,7 @@ pub(super) fn handle(font: Font) -> HFONT {
                 wanted.lfCharSet = DEFAULT_CHARSET;
                 wanted.lfQuality = CLEARTYPE_QUALITY;
                 let name = match font.face {
+                    Face::Words if font.weight == HEAVY => "Segoe UI Black",
                     Face::Words => "Segoe UI",
                     Face::Fixed => "Consolas",
                     Face::Signs => "Segoe MDL2 Assets",

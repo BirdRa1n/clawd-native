@@ -32,9 +32,19 @@ struct Inner {
     canvas: RefCell<Option<Canvas>>,
     /// Until the picture changes again.
     next: OnceCell<Timer>,
+    /// It is part of a screen, which has a pace of its own.
+    on_screen: bool,
 }
 
 impl Inner {
+    fn stands_still(&self) -> bool {
+        if self.on_screen {
+            reduce_motion() || !motion().screen_pet
+        } else {
+            stands_still()
+        }
+    }
+
     fn pause(&self, why: u8, on: bool) {
         let paused = if on {
             self.paused.get() | why
@@ -95,12 +105,24 @@ pub struct PetPanel {
 impl PetPanel {
     /// Starts hidden.
     pub fn new(mtm: MainThreadMarker, frame: Rect) -> Self {
+        Self::made(mtm, frame, false)
+    }
+
+    /// The pet of a screen, which is not the one on the desktop.
+    pub(super) fn on_screen(mtm: MainThreadMarker, frame: Rect) -> Self {
+        let this = Self::made(mtm, frame, true);
+        this.inner.player.borrow_mut().set_on_screen();
+        this
+    }
+
+    fn made(mtm: MainThreadMarker, frame: Rect, on_screen: bool) -> Self {
         let inner = Rc::new(Inner {
             panel: Panel::new(mtm, frame, true, |_, _, _, _| None),
             player: RefCell::new(Player::new()),
             paused: Cell::new(reason::HIDDEN),
             canvas: RefCell::default(),
             next: OnceCell::new(),
+            on_screen,
         });
         let own: Weak<Inner> = Rc::downgrade(&inner);
         let timer = Timer::new(mtm, move || {
@@ -109,7 +131,7 @@ impl PetPanel {
             }
         });
         let _ = inner.next.set(timer);
-        inner.pause(reason::REDUCED_MOTION, stands_still());
+        inner.pause(reason::REDUCED_MOTION, inner.stands_still());
         let own: Weak<Inner> = Rc::downgrade(&inner);
         let listener = listen(mtm, move |told| {
             let Some(inner) = own.upgrade() else { return };
@@ -119,7 +141,7 @@ impl PetPanel {
                 Told::DisplayOff => inner.pause(reason::DISPLAY_ASLEEP, true),
                 Told::DisplayOn => inner.pause(reason::DISPLAY_ASLEEP, false),
                 Told::Settings => {
-                    let reduced = stands_still();
+                    let reduced = inner.stands_still();
                     if reduced != (inner.paused.get() & reason::REDUCED_MOTION != 0) {
                         inner.pause(reason::REDUCED_MOTION, reduced);
                     }
@@ -188,7 +210,8 @@ impl PetPanel {
 
     /// After the owner chose other motion. Load the drawing again to see another pace.
     pub fn follow_motion(&self) {
-        self.inner.pause(reason::REDUCED_MOTION, stands_still());
+        let still = self.inner.stands_still();
+        self.inner.pause(reason::REDUCED_MOTION, still);
         self.inner.changed(true);
     }
 
@@ -242,6 +265,14 @@ impl PetPanel {
     pub fn confetti(&self) {
         if !reduce_motion() && motion().reactions {
             self.inner.player.borrow_mut().confetti();
+            self.inner.changed(true);
+        }
+    }
+
+    /// Comes onto its screen onto `feet`, in points of the window.
+    pub(super) fn arrive(&self, how: super::motion::Arrival, feet: [f64; 2], delay_ms: f64) {
+        if super::motion::enters() {
+            (self.inner.player.borrow_mut()).arrive(how, feet, delay_ms);
             self.inner.changed(true);
         }
     }

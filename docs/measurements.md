@@ -342,3 +342,16 @@ Walking is above the target of 5%, as on macOS, and only lasts while the pet wal
 | NASA | the display, 60 | 59 to 60 |
 
 WindowServer took 29 to 46% of a core with no order among the profiles but NASA, the highest: the difference is smaller than the noise of a computer in use.
+
+### Garden UI on Windows
+
+2026-12-22, the computer of [Windows](#windows), release build, copies at the same time with a temporary home each and Clawd Alive, 20 s from 6 s after the start, one sample. Private memory; processor in cycles. The eyes did not follow the cursor: with the mouse in use that alone took the pet from 1.3 to 5.6% in other runs. What the compositor adds was not measured.
+
+| | Memory | Working set | Processor |
+|---|---|---|---|
+| Pet alone | 4.9 MB | 21 MB | 0.87% |
+| Settings open | 6.9 MB | 28 MB | 1.26% |
+| Settings opened for 3 s, then closed | 6.0 MB | 28 MB | 0.97% |
+| Guide open | 12.3 MB | 34 MB | 5.40% |
+| Pet alone, Potato | 4.9 MB | 21 MB | 0.00% |
+| Guide open, Potato | 12.5 MB | 34 MB | 0.01% |

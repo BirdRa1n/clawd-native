@@ -42,6 +42,23 @@ window, the bubbles, the HUD and the Dashboard, in light and dark, with Clawd Al
 - The guide waits for the theme chosen instead of showing Pebble first.
 - Letters use the system's rounded face; no font is added.
 
+## Windows
+
+Built on 2026-12-22 from the owner's eight design pictures, as on macOS, with one difference they asked
+for: the buttons of the window are at the top right.
+
+- **No title bar of the system** (`windows/caption.rs`): the landscape or the page goes up to the
+  edge, and the program draws minimise, maximise and close. The system still answers for them, so
+  dragging, a double click, snapping and its menu stay.
+- **The landscape and the pet in it** are one child window drawn by the program (`scenery.rs`), with
+  the same player as the pet on the desktop.
+- **A bubble is two windows**: a layered one with the round card and its shadow, and one with the
+  system's controls over it. The pet on top is a third, and lets clicks through.
+- **Moves** (`motion.rs`, `Coming` in `screen.rs`) follow the same switches of the Performance tab.
+- The page has a scroll bar of ours. A choice of two or three short words shows side by side.
+- Letters are Segoe UI, as no font is added. The pictures use a rounder one.
+- Debug builds take `CLAWD_LOOK=light` or `dark`, to look at both without changing the system.
+
 ## Not part of it
 
 - The application icon stays, as it cannot use Clawd without permission.
@@ -62,11 +79,30 @@ window did not change by a pixel in 8 s, cursor included; the other profiles kep
 Not checked:
 
 - The confetti, the squash and the rings with their switches off, in the running app.
-- The computer's data on Windows (not compiled) and on a real Linux (compiled, its parser tested).
+- The computer's data on a real Linux (compiled, its parser tested).
 
 - The motion of the question and plan forms, the Dashboard's opening, the HUD and Reduce Motion.
 
-- **Windows was not compiled.** It got the same colours, the guide as a list of steps and no pet on
-  its screens. It was merged on 2026-12-22 as the owner asked, and must still be built and tried there.
 - The first run without a connection, the buttons that stop and retry the download, and VoiceOver.
 - The new buttons were driven by the tests, not by hand with a mouse.
+
+### On Windows
+
+829 Rust tests, the 16 parts with real windows and 113 hook tests pass; fmt and clippy clean.
+
+Looked at in the running app with a temporary home and Clawd Alive, at 150%: guide steps 1 and 2 by
+night and 1, 3 and 5 by day, Settings in both, the Dashboard without sessions, a permission by day
+and a question in both, and the guide and Settings maximised and restored. The HUD, the plan and a
+Dashboard with sessions were only seen in the pictures of the tests, by night.
+
+Maximising showed the hills covering the moon. `garden::hills` now stops growing in height when the
+window is very wide; macOS shares it, and was not compiled after that change.
+
+Not checked:
+
+- The moves frame by frame, and each switch of the Performance tab alone. Potato as a whole was
+  measured: nothing moves.
+- A real mouse on the new title bar and scroll bar, the keyboard on the side by side choices, a
+  screen reader, a second display or another scale, Windows 10.
+- The download of Clawd Alive on a first run.
+- The scroll bar of a long plan is still the system's, and shows as a darker strip by night.

@@ -2,6 +2,7 @@
 
 use super::canvas::{Canvas, Colour, circle, line};
 use super::main_loop::MainThreadMarker;
+use super::motion::Rising;
 use super::palette::Palette;
 use super::scale::{scaled, text_scale};
 use super::system::system_is_dark;
@@ -20,7 +21,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
 };
 
-const RADIUS: f64 = 8.0;
+const RADIUS: f64 = 12.0;
 const LEFT: f64 = 10.0;
 /// Room for the pin.
 const RIGHT: f64 = 28.0;
@@ -73,6 +74,9 @@ struct Shared {
     /// The row under the pointer.
     over: Cell<Option<usize>>,
     down: Cell<bool>,
+    rising: OnceCell<Rc<Rising>>,
+    /// How much of it shows, and how far below its place it is.
+    risen: Cell<(f64, f64)>,
 }
 
 /// Draws in points; the canvas is in pixels.
@@ -247,19 +251,19 @@ impl Shared {
             hints: Vec::new(),
         };
         let whole = [0.0, 0.0, width, height];
-        let behind = palette.pick(Colour(255, 255, 255, 0.96), Colour(32, 32, 36, 0.95));
+        let behind = palette.card.alpha(0.97);
         pen.patch(whole, scaled(RADIUS), behind);
         if let Some(row) = self.over.get() {
             let top = 1.0 + row as f64 * scaled(ROW_HEIGHT);
             let area = [1.0, top, width - 2.0, scaled(ROW_HEIGHT)];
-            let shade = palette.pick(Colour(0, 0, 0, 0.06), Colour(255, 255, 255, 0.08));
+            let shade = palette.text.alpha(0.08);
             pen.patch(area, scaled(RADIUS) - 1.0, shade);
         }
         for (index, row) in content.rows.iter().enumerate() {
             pen.row(row, 1.0 + index as f64 * scaled(ROW_HEIGHT), width, palette);
         }
         let colour = if content.pinned {
-            Colour(245, 158, 11, 1.0)
+            palette.accent
         } else {
             palette.muted
         };
@@ -273,12 +277,13 @@ impl Shared {
         let y = 1.0 + (scaled(ROW_HEIGHT) - scaled(PIN)) / 2.0;
         pen.icon(sign, colour, x + inset, y + inset);
         pen.hint([x, y, scaled(PIN), scaled(PIN)], &content.pin_tooltip);
-        let edge = palette.pick(Colour(0, 0, 0, 0.16), Colour(255, 255, 255, 0.16));
+        let edge = palette.muted.alpha(0.35);
         let dense = pen.dense;
         let places = std::mem::take(&mut pen.hints);
         let area = whole.map(|n| n * dense);
         canvas.stroke_round(area, scaled(RADIUS) * dense, edge, dense.max(1.0));
-        panel.present(&canvas);
+        let (shows, down) = self.risen.get();
+        panel.present_as(&canvas, shows, down);
         if let Some(own) = self.hints.get().filter(|_| hints) {
             own.clear_places();
             for ([x, y, w, h], words) in places {
@@ -315,7 +320,16 @@ impl Hud {
             content: RefCell::default(),
             over: Cell::new(None),
             down: Cell::new(false),
+            rising: OnceCell::new(),
+            risen: Cell::new((1.0, 0.0)),
         });
+        let own: Weak<Shared> = Rc::downgrade(&shared);
+        let _ = shared.rising.set(Rising::new(move |shows, down| {
+            if let Some(shared) = own.upgrade() {
+                shared.risen.set((shows, down));
+                shared.draw(false);
+            }
+        }));
         let own: Weak<Shared> = Rc::downgrade(&shared);
         let panel = Panel::new(mtm, Rect::default(), false, move |window, message, _, l| {
             let shared = own.upgrade()?;
@@ -372,7 +386,14 @@ impl Hud {
         if self.panel().set_frame(frame) || changed {
             self.shared.draw(true);
         }
+        if !self.panel().is_visible() {
+            self.rising().start();
+        }
         self.panel().show();
+    }
+
+    fn rising(&self) -> &Rising {
+        self.shared.rising.get().expect("set when made")
     }
 
     /// To another place, as it is.
@@ -384,6 +405,7 @@ impl Hud {
 
     pub fn hide(&self) {
         self.shared.set_over(None);
+        self.rising().end();
         self.panel().hide();
     }
 

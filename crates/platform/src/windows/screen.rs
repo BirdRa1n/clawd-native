@@ -1,15 +1,17 @@
 //! A window with a title bar whose content scrolls, for the Dashboard and Settings.
 
 use super::canvas::{Canvas, Colour, circle};
+use super::caption::{Caption, TALL};
 use super::displays;
 use super::focus::bring_forward;
 use super::kit::{self, Back, Control, Holder, Kind, is_down};
-use super::main_loop::{Listener, MainThreadMarker, Told, filter_keys, listen};
+use super::main_loop::{FrameClock, Listener, MainThreadMarker, Told, filter_keys, listen};
+use super::motion::{self as moves, now, to_go};
 use super::palette::Palette;
 use super::popup::dress;
 use super::text::{BOLD, DT_CENTER, Font, ONE_LINE};
 use super::tooltip::Hints;
-use super::window::{Make, wide};
+use super::window::{Make, point_of, wide};
 use crate::Rect;
 use clawd_core::hud::Badge;
 use std::cell::{Cell, RefCell};
@@ -17,7 +19,7 @@ use std::ptr::null_mut;
 use std::rc::Rc;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::MapWindowPoints;
-use windows_sys::Win32::UI::Controls::SetScrollInfo;
+use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -50,9 +52,15 @@ pub(super) enum Mark {
 struct Scroll {
     view: Cell<isize>,
     page: Cell<isize>,
+    bar: Cell<isize>,
+    /// Where on the knob of the bar the pointer took it.
+    held: Cell<Option<i32>>,
+    over: Cell<bool>,
     /// In pixels.
     height: Cell<i32>,
     offset: Cell<i32>,
+    /// How far below its place the page is on its way in.
+    below: Cell<i32>,
     /// What is left of the turns of a wheel finer than a line.
     wheel: Cell<i32>,
 }
@@ -62,6 +70,11 @@ fn client(window: HWND) -> [i32; 2] {
     // SAFETY: our own window.
     unsafe { GetClientRect(window, &mut inside) };
     [inside.right, inside.bottom]
+}
+
+fn redraw(window: HWND) {
+    // SAFETY: our own window.
+    unsafe { windows_sys::Win32::Graphics::Gdi::InvalidateRect(window, std::ptr::null(), 0) };
 }
 
 fn scale_of(window: HWND) -> f64 {
@@ -82,23 +95,91 @@ impl Scroll {
         let [_, tall] = client(self.view());
         let offset = offset.clamp(0, (self.height.get() - tall).max(0));
         let moved = self.offset.replace(offset) != offset;
-        let info = SCROLLINFO {
-            cbSize: size_of::<SCROLLINFO>() as u32,
-            fMask: SIF_RANGE | SIF_PAGE | SIF_POS,
-            nMin: 0,
-            nMax: (self.height.get() - 1).max(0),
-            nPage: tall.max(0) as u32,
-            nPos: offset,
-            nTrackPos: 0,
-        };
-        // SAFETY: our own windows, and a structure with its size.
-        unsafe {
-            SetScrollInfo(self.view(), SB_VERT, &info, 1);
-            if moved {
-                let how = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE;
-                SetWindowPos(self.page(), null_mut(), 0, -offset, 0, 0, how);
-            }
+        redraw(self.bar.get() as HWND);
+        if moved {
+            self.place();
         }
+    }
+
+    fn top(&self) -> i32 {
+        self.below.get() - self.offset.get()
+    }
+
+    fn place(&self) {
+        // SAFETY: our own window.
+        unsafe {
+            let how = SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSIZE;
+            SetWindowPos(self.page(), null_mut(), 0, self.top(), 0, 0, how);
+        }
+    }
+
+    /// Where the knob of the bar begins and how long it is; nothing when all of the page shows.
+    fn knob(&self) -> Option<[i32; 2]> {
+        let [_, tall] = client(self.view());
+        knob_in(tall, self.height.get(), self.offset.get())
+    }
+
+    /// What happens to the bar at the right of the page.
+    fn hear_bar(&self, window: HWND, message: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
+        let y = point_of(l)[1];
+        match message {
+            WM_MOUSEWHEEL => return self.hear(window, message, w),
+            WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
+                let [top, long] = self.knob()?;
+                if (top..top + long).contains(&y) {
+                    self.held.set(Some(y - top));
+                    // SAFETY: our own window.
+                    unsafe { SetCapture(window) };
+                } else {
+                    let [_, tall] = client(self.view());
+                    self.by(tall * 9 / 10 * (y - top).signum());
+                }
+            }
+            WM_LBUTTONUP => {
+                self.held.set(None);
+                // SAFETY: a plain call.
+                unsafe { ReleaseCapture() };
+            }
+            WM_CAPTURECHANGED => self.held.set(None),
+            WM_MOUSEMOVE => {
+                if !self.over.replace(true) {
+                    let mut track = TRACKMOUSEEVENT {
+                        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+                        dwFlags: TME_LEAVE,
+                        hwndTrack: window,
+                        dwHoverTime: 0,
+                    };
+                    // SAFETY: a structure with its size, about our own window.
+                    unsafe { TrackMouseEvent(&mut track) };
+                }
+                if let (Some(held), Some([_, long])) = (self.held.get(), self.knob()) {
+                    let [_, tall] = client(self.view());
+                    let room = f64::from((tall - long).max(1));
+                    let hidden = f64::from(self.height.get() - tall);
+                    self.to((f64::from(y - held) / room * hidden).round() as i32);
+                }
+            }
+            WM_MOUSELEAVE => self.over.set(false),
+            _ => return None,
+        }
+        redraw(window);
+        Some(0)
+    }
+
+    fn draw_bar(&self, canvas: &mut Canvas, from: [f64; 2], [wide, _]: [f64; 2]) {
+        let Some([top, long]) = self.knob() else {
+            return;
+        };
+        let looked_at = self.over.get() || self.held.get().is_some();
+        let thick = wide * if looked_at { 0.55 } else { 0.4 };
+        let area = [
+            (wide - thick) / 2.0 - from[0],
+            f64::from(top) + 2.0 - from[1],
+            thick,
+            f64::from(long) - 4.0,
+        ];
+        let ink = (Palette::now().muted).alpha(if looked_at { 0.75 } else { 0.4 });
+        canvas.fill_round(area, thick / 2.0, ink);
     }
 
     fn by(&self, pixels: i32) {
@@ -157,16 +238,6 @@ impl Scroll {
                 SB_PAGEDOWN => self.by(tall * 9 / 10),
                 SB_TOP => self.to(0),
                 SB_BOTTOM => self.to(self.height.get()),
-                SB_THUMBTRACK | SB_THUMBPOSITION => {
-                    let mut info = SCROLLINFO {
-                        cbSize: size_of::<SCROLLINFO>() as u32,
-                        fMask: SIF_TRACKPOS,
-                        ..SCROLLINFO::default()
-                    };
-                    // SAFETY: our own window, and a structure with its size.
-                    unsafe { GetScrollInfo(window, SB_VERT, &mut info) };
-                    self.to(info.nTrackPos);
-                }
                 _ => {}
             },
             _ => return None,
@@ -175,15 +246,111 @@ impl Scroll {
     }
 }
 
+/// The bar at the right of the page, in points.
+pub(super) const BAR: f64 = 12.0;
+
+/// Where the knob begins and how long it is, for a page this high seen through this much.
+fn knob_in(tall: i32, height: i32, offset: i32) -> Option<[i32; 2]> {
+    const LEAST: i32 = 36;
+    let hidden = height - tall;
+    if hidden <= 0 || tall <= LEAST {
+        return None;
+    }
+    let part =
+        |of: i32, by: i32, whole: i32| (i64::from(of) * i64::from(by) / i64::from(whole)) as i32;
+    let long = part(tall, tall, height).max(LEAST);
+    Some([part(tall - long, offset, hidden), long])
+}
+
+/// A page that appears as it comes up to its place.
+struct Coming {
+    /// Since when, how long it waits, and from how far below in points.
+    since: Cell<Option<(f64, f64, f64)>>,
+    scroll: Rc<Scroll>,
+    clock: std::cell::OnceCell<FrameClock>,
+}
+
+impl Coming {
+    const LASTS: f64 = 420.0;
+    const APPEARS: f64 = 260.0;
+
+    fn new(scroll: Rc<Scroll>) -> Rc<Self> {
+        let this = Rc::new(Self {
+            since: Cell::new(None),
+            scroll,
+            clock: std::cell::OnceCell::new(),
+        });
+        let own = Rc::downgrade(&this);
+        let clock = FrameClock::new(moves::frame_time(), move || {
+            if let Some(this) = own.upgrade() {
+                this.step();
+            }
+        });
+        let _ = this.clock.set(clock);
+        this
+    }
+
+    fn start(&self, wait: f64, far: f64) {
+        self.since.set(Some((now(), wait, far)));
+        self.step();
+        self.clock.get().inspect(|clock| clock.start());
+    }
+
+    fn step(&self) {
+        let Some((since, wait, far)) = self.since.get() else {
+            return;
+        };
+        let (now, start) = (now(), since + wait);
+        let done = now >= start + Self::LASTS;
+        let scale = scale_of(self.scroll.page());
+        let below = far * to_go(now, start, Self::LASTS) * scale;
+        self.scroll.below.set(below.round() as i32);
+        self.scroll.place();
+        show_through(
+            self.scroll.page(),
+            (!done).then(|| 1.0 - to_go(now, start, Self::APPEARS)),
+        );
+        if done {
+            self.since.set(None);
+            self.clock.get().inspect(|clock| clock.stop());
+        }
+    }
+}
+
+/// How much a window inside another one shows; `None` for all, as any window.
+fn show_through(window: HWND, shows: Option<f64>) {
+    // SAFETY: our own window. A system that knows this only for whole windows refuses it.
+    unsafe {
+        let style = GetWindowLongW(window, GWL_EXSTYLE) as u32;
+        match shows {
+            Some(shows) => {
+                if style & WS_EX_LAYERED == 0 {
+                    SetWindowLongW(window, GWL_EXSTYLE, (style | WS_EX_LAYERED) as i32);
+                }
+                let alpha = (shows.clamp(0.0, 1.0) * 255.0) as u8;
+                SetLayeredWindowAttributes(window, 0, alpha, LWA_ALPHA);
+            }
+            None if style & WS_EX_LAYERED != 0 => {
+                SetWindowLongW(window, GWL_EXSTYLE, (style & !WS_EX_LAYERED) as i32);
+                kit::redraw_all(window);
+            }
+            None => {}
+        }
+    }
+}
+
 pub(super) struct Screen {
+    coming: Rc<Coming>,
+    caption: Rc<Caption>,
     top: Holder,
     _view: Holder,
+    bar: Holder,
     page: Holder,
     pub hints: Hints,
     scroll: Rc<Scroll>,
     marks: Rc<RefCell<Vec<Mark>>>,
-    /// Room at the left of the page for something else, in points.
-    side: f64,
+    /// Room at the left of the page, over it and below it for something else, in points.
+    room: Cell<[f64; 3]>,
     /// Where it was put, and the pixels that made.
     given: Cell<(Rect, [i32; 4])>,
     /// The window that had the keyboard before.
@@ -211,10 +378,10 @@ fn draw_marks(canvas: &mut Canvas, from: [f64; 2], scale: f64, marks: &[Mark]) {
             }
             Mark::Letters(area, letters, size) => {
                 let area = place(area);
-                canvas.fill_round(area, 7.0 * scale, palette.line);
+                canvas.fill_round(area, 10.0 * scale, palette.line);
                 let font = Font::new(11.0 * scale * size, BOLD);
                 let how = ONE_LINE | DT_CENTER;
-                canvas.text(letters, font, area, how, palette.muted);
+                canvas.text(letters, font, area, how, palette.text);
             }
             Mark::Digit(area, digit, gone, size) => {
                 let area = place(area);
@@ -223,7 +390,7 @@ fn draw_marks(canvas: &mut Canvas, from: [f64; 2], scale: f64, marks: &[Mark]) {
                 } else {
                     (palette.accent, palette.on_accent)
                 };
-                canvas.fill_round(area, 5.0 * scale, behind);
+                canvas.fill_round(area, 7.0 * scale, behind);
                 let font = Font::new(11.0 * scale * size, BOLD);
                 canvas.text(&digit.to_string(), font, area, ONE_LINE | DT_CENTER, ink);
             }
@@ -253,7 +420,10 @@ impl Screen {
         // What had the keyboard when the window lost it.
         let had = Cell::new(0_isize);
         let said = on_said.clone();
+        let caption = Rc::new(Caption::default());
+        let own = caption.clone();
         let hear = move |window: HWND, message, w: WPARAM, l: LPARAM| match message {
+            _ if let Some(answer) = own.hear(window, message, w, l) => Some(answer),
             WM_CLOSE => {
                 said(Said::Closing);
                 // SAFETY: our own window.
@@ -286,6 +456,7 @@ impl Screen {
             }
             WM_SIZE => {
                 if w as u32 != SIZE_MINIMIZED {
+                    redraw(window);
                     said(Said::Resized);
                 }
                 Some(0)
@@ -313,10 +484,29 @@ impl Screen {
             }
             _ => None,
         };
-        let behind = if side > 0.0 { Back::Side } else { Back::Window };
-        let top = Holder::new(make, behind, Box::new(hear), Box::new(|_, _, _| {}));
+        let own = caption.clone();
+        let made = Rc::new(Cell::new(0_isize));
+        let top_window = made.clone();
+        let draw = move |canvas: &mut Canvas, from: [f64; 2], [w, h]: [f64; 2]| {
+            let window = top_window.get() as HWND;
+            let scale = scale_of(window);
+            let list = [-from[0], -from[1], (side * scale).round(), h];
+            canvas.fill_round(list, 0.0, Palette::now().side);
+            own.draw(window, canvas, from, w, scale);
+        };
+        let top = Holder::new(make, Back::Window, Box::new(hear), Box::new(draw));
         let window = top.window();
+        made.set(window as isize);
         dress(window);
+        let own = window as isize;
+        caption.on_change.replace(Some(Box::new(move || {
+            redraw(own as HWND);
+        })));
+        // SAFETY: our own window, which now answers how much of it is its edge.
+        unsafe {
+            let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+            SetWindowPos(window, null_mut(), 0, 0, 0, 0, how);
+        }
 
         let scroll = Rc::new(Scroll::default());
         let own = scroll.clone();
@@ -326,12 +516,18 @@ impl Screen {
             ..Make::default()
         };
         let view = Holder::new(
-            child(window, WS_VSCROLL),
+            child(window, 0),
             Back::Window,
             Box::new(move |window, message, w, _| own.hear(window, message, w)),
             Box::new(|_, _, _| {}),
         );
-        dress(view.window());
+        let (own, seen) = (scroll.clone(), scroll.clone());
+        let bar = Holder::new(
+            child(window, 0),
+            Back::Window,
+            Box::new(move |window, message, w, l| own.hear_bar(window, message, w, l)),
+            Box::new(move |canvas, from, size| seen.draw_bar(canvas, from, size)),
+        );
         let marks: Rc<RefCell<Vec<Mark>>> = Rc::default();
         let own = marks.clone();
         let page = Holder::new(
@@ -344,6 +540,7 @@ impl Screen {
         );
         scroll.view.set(view.window() as isize);
         scroll.page.set(page.window() as isize);
+        scroll.bar.set(bar.window() as isize);
 
         let own = scroll.clone();
         let keys = move |message: &MSG| {
@@ -372,11 +569,10 @@ impl Screen {
         };
         let keys: Rc<OnKey> = Rc::new(keys);
         filter_keys(window, Some(keys));
-        let (own, inner) = (window as isize, view.window() as isize);
+        let own = window as isize;
         let colours = listen(mtm, move |told| {
             if *told == Told::Settings {
                 dress(own as HWND);
-                dress(inner as HWND);
                 kit::redraw_all(own as HWND);
             }
         });
@@ -384,10 +580,13 @@ impl Screen {
             hints: Hints::new(window),
             top,
             _view: view,
+            bar,
             page,
+            coming: Coming::new(scroll.clone()),
+            caption,
             scroll,
             marks,
-            side,
+            room: Cell::new([side, TALL, 0.0]),
             given: Cell::new((frame, place.pixels)),
             before: Cell::new(0),
             _colours: colours,
@@ -408,7 +607,25 @@ impl Screen {
         scale_of(self.window())
     }
 
-    /// Inside the title bar and the borders, in points.
+    /// The part it is dragged by, with its buttons.
+    pub fn caption(&self) -> Rc<Caption> {
+        self.caption.clone()
+    }
+
+    /// Room over the page and below it, in points.
+    pub fn set_room(&self, above: f64, below: f64) {
+        let [side, ..] = self.room.get();
+        self.room.set([side, above, below]);
+    }
+
+    /// The page comes up from `far` below and appears, after `wait` milliseconds.
+    pub fn page_comes(&self, wait: f64, far: f64) {
+        if moves::enters() {
+            self.coming.start(wait, far);
+        }
+    }
+
+    /// Inside the borders, in points.
     pub fn size(&self) -> [f64; 2] {
         let scale = self.scale();
         client(self.window()).map(|n| f64::from(n) / scale)
@@ -419,32 +636,45 @@ impl Screen {
         unsafe { SetWindowTextW(self.window(), wide(title).as_ptr()) };
     }
 
+    /// The title at the top of the window, for one whose page does not say it.
+    pub fn show_title(&self, title: &str) {
+        if self.caption.title.replace(title.to_owned()) != title {
+            redraw(self.window());
+        }
+    }
+
     /// Places everything again. `fit` gets the width there is, and gives the height it takes
     /// and what is drawn behind the controls.
     pub fn lay_out(&self, fit: impl Fn(f64) -> (f64, Vec<Mark>)) {
         let scale = self.scale();
         let [w, h] = client(self.window());
-        let side = (self.side * scale).round() as i32;
+        let [side, above, below] = (self.room.get()).map(|n| (n * scale).round() as i32);
         let view = self.scroll.view();
         // SAFETY: our own windows. Nothing is drawn until everything is in place.
         unsafe {
             SendMessageW(self.page(), WM_SETREDRAW, 0, 0);
             let how = SWP_NOZORDER | SWP_NOACTIVATE;
-            SetWindowPos(view, null_mut(), side, 0, (w - side).max(0), h, how);
-            // The scroll bar comes or goes with the height, and takes some of the width.
-            for _ in 0..2 {
-                let [room, tall] = client(view);
-                let (height, marks) = fit(f64::from(room) / scale);
-                self.marks.replace(marks);
-                let height = (height * scale).ceil() as i32;
-                self.scroll.height.set(height);
-                self.scroll.to(self.scroll.offset.get());
-                let y = -self.scroll.offset.get();
-                SetWindowPos(self.page(), null_mut(), 0, y, room, height.max(tall), how);
-                if client(view)[0] == room {
-                    break;
-                }
-            }
+            let tall = (h - above - below).max(0);
+            // Beside the page: there is always room for the bar, so nothing moves as it comes.
+            let bar = (BAR * scale).round() as i32;
+            let room = (w - side - bar).max(0);
+            SetWindowPos(view, null_mut(), side, above, room, tall, how);
+            SetWindowPos(
+                self.bar.window(),
+                null_mut(),
+                w - bar,
+                above,
+                bar,
+                tall,
+                how,
+            );
+            let (height, marks) = fit(f64::from(room) / scale);
+            self.marks.replace(marks);
+            let height = (height * scale).ceil() as i32;
+            self.scroll.height.set(height);
+            self.scroll.to(self.scroll.offset.get());
+            let y = self.scroll.top();
+            SetWindowPos(self.page(), null_mut(), 0, y, room, height.max(tall), how);
             SendMessageW(self.page(), WM_SETREDRAW, 1, 0);
         }
         kit::redraw_all(self.page());
@@ -454,9 +684,7 @@ impl Screen {
     pub fn set_marks(&self, marks: Vec<Mark>) {
         if *self.marks.borrow() != marks {
             self.marks.replace(marks);
-            use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
-            // SAFETY: our own window.
-            unsafe { InvalidateRect(self.page(), std::ptr::null(), 0) };
+            redraw(self.page());
         }
     }
 
@@ -586,4 +814,17 @@ pub(super) fn put(control: &Control, x: f64, y: f64, w: f64, h: f64, scale: f64,
         h,
     };
     control.place(area, scale, size);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::knob_in;
+
+    #[test]
+    fn the_knob_goes_from_end_to_end() {
+        assert_eq!(knob_in(400, 400, 0), None, "all of the page shows");
+        assert_eq!(knob_in(400, 800, 0), Some([0, 200]));
+        assert_eq!(knob_in(400, 800, 400), Some([200, 200]));
+        assert_eq!(knob_in(400, 100_000, 99_600), Some([364, 36]));
+    }
 }

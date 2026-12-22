@@ -366,25 +366,6 @@ impl Page {
     pub fn rows(&self) -> impl Iterator<Item = &PageRow> {
         (self.sections.iter().flat_map(|section| &section.rows)).chain(self.steps.rows())
     }
-
-    /// For a system without the landscape: the steps are its last section, the way ahead first.
-    #[cfg_attr(not(windows), allow(dead_code))]
-    pub(crate) fn plain(&self) -> Page {
-        let mut page = self.clone();
-        page.scene = None;
-        let steps = std::mem::take(&mut page.steps);
-        let rows: Vec<_> = [steps.next, steps.back, steps.skip]
-            .into_iter()
-            .flatten()
-            .collect();
-        if !rows.is_empty() {
-            page.sections.push(PageSection {
-                title: String::new(),
-                rows,
-            });
-        }
-        page
-    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -539,8 +520,6 @@ mod tests {
         };
         let ids = |page: &Page| page.rows().map(|row| row.id).collect::<Vec<_>>();
         assert_eq!(ids(&page), [0, 1, 2]);
-        let plain = page.plain();
-        assert_eq!((ids(&plain), plain.scene), (vec![0, 2, 1], None));
         let mut off = page.clone();
         off.steps.next.as_mut().unwrap().enabled = false;
         assert!(page_shape(&page) == page_shape(&off));

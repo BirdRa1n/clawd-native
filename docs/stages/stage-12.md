@@ -4,7 +4,7 @@
 
 ## Done
 
-- `packaging/macos.sh` makes `dist/Clawd Native.app` and `dist/Clawd-Native-<version>-<arch>.dmg` (13 MB and 6.6 MB). The drawings are inside the app. The icon is this project's own character. It is `packaging/AppIcon.icon`, an Icon Composer document with light, dark and tinted colours, and needs Xcode 26 or later; macOS 14 and 15 show a flat light one made from it.
+- `packaging/macos.sh` makes `dist/Clawd Native.app` and `dist/Clawd-Native-<version>-macos-<arch>.dmg` (13 MB and 6.6 MB). The drawings are inside the app. The icon is this project's own character. It is `packaging/AppIcon.icon`, an Icon Composer document with light, dark and tinted colours, and needs Xcode 26 or later; macOS 14 and 15 show a flat light one made from it.
 - *Open at login* works in the packaged app (macOS keeps the list and may ask the owner to allow it). It stays greyed out in a build run from `target/`.
 - *Show in Dock* works. Opening the app again while it runs shows the pet and the Dashboard.
 - One copy at a time for each home folder.

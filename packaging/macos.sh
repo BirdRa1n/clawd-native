@@ -123,7 +123,7 @@ codesign --verify --strict "$app"
 mkdir "$work/dmg"
 cp -R "$app" "$work/dmg/"
 ln -s /Applications "$work/dmg/Applications"
-dmg="dist/Clawd-Native-$version-$arch.dmg"
+dmg="dist/Clawd-Native-$version-macos-$arch.dmg"
 hdiutil create -quiet -ov -volname "$name" -srcfolder "$work/dmg" -format UDZO "$dmg"
 if [ -n "${NOTARY_PROFILE:-}" ]; then
   xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait

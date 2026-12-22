@@ -242,3 +242,7 @@ Release build of `909a067`, started as `clawd-native asleep` in a temporary home
 | Codex log growing about 9 lines a second | 13 MB | 0.10% | 28.0% |
 
 The reader looks at the two newest day folders every 1.5 s, as the original, and reads only what was added. WindowServer varied with other apps on screen.
+
+## Stages 7, 8 and 10 together
+
+2026-12-21, release build, temporary home, default settings (channels off), 30 s without events: 14 MB, 0.03% of a core for our process. WindowServer was not measured.

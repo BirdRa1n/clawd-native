@@ -63,6 +63,8 @@ pub struct Machine {
     ended: VecDeque<(String, Option<String>)>,
     do_not_disturb: bool,
     limits: Limits,
+    /// Agents that another pet shows: this one does not react to them.
+    elsewhere: Vec<String>,
     version: u64,
     /// The latest time seen.
     clock: u64,
@@ -77,6 +79,7 @@ impl Machine {
             codex: CodexTurns::default(),
             hidden: VecDeque::new(),
             ended: VecDeque::new(),
+            elsewhere: Vec::new(),
             do_not_disturb: false,
             limits: Limits::default(),
             version: 0,
@@ -139,6 +142,17 @@ impl Machine {
     pub fn set_limits(&mut self, limits: Limits, now_ms: u64) -> Option<Shown> {
         self.limits = limits;
         self.tick(now_ms)
+    }
+
+    /// These agents are shown by other pets from now on, and any other by this one.
+    pub fn set_elsewhere(&mut self, agents: Vec<String>, now_ms: u64) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            if machine.elsewhere != agents {
+                machine.elsewhere = agents;
+                machine.version += 1;
+                machine.settle(now_ms);
+            }
+        })
     }
 
     /// The owner no longer follows this agent: its sessions go.
@@ -315,7 +329,10 @@ impl Machine {
 
     /// What the visible sessions are doing.
     fn base(&self) -> Shown {
-        let visible = || self.sessions.iter().filter(|session| !session.headless);
+        let visible = || {
+            (self.sessions.iter())
+                .filter(|session| !session.headless && !self.elsewhere.contains(&session.agent))
+        };
         let Some(state) = visible()
             .map(|session| session.state)
             .max_by_key(|state| state.priority())
@@ -360,6 +377,7 @@ impl Machine {
         let existing = found.map(|index| &self.sessions[index]);
         let headless = event.headless || existing.is_some_and(|session| session.headless);
         let is_main = event.subagent.is_none();
+        let elsewhere = self.elsewhere.contains(&event.agent);
 
         if name == "PostToolBatch" && (existing.is_none() || headless || self.do_not_disturb) {
             return;
@@ -409,6 +427,9 @@ impl Machine {
                 self.ended.pop_front();
             }
             self.ended.push_back((event.session, prompt));
+            if elsewhere {
+                return self.settle(now_ms);
+            }
             self.display.set_base(self.base());
             // `/clear` ends the session and starts another.
             let shown = if state == State::Sweeping && !headless {
@@ -448,6 +469,9 @@ impl Machine {
         });
         if outcome == Outcome::Forget {
             self.sessions.remove(index);
+        }
+        if elsewhere {
+            return self.settle(now_ms);
         }
         let base = self.base();
         self.display.set_base(base);

@@ -5,6 +5,7 @@
 mod agents;
 mod animations;
 mod channels;
+mod companions;
 pub mod dashboard;
 mod doctor;
 pub mod guide;
@@ -14,6 +15,7 @@ mod recap;
 mod tabs;
 
 pub use animations::THEME_WORDS;
+pub use companions::PET_WORDS;
 pub use quota::{LINE_WORDS, RING_WORDS};
 pub use recap::{METRICS, NOTHING_YET, PERIODS};
 pub use tabs::{not_shown, tabs};
@@ -158,6 +160,7 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(guide::OWN)
         .chain(hosts::OWN)
         .chain(doctor::OWN)
+        .chain(companions::OWN)
 }
 
 /// The keys of this version's own words, for the test that none is there twice.
@@ -251,7 +254,7 @@ const SIZE_MAX_SHARE: f64 = 30.0;
 const SIZE_UI_MAX: f64 = 100.0;
 
 impl Scale {
-    fn shown(self, value: &Value) -> f64 {
+    pub fn shown(self, value: &Value) -> f64 {
         let number = value.as_f64().unwrap_or_default();
         match self {
             Self::Same => number,
@@ -267,7 +270,7 @@ impl Scale {
         }
     }
 
-    fn saved(self, shown: f64) -> Value {
+    pub fn saved(self, shown: f64) -> Value {
         let number = |n: f64| {
             if n.fract() == 0.0 && n.abs() < 1e15 {
                 Value::from(n as i64)

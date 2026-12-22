@@ -12,6 +12,7 @@ use crate::themes::{Look, Skin, Themes};
 use crate::tools;
 use ::channels::remote::Verdict;
 
+mod companions;
 mod dashboard;
 mod doctor_tab;
 mod guide;
@@ -124,6 +125,7 @@ pub struct App {
     channels: Channels,
     hosts: hosts::Hosts,
     doctor: doctor_tab::Doctor,
+    companions: companions::Companions,
     huds: RefCell<Huds>,
     /// The limits last read, by machine.
     quota: RefCell<Vec<serde_json::Value>>,
@@ -255,6 +257,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_companion = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.companions_due();
+                }
+            };
+            let weak = this.clone();
             let on_overdue = move || {
                 if let Some(app) = weak.upgrade() {
                     app.close_overdue_bubbles();
@@ -270,6 +278,7 @@ impl App {
                 channels,
                 hosts: hosts::Hosts::default(),
                 doctor: doctor_tab::Doctor::default(),
+                companions: companions::Companions::new(&own, Timer::new(mtm, on_companion)),
                 places: places.clone(),
                 wanted: RefCell::new(pet.theme()),
                 pet,
@@ -442,6 +451,7 @@ impl App {
         app.follow_codex_log(&home);
         app.configure_channels();
         app.follow_hosts();
+        app.companions_changed();
 
         if let Some(id) = later {
             app.use_theme(id, false);
@@ -887,6 +897,7 @@ impl App {
         if self.hud_of.get() != (version, self.pet_is_there()) {
             self.update_hud();
         }
+        self.sync_companions();
     }
 
     fn tell_channels(&self) {
@@ -1468,6 +1479,7 @@ impl App {
         }
         self.update_hud();
         self.place_bubbles();
+        self.sync_companions();
     }
 
     fn permission_chosen(&self, id: u64, choice: Picked) {
@@ -1477,6 +1489,7 @@ impl App {
         let terminal = self.permissions.borrow_mut().choose(id, choice);
         self.update_hud();
         self.place_bubbles();
+        self.sync_companions();
         if let Some(session) = terminal {
             self.focus_session(&session);
         }
@@ -1699,6 +1712,7 @@ impl App {
         self.on_top.set(on_top);
         self.pet.set_on_top(on_top);
         self.huds.borrow().set_on_top(on_top);
+        self.sync_companions();
         let change =
             self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
         self.fullscreen_changed(change);

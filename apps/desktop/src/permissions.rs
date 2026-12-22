@@ -185,6 +185,15 @@ impl Permissions {
         self.waiting.is_empty()
     }
 
+    /// The agent of each request that waits.
+    pub fn agents(&self) -> Vec<String> {
+        let far = self.far.iter().map(|(_, request, _)| request);
+        let near = self.waiting.iter().map(|waiting| &waiting.request);
+        near.chain(far)
+            .map(|request| request.agent.as_deref().unwrap_or("claude-code").to_owned())
+            .collect()
+    }
+
     /// The newest request of this session that waits for the owner.
     pub fn waiting_in(&self, session: &str) -> Option<u64> {
         let own = (self.waiting.iter()).filter(|waiting| waiting.request.session == session);

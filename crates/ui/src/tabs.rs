@@ -431,6 +431,7 @@ static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
     vec![
         general(),
         pet(),
+        crate::companions::tab(),
         notifications(),
         sessions(),
         permissions(),

@@ -85,6 +85,7 @@ fn tabs_and_ids_are_unique() {
         [
             "general",
             "pet",
+            "companions",
             "notifications",
             "sessions",
             "permissions",

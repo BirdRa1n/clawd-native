@@ -29,6 +29,8 @@ pub(super) enum Target {
     Revoke(String),
     /// A row about a computer followed through SSH.
     Host(super::hosts::HostRow),
+    /// A row about the extra pets.
+    Pet(super::companions::PetRow),
     /// A button of the Doctor tab.
     Doctor(super::doctor_tab::DoctorRow),
     /// A row of the Theme tab or of *Animation & sound*.
@@ -195,6 +197,7 @@ impl App {
         let lang = self.lang();
         match tab.id {
             "theme" => return self.theme_page(lang),
+            "companions" => return self.companions_page(lang),
             "doctor" => return self.doctor_page(lang),
             "remoteSsh" => return self.hosts_page(lang),
             "animOverrides" => return self.animations_page(lang),
@@ -492,6 +495,7 @@ impl App {
                     Theme(super::theme_tabs::ThemeRow),
                     Host(super::hosts::HostRow),
                     Doctor(super::doctor_tab::DoctorRow),
+                    Pet(super::companions::PetRow),
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -503,6 +507,7 @@ impl App {
                     }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     Some(Target::Theme(row)) => Todo::Theme(*row),
+                    Some(Target::Pet(row)) => Todo::Pet(row.clone()),
                     Some(Target::Doctor(row)) => Todo::Doctor(row.clone()),
                     Some(Target::Host(row)) => Todo::Host(row.clone()),
                     _ => return,
@@ -510,6 +515,7 @@ impl App {
                 match todo {
                     Todo::Control(control) => self.control_changed(control, change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
+                    Todo::Pet(row) => self.pet_row_changed(row, change),
                     Todo::Doctor(row) => self.doctor_row_pressed(row),
                     Todo::Host(row) => self.host_row_changed(row, change),
                     Todo::Revoke(id) => {

@@ -4,6 +4,8 @@
 
 mod agents;
 mod channels;
+mod quota;
+mod recap;
 mod tabs;
 
 pub use tabs::{not_shown, tabs};
@@ -223,6 +225,9 @@ pub enum Command {
     TestSlack,
     RefreshPairingCode,
     ResetPhoneAccess,
+    /// Deletes what Footprints recorded, after asking.
+    ClearRecap,
+    TestNotification,
 }
 
 /// One field of an object setting, as `enabled` of `tgApproval`.

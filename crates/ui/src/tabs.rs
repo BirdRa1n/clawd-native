@@ -5,7 +5,7 @@ use crate::{Command, Control, Row, Scale, Section, Tab, When, word};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
-fn row(label: &'static str, control: Control) -> Row {
+pub(crate) fn row(label: &'static str, control: Control) -> Row {
     let description = word(&format!("{label}Desc"));
     Row {
         label,
@@ -17,37 +17,37 @@ fn row(label: &'static str, control: Control) -> Row {
 }
 
 impl Row {
-    fn described(mut self, description: &'static str) -> Self {
+    pub(crate) fn described(mut self, description: &'static str) -> Self {
         self.description = Some(description);
         self
     }
 
-    fn shows_when(mut self, key: &'static str, is: Value) -> Self {
+    pub(crate) fn shows_when(mut self, key: &'static str, is: Value) -> Self {
         self.shows_when.push(When { key, is });
         self
     }
 
-    fn enabled_when(mut self, key: &'static str, is: Value) -> Self {
+    pub(crate) fn enabled_when(mut self, key: &'static str, is: Value) -> Self {
         self.enabled_when.push(When { key, is });
         self
     }
 }
 
-fn switch(key: &'static str) -> Control {
+pub(crate) fn switch(key: &'static str) -> Control {
     Control::Switch {
         key,
         inverted: false,
     }
 }
 
-fn choice(key: &'static str, options: &[(Value, &'static str)]) -> Control {
+pub(crate) fn choice(key: &'static str, options: &[(Value, &'static str)]) -> Control {
     Control::Choice {
         key,
         options: options.to_vec(),
     }
 }
 
-fn texts(options: &[(&str, &'static str)]) -> Vec<(Value, &'static str)> {
+pub(crate) fn texts(options: &[(&str, &'static str)]) -> Vec<(Value, &'static str)> {
     options
         .iter()
         .map(|(v, label)| (json!(v), *label))
@@ -65,11 +65,11 @@ fn number(key: &'static str, scale: Scale, (min, max): (f64, f64), unit: &'stati
     }
 }
 
-fn button(command: Command, label: &'static str) -> Control {
+pub(crate) fn button(command: Command, label: &'static str) -> Control {
     Control::Button { command, label }
 }
 
-fn section(title: &'static str, rows: Vec<Row>) -> Section {
+pub(crate) fn section(title: &'static str, rows: Vec<Row>) -> Section {
     Section {
         title: Some(title),
         rows,
@@ -311,6 +311,7 @@ fn sessions() -> Tab {
                     .enabled_when("sessionHudEnabled", hud()),
                 ],
             ),
+            crate::quota::section_rows(),
             section(
                 "sectionAdvanced",
                 vec![
@@ -433,6 +434,7 @@ static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
         crate::channels::phone(),
         crate::channels::discord(),
         shortcuts(),
+        crate::recap::tab(),
         about(),
     ]
 });
@@ -445,6 +447,8 @@ const LATER_THEME: &str = "the Theme and Animation tabs (stage 5, task 5)";
 const KEPT: &str = "kept by the app as it runs, not a choice";
 const CODEX: &str = "Codex, Kimi and the other agents come in the agents stage";
 const QUOTA: &str = "quotas come with the agents that report them (agents stage)";
+const RING_LIST: &str =
+    "a list of the providers that have reported, drawn from live data by the app";
 const REMOTE: &str = "the original moving off its old bridges; this version starts on the new ones";
 const NOT_YET: &str = "not built in this version yet; the original's default applies";
 
@@ -485,10 +489,6 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
             "autoApproveAllPermissions",
             "never saved; Auto-approve lasts one run",
         ),
-        (
-            "recapEnabled",
-            "the Recap tab comes with the Recap feature, later",
-        ),
         ("autoStartWithCodex", CODEX),
         ("codexHookHealthNotifyEnabled", CODEX),
         ("codexHookHealthLastNotified", CODEX),
@@ -508,17 +508,10 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("customApplications", CODEX),
         ("dismissedAgentInstallHints", CODEX),
         ("dismissedAgentCleanupHints", CODEX),
-        ("sessionHudShowQuota", QUOTA),
-        ("quotaRingDisplayMode", QUOTA),
-        ("quotaAlertsEnabled", QUOTA),
-        ("quotaAlertThresholds", QUOTA),
-        ("quotaRecoveryAlertsEnabled", QUOTA),
-        ("quotaRingShownProviders", QUOTA),
-        ("quotaRingHiddenProviders", QUOTA),
-        ("claudeQuotaCollectionEnabled", QUOTA),
+        ("quotaRingShownProviders", RING_LIST),
+        ("quotaRingHiddenProviders", RING_LIST),
         ("kimiQuotaCollectionEnabled", QUOTA),
         ("deepseekBalanceCollectionEnabled", QUOTA),
-        ("quotaMergeSources", QUOTA),
         ("telegramMigrationLastNotified", REMOTE),
         ("feishuApprovalMigrationLastNotified", REMOTE),
         ("tgMigration", REMOTE),

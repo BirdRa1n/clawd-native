@@ -92,6 +92,7 @@ fn tabs_and_ids_are_unique() {
             "phone",
             "discord",
             "shortcuts",
+            "recap",
             "about"
         ]
     );
@@ -342,4 +343,81 @@ fn channel_fields_change_one_field_and_secrets_stay_out_of_the_settings() {
             assert!(control.keys().is_empty(), "a secret writes no setting");
         }
     }
+}
+
+#[test]
+fn sessions_shows_the_quota_rows_and_footprints_its_recording() {
+    let sessions = tabs().iter().find(|tab| tab.id == "sessions").unwrap();
+    let titles: Vec<_> = sessions.sections.iter().map(|s| s.title).collect();
+    assert_eq!(
+        titles,
+        [
+            Some("sectionSessionHud"),
+            Some("sectionQuotaRing"),
+            Some("sectionAdvanced")
+        ]
+    );
+    let quota = &sessions.sections[1];
+    let keys: Vec<_> = quota
+        .rows
+        .iter()
+        .flat_map(|row| row.control.keys())
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "sessionHudShowQuota",
+            "quotaRingDisplayMode",
+            "quotaMergeSources",
+            "quotaAlertsEnabled",
+            "quotaAlertThresholds",
+            "quotaRecoveryAlertsEnabled",
+            "claudeQuotaCollectionEnabled"
+        ]
+    );
+    let defaults = |k: &str| settings::defaults()[k].clone();
+    let alerts_on = |k: &str| match k {
+        "quotaAlertsEnabled" => json!(true),
+        _ => settings::defaults()[k].clone(),
+    };
+    let shown = |get: &dyn Fn(&str) -> Value| -> Vec<&str> {
+        (quota.rows.iter())
+            .filter(|row| row.visible(get))
+            .map(|row| row.label)
+            .collect()
+    };
+    // Reminders are off by default: their rows hide, as does the merge switch.
+    assert_eq!(
+        shown(&defaults),
+        [
+            "rowQuotaRingEnabled",
+            "rowQuotaRingDisplayMode",
+            "quotaEnabled",
+            "rowClaudeQuotaCollection"
+        ]
+    );
+    assert_eq!(shown(&alerts_on).len(), 7);
+    let thresholds = quota
+        .rows
+        .iter()
+        .find(|r| r.label == "quotaThresholds")
+        .unwrap();
+    assert_eq!(
+        thresholds.control.shown(&defaults),
+        Some(Shown::Pick(1)),
+        "20% and 10%"
+    );
+
+    let recap = tabs().iter().find(|tab| tab.id == "recap").unwrap();
+    let rows = &recap.sections[0].rows;
+    assert_eq!(rows[0].control.keys(), ["recapEnabled"]);
+    assert_eq!(rows[0].control.shown(&defaults), Some(Shown::Flag(true)));
+    assert!(matches!(
+        rows[1].control,
+        Control::Button {
+            command: ui::Command::ClearRecap,
+            ..
+        }
+    ));
+    assert_eq!(text(Lang::Portuguese, "sidebarRecap"), Some("Rastros"));
 }

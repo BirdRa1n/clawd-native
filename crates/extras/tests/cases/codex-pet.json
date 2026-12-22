@@ -1,0 +1,807 @@
+{
+ "links": [
+  {
+   "link": "clawd://import-pet?url=https://example.com/pet.zip",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://example.com/pet.zip",
+     "asciiHostname": "example.com"
+    }
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https%3A%2F%2Fpets.example.org%2Fa%2Fb.zip%23frag",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://pets.example.org/a/b.zip",
+     "asciiHostname": "pets.example.org"
+    }
+   }
+  },
+  {
+   "link": "clawd:import-pet?url=https://example.com/x.zip",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://example.com/x.zip",
+     "asciiHostname": "example.com"
+    }
+   }
+  },
+  {
+   "link": "clawd://other?url=https://example.com/x.zip",
+   "output": {
+    "error": "unsupported clawd action: other"
+   }
+  },
+  {
+   "link": "clawd://import-pet",
+   "output": {
+    "error": "import-pet URL requires a url parameter"
+   }
+  },
+  {
+   "link": "https://example.com/pet.zip",
+   "output": {
+    "error": "unsupported protocol"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=http://example.com/pet.zip",
+   "output": {
+    "error": "Codex Pet imports require an https URL"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://user:pw@example.com/pet.zip",
+   "output": {
+    "error": "Codex Pet import URLs must not contain credentials"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://localhost/pet.zip",
+   "output": {
+    "error": "blocked Codex Pet import host: localhost"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://printer.local/pet.zip",
+   "output": {
+    "error": "blocked Codex Pet import host: printer.local"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://box.corp/pet.zip",
+   "output": {
+    "error": "blocked Codex Pet import host: box.corp"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://10.1.2.3/pet.zip",
+   "output": {
+    "error": "blocked Codex Pet import host: 10.1.2.3"
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://8.8.8.8/pet.zip",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://8.8.8.8/pet.zip",
+     "asciiHostname": "8.8.8.8"
+    }
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://[::1]/pet.zip",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://[::1]/pet.zip",
+     "asciiHostname": "[::1]"
+    }
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://[2001:db8::1]/pet.zip",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://[2001:db8::1]/pet.zip",
+     "asciiHostname": "[2001:db8::1]"
+    }
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://[fe80::1]/pet.zip",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://[fe80::1]/pet.zip",
+     "asciiHostname": "[fe80::1]"
+    }
+   }
+  },
+  {
+   "link": "clawd://import-pet?url=https://EXAMPLE.com:8443/Pet.zip?x=1",
+   "output": {
+    "ok": {
+     "action": "import-pet",
+     "url": "https://example.com:8443/Pet.zip?x=1",
+     "asciiHostname": "example.com"
+    }
+   }
+  },
+  {
+   "link": "not a url",
+   "output": {
+    "error": "invalid clawd import URL"
+   }
+  }
+ ],
+ "hosts": [
+  {
+   "host": "localhost",
+   "output": true
+  },
+  {
+   "host": "a.localhost",
+   "output": true
+  },
+  {
+   "host": "x.internal",
+   "output": true
+  },
+  {
+   "host": "example.com",
+   "output": false
+  },
+  {
+   "host": "0.1.2.3",
+   "output": true
+  },
+  {
+   "host": "100.64.0.1",
+   "output": true
+  },
+  {
+   "host": "100.128.0.1",
+   "output": false
+  },
+  {
+   "host": "127.0.0.1",
+   "output": true
+  },
+  {
+   "host": "169.254.1.1",
+   "output": true
+  },
+  {
+   "host": "172.16.0.1",
+   "output": true
+  },
+  {
+   "host": "172.32.0.1",
+   "output": false
+  },
+  {
+   "host": "192.168.1.1",
+   "output": true
+  },
+  {
+   "host": "224.0.0.1",
+   "output": true
+  },
+  {
+   "host": "255.255.255.255",
+   "output": true
+  },
+  {
+   "host": "1.1.1.1",
+   "output": false
+  },
+  {
+   "host": "::",
+   "output": true
+  },
+  {
+   "host": "::1",
+   "output": true
+  },
+  {
+   "host": "::ffff:10.0.0.1",
+   "output": true
+  },
+  {
+   "host": "::ffff:8.8.8.8",
+   "output": true
+  },
+  {
+   "host": "fc00::1",
+   "output": true
+  },
+  {
+   "host": "fd12::1",
+   "output": true
+  },
+  {
+   "host": "fe80::1",
+   "output": true
+  },
+  {
+   "host": "ff02::1",
+   "output": true
+  },
+  {
+   "host": "2001:4860::8888",
+   "output": true
+  },
+  {
+   "host": "",
+   "output": true
+  }
+ ],
+ "slugs": [
+  {
+   "packageDir": "/pets/my-pet",
+   "id": "x",
+   "displayName": "X",
+   "output": "my-pet"
+  },
+  {
+   "packageDir": "/pets/My Pet",
+   "id": "Cool_Pet",
+   "displayName": "n",
+   "output": "cool-pet"
+  },
+  {
+   "packageDir": "/pets/Ünï",
+   "id": "",
+   "displayName": "Café Bot",
+   "output": "cafe-bot"
+  },
+  {
+   "packageDir": "/pets/日本",
+   "id": "",
+   "displayName": "日本",
+   "output": "pet-dbd9c824"
+  },
+  {
+   "packageDir": "/pets/a--b",
+   "id": "",
+   "displayName": "",
+   "output": "pet-e4accdaf"
+  }
+ ],
+ "verdicts": [
+  {
+   "name": "ok",
+   "folder": "ok",
+   "ok": true,
+   "errors": [],
+   "info": {
+    "id": "sprout",
+    "displayName": "Sprout",
+    "description": "A green friend",
+    "slug": "ok",
+    "spritesheetPath": "sheet.png",
+    "spriteVersionNumber": 1
+   },
+   "theme": {
+    "schemaVersion": 1,
+    "name": "Sprout",
+    "version": "1.0.0",
+    "description": "A green friend",
+    "preview": "codex-pet-idle-loop.svg",
+    "viewBox": {
+     "x": 0,
+     "y": 0,
+     "width": 192,
+     "height": 208
+    },
+    "layout": {
+     "contentBox": {
+      "x": 0,
+      "y": 0,
+      "width": 192,
+      "height": 208
+     }
+    },
+    "source": {
+     "type": "codex-pet",
+     "id": "sprout",
+     "displayName": "Sprout",
+     "packagePath": "/var/folders/81/xkx08wpx6vx2tgt7nnj77d700000gn/T/clawd-codex-pets-rbFUjA/ok",
+     "spritesheetPath": "sheet.png",
+     "spriteVersionNumber": 1,
+     "adapterVersion": 7
+    },
+    "eyeTracking": {
+     "enabled": false,
+     "states": []
+    },
+    "rendering": {
+     "svgChannel": "object"
+    },
+    "states": {
+     "idle": [
+      "codex-pet-idle-loop.svg"
+     ],
+     "thinking": [
+      "codex-pet-review-loop.svg"
+     ],
+     "working": [
+      "codex-pet-running-loop.svg"
+     ],
+     "juggling": [
+      "codex-pet-waving-loop.svg"
+     ],
+     "sweeping": [
+      "codex-pet-running-loop.svg"
+     ],
+     "carrying": [
+      "codex-pet-running-loop.svg"
+     ],
+     "notification": [
+      "codex-pet-waiting-loop.svg"
+     ],
+     "attention": [
+      "codex-pet-jumping-loop.svg"
+     ],
+     "error": [
+      "codex-pet-failed-loop.svg"
+     ],
+     "sleeping": [
+      "codex-pet-idle-static.svg"
+     ]
+    },
+    "sleepSequence": {
+     "mode": "direct"
+    },
+    "workingTiers": [
+     {
+      "minSessions": 1,
+      "file": "codex-pet-running-loop.svg"
+     }
+    ],
+    "jugglingTiers": [
+     {
+      "minSessions": 1,
+      "file": "codex-pet-waving-loop.svg"
+     }
+    ],
+    "hitBoxes": {
+     "default": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 208
+     },
+     "sleeping": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 208
+     },
+     "wide": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 208
+     }
+    },
+    "reactions": {
+     "drag": {
+      "file": "codex-pet-running-loop.svg",
+      "fileLeft": "codex-pet-drag-directional-loop.svg",
+      "fileRight": "codex-pet-drag-directional-loop.svg"
+     },
+     "clickLeft": {
+      "file": "codex-pet-jumping-once.svg",
+      "duration": 840
+     },
+     "clickRight": {
+      "file": "codex-pet-jumping-once.svg",
+      "duration": 840
+     },
+     "double": {
+      "files": [
+       "codex-pet-waving-once.svg"
+      ],
+      "duration": 700
+     }
+    },
+    "miniMode": {
+     "supported": false
+    }
+   }
+  },
+  {
+   "name": "v2",
+   "folder": "v2",
+   "ok": true,
+   "errors": [],
+   "info": {
+    "id": "v2",
+    "displayName": "v2",
+    "description": "",
+    "slug": "v2",
+    "spritesheetPath": "s/sheet.png",
+    "spriteVersionNumber": 2
+   },
+   "theme": {
+    "schemaVersion": 1,
+    "name": "v2",
+    "version": "1.0.0",
+    "description": "",
+    "preview": "codex-pet-idle-loop.svg",
+    "viewBox": {
+     "x": 0,
+     "y": 0,
+     "width": 192,
+     "height": 208
+    },
+    "layout": {
+     "contentBox": {
+      "x": 0,
+      "y": 0,
+      "width": 192,
+      "height": 208
+     }
+    },
+    "source": {
+     "type": "codex-pet",
+     "id": "v2",
+     "displayName": "v2",
+     "packagePath": "/var/folders/81/xkx08wpx6vx2tgt7nnj77d700000gn/T/clawd-codex-pets-rbFUjA/v2",
+     "spritesheetPath": "s/sheet.png",
+     "spriteVersionNumber": 2,
+     "adapterVersion": 7
+    },
+    "eyeTracking": {
+     "enabled": false,
+     "states": []
+    },
+    "rendering": {
+     "svgChannel": "object"
+    },
+    "states": {
+     "idle": [
+      "codex-pet-idle-loop.svg"
+     ],
+     "thinking": [
+      "codex-pet-review-loop.svg"
+     ],
+     "working": [
+      "codex-pet-running-loop.svg"
+     ],
+     "juggling": [
+      "codex-pet-waving-loop.svg"
+     ],
+     "sweeping": [
+      "codex-pet-running-loop.svg"
+     ],
+     "carrying": [
+      "codex-pet-running-loop.svg"
+     ],
+     "notification": [
+      "codex-pet-waiting-loop.svg"
+     ],
+     "attention": [
+      "codex-pet-jumping-loop.svg"
+     ],
+     "error": [
+      "codex-pet-failed-loop.svg"
+     ],
+     "sleeping": [
+      "codex-pet-idle-static.svg"
+     ]
+    },
+    "sleepSequence": {
+     "mode": "direct"
+    },
+    "workingTiers": [
+     {
+      "minSessions": 1,
+      "file": "codex-pet-running-loop.svg"
+     }
+    ],
+    "jugglingTiers": [
+     {
+      "minSessions": 1,
+      "file": "codex-pet-waving-loop.svg"
+     }
+    ],
+    "hitBoxes": {
+     "default": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 208
+     },
+     "sleeping": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 208
+     },
+     "wide": {
+      "x": 0,
+      "y": 0,
+      "w": 192,
+      "h": 208
+     }
+    },
+    "reactions": {
+     "drag": {
+      "file": "codex-pet-running-loop.svg",
+      "fileLeft": "codex-pet-drag-directional-loop.svg",
+      "fileRight": "codex-pet-drag-directional-loop.svg"
+     },
+     "clickLeft": {
+      "file": "codex-pet-jumping-once.svg",
+      "duration": 840
+     },
+     "clickRight": {
+      "file": "codex-pet-jumping-once.svg",
+      "duration": 840
+     },
+     "double": {
+      "files": [
+       "codex-pet-waving-once.svg"
+      ],
+      "duration": 700
+     }
+    },
+    "miniMode": {
+     "supported": false
+    }
+   }
+  },
+  {
+   "name": "wrong version",
+   "folder": "wrong-version",
+   "ok": false,
+   "errors": [
+    "pet.json spriteVersionNumber must be 1 or 2"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "no id",
+   "folder": "no-id",
+   "ok": false,
+   "errors": [
+    "pet.json id must be a non-empty string"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "traversal",
+   "folder": "traversal",
+   "ok": false,
+   "errors": [
+    "spritesheetPath must not contain traversal segments"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "absolute",
+   "folder": "absolute",
+   "ok": false,
+   "errors": [
+    "spritesheetPath must be relative"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "scheme",
+   "folder": "scheme",
+   "ok": false,
+   "errors": [
+    "spritesheetPath must be relative"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "gif",
+   "folder": "gif",
+   "ok": false,
+   "errors": [
+    "spritesheetPath must point to .webp or .png"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "missing sheet",
+   "folder": "missing-sheet",
+   "ok": false,
+   "errors": [
+    "spritesheet not found: nope.png"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "wrong size",
+   "folder": "wrong-size",
+   "ok": false,
+   "errors": [
+    "spritesheet for spriteVersionNumber 1 must be 1536x1872, got 192x208"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "no alpha",
+   "folder": "no-alpha",
+   "ok": false,
+   "errors": [
+    "spritesheet must include an alpha channel"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "dirty cell",
+   "folder": "dirty-cell",
+   "ok": false,
+   "errors": [
+    "unused atlas cell row 0 column 7 must be transparent"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "empty row",
+   "folder": "empty-row",
+   "ok": false,
+   "errors": [
+    "atlas row 3 has no visible pixels in active cells"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "not an object",
+   "folder": "not-an-object",
+   "ok": false,
+   "errors": [
+    "pet.json must be a JSON object"
+   ],
+   "info": null,
+   "theme": null
+  },
+  {
+   "name": "broken json",
+   "folder": "broken-json",
+   "ok": false,
+   "errors": [
+    "invalid pet.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+   ],
+   "info": null,
+   "theme": null
+  }
+ ],
+ "rows": [
+  {
+   "key": "idle",
+   "row": 0,
+   "durations": [
+    280,
+    110,
+    110,
+    140,
+    140,
+    320
+   ]
+  },
+  {
+   "key": "running-right",
+   "row": 1,
+   "durations": [
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    220
+   ]
+  },
+  {
+   "key": "running-left",
+   "row": 2,
+   "durations": [
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    120,
+    220
+   ]
+  },
+  {
+   "key": "waving",
+   "row": 3,
+   "durations": [
+    140,
+    140,
+    140,
+    280
+   ]
+  },
+  {
+   "key": "jumping",
+   "row": 4,
+   "durations": [
+    140,
+    140,
+    140,
+    140,
+    280
+   ]
+  },
+  {
+   "key": "failed",
+   "row": 5,
+   "durations": [
+    140,
+    140,
+    140,
+    140,
+    140,
+    140,
+    140,
+    240
+   ]
+  },
+  {
+   "key": "waiting",
+   "row": 6,
+   "durations": [
+    150,
+    150,
+    150,
+    150,
+    150,
+    260
+   ]
+  },
+  {
+   "key": "running",
+   "row": 7,
+   "durations": [
+    120,
+    120,
+    120,
+    120,
+    120,
+    220
+   ]
+  },
+  {
+   "key": "review",
+   "row": 8,
+   "durations": [
+    150,
+    150,
+    150,
+    150,
+    150,
+    280
+   ]
+  }
+ ]
+}

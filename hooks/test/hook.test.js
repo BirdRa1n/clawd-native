@@ -101,7 +101,7 @@ test("sends ids but no content", async () => {
   const secret = "do-not-send";
   const body = await report("PreToolUse", {
     prompt: secret,
-    cwd: `/${secret}/project`,
+    cwd: "/work/project",
     transcript_path: secret,
     tool_input: { command: secret },
     tool_name: "Bash",
@@ -114,7 +114,8 @@ test("sends ids but no content", async () => {
     [body.tool_name, body.tool_use_id, body.prompt_id, body.subagent_id],
     ["Bash", "t", "p", "sub"],
   );
-  assert.equal(body.folder, "project", "only the name of the folder");
+  assert.equal(body.folder, "project", "the name of the folder for the HUD");
+  assert.equal(body.cwd, "/work/project", "the folder itself, for the session history");
 });
 
 function transcript(...entries) {

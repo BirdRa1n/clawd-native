@@ -185,6 +185,24 @@ impl Settings {
         self.set("freeRoam", on.into())
     }
 
+    /// What Footprints, the quota store and its reminders follow (stage 10).
+    #[cfg(target_os = "macos")]
+    pub fn extras_choices(&self) -> crate::extras::Choices {
+        let lang = self.store.text("lang");
+        crate::extras::Choices {
+            recap: self.flag("recapEnabled"),
+            claude_quota: self.flag("claudeQuotaCollectionEnabled"),
+            alerts: extras::alerts::Config {
+                enabled: self.flag("quotaAlertsEnabled"),
+                thresholds: self.store.get("quotaAlertThresholds").clone(),
+                recovery: self.flag("quotaRecoveryAlertsEnabled"),
+                suppressed: false,
+            },
+            portuguese: lang == "pt-BR"
+                || (lang.is_empty() && platform::macos::prefers_portuguese()),
+        }
+    }
+
     /// The size: a share of the display, whether it is kept across displays, and the points
     /// kept. Until chosen, this app's own default (twice the original's, see stage 3).
     pub fn sizing(&self) -> (f64, bool, Option<f64>) {

@@ -157,6 +157,9 @@ impl App {
         let own = home.join(".clawd-native");
         let themes = Themes::new(&own);
         let mut settings = Settings::load(own.join("settings.json"));
+        crate::extras::start(&own, settings.extras_choices());
+        let active = settings.theme().map(str::to_owned);
+        crate::extras::sync_codex_pets(&home, own.join("themes"), active);
         let chosen = settings.theme().map(str::to_owned);
         let ready = (chosen.as_deref()).and_then(|id| themes.ready(id, &look_for(&settings, id)));
         // Waits for the conversion with the built-in theme.
@@ -1952,9 +1955,18 @@ fn receive(
         mut event,
         hook_pid,
         tmux,
+        quota,
+        metadata_only,
     }: Report,
     remote: Remote,
 ) {
+    if let Some(quota) = &quota {
+        crate::extras::claude_quota(quota);
+    }
+    if metadata_only {
+        return;
+    }
+    crate::extras::record(&event);
     if let Some(pid) = hook_pid {
         let mut owner = match agents::registry::find(&event.agent) {
             Some(agent) if agent.id != "claude-code" => {

@@ -63,6 +63,8 @@ pub struct Event {
     pub title: Option<String>,
     /// Name of the folder it works in.
     pub folder: Option<String>,
+    /// The folder it works in, for the session history and its resume command.
+    pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
     /// The agent's own turn id, such as Codex's `turn_id`.
     pub turn: Option<String>,
@@ -101,6 +103,7 @@ impl Event {
             hint: Hint::Keep,
             title: None,
             folder: None,
+            cwd: None,
             context: None,
             turn: None,
             subagent_session: false,

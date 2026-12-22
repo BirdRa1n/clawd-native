@@ -14,6 +14,8 @@ mod pet;
 #[cfg(windows)]
 mod screens;
 #[cfg(windows)]
+mod setup;
+#[cfg(windows)]
 mod system;
 
 #[cfg(windows)]
@@ -23,7 +25,7 @@ fn main() {
     let mtm = MainThreadMarker::new().expect("main thread");
     prepare(mtm);
     type Part = (&'static str, fn(MainThreadMarker));
-    let parts: [Part; 16] = [
+    let parts: [Part; 18] = [
         ("loop", system::the_loop),
         ("keys", system::hot_keys),
         ("menu", system::menu),
@@ -40,6 +42,8 @@ fn main() {
         ("dashboard", screens::dashboard),
         ("settings", screens::settings),
         ("guide", screens::guide),
+        ("setup", setup::setup),
+        ("installed", setup::installed),
     ];
     let wanted: Vec<String> = std::env::args()
         .skip(1)

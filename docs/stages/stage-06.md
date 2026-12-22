@@ -26,17 +26,34 @@
 
 ## The package
 
-`packaging\windows.ps1` makes `dist\Clawd Native` and a zip. The program runs from that folder as it is. `Install.cmd` copies it to `%LOCALAPPDATA%\Programs\Clawd Native`, with an entry in the Start menu and in *Installed apps*, for this account and without an administrator; `Uninstall.cmd` takes all of it out and leaves `.clawd-native`.
+`packaging\windows.ps1` makes `dist\Clawd Native`, a zip of it and the installer, which has that zip in it. People download the installer; installed apps update from the zip. The C runtime is in both programs: a new Windows does not have `VCRUNTIME140.dll`, and 0.1.1 does not open there.
 
-It is **not signed**: on another computer SmartScreen warns about it.
+They are **not signed**: on another computer SmartScreen warns about them.
+
+### The installer
+
+`apps/setup`, one file, for this account and without an administrator. Its window is the one of the guide (`SetupWindow` in `platform`): the garden, Pebble doing what each step does, a plant for each step and a bed that grows with the progress. In English and Portuguese, light and dark.
+
+1. *Welcome* says what it does, or which version is there and what becomes of it.
+2. *Choices*: the folder, by hand or by the dialog of Windows, with the room it takes; an icon on the desktop (on the first time); opening with Windows (off). Someone who has the app finds what they have.
+3. *Installation* closes the app, changes the files as an update does, and writes the shortcuts and the entry in *Installed apps*. When something fails, the old version stays.
+4. *Ready* opens the app.
+
+A folder that has other things gets a `Clawd Native` in it. It refuses folders only an administrator changes, as the app could not update itself there, those of the app's own data, and disks without room. When the folder changes, the old one is emptied of what is the app's, and nothing else.
+
+`--quiet [--folder <folder>] [--no-desktop-icon]` does it without a window.
+
+### Taking it away
+
+*Installed apps* starts `clawd-native.exe uninstall`, or `uninstall --quiet` (`apps/desktop/src/uninstalling.rs`). It goes on from a copy in the temporary folder, closes the app, takes its hooks and plugins out of every tool, and removes the program, the shortcuts and the entry. `.clawd-native` stays, unless the owner asks in the window for the settings, the history and the saved keys to go too.
 
 ## Checked
 
-- `crates/platform/tests/windows`: 16 parts with real windows, moved by messages, with a picture of each when `CLAWD_PHOTOS` names a folder.
+- `crates/platform/tests/windows`: 18 parts with real windows, moved by messages, with a picture of each when `CLAWD_PHOTOS` names a folder.
 - The whole app with a temporary home: a session through the real hook, a permission allowed by a click in the bubble, one without an answer (nothing was granted), *Go to Terminal* from the Dashboard to a PowerShell window, Settings, guide.
 - The Credential Manager, by hand: `cargo test -p channels -- --ignored credential`.
 - The system's `ssh` against a door where nobody answers.
-- The package installed and removed in a temporary folder and registry key.
+- The real installer, in a temporary account: a first installation, a second over the open app, another folder, an update of an installation made by the scripts of 0.1.0 and 0.1.1, and taking it away with a hook of ours and one of the owner's in Claude Code. Its window and the one that takes it away, in light and dark.
 
 Resources are in [measurements](../measurements.md).
 
@@ -45,6 +62,7 @@ Resources are in [measurements](../measurements.md).
 - A real agent, Telegram, Slack, Feishu, Discord or phone from Windows, and a real SSH computer. `crates/remote/tests/deploy.rs` and `tunnel.rs` need `sh`; on Windows only their paths and the start of `ssh` are tested.
 - A second display, displays with different scales, a screen reader, an input method.
 - ARM64, and Windows 10.
+- The installer on a Windows that never had the C runtime, by hand. The *Release* workflow installs and removes it on GitHub's computer, which has the runtime.
 - *Open at login* and `clawd://` for real: they write to the account.
 - **These changes on a Mac.** The macOS files were edited to share types and functions, and could not be compiled here. Run the whole suite on a Mac before merging.
 

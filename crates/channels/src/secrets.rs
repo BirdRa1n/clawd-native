@@ -19,6 +19,17 @@ pub mod account {
     /// Not of a channel: the keys the quota ring asks two providers with.
     pub const KIMI_KEY: &str = "kimi-code-api-key";
     pub const DEEPSEEK_KEY: &str = "deepseek-api-key";
+    /// Every one of them, for who takes the app away.
+    pub const ALL: [&str; 8] = [
+        TELEGRAM_TOKEN,
+        SLACK_WEBHOOK,
+        SLACK_TOKEN,
+        FEISHU_APP_ID,
+        FEISHU_APP_SECRET,
+        FEISHU_PLATFORM,
+        KIMI_KEY,
+        DEEPSEEK_KEY,
+    ];
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

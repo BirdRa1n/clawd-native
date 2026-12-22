@@ -11,7 +11,6 @@ use crate::tools;
 use ::channels::feishu::settings::{Recipient, recipient};
 use ::channels::hub::Channel;
 use agents::claude::{self, StatusLine};
-use agents::install::Status;
 use platform::Rect;
 use platform::native::{
     Change, Confirm, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
@@ -1045,16 +1044,7 @@ impl App {
         let (places, remote) = (self.places.clone(), self.remote());
         // Some tools remove their plugins themselves, which can take minutes.
         std::thread::spawn(move || {
-            if let Err(error) = claude::uninstall(&places.claude) {
-                problems.push(format!("Claude Code: {error}"));
-            }
-            for tool in tools::tools(&places.home, None) {
-                if matches!(tool.status, Status::Installed | Status::Partial)
-                    && let Err(error) = tools::disconnect(&places.home, tool.id)
-                {
-                    problems.push(format!("{}: {error}", tool.name));
-                }
-            }
+            problems.extend(tools::disconnect_all(&places, |_| ()));
             with_app(remote, move |app| app.all_disconnected(&problems));
         });
     }

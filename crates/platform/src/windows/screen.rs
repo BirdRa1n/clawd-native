@@ -342,6 +342,8 @@ fn show_through(window: HWND, shows: Option<f64>) {
 pub(super) struct Screen {
     coming: Rc<Coming>,
     caption: Rc<Caption>,
+    /// It stays open whatever is pressed.
+    held: Rc<Cell<bool>>,
     top: Holder,
     _view: Holder,
     bar: Holder,
@@ -421,9 +423,11 @@ impl Screen {
         let had = Cell::new(0_isize);
         let said = on_said.clone();
         let caption = Rc::new(Caption::default());
-        let own = caption.clone();
+        let held = Rc::new(Cell::new(false));
+        let (own, stays) = (caption.clone(), held.clone());
         let hear = move |window: HWND, message, w: WPARAM, l: LPARAM| match message {
             _ if let Some(answer) = own.hear(window, message, w, l) => Some(answer),
+            WM_CLOSE if stays.get() => Some(0),
             WM_CLOSE => {
                 said(Said::Closing);
                 // SAFETY: our own window.
@@ -584,6 +588,7 @@ impl Screen {
             page,
             coming: Coming::new(scroll.clone()),
             caption,
+            held,
             scroll,
             marks,
             room: Cell::new([side, TALL, 0.0]),
@@ -610,6 +615,24 @@ impl Screen {
     /// The part it is dragged by, with its buttons.
     pub fn caption(&self) -> Rc<Caption> {
         self.caption.clone()
+    }
+
+    /// One size, for a window whose content always fits.
+    pub fn fix_size(&self) {
+        self.caption.fixed.set(true);
+        // SAFETY: our own window, with styles it can change at any time.
+        unsafe {
+            let style = GetWindowLongW(self.window(), GWL_STYLE) as u32;
+            let style = style & !(WS_THICKFRAME | WS_MAXIMIZEBOX);
+            SetWindowLongW(self.window(), GWL_STYLE, style as i32);
+            let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+            SetWindowPos(self.window(), null_mut(), 0, 0, 0, 0, how);
+        }
+    }
+
+    /// While `held`, its close button does nothing.
+    pub fn hold(&self, held: bool) {
+        self.held.set(held);
     }
 
     /// Room over the page and below it, in points.

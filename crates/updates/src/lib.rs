@@ -7,7 +7,9 @@
 mod place;
 mod release;
 
-pub use place::{Swap, unpack};
+pub use place::{
+    Swap, WORK, contents, only_one, remove_program, unpack, unpack_bytes, wait_for_end,
+};
 pub use release::{
     FEED_URL, Lang, MAX_FEED_BYTES, Package, RELEASES_PAGE, Release, check, download, here, key,
     read,

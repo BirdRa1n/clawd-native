@@ -8,7 +8,7 @@ A native, lighter version of [Clawd on Desk](https://github.com/rullerzhou-afk/c
 
 Take the package from [Releases](https://github.com/BirdRa1n/clawd-native/releases):
 
-- **Windows:** `…-windows-x64.zip`. Take everything out of the zip and run `Install.cmd`. The program has no certificate of Microsoft's, so SmartScreen may warn: *More info*, *Run anyway*.
+- **Windows:** `…-windows-x64-setup.exe` (from 0.1.2 on). Open it, choose the folder and whether you want an icon on the desktop. It needs no administrator, and *Installed apps* takes it away again. The program has no certificate of Microsoft's, so SmartScreen may warn: *More info*, *Run anyway*.
 - **macOS:** `…-macos-universal.dmg`. Drag the app to Applications. It is not notarized by Apple, so the first time it has to be allowed in *System Settings › Privacy & Security*, *Open Anyway*.
 
 The app tells you about new versions when it opens and in *Settings › About*, and installs them only with your OK.

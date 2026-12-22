@@ -186,6 +186,24 @@ pub fn choose_program(_mtm: MainThreadMarker, title: &str, chosen: impl FnOnce(P
     );
 }
 
+/// As `choose_file`, for a folder: `start` or what is there of it shows first. The dialog is
+/// over the window `owner`, which waits for it.
+pub fn choose_folder(
+    _mtm: MainThreadMarker,
+    owner: isize,
+    title: &str,
+    start: &Path,
+    chosen: impl FnOnce(PathBuf) + 'static,
+) {
+    let (title, start) = (title.to_owned(), start.to_owned());
+    ask(
+        move || super::shell::pick_folder(owner, &title, &start),
+        |path| {
+            path.map(chosen);
+        },
+    );
+}
+
 /// As `choose_file`, for where to write one, with this name to begin with. The dialog itself
 /// asks before replacing a file.
 pub fn choose_where_to_save(

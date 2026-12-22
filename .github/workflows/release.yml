@@ -25,11 +25,30 @@ jobs:
         with:
           persist-credentials: false
       - run: cargo test --locked -p updates -p extras -p settings -p ui
+      - run: cargo test --locked -p setup
       - run: powershell -ExecutionPolicy Bypass -File packaging\windows.ps1
+      # On a Windows that never had it.
+      - name: The installer installs, and the app takes itself away
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/*-setup.exe
+          $done = Start-Process $setup --quiet -Wait -PassThru
+          if ($done.ExitCode) { throw 'It was not installed.' }
+          $app = "$env:LOCALAPPDATA\Programs\Clawd Native"
+          $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Clawd Native'
+          if (-not (Test-Path "$app\clawd-native.exe") -or -not (Test-Path $entry)) { throw 'Something is missing.' }
+          Start-Process "$app\clawd-native.exe" 'uninstall --quiet' -Wait
+          foreach ($second in 1..60) {
+            if (-not (Test-Path $app) -and -not (Test-Path $entry)) { exit 0 }
+            Start-Sleep 1
+          }
+          throw 'It was not removed.'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.exe
           if-no-files-found: error
 
   macos:
@@ -83,7 +102,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
             --title "Clawd Native $VERSION" --notes-file packages/notes.md \
-            packages/*.zip packages/*.dmg packages/update.json
+            packages/*.exe packages/*.zip packages/*.dmg packages/update.json
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

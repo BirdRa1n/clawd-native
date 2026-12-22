@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/desktop", "crates/agents", "crates/anim", "crates/channels", "crates/core", "crates/doctor", "crates/extras", "crates/platform", "crates/remote", "crates/server", "crates/settings", "crates/theme", "crates/ui", "crates/updates", "tools/svg2anim"]
+members = ["apps/desktop", "apps/setup", "crates/agents", "crates/anim", "crates/channels", "crates/core", "crates/doctor", "crates/extras", "crates/platform", "crates/remote", "crates/server", "crates/settings", "crates/theme", "crates/ui", "crates/updates", "tools/svg2anim"]
 
 [workspace.package]
 version = "0.1.1"

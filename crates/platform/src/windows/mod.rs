@@ -17,6 +17,7 @@ mod form;
 mod hit_panel;
 mod hot_keys;
 mod hud;
+mod installed;
 mod job;
 mod kit;
 mod main_loop;
@@ -37,6 +38,8 @@ mod scale;
 mod scenery;
 mod screen;
 mod settings_window;
+mod setup_window;
+mod shell;
 mod squares;
 mod status_item;
 mod system;
@@ -50,12 +53,12 @@ pub use crate::screens::*;
 pub use area_picker::AreaPicker;
 pub use bubble::Bubble;
 pub use bundle::{
-    ReopenMonitor, bundle_resources, opens_at_login, set_installed_version, set_opens_at_login,
-    show_in_dock,
+    LeaveMonitor, ReopenMonitor, bundle_resources, opens_at_login, set_opens_at_login, show_in_dock,
 };
 pub use dashboard::Dashboard;
 pub use dialogs::{
-    choose_file, choose_program, choose_where_to_save, confirm, move_to_trash, show_alert,
+    choose_file, choose_folder, choose_program, choose_where_to_save, confirm, move_to_trash,
+    show_alert,
 };
 pub use displays::{DisplayMonitor, cursor_position, screens, work_areas};
 pub use focus::{focus, superset_homes, tmux_clients, tmux_program};
@@ -64,6 +67,7 @@ pub use hit_panel::HitPanel;
 use hot_keys::accelerator_of;
 pub use hot_keys::{HotKeys, key_code};
 pub use hud::{AttentionBadge, Hud};
+pub use installed::{Installed, Places, Shortcut, UNINSTALL, close_copies, free_space, same_place};
 pub(crate) use job::Job;
 pub use main_loop::{
     FrameClock, MainThreadBound, MainThreadMarker, Timer, on_main, pool, prepare, quit, run,
@@ -81,6 +85,7 @@ pub use quota_ring::QuotaRing;
 pub(crate) use registry::machine_text;
 pub use scale::set_text_scale;
 pub use settings_window::SettingsWindow;
+pub use setup_window::{SetupBody, SetupEvent, SetupFolder, SetupOption, SetupPage, SetupWindow};
 pub use status_item::StatusItem;
 pub(crate) use system::total_memory;
 pub use system::{

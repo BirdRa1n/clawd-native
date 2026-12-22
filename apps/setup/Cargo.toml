@@ -1,0 +1,31 @@
+[package]
+name = "setup"
+description = "The installer for Windows: one file with the whole app in it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "clawd-native-setup"
+path = "src/main.rs"
+
+[features]
+# The places of a test in `CLAWD_TEST_PLACES`. Never in a published build.
+test-updates = []
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.dependencies]
+clawd-core = { path = "../../crates/core" }
+platform = { path = "../../crates/platform" }
+settings = { path = "../../crates/settings" }
+theme = { path = "../../crates/theme" }
+ui = { path = "../../crates/ui" }
+updates = { path = "../../crates/updates" }
+
+# The program's icon.
+[target.'cfg(windows)'.build-dependencies]
+png = "=0.18.1"
+resvg = { version = "=0.51.0", default-features = false }

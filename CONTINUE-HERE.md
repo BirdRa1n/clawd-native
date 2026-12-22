@@ -20,6 +20,7 @@
 - [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
 - [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; built and looked at on Windows the same day. `garden::hills`, which macOS shares, changed there and was not compiled on a Mac
 - [ ] **First beta, 0.1.1** ([releasing](docs/releasing.md)): updates built and tried on Windows with releases of a test, merged into `main`. 0.1.0 stayed a draft: it has the old icon. Updating on a Mac was not tried
+- [ ] **Installer for Windows** ([how it works](docs/stages/stage-06.md#the-package)): built and tried in a temporary account on 2026-12-22. It ships with the next version, 0.1.2, whose number and notes the owner decides. The installer for the Mac is the owner's
 - [ ] Stage 11 (Linux): not started
 
 **Next action:** try an update on a Mac. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
@@ -149,6 +150,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | Doctor tab with repairs, bubbles that say which tool and computer ask, permissions through Telegram and Feishu with bubbles off, reasons on remote cards, sessions of a lost SSH computer forgotten |
 | 2026-12-22 | Extra pets: a window for each, with its theme, size and tools, and their Settings tab; the main pet leaves their tools alone. 12 MB with none, 14 with two. Full check: 705 Rust tests pass |
 | 2026-12-22 | The Codex log reader follows subagents, questions, plans, context, titles and limits, replayed against the original's and driven with invented logs; not tried with the real Codex. Full check: 713 Rust tests pass |
+| 2026-12-22 | Installer for Windows in the app's own style, with the folder, an icon on the desktop and opening with Windows; taking the app away disconnects every tool first; updates and installer share the lock, the change of files and the entry in *Installed apps*. The programs no longer need the C runtime of Visual C++. 843 Rust tests and 18 parts with windows pass on Windows, clippy clean; macOS was not compiled |
 | 2026-12-22 | Updates: signed releases, a notice with the notes, *About*, and a new version that puts itself in place and goes back if it does not start. Tried on Windows with test builds: later, skip, cancel, update, a version that does not start, no answer, a changed package. The repository is public. See [releasing](docs/releasing.md) |
 
 ## Known small problems

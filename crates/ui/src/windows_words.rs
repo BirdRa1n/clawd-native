@@ -60,8 +60,8 @@ const WORDS: [(&str, &str, &str); 12] = [
     ),
     (
         "ownUpdateReadOnly",
-        "This account may not change the app's folder. Move the app to a folder of yours, or run Install.cmd again.",
-        "Esta conta não pode alterar a pasta do app. Mova o app para uma pasta sua ou rode o Install.cmd de novo.",
+        "This account may not change the app's folder. Run the installer again and choose a folder of yours.",
+        "Esta conta não pode alterar a pasta do app. Rode o instalador de novo e escolha uma pasta sua.",
     ),
 ];
 

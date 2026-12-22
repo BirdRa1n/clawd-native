@@ -23,6 +23,7 @@ const EDGE: f64 = 5.0;
 
 /// As the system numbers the places of a window, from the left.
 const BUTTONS: [u32; 3] = [HTMINBUTTON, HTMAXBUTTON, HTCLOSE];
+const OF_FIXED: [u32; 2] = [HTMINBUTTON, HTCLOSE];
 
 #[derive(Default)]
 pub(super) struct Caption {
@@ -30,6 +31,8 @@ pub(super) struct Caption {
     down: Cell<u32>,
     /// Shown at the left; most windows say it in their page.
     pub title: RefCell<String>,
+    /// The window has one size: it cannot be made larger, and has no button for it.
+    pub fixed: Cell<bool>,
     /// Draws again whatever is behind the buttons.
     pub on_change: RefCell<Option<Box<dyn Fn()>>>,
 }
@@ -40,10 +43,11 @@ fn scale_of(window: HWND) -> f64 {
 }
 
 /// What is at this point of a window this wide, both in points.
-fn place_at([x, y]: [f64; 2], wide: f64, zoomed: bool) -> u32 {
+fn place_at([x, y]: [f64; 2], wide: f64, zoomed: bool, buttons: &[u32]) -> u32 {
     let from_right = wide - x;
-    if (0.0..TALL).contains(&y) && from_right > 0.0 && from_right <= 3.0 * WIDE {
-        return BUTTONS[2 - ((from_right / WIDE) as usize).min(2)];
+    let count = buttons.len();
+    if (0.0..TALL).contains(&y) && from_right > 0.0 && from_right <= count as f64 * WIDE {
+        return buttons[count - 1 - ((from_right / WIDE) as usize).min(count - 1)];
     }
     if y < EDGE && !zoomed {
         HTTOP
@@ -55,6 +59,14 @@ fn place_at([x, y]: [f64; 2], wide: f64, zoomed: bool) -> u32 {
 }
 
 impl Caption {
+    fn buttons(&self) -> &'static [u32] {
+        if self.fixed.get() {
+            &OF_FIXED
+        } else {
+            &BUTTONS
+        }
+    }
+
     fn set(&self, over: u32, down: u32) {
         let changed = self.over.replace(over) != over;
         if self.down.replace(down) != down || changed {
@@ -98,7 +110,9 @@ impl Caption {
                     let scale = scale_of(window);
                     let at = [f64::from(at.x) / scale, f64::from(at.y) / scale];
                     let wide = f64::from(inside.right) / scale;
-                    Some(place_at(at, wide, IsZoomed(window) != 0) as LRESULT)
+                    // Without an edge to take it by.
+                    let still = self.fixed.get() || IsZoomed(window) != 0;
+                    Some(place_at(at, wide, still, self.buttons()) as LRESULT)
                 }
             }
             WM_NCMOUSEMOVE => {
@@ -156,13 +170,15 @@ impl Caption {
         }
         // SAFETY: a question about our own window.
         let zoomed = unsafe { IsZoomed(window) != 0 };
-        let signs = [
-            "\u{E921}",
-            if zoomed { "\u{E923}" } else { "\u{E922}" },
-            "\u{E8BB}",
-        ];
-        for (at, (place, sign)) in BUTTONS.into_iter().zip(signs).enumerate() {
-            let left = wide - (3 - at) as f64 * WIDE * scale;
+        let buttons = self.buttons();
+        for (at, place) in buttons.iter().copied().enumerate() {
+            let sign = match place {
+                HTMINBUTTON => "\u{E921}",
+                HTMAXBUTTON if zoomed => "\u{E923}",
+                HTMAXBUTTON => "\u{E922}",
+                _ => "\u{E8BB}",
+            };
+            let left = wide - (buttons.len() - at) as f64 * WIDE * scale;
             let area = [left - from[0], -from[1], WIDE * scale, TALL * scale];
             let mut ink = palette.text;
             if self.over.get() == place {
@@ -187,13 +203,18 @@ mod tests {
 
     #[test]
     fn the_buttons_are_in_the_right_corner() {
-        let at = |x, y| place_at([x, y], 800.0, false);
+        let at = |x, y| place_at([x, y], 800.0, false, &BUTTONS);
         assert_eq!(at(790.0, 1.0), HTCLOSE, "up to the very corner");
         assert_eq!(at(740.0, 20.0), HTMAXBUTTON);
         assert_eq!(at(670.0, 20.0), HTMINBUTTON);
         assert_eq!(at(300.0, 20.0), HTCAPTION);
         assert_eq!(at(300.0, 1.0), HTTOP);
-        assert_eq!(place_at([300.0, 1.0], 800.0, true), HTCAPTION);
+        assert_eq!(place_at([300.0, 1.0], 800.0, true, &BUTTONS), HTCAPTION);
         assert_eq!(at(790.0, 60.0), HTCLIENT);
+        let fixed = |x| place_at([x, 20.0], 800.0, true, &OF_FIXED);
+        assert_eq!(
+            [790.0, 740.0, 670.0].map(fixed),
+            [HTCLOSE, HTMINBUTTON, HTCAPTION]
+        );
     }
 }

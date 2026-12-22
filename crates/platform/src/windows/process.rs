@@ -3,7 +3,7 @@ use crate::Process;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
 use std::rc::Rc;
 use std::time::Duration;
@@ -19,7 +19,8 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows_sys::Win32::System::Threading::{
     GetProcessTimes, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-    QueryFullProcessImageNameW, RegisterWaitForSingleObject, UnregisterWaitEx, WT_EXECUTEONLYONCE,
+    PROCESS_TERMINATE, QueryFullProcessImageNameW, RegisterWaitForSingleObject, TerminateProcess,
+    UnregisterWaitEx, WT_EXECUTEONLYONCE, WaitForSingleObject,
 };
 use windows_sys::Win32::UI::Shell::CommandLineToArgvW;
 
@@ -87,6 +88,23 @@ fn program_of(process: &Handle) -> Option<String> {
     let read =
         unsafe { QueryFullProcessImageNameW(process.0, 0, path.as_mut_ptr(), &mut length) } != 0;
     read.then(|| String::from_utf16_lossy(&path[..length as usize]))
+}
+
+/// The file of a running program, when this account may know.
+pub(super) fn program_path(pid: u32) -> Option<PathBuf> {
+    let process = open(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
+    program_of(&process).map(PathBuf::from)
+}
+
+/// Stops a process and waits until it is gone, or for a few seconds.
+pub(super) fn end(pid: u32) {
+    if let Some(process) = open(pid, PROCESS_TERMINATE | PROCESS_SYNCHRONIZE) {
+        // SAFETY: a process opened for both.
+        unsafe {
+            TerminateProcess(process.0, 1);
+            WaitForSingleObject(process.0, 5000);
+        }
+    }
 }
 
 /// The arguments after the program.

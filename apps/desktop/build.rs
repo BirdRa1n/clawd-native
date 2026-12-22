@@ -24,6 +24,6 @@ fn main() {
     }
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_WINDOWS").is_ok() {
-        windows::add_resources(Path::new(&out));
+        windows::add_resources(Path::new(&out), "clawd-native", "Clawd Native");
     }
 }

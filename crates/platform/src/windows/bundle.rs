@@ -11,10 +11,11 @@ pub fn bundle_resources() -> Option<PathBuf> {
     resources.join("themes").is_dir().then_some(resources)
 }
 
-const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+pub(super) const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Where Task Manager and Settings say which of them are off.
-const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const NAME: &str = "Clawd Native";
+pub(super) const APPROVED: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+pub(super) const NAME: &str = "Clawd Native";
 
 fn command() -> Option<String> {
     let program = std::env::current_exe().ok()?;
@@ -47,20 +48,10 @@ pub fn set_opens_at_login(on: bool) -> Result<(), String> {
     }
 }
 
-const INSTALLED: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Clawd Native";
-
-/// What Settings › Apps says of the copy in `folder`, if `setup.ps1` installed that one.
-pub fn set_installed_version(folder: &std::path::Path, version: &str) {
-    let place = registry::read_text(INSTALLED, "InstallLocation");
-    if place.is_some_and(|place| std::path::Path::new(&place) == folder) {
-        registry::write_text(INSTALLED, "DisplayVersion", version);
-    }
-}
-
 /// Windows have their own buttons in the taskbar.
 pub fn show_in_dock(_mtm: MainThreadMarker, _on: bool) {}
 
-const SCHEME: &str = r"Software\Classes\clawd";
+pub(super) const SCHEME: &str = r"Software\Classes\clawd";
 
 /// Makes `clawd://` addresses open the packaged program, unless another one that is still there
 /// has them.
@@ -101,6 +92,24 @@ impl ReopenMonitor {
             Told::Opened(None) => on_reopen(),
             Told::Opened(Some(link)) => on_link(link.clone()),
             _ => {}
+        };
+        Self {
+            _listener: listen(mtm, hear),
+        }
+    }
+}
+
+/// Calls back when an installer asks the running app to close, so that its files can change.
+pub struct LeaveMonitor {
+    _listener: Listener,
+}
+
+impl LeaveMonitor {
+    pub fn new(mtm: MainThreadMarker, on_leave: impl Fn() + 'static) -> Self {
+        let hear = move |told: &Told| {
+            if *told == Told::Leave {
+                on_leave();
+            }
         };
         Self {
             _listener: listen(mtm, hear),

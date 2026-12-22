@@ -4,7 +4,8 @@
 //!
 //! The app runs itself as `clawd-native convert-theme <folder> <out>` to convert an outside theme,
 //! as `clawd-native apply-update <place>` to put a new version there (`updating.rs`),
-//! and on Windows as `clawd-native play-sound <file> <volume> <seconds>` for a sound.
+//! and on Windows as `clawd-native uninstall` to take itself away (`uninstalling.rs`) and as
+//! `clawd-native play-sound <file> <volume> <seconds>` for a sound.
 
 // No console of its own.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
@@ -39,6 +40,8 @@ mod sounds;
 mod themes;
 #[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 mod tools;
+#[cfg(windows)]
+mod uninstalling;
 #[cfg(any(windows, target_os = "macos"))]
 mod updating;
 
@@ -83,6 +86,11 @@ fn main() -> std::io::Result<()> {
         return updating::apply(target.as_ref());
     }
 
+    #[cfg(windows)]
+    if uninstalling::was_asked()? {
+        return Ok(());
+    }
+
     // For `packaging/`.
     if std::env::args().nth(1).as_deref() == Some("drawings-folder") {
         println!("{}", themes::drawings_folder().display());
@@ -117,7 +125,7 @@ fn main() -> std::io::Result<()> {
     };
     // One pet at a time: two would both answer to the same agents. Held until the end.
     let own = own_folder()?;
-    let _only = match only_one(&own)? {
+    let _only = match updates::only_one(&own)? {
         Some(lock) => lock,
         None => {
             // Windows starts the program again; macOS tells the one that runs by itself.
@@ -218,18 +226,6 @@ fn own_folder() -> std::io::Result<std::path::PathBuf> {
     let folder = home.join(".clawd-native");
     std::fs::create_dir_all(&folder)?;
     Ok(folder)
-}
-
-/// `None` when another copy runs with the same home folder. The system frees the lock when
-/// the process ends, however it ends.
-#[cfg(any(windows, target_os = "macos"))]
-fn only_one(folder: &std::path::Path) -> std::io::Result<Option<std::fs::File>> {
-    let lock = std::fs::File::create(folder.join("running.lock"))?;
-    match lock.try_lock() {
-        Ok(()) => Ok(Some(lock)),
-        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
-        Err(std::fs::TryLockError::Error(error)) => Err(error),
-    }
 }
 
 /// Ends this process when the conversion takes too long or too much memory. The app may be gone by

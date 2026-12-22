@@ -682,6 +682,16 @@ impl Scenery {
         self.inner.soon(false);
     }
 
+    /// Paper bits over the pet.
+    pub fn celebrate(&self) {
+        if moves::enters() && motion().reactions {
+            if let Some(pet) = &mut *self.inner.pet.borrow_mut() {
+                pet.player.confetti();
+            }
+            self.inner.soon(false);
+        }
+    }
+
     /// As the window opens: the hills come up, then the sun behind them, and the pet.
     pub fn enter(&self) {
         if moves::enters() {

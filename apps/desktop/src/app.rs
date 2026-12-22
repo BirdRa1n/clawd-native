@@ -165,6 +165,9 @@ pub struct App {
     official: RefCell<theme_downloads::Official>,
     /// The app was opened again while it runs, or one of its links was.
     reopened: OnceCell<ReopenMonitor>,
+    /// An installer asks it to close.
+    #[cfg(windows)]
+    leaves: OnceCell<platform::native::LeaveMonitor>,
     /// Held while an agent works, when the owner asked for it.
     keep_awake: RefCell<Option<KeepAwake>>,
     /// The machine's version when that was last decided.
@@ -384,6 +387,8 @@ impl App {
                 on_ac: Cell::new(false),
                 official: RefCell::default(),
                 reopened: OnceCell::new(),
+                #[cfg(windows)]
+                leaves: OnceCell::new(),
                 keep_awake: RefCell::default(),
                 awake_of: Cell::new(u64::MAX),
                 focus_gate: RefCell::default(),
@@ -477,6 +482,16 @@ impl App {
             }
         });
         app.reopened.get_or_init(|| reopened);
+        #[cfg(windows)]
+        {
+            let weak = app.this.clone();
+            let leaves = platform::native::LeaveMonitor::new(mtm, move || {
+                if let Some(app) = weak.upgrade() {
+                    app.quit();
+                }
+            });
+            app.leaves.get_or_init(|| leaves);
+        }
         if app.settings.borrow().flag("showDock") {
             show_in_dock(mtm, true);
         }

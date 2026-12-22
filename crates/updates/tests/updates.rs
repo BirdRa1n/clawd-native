@@ -5,7 +5,10 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use updates::{FEED_URL, Lang, Release, Swap, check, download, read, unpack};
+use updates::{
+    FEED_URL, Lang, Release, Swap, check, contents, download, only_one, read, remove_program,
+    unpack,
+};
 
 struct Folder(PathBuf);
 
@@ -268,4 +271,46 @@ fn a_change_that_fails_leaves_the_old_version() {
     // The same name twice: the second time its new file is gone.
     assert!(Swap::start(&items, &app, ".update").is_err());
     same(&folder);
+}
+
+#[test]
+fn only_the_program_is_taken_away() {
+    let folder = Folder::new("remove");
+    let app = folder.0.join("app");
+    folder.write("app/clawd-native.exe", "program");
+    folder.write("app/resources/themes/pebble/idle", "drawing");
+    folder.write("app/setup.ps1", "of an older version");
+    folder.write("app/notes.txt", "the owner's");
+    remove_program(&app).unwrap();
+    let left: Vec<_> = fs::read_dir(&app)
+        .unwrap()
+        .map(|it| it.unwrap().file_name())
+        .collect();
+    assert_eq!(left, ["notes.txt"]);
+    fs::remove_file(app.join("notes.txt")).unwrap();
+    remove_program(&app).unwrap();
+    assert!(!app.exists(), "an empty folder goes too");
+    remove_program(&app).unwrap();
+}
+
+#[test]
+fn the_program_is_the_last_to_change() {
+    let folder = Folder::new("contents");
+    let program = folder.write("new/clawd-native.exe", "program");
+    folder.write("new/resources/drawing", "drawing");
+    let names: Vec<_> = contents(&program)
+        .unwrap()
+        .into_iter()
+        .map(|it| it.1)
+        .collect();
+    assert_eq!(names, ["resources", "clawd-native.exe"]);
+}
+
+#[test]
+fn files_change_only_while_no_copy_runs() {
+    let folder = Folder::new("lock");
+    let first = only_one(&folder.0).unwrap();
+    assert!(first.is_some() && only_one(&folder.0).unwrap().is_none());
+    drop(first);
+    assert!(only_one(&folder.0).unwrap().is_some());
 }

@@ -1,4 +1,4 @@
-//! Unpacking a package, and putting it where the old version is.
+//! Unpacking a package, putting it where the old version is, and taking it away.
 
 use std::collections::HashSet;
 use std::fs;
@@ -10,11 +10,28 @@ const MAX_UNPACKED_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_FILE_BYTES: u32 = 40 * 1024 * 1024;
 /// A virus scanner or a child process may hold a file for a moment.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// Of the place of the app, only for changing its files.
+pub const WORK: &str = ".clawd-native-update";
+/// Everything a version ever had in its folder on Windows, the program first: without it, the
+/// rest is not a program any more. The scripts are of versions before 0.1.2.
+const PARTS: [&str; 6] = [
+    "clawd-native.exe",
+    "resources",
+    "Install.cmd",
+    "Uninstall.cmd",
+    "setup.ps1",
+    WORK,
+];
 
 /// Unpacks a package into `folder`, which must not exist yet. A refusal leaves nothing behind.
 pub fn unpack(package: &Path, folder: &Path) -> Result<(), String> {
     let bytes = fs::read(package).map_err(|error| error.to_string())?;
-    let files = theme::zip_files(&bytes)?;
+    unpack_bytes(&bytes, folder)
+}
+
+/// The same for one that is in memory.
+pub fn unpack_bytes(bytes: &[u8], folder: &Path) -> Result<(), String> {
+    let files = theme::zip_files(bytes)?;
     // Everything is looked at before anything is written.
     let mut seen = HashSet::new();
     let mut total = 0;
@@ -46,7 +63,7 @@ pub fn unpack(package: &Path, folder: &Path) -> Result<(), String> {
         .filter(|file| !file.directory)
         .try_for_each(|file| {
             let to = folder.join(&file.name);
-            let contents = theme::zip_read(&bytes, &file.name, MAX_FILE_BYTES)?;
+            let contents = theme::zip_read(bytes, &file.name, MAX_FILE_BYTES)?;
             fs::create_dir_all(to.parent().unwrap_or(folder))
                 .and_then(|()| fs::write(&to, contents))
                 .map_err(|error| error.to_string())
@@ -153,10 +170,73 @@ impl Swap {
     }
 }
 
+/// What an unpacked version has, for [`Swap::start`]. The program is the last to change.
+pub fn contents(program: &Path) -> io::Result<Vec<(PathBuf, String)>> {
+    let bad = || io::Error::other("not a packaged version");
+    let mut items = Vec::new();
+    for entry in fs::read_dir(program.parent().ok_or_else(bad)?)? {
+        let entry = entry?;
+        let name = entry.file_name().into_string().map_err(|_| bad())?;
+        items.push((entry.path(), name));
+    }
+    items.sort_by_key(|(path, _)| path == program);
+    Ok(items)
+}
+
+/// Takes the program out of `folder`, and the folder too when nothing else is in it. What is
+/// not the program's stays.
+pub fn remove_program(folder: &Path) -> Result<(), String> {
+    for part in PARTS {
+        let path = folder.join(part);
+        patiently(|| match fs::symlink_metadata(&path) {
+            // A link goes, and not what it leads to.
+            Ok(it) if it.is_dir() => fs::remove_dir_all(&path),
+            Ok(it) if it.is_symlink() => fs::remove_file(&path).or_else(|_| fs::remove_dir(&path)),
+            Ok(_) => fs::remove_file(&path),
+            Err(error) => Err(error),
+        })
+        .or_else(|error| match error.kind() {
+            io::ErrorKind::NotFound => Ok(()),
+            _ => Err(format!("{part}: {error}")),
+        })?;
+    }
+    let _ = fs::remove_dir(folder);
+    Ok(())
+}
+
+/// `None` when a copy of the app runs with the same home folder, or its files are changing. The
+/// system frees the lock when the process ends, however it ends.
+pub fn only_one(own: &Path) -> io::Result<Option<fs::File>> {
+    let lock = fs::File::create(own.join("running.lock"))?;
+    match lock.try_lock() {
+        Ok(()) => Ok(Some(lock)),
+        Err(fs::TryLockError::WouldBlock) => Ok(None),
+        Err(fs::TryLockError::Error(error)) => Err(error),
+    }
+}
+
+/// The same, after waiting for it to end.
+pub fn wait_for_end(own: &Path, wait: Duration) -> Option<fs::File> {
+    let until = Instant::now() + wait;
+    loop {
+        if let Ok(Some(lock)) = only_one(own) {
+            return Some(lock);
+        }
+        if Instant::now() >= until {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    patiently(|| fs::rename(from, to))
+}
+
+fn patiently(work: impl Fn() -> io::Result<()>) -> io::Result<()> {
     let until = Instant::now() + PATIENCE;
     loop {
-        match fs::rename(from, to) {
+        match work() {
             Err(error)
                 if error.kind() == io::ErrorKind::PermissionDenied && Instant::now() < until =>
             {

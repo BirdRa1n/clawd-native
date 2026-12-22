@@ -11,11 +11,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
-use updates::Swap;
+use updates::{Swap, WORK, wait_for_end};
 
 pub const MODE: &str = "apply-update";
-/// Of the place of the app, only for changing its files.
-const WORK: &str = ".clawd-native-update";
 /// Here while a new version was opened and has not said that it runs.
 const STARTING: &str = "update-starting";
 const FAILED: &str = "update-failed.json";
@@ -129,7 +127,9 @@ fn replace(target: &Path, own: &Path) -> Result<(), String> {
         Ok(mut child) => {
             if runs(&starting, child.as_mut()) {
                 #[cfg(windows)]
-                platform::native::set_installed_version(target, env!("CARGO_PKG_VERSION"));
+                if let Some(places) = crate::uninstalling::places() {
+                    places.updated(target, env!("CARGO_PKG_VERSION"));
+                }
                 swap.finish();
                 return Ok(());
             }
@@ -151,33 +151,12 @@ fn replace(target: &Path, own: &Path) -> Result<(), String> {
 fn items(program: &Path, target: &Path) -> io::Result<Vec<(PathBuf, String)>> {
     let missing = || io::Error::other("not a packaged version");
     if cfg!(windows) {
-        let folder = program.parent().ok_or_else(missing)?;
-        let mut items = Vec::new();
-        for entry in std::fs::read_dir(folder)? {
-            let entry = entry?;
-            let name = entry.file_name().into_string().map_err(|_| missing())?;
-            items.push((entry.path(), name));
-        }
-        items.sort_by_key(|(path, _)| path == program);
-        return Ok(items);
+        return updates::contents(program);
     }
     let app = program.ancestors().nth(3).ok_or_else(missing)?;
     // The owner may have given it another name.
     let name = target.file_name().and_then(|name| name.to_str());
     Ok(vec![(app.to_owned(), name.ok_or_else(missing)?.to_owned())])
-}
-
-fn wait_for_end(own: &Path, wait: Duration) -> Option<std::fs::File> {
-    let until = Instant::now() + wait;
-    loop {
-        if let Ok(Some(lock)) = crate::only_one(own) {
-            return Some(lock);
-        }
-        if Instant::now() >= until {
-            return None;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
 }
 
 /// Only Windows gives the process: on macOS the system opens the app.

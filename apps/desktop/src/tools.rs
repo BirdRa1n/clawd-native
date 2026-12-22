@@ -89,6 +89,25 @@ pub fn disconnect(home: &Path, agent: &str) -> io::Result<()> {
     }
 }
 
+/// Takes our hooks and plugins out of every tool, Claude Code first. `tell` gets the name of
+/// each before it. Gives back what failed. Slow: some remove their plugins themselves.
+pub fn disconnect_all(places: &crate::hooks::Places, tell: impl Fn(&str)) -> Vec<String> {
+    let mut problems = Vec::new();
+    tell("Claude Code");
+    if let Err(error) = agents::claude::uninstall(&places.claude) {
+        problems.push(format!("Claude Code: {error}"));
+    }
+    for tool in tools(&places.home, None) {
+        if matches!(tool.status, Status::Installed | Status::Partial) {
+            tell(tool.name);
+            if let Err(error) = disconnect(&places.home, tool.id) {
+                problems.push(format!("{}: {error}", tool.name));
+            }
+        }
+    }
+    problems
+}
+
 /// The registered programs, by id and name, for the server's threads.
 static CUSTOM: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 

@@ -3,8 +3,9 @@
 use super::window::wide;
 use std::ptr::null_mut;
 use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD,
-    RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_DWORD, REG_SZ, RRF_RT_REG_BINARY,
+    RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegDeleteTreeW, RegGetValueW,
+    RegSetKeyValueW,
 };
 
 pub(super) fn read_number(key: &str, name: &str) -> Option<u32> {
@@ -88,6 +89,27 @@ pub(super) fn write_text(key: &str, name: &str, value: &str) -> bool {
             size_of_val(value.as_slice()) as u32,
         ) == 0
     }
+}
+
+/// Whether it was written.
+pub(super) fn write_number(key: &str, name: &str, value: u32) -> bool {
+    // SAFETY: the strings and the number live through the call, with the number's size.
+    unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            wide(key).as_ptr(),
+            wide(name).as_ptr(),
+            REG_DWORD,
+            (&raw const value).cast(),
+            size_of::<u32>() as u32,
+        ) == 0
+    }
+}
+
+/// With everything in it.
+pub(super) fn delete_key(key: &str) {
+    // SAFETY: the string lives through the call. One that is not there only says so.
+    unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(key).as_ptr()) };
 }
 
 pub(super) fn delete_value(key: &str, name: &str) {

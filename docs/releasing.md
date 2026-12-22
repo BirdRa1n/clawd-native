@@ -8,7 +8,7 @@ Installed apps read `update.json` of the latest published release. They install 
 2. Write the notes: `releases/<version>.en.md` and `releases/<version>.pt-BR.md`. Plain text and `- ` lists, up to 900 letters and 14 lines, as the notice does not scroll.
 3. Merge into `main`, then tag that commit: `git tag v<version>` and `git push origin v<version>`.
 4. The *Release* workflow makes the packages, signs them and writes a **draft** of the release. Nobody sees it yet.
-5. Install the packages of the draft on Windows and on a Mac, and open them.
+5. Install the packages of the draft on Windows (`…-setup.exe`) and on a Mac, and open them.
 6. Publish the draft as an ordinary release, **not** as a pre-release: GitHub leaves those out of *latest*, and no app would hear of it. Betas are `0.x` versions.
 
 A version is never offered to an app that has the same or a newer one. To take one back, publish a newer one.
@@ -34,6 +34,18 @@ It is not a code signing certificate: Windows SmartScreen and macOS Gatekeeper s
 
 Later versions must keep `apply-update` and `update-starting` working, as the versions before them count on both.
 
+On Windows step 3 also writes the new version in *Installed apps*. An installation of 0.1.0 or 0.1.1, made by scripts, gets the uninstaller of the app there and loses the scripts.
+
+## The installer and updates
+
+`…-windows-x64-setup.exe` is only for people: `update.json` does not name it, and installed apps read the `.zip`. Both must be in the release. The installer and an update agree on this:
+
+- Whoever changes the files holds `running.lock`, so that the app is closed and nothing opens it meanwhile.
+- Both change them with `updates::Swap`, through `.clawd-native-update` in the folder of the app.
+- What the app has in its folder is listed in `crates/updates/src/place.rs`. A new name beside `clawd-native.exe` and `resources` has to go in that list, or taking the app away leaves it.
+- The installer asks an open app to close; versions before 0.1.2 do not know the question and are stopped.
+- *Installed apps* counts on `clawd-native.exe uninstall [--quiet]`.
+
 ## Trying an update without publishing
 
-Build two versions with `packaging\windows.ps1 -Features test-updates`, and start the older one with `CLAWD_TEST_RELEASE` as a folder that has `public` (the public key of a test pair), the newer packages and the `update.json` that `tools/sign-release.cjs` wrote for them. Use another `USERPROFILE`. Never publish a build with this feature.
+Build two versions with `packaging\windows.ps1 -Features test-updates`, and start the older one with `CLAWD_TEST_RELEASE` as a folder that has `public` (the public key of a test pair), the newer packages and the `update.json` that `tools/sign-release.cjs` wrote for them. Use another `USERPROFILE`, and `CLAWD_TEST_PLACES` as an empty folder: the shortcuts go there and the registry entries in `HKCU\Software\Clawd Native Tests\<its name>`, not where Windows looks. The installer of such a build does the same. Never publish a build with this feature.

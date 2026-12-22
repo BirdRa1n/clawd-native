@@ -78,13 +78,14 @@ crates/
   platform/        interfaces + macOS, Windows and Linux
   ui/              GPUI screens and en/pt-BR strings
 apps/desktop/      executable that wires everything
+apps/setup/        installer for Windows, with the package of the app in it
 tools/svg2anim/    converts SVG into the animation format
 hooks/             agent JavaScript scripts
 ```
 
 Create each module only in the stage that needs it.
 
-**Dependency rules:** `core` depends on no other module. `ui` and `platform` do not know each other. Only `apps/desktop` connects the parts.
+**Dependency rules:** `core` depends on no other module. `ui` and `platform` do not know each other. Only the programs in `apps/` connect the parts.
 
 ## Flow
 

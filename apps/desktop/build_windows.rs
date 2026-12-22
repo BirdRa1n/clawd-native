@@ -17,10 +17,11 @@ const RT_MANIFEST: u16 = 24;
 const ENGLISH: u16 = 0x0409;
 const UNICODE: u16 = 1200;
 
-pub fn add_resources(out: &Path) {
+/// `name` of the file without its ending, and what Windows calls it.
+pub fn add_resources(out: &Path, name: &str, title: &str) {
     println!("cargo::rerun-if-changed={ICON}");
     println!("cargo::rerun-if-changed={SMALL}");
-    println!("cargo::rerun-if-changed=build_windows.rs");
+    println!("cargo::rerun-if-changed=../desktop/build_windows.rs");
     let icons = SIZES.map(drawn);
     // An empty one says that the file is of this kind.
     let mut file = Vec::new();
@@ -30,9 +31,9 @@ pub fn add_resources(out: &Path) {
     }
     // The program loads it by this number, and the Explorer shows the first one.
     add(&mut file, RT_GROUP_ICON, 1, &group(&icons));
-    add(&mut file, RT_VERSION, 1, &version());
+    add(&mut file, RT_VERSION, 1, &version(name, title));
     add(&mut file, RT_MANIFEST, 1, MANIFEST.as_bytes());
-    let path = out.join("clawd-native.res");
+    let path = out.join("program.res");
     std::fs::write(&path, file).unwrap();
     println!("cargo::rustc-link-arg-bins={}", path.display());
 }
@@ -126,7 +127,7 @@ fn part(name: &str, text: bool, value: &[u8], inner: &[Vec<u8>]) -> Vec<u8> {
     data
 }
 
-fn version() -> Vec<u8> {
+fn version(name: &str, title: &str) -> Vec<u8> {
     let version = env!("CARGO_PKG_VERSION");
     let mut numbers = version.split(['.', '-']).map(|n| n.parse().unwrap_or(0));
     let mut next = || numbers.next().unwrap_or(0_u32);
@@ -158,10 +159,10 @@ fn version() -> Vec<u8> {
     };
     let texts = [
         // What the Task Manager and the Startup page call it.
-        text("FileDescription", "Clawd Native"),
+        text("FileDescription", title),
         text("FileVersion", version),
-        text("InternalName", "clawd-native"),
-        text("OriginalFilename", "clawd-native.exe"),
+        text("InternalName", name),
+        text("OriginalFilename", &format!("{name}.exe")),
         text("ProductName", "Clawd Native"),
         text("ProductVersion", version),
     ];

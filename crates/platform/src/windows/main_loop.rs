@@ -1,6 +1,7 @@
 //! The main thread's messages: its loop, timers, work from other threads, and what the system
 //! tells every program. A hidden window receives it all, also while a menu or dialog is open.
 
+use super::process::program_path;
 use super::window::{Window, wide};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -77,6 +78,8 @@ const APP_BAR: u32 = WM_APP + 2;
 const HUB_CLASS: &str = "ClawdNativeHub";
 /// Marks the messages from a second copy.
 const REOPEN: usize = 0x636c_7764;
+/// Marks the messages from an installer.
+const LEAVE: usize = 0x636c_7765;
 
 /// Runs `work` soon on the main thread, also while a menu is open.
 pub fn on_main(work: impl FnOnce(MainThreadMarker) + Send + 'static) {
@@ -119,6 +122,8 @@ pub(super) enum Told {
     Taskbar,
     /// The program was opened again, with an address or without.
     Opened(Option<String>),
+    /// An installer wants to change the program's files.
+    Leave,
 }
 
 type Hear = Rc<dyn Fn(&Told)>;
@@ -279,6 +284,11 @@ fn hear(taskbar: u32, message: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
             // SAFETY: the system passes this structure and keeps its data through the message.
             let link = unsafe {
                 let data = &*(l as *const COPYDATASTRUCT);
+                if data.dwData == LEAVE {
+                    // Later, as below.
+                    on_main(|_| tell(&Told::Leave));
+                    return Some(1);
+                }
                 if data.dwData != REOPEN || data.cbData > 64 * 1024 {
                     return Some(0);
                 }
@@ -329,24 +339,37 @@ impl Drop for Listener {
     }
 }
 
-/// Tells the copy that runs already that the program was opened again. Whether there was one.
-pub fn tell_running_copy(link: Option<&str>) -> bool {
-    let link = link.unwrap_or_default();
-    // SAFETY: the structure and the text live through the call, which waits a second at most.
-    unsafe {
-        let hub = FindWindowW(wide(HUB_CLASS).as_ptr(), null());
-        if hub.is_null() {
-            return false;
+/// The hidden windows of all copies of the program that run, this one too, with their
+/// processes.
+fn all_hubs() -> Vec<(HWND, u32)> {
+    let class = wide(HUB_CLASS);
+    let mut found = Vec::new();
+    let mut hub = null_mut();
+    loop {
+        // SAFETY: plain questions, with a name that lives through them and a place for the
+        // result.
+        unsafe {
+            hub = FindWindowExW(null_mut(), hub, class.as_ptr(), null());
+            if hub.is_null() {
+                return found;
+            }
+            let mut owner = 0;
+            GetWindowThreadProcessId(hub, &mut owner);
+            found.push((hub, owner));
         }
-        let mut owner = 0;
-        GetWindowThreadProcessId(hub, &mut owner);
-        // It may bring its window to the front: the owner has just opened it.
-        AllowSetForegroundWindow(owner);
-        let data = COPYDATASTRUCT {
-            dwData: REOPEN,
-            cbData: link.len() as u32,
-            lpData: link.as_ptr().cast_mut().cast(),
-        };
+    }
+}
+
+/// Whether the copy with this window took it. Waits a second at most.
+fn send_to(hub: HWND, what: usize, text: &str) -> bool {
+    let data = COPYDATASTRUCT {
+        dwData: what,
+        cbData: text.len() as u32,
+        lpData: text.as_ptr().cast_mut().cast(),
+    };
+    let mut answer = 0;
+    // SAFETY: the structure and the text live through the call.
+    let heard = unsafe {
         SendMessageTimeoutW(
             hub,
             WM_COPYDATA,
@@ -354,9 +377,42 @@ pub fn tell_running_copy(link: Option<&str>) -> bool {
             (&raw const data) as LPARAM,
             SMTO_ABORTIFHUNG,
             1000,
-            null_mut(),
-        ) != 0
-    }
+            &mut answer,
+        )
+    };
+    heard != 0 && answer != 0
+}
+
+/// Tells the copy that runs already that the program was opened again. Whether there was one.
+/// It may be this process, which tells itself the address it was opened with.
+pub fn tell_running_copy(link: Option<&str>) -> bool {
+    // An installer has such a window too, but is another program.
+    let name = |pid| {
+        program_path(pid)?
+            .file_name()
+            .map(|it| it.to_ascii_lowercase())
+    };
+    let this = std::process::id();
+    let own = name(this);
+    let hubs = all_hubs();
+    let copy = (hubs.iter().find(|(_, owner)| *owner == this))
+        .or_else(|| hubs.iter().find(|(_, owner)| name(*owner) == own));
+    let Some((hub, owner)) = copy.or(hubs.first()) else {
+        return false;
+    };
+    // SAFETY: a plain call. It may bring its window to the front: the owner has just opened it.
+    unsafe { AllowSetForegroundWindow(*owner) };
+    send_to(*hub, REOPEN, link.unwrap_or_default())
+}
+
+/// Asks the copies whose process is `wanted` to close, as from their menu. Returns the
+/// processes that said they will; versions before 0.1.2 do not know the question.
+pub(super) fn ask_copies_to_leave(wanted: impl Fn(u32) -> bool) -> Vec<u32> {
+    let others = all_hubs().into_iter();
+    let hubs = others.filter(|(_, owner)| *owner != std::process::id() && wanted(*owner));
+    hubs.filter(|(hub, _)| send_to(*hub, LEAVE, ""))
+        .map(|(_, owner)| owner)
+        .collect()
 }
 
 /// The longest the system waits for at once.

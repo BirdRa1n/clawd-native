@@ -138,7 +138,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-21 | Quota ring beside the pet, with its three settings. `frame_clock` could not pass: the display was off and locked, and without a display there are no frames; run it again with the display on |
 | 2026-12-21 | Claude Code's status line installed from the settings, keeping the owner's; the Footprints summary per agent |
 | 2026-12-21 | Installers for MiniMax Code, KiroCrew and OpenClaw, tested in temporary folders. Full check: 675 Rust tests pass, Node tests, clippy and fmt pass; `frame_clock` fails while the display is off |
-| 2026-12-21 | Stage 9 built: SSH profiles, tunnel, guarded way in, hooks installed there, Settings tab. Tested against a temporary `sshd` on this Mac; not with another computer |
+| 2026-12-21 | Stage 9 built: SSH profiles, tunnel, guarded way in, hooks installed there, Settings tab. Tested against a temporary `sshd` on this Mac; not with another computer. Full check: 697 Rust tests pass, `frame_clock` too with the screen on |
 
 ## Known small problems
 

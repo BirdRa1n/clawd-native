@@ -131,7 +131,7 @@ To do with the owner's own accounts, which this session could not create. Until 
 
 ## Notes and gaps
 
-- The Settings window (stage 5, task 3) is still missing, so the new tabs are descriptions only; the hub's save, bind and test calls wait for it.
+- The Settings window came with stage 5 and draws these tabs: the secrets, the approver and the tests are set there, not by hand as the notes and checks above say.
 - Since 2026-12-22, with bubbles off a tool's permission goes to Telegram and Feishu alone, as in the original; in Do Not Disturb it stays with the agent, also as in the original. The cards say why an action is held. Not tested with a real account.
 - Telegram's replies to completion notifications go to Codex's own queue (`codex queue`, only for conversations of a program the original knows) or, as in the original on macOS, to the clipboard, and Telegram says which. Feishu's approver may be typed as an email. Neither was tested with a real account or a real Codex.
 - `settings.json` is read when the app starts, as in the original: what another program writes there while it runs is not seen, and the next change made in the app replaces it.

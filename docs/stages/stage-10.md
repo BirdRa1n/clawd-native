@@ -84,7 +84,7 @@ Port `src/recap-event.js`, `recap-metrics.js`, `recap-time.js`, `recap-store.js`
 
 - [x] **Step 1:** test in `crates/ui/tests/screens.rs` that the Recap tab exists, has `recapEnabled` and its clear button, and that its words exist in both languages.
 - [x] **Step 2:** the app records each event when `recapEnabled` is on, in `~/.clawd-native/recap/`.
-- [ ] **Step 3:** the summary (today, this week, this month, this year, as the original) is described by `extras::recap::summary` and shown with `—` for what the agent cannot measure. The rules and the `—` are done and tested; drawing them waits for the Settings window. See *Gaps*.
+- [x] **Step 3:** the summary (today, this week, this month, this year, as the original) is described by `extras::recap::summary` and shown with `—` for what the agent cannot measure. The rules and the `—` are done and tested; they are drawn on the Footprints tab since stage 5.
 
 ### Task 6: session history and resume
 
@@ -132,7 +132,7 @@ Port `src/official-theme-catalog.js`, `official-theme-download.js` and `official
 
 - [x] **Step 1:** test that the Sessions tab shows the quota rows and that no quota key is left without a control or a reason.
 - [x] **Step 2:** the server accepts `claude_quota` from local statusline posts when `claudeQuotaCollectionEnabled` is on; the store and the alerts run in the app; alerts use the notification the app already has.
-- [ ] **Step 3:** installing the statusline command in `settings.json`. See *Gaps*.
+- [x] **Step 3:** installing the statusline command in `settings.json` (2026-12-21, see below).
 
 ### Task 11: acceptance
 
@@ -195,7 +195,7 @@ Checked in the app with a temporary home and made-up limits: the window opened b
 
 - **Multiple pets, what differs from the original.** The place of each pet is kept in its own `~/.clawd-native/companion-<id>.json`, as the main pet's, and not in the catalog. An extra pet has no click reactions, gravity, mini mode or eyes that follow the cursor; the original has none either. At most six can be added here. Sounds play for extra pets with the main pet's theme sounds. A new pet starts with the main pet's theme, since the original's `clawd` theme is not in this app; a pet whose theme cannot be opened keeps the drawing it had.
 - **Multiple pets, not tested.** Dragging, the right-click menu, the delete question and VoiceOver by hand; a second display; an extra pet with a theme converted from outside. Creating, dressing, resizing, assigning, hiding and deleting were driven by temporary test code through the same functions the page calls, with events sent by `curl`. Cost, release build on the M1: 12 MB with no extra pet, 13 with one, 14 with two (15 while both work); our CPU at most 0.1% of a core. WindowServer, with everything else open, read 28, 29 and 31% at rest and 31 and 34% with one and two working: single 10 s readings, so only a hint.
-- **Codex's limits** are read from its session log since 2026-12-22 (`codexQuota` and `codexSparkQuota`, recorded cases in `quota.json`); not seen with a real account. The other providers are still missing.
+- **Codex's limits** are read from its session log since 2026-12-22 (`codexQuota` and `codexSparkQuota`, recorded cases in `quota.json`); not seen with a real account. Kimi and DeepSeek came the same day, below.
 - **Settings changes while running** take effect at once since stage 5.
 
 ### Kimi, DeepSeek, the catalog, pet links and the grid (2026-12-22)

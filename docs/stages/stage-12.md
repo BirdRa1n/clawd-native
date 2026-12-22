@@ -24,4 +24,6 @@ Checked: the packaged app copied to another folder, with a temporary home, used 
 
 ## Not done
 
-Intel Macs (the script builds for the Mac it runs on), the parity audit.
+Intel Macs. `ARCHS="arm64 x86_64" packaging/macos.sh` makes one app for both kinds, but was never run to its end: Rust's `x86_64-apple-darwin` target is not installed here. Without it the script stops and says so.
+
+The parity audit is in [its own file](../parity-audit.md).

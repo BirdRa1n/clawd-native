@@ -155,3 +155,4 @@ To try it without touching your own settings, start it with another home folder 
 - Opening the app from a terminal and from the Finder can find different Node.js versions, and then the menu offers a repair that is not needed.
 - If `settings.json` is a link, only has our hooks and the backup was deleted, removing the hooks deletes the linked file and leaves the link broken.
 - While the hooks are installed, whole numbers beyond 64 bits in `settings.json` lose precision. Removing the hooks restores them if nothing else changed.
+| 2026-12-22 | Focus of tabs and panes in five more terminals; the owner's own review command, tried in the app; sessions without a window decide by themselves; Doctor in Portuguese; keys in questions; the package can hold both kinds of Mac (the Intel half was not built); [parity audit](docs/parity-audit.md). 794 Rust tests and 110 hook tests pass, fmt and clippy clean |

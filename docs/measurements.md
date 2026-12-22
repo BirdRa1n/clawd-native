@@ -257,3 +257,14 @@ The reader looks at the two newest day folders every 1.5 s, as the original, and
 | After (plans, context, limits, questions, subagents) | 13 MB | 0.33% and 0.33% |
 
 A first version used 1.0 to 1.9%; now only the newest counts of each look are passed on.
+
+## The windows after the last gaps
+
+2026-12-22, release build of `077769a`, a temporary home with six sessions, `tools/measure.sh`, 8 s open and 5 s about 6 s after closing, one round.
+
+| | Open | After closing |
+|---|---|---|
+| Dashboard | 27 MB, 1.50% | 25 MB, 0.00% |
+| Settings, first tab | 29 MB, 0.13% | 28 MB, 0.00% |
+
+The limit of 23 MB after closing is still not met. At rest, with a review command set: 18 MB, 0.10% (debug build).

@@ -37,4 +37,4 @@ Waves B start from the tip of `stage-05`, which already has the `settings` and `
 
 ## Done
 
-macOS is complete when every area of the [parity matrix](05-parity.md) that applies to macOS is done or has an exception the owner approved, the owner's checks of each stage are listed in one place, and the measurements are recorded.
+macOS is complete when every area of the [parity matrix](05-parity.md) that applies to macOS is done or has an exception the owner approved, the owner's checks of each stage are listed in one place, and the measurements are recorded. The [parity audit](parity-audit.md) of 2026-12-22 lists what is done, what is missing and the owner's checks.

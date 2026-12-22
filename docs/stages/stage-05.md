@@ -114,7 +114,7 @@ Different from the original:
 
 Measured (release, about 5 s open and 7 s after closing): Theme 28 and 27 MB, *Animation & sound* 36 and 32 MB, General 29 and 27 MB. The limit of 23 MB after closing is still **not met**, and *Animation & sound* is the worst tab.
 
-Not done: official theme downloads, accessories, Codex pets (the import row's words still mention them), pictures of the drawings, the default idle drawing (`idleVisual`).
+Not done: accessories (the owner left them out) and pictures of the drawings. Theme downloads, Codex pets and the idle drawing came on 2026-12-22.
 
 Not tested: the two tabs by hand (a temporary driver, not kept, used most of their rows in the debug app and drew the pages); the file panels to pick a sound, export and import; the two questions asked before deleting a theme and restoring its defaults; that the deleted theme reached the Trash (it left the themes folder, but this session may not read the Trash).
 

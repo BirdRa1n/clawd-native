@@ -155,9 +155,8 @@ MiniMax Code, KiroCrew and OpenClaw got their installers on 2026-12-21, tested i
   - The plan is a thin line under the HUD row, with the steps in its tooltip, and a line in the Dashboard. The limits go to the quota store, for the ring and the reminders.
   - History before the app started is not replayed, as in the original, except questions still open and less than a day old.
   - Driven in a temporary home with invented logs, never with the real Codex. The HUD line and the Dashboard line were not looked at on screen.
-- **Doctor** covers the settings file, the local address, each agent's connection, Codex's feature and its trust in our hooks (`/hooks` review), and the permission bubbles. Since 2026-12-22 it also covers the theme and the SSH computers, and has its own Settings tab with *Repair* buttons; the details are in English only. Not ported: hook activity, Feishu, WSL.
-- `autoStartWithCodex`, `codexHookHealthNotify*`, `codexWorkingStaleMs`, the Codex ephemeral HUD keys, `customToolDiscoveryPaths` and the install/cleanup hints stay in `not_shown()`.
-- Custom applications are followed when registered in the settings file; there is no picker to register one yet (`agents::custom::identify` is ready for it).
+- **Doctor** covers the settings file, the local address, each agent's connection, Codex's feature and its trust in our hooks (`/hooks` review), and the permission bubbles. Since 2026-12-22 it also covers the theme and the SSH computers, and has its own Settings tab with *Repair* buttons; it also covers Feishu, tests the connection with real events, and speaks both languages. WSL is not for macOS.
+- Since 2026-12-22 programs can be registered in the app, and Codex's own limits, temporary chats and the install hints have their controls. `customToolDiscoveryPaths` has none: each tool is looked for in its own folder.
 
 ### Checks for the owner
 

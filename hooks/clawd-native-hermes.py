@@ -48,6 +48,19 @@ def _id(value):
     return text if text and len(text) <= MAX_ID and text.isprintable() else ""
 
 
+def _remote():
+    """On a computer that the app reaches through SSH, the port and secret of the tunnel's end."""
+    try:
+        with open(Path.home() / ".clawd-native" / "remote.json", encoding="utf-8") as file:
+            remote = json.load(file)
+        port, secret = remote.get("port"), remote.get("secret")
+        fine = remote.get("app") == APP and isinstance(port, int) and 0 < port < 65536
+        fine = fine and isinstance(secret, str) and len(secret) == 32 and secret.isalnum()
+        return (port, "/" + secret) if fine else None
+    except Exception:
+        return None
+
+
 def _port():
     """The app's port, only while the app that wrote it lives."""
     try:
@@ -69,7 +82,7 @@ def _port():
 
 def _post(route, body, seconds):
     """The answer's text, or None. No proxy is ever used."""
-    port = _port()
+    port, secret = _remote() or (_port(), "")
     if port is None:
         return None
     data = json.dumps(body).encode("utf-8")
@@ -77,7 +90,7 @@ def _post(route, body, seconds):
         return None
     connection = HTTPConnection("127.0.0.1", port, timeout=seconds)
     try:
-        connection.request("POST", route, data, {"Content-Type": "application/json"})
+        connection.request("POST", route + secret, data, {"Content-Type": "application/json"})
         response = connection.getresponse()
         text = response.read(65536).decode("utf-8")
         return text if response.status == 200 else None

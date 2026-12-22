@@ -139,7 +139,9 @@ fn posts_an_event() {
         tests_passed,
         turn_ask,
         asks_for,
+        computer,
     } = reports.try_recv().expect("reported before the answer");
+    assert_eq!(computer, None);
     assert_eq!((tests_passed, turn_ask, asks_for), (None, None, None));
     assert_eq!(tmux, None);
     assert_eq!((quota, metadata_only), (None, false));

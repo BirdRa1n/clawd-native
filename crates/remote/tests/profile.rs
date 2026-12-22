@@ -68,5 +68,33 @@ fn nothing_can_be_asked_or_left_open() {
         assert!(text.contains(part), "{part}");
     }
     assert!(text.contains("-i\n/k y\n-p\n2222\n"));
-    assert!(text.contains("-R\n127.0.0.1:23433:127.0.0.1:5000\nbox\necho "));
+    assert!(text.contains("-R\n127.0.0.1:23433:127.0.0.1:5000\nbox\nexec sh -c "));
+    assert!(text.ends_with("clawd-native-relay.sh\" 0; fi; echo clawd-native-ready; exec cat'"));
+
+    // Where forwarding is forbidden, it is not asked for.
+    let mut other = profile.clone();
+    other["tunnelMode"] = "stdio".into();
+    other["runtimeMode"] = "profile-isolated".into();
+    let other = Profile::parse(&other).unwrap();
+    assert_eq!(Profile::parse(&other.to_value()), Ok(other.clone()));
+    let text = ssh::tunnel_arguments(&other, 5000).join("\n");
+    assert!(!text.contains("-R\n"));
+    assert!(text.contains(
+        "$HOME/.clawd-native/profiles/a/.clawd-native/hooks/clawd-native-relay.sh\" 23433;"
+    ));
+    let mut wrong = profile;
+    wrong["tunnelMode"] = "x".into();
+    assert!(Profile::parse(&wrong).is_err());
+}
+
+/// In the owner's Terminal it may ask: for a password, or about a new computer.
+#[test]
+fn the_terminal_may_ask() {
+    let profile =
+        json!({ "id": "a", "label": "x", "host": "me@box", "port": 2222, "identityFile": "/k y" });
+    let arguments = ssh::terminal_arguments(&Profile::parse(&profile).unwrap());
+    assert_eq!(
+        arguments,
+        ["-o", "BatchMode=no", "-i", "/k y", "-p", "2222", "me@box"]
+    );
 }

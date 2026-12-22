@@ -2423,6 +2423,7 @@ fn receive(
         hook_pid,
         tmux,
         quota,
+        computer,
         metadata_only,
         tests_passed,
         turn_ask,
@@ -2434,7 +2435,9 @@ fn receive(
     if !tools::is_followed(&event.agent) {
         return;
     }
-    if (quota.as_ref()).is_some_and(|quota| crate::extras::line_quota(&event.agent, quota)) {
+    if (quota.as_ref())
+        .is_some_and(|quota| crate::extras::line_quota(&event.agent, quota, computer.as_deref()))
+    {
         with_app(remote.clone(), App::update_hud);
     }
     if metadata_only {

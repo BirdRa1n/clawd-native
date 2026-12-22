@@ -3,11 +3,13 @@
 
 use super::settings_window::{Target, say};
 use super::{App, show_alert, with_app};
+use crate::tools;
 use ::channels::secrets::{Keychain, Secrets};
 use ::remote::deploy::{self, Done, Problem, Remote};
 use ::remote::profile::{PORTS, Profile, list};
 use ::remote::ssh::{self, Reason};
 use ::remote::tunnel::{Setup, State, Tunnel};
+use agents::codex_log::Log;
 use platform::macos::{Change, Input, Page, PageRow, PageSection};
 use serde_json::{Value, json};
 use server::{Ingress, Origin};
@@ -51,6 +53,13 @@ pub(super) enum HostRow {
     Add,
     Follow(String),
     Install(String),
+    Label(String),
+    KeyFile(String),
+    Port(String),
+    Stdio(String),
+    Isolated(String),
+    Terminal(String),
+    Details(String),
     Uninstall(String),
     Remove(String),
 }
@@ -64,6 +73,7 @@ fn why(reason: Reason) -> &'static str {
         Reason::Refused => "ownHostRefused",
         Reason::HostKey => "ownHostKey",
         Reason::PortTaken => "ownHostPort",
+        Reason::OldHooks => "ownHostOldHooks",
         Reason::Configuration => "ownHostConfig",
         Reason::KeyFile => "ownHostKeyFile",
         Reason::UnknownHost => "ownHostUnknown",
@@ -98,6 +108,44 @@ fn typed(text: &str, taken: &[Profile]) -> Option<Profile> {
     let value = json!({ "id": id, "label": label, "host": host, "port": port,
         "remoteForwardPort": PORTS.end() });
     Profile::parse(&value).ok()
+}
+
+/// As the owner writes a path. Empty is the choice of `~/.ssh/config`.
+fn key_file(text: &str, home: &Path) -> Option<String> {
+    let text = text.trim();
+    match text.strip_prefix("~/") {
+        Some(rest) => Some(home.join(rest).to_str()?.to_owned()),
+        None => Some(text.to_owned()),
+    }
+}
+
+/// For whoever helps the owner: no secret, no path of this Mac and nothing of any session.
+fn details(host: &Profile, state: &str, has_hooks: bool) -> String {
+    let port = host.port.map(|port| format!(" -p {port}"));
+    let ssh = format!("ssh{} {}", port.unwrap_or_default(), host.host);
+    let folder = match host.root() {
+        root if root.is_empty() => "~/.clawd-native".to_owned(),
+        root => format!("~/{root}/.clawd-native"),
+    };
+    let there = host.remote_port;
+    [
+        format!("Clawd Native {} — SSH", env!("CARGO_PKG_VERSION")),
+        format!("computer: {}", host.label),
+        format!("command: {ssh}"),
+        format!("key file chosen here: {}", host.key_file.is_some()),
+        format!("port there: {there}"),
+        format!("carried by our program: {}", host.stdio),
+        format!("settings of its own: {}", host.isolated),
+        format!("hooks installed from here: {has_hooks}"),
+        format!("followed: {}", host.connect_at_start),
+        format!("state: {state}"),
+        String::new(),
+        "To look there:".to_owned(),
+        format!("{ssh} 'ss -ltn | grep :{there} || netstat -an | grep {there}'"),
+        format!("{ssh} 'ps -ef | grep [c]lawd-native-relay'"),
+        format!("{ssh} 'ls -l {folder} {folder}/hooks'"),
+    ]
+    .join("\n")
 }
 
 /// A page's rows and what each stands for. `state` is the line about a computer.
@@ -164,6 +212,64 @@ fn sections(
                     free,
                 ),
                 row(
+                    Target::Host(HostRow::Label(id())),
+                    "ownHostLabel",
+                    "ownHostLabelDesc",
+                    Input::Text {
+                        value: host.label.clone(),
+                        placeholder: host.host.clone(),
+                    },
+                    free,
+                ),
+                row(
+                    Target::Host(HostRow::KeyFile(id())),
+                    "ownHostKeyPath",
+                    "ownHostKeyPathDesc",
+                    Input::Text {
+                        value: host.key_file.clone().unwrap_or_default(),
+                        placeholder: "~/.ssh/id_ed25519".into(),
+                    },
+                    free,
+                ),
+                row(
+                    Target::Host(HostRow::Port(id())),
+                    "ownHostPortThere",
+                    "ownHostPortThereDesc",
+                    Input::Choice {
+                        options: PORTS.map(|port| port.to_string()).collect(),
+                        picked: usize::from(host.remote_port - PORTS.start()),
+                    },
+                    free,
+                ),
+                row(
+                    Target::Host(HostRow::Stdio(id())),
+                    "ownHostStdio",
+                    "ownHostStdioDesc",
+                    Input::Switch(host.stdio),
+                    free,
+                ),
+                row(
+                    Target::Host(HostRow::Isolated(id())),
+                    "ownHostIsolated",
+                    "ownHostIsolatedDesc",
+                    Input::Switch(host.isolated),
+                    free,
+                ),
+                row(
+                    Target::Host(HostRow::Terminal(id())),
+                    "ownHostTerminal",
+                    "ownHostTerminalDesc",
+                    button("ownHostTerminalGo"),
+                    true,
+                ),
+                row(
+                    Target::Host(HostRow::Details(id())),
+                    "ownHostDetails",
+                    "ownHostDetailsDesc",
+                    button("ownHostDetailsGo"),
+                    true,
+                ),
+                row(
                     Target::Host(HostRow::Uninstall(id())),
                     "ownHostUninstall",
                     "ownHostUninstallDesc",
@@ -203,6 +309,13 @@ fn outcome(lang: Lang, installing: bool, result: &Result<Done, Problem>) -> (Str
     for (agent, error) in &done.skipped {
         let name = crate::remote::agent_name(agent);
         lines.push(format!("{}: {name} ({error})", say(lang, "ownHostSkipped")));
+    }
+    if let Some(folder) = done.starters.as_ref().filter(|_| !done.agents.is_empty()) {
+        lines.push(format!(
+            "{}\n{}",
+            say(lang, "ownHostStarters"),
+            folder.display()
+        ));
     }
     if lines.is_empty() && installing {
         lines.push(say(lang, "ownHostNothing"));
@@ -265,6 +378,62 @@ impl App {
             (HostRow::Follow(id), Change::Flag(on)) => {
                 self.set_followed(&id, on);
             }
+            (HostRow::Label(id), Change::Text(text)) => {
+                let label: String = text.trim().chars().take(100).collect();
+                self.edit_host(&id, false, |host| {
+                    host.label = if label.is_empty() {
+                        host.host.clone()
+                    } else {
+                        label
+                    };
+                });
+            }
+            (HostRow::KeyFile(id), Change::Text(text)) => {
+                let path = key_file(&text, &self.places.home).unwrap_or_default();
+                self.edit_host(&id, false, |host| {
+                    host.key_file = Some(path).filter(|path| !path.is_empty());
+                });
+            }
+            (HostRow::Port(id), Change::Pick(at)) => {
+                let port = PORTS.clone().nth(at).unwrap_or(*PORTS.end());
+                self.edit_host(&id, true, |host| host.remote_port = port);
+            }
+            (HostRow::Stdio(id), Change::Flag(on)) => {
+                self.edit_host(&id, false, |host| host.stdio = on);
+            }
+            (HostRow::Isolated(id), Change::Flag(on)) => {
+                self.edit_host(&id, true, |host| host.isolated = on);
+            }
+            (HostRow::Terminal(id), Change::Press) => {
+                let Some(host) = self.host_list().into_iter().find(|host| host.id == id) else {
+                    return;
+                };
+                let mut words = vec![SSH.to_owned()];
+                words.extend(ssh::terminal_arguments(&host));
+                let remote = self.remote();
+                std::thread::spawn(move || {
+                    if !crate::extras::open_terminal(&words) {
+                        with_app(remote, |app| {
+                            let title = say(app.lang(), "ownStatusProblem");
+                            show_alert(app.mtm, &title, &say(app.lang(), "ownHostNoTerminal"));
+                        });
+                    }
+                });
+            }
+            (HostRow::Details(id), Change::Press) => {
+                let Some(host) = self.host_list().into_iter().find(|host| host.id == id) else {
+                    return;
+                };
+                let state = match self.hosts.followed.borrow().get(&id) {
+                    Some(it) => format!("{:?}", it.state),
+                    None => "not followed".into(),
+                };
+                let has_hooks = Keychain.get(&account(&id)).is_some();
+                if platform::macos::copy_text(&details(&host, &state, has_hooks)) {
+                    let title = say(self.lang(), "ownHostCopied");
+                    show_alert(self.mtm, &title, &say(self.lang(), "ownHostCopiedDesc"));
+                }
+            }
             (HostRow::Install(id), Change::Press) => self.change_host(&id, true),
             (HostRow::Uninstall(id), Change::Press) => self.change_host(&id, false),
             (HostRow::Remove(id), Change::Press) => {
@@ -285,6 +454,38 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// Changes how a computer is reached. What its hooks were written with (`by_hooks`) only
+    /// changes once they are out: their files would be left behind, or talk to another port.
+    fn edit_host(&self, id: &str, by_hooks: bool, change: impl FnOnce(&mut Profile)) {
+        let mut hosts = self.host_list();
+        let Some(host) = hosts.iter_mut().find(|host| host.id == id) else {
+            return;
+        };
+        let before = host.clone();
+        change(host);
+        if *host == before {
+            return;
+        }
+        let lang = self.lang();
+        let wrong = if Profile::parse(&host.to_value()).as_ref() != Ok(host) {
+            Some("ownHostWrongValue")
+        } else if by_hooks && Keychain.get(&account(id)).is_some() {
+            Some("ownHostOutFirst")
+        } else {
+            None
+        };
+        if let Some(why) = wrong {
+            self.refresh_settings();
+            return show_alert(self.mtm, &say(lang, "ownNotSaved"), &say(lang, why));
+        }
+        let host = host.clone();
+        self.save_hosts(&hosts);
+        if self.hosts.followed.borrow_mut().remove(id).is_some() {
+            self.follow(host);
+        }
+        self.refresh_settings();
     }
 
     /// Saves whether a computer is followed, and starts or stops it.
@@ -331,12 +532,28 @@ impl App {
         self.hosts.next.set(number + 1);
         let id = host.id.clone();
         let (remote, of) = (self.remote(), id.clone());
+        let (log_to, label) = (self.remote(), host.label.clone());
+        let on_told = tools::remote_codex_log(id.clone(), label.clone(), move |log| {
+            if let Log::Limits {
+                limits,
+                at_ms,
+                spark,
+            } = &log
+            {
+                if crate::extras::codex_limits(limits, *spark, *at_ms, Some(&label)) {
+                    with_app(log_to.clone(), App::update_hud);
+                }
+                return;
+            }
+            with_app(log_to.clone(), move |app| app.codex_said(log));
+        });
         let started = ingress.and_then(|ingress| {
             let setup = Setup {
                 program: SSH.into(),
                 profile: host,
                 local_port: ingress.port(),
                 wait: ssh::wait,
+                on_told: std::sync::Arc::new(on_told),
             };
             let tunnel = Tunnel::start(setup, move |state| {
                 let id = of.clone();
@@ -429,11 +646,13 @@ impl App {
             self.set_followed(id, false);
         }
         self.hosts.busy.borrow_mut().push(id.into());
+        let line = self.settings.borrow().flag("claudeQuotaCollectionEnabled");
         let remote = self.remote();
         std::thread::spawn(move || {
             let there = Remote {
                 program: Path::new(SSH),
                 profile: &host,
+                line,
             };
             let result = if installing {
                 there.install(&secret)
@@ -444,6 +663,10 @@ impl App {
                 app.hosts.busy.borrow_mut().retain(|busy| *busy != host.id);
                 if installing && result.as_ref().is_ok_and(|done| !done.agents.is_empty()) {
                     app.set_followed(&host.id, true);
+                }
+                if !installing && result.as_ref().is_ok_and(|done| done.skipped.is_empty()) {
+                    // The next hooks get a secret of their own.
+                    let _ = Keychain.delete(&account(&host.id));
                 }
                 app.refresh_settings();
                 let (title, text) = outcome(app.lang(), installing, &result);
@@ -488,8 +711,35 @@ mod tests {
         assert!(rows.iter().enumerate().all(|(at, row)| row.id == at));
         assert_eq!(sections[1].title, "one");
         // While its files are being changed, only its state can be read.
-        assert!(sections[1].rows[1..].iter().all(|row| !row.enabled));
-        assert!(matches!(&targets[5], Target::Host(HostRow::Remove(id)) if id == "host-1"));
+        let still = |target: &Target| {
+            matches!(
+                target,
+                Target::Nothing | Target::Host(HostRow::Terminal(_) | HostRow::Details(_))
+            )
+        };
+        for (row, target) in rows.iter().zip(&targets).skip(1) {
+            assert_eq!(row.enabled, still(target), "{}", row.label);
+        }
+        let last = targets.last().unwrap();
+        assert!(matches!(last, Target::Host(HostRow::Remove(id)) if id == "host-1"));
+    }
+
+    #[test]
+    fn a_key_file_is_written_as_in_a_shell() {
+        let home = Path::new("/Users/me");
+        assert_eq!(key_file(" ~/.ssh/k ", home).unwrap(), "/Users/me/.ssh/k");
+        assert_eq!(key_file("", home).unwrap(), "");
+    }
+
+    /// They are made to be sent to someone.
+    #[test]
+    fn the_details_hold_no_path_of_this_mac() {
+        let mut host = typed("me@box:22", &[]).unwrap();
+        host.key_file = Some("/Users/me/.ssh/secret-name".into());
+        host.isolated = true;
+        let text = details(&host, "Connected", true);
+        assert!(!text.contains("/Users/"), "{text}");
+        assert!(text.contains("~/.clawd-native/profiles/host-1/.clawd-native/hooks"));
     }
 
     #[test]
@@ -497,6 +747,7 @@ mod tests {
         let done = Done {
             agents: vec!["claude-code"],
             skipped: vec![("codex", "not JSON".into())],
+            starters: None,
         };
         let (title, text) = outcome(Lang::English, true, &Ok(done));
         assert_eq!(title, "Hooks installed");

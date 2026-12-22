@@ -428,16 +428,17 @@ function stdoutFor(agentId, raw) {
 
 /**
  * On a computer that the app reaches through SSH, `{ port, secret }` of the tunnel's end here.
- * Only the owner can read the file.
+ * It is beside the scripts, which may have a folder of their own. Only the owner can read it.
  */
 function readRemote(home = os.homedir()) {
-  try {
-    const { app, port, secret } = JSON.parse(fs.readFileSync(path.join(home, ".clawd-native", "remote.json"), "utf8"));
-    const fine = app === APP && Number.isInteger(port) && port > 0 && port <= 65535 && /^[0-9a-f]{32}$/.test(secret);
-    return fine ? { port, secret } : null;
-  } catch {
-    return null;
+  for (const folder of [path.dirname(__dirname), path.join(home, ".clawd-native")]) {
+    try {
+      const { app, port, secret } = JSON.parse(fs.readFileSync(path.join(folder, "remote.json"), "utf8"));
+      const fine = app === APP && Number.isInteger(port) && port > 0 && port <= 65535 && /^[0-9a-f]{32}$/.test(secret);
+      if (fine) return { port, secret };
+    } catch {}
   }
+  return null;
 }
 
 /** A port, or what `readRemote` gives. */

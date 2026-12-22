@@ -235,7 +235,15 @@ pub fn resume(home: &Path, key: &str) -> bool {
         let claude = agents::cli_plugins::find_program("claude", home)?;
         history::resume_command(claude.to_str()?, &row)
     };
-    let Some(words) = words() else { return false };
+    words().is_some_and(run_script)
+}
+
+/// Opens Terminal on a program with these arguments. Waits for it, too.
+pub fn open_terminal(words: &[String]) -> bool {
+    run_script(history::terminal_script(words))
+}
+
+fn run_script(words: Vec<String>) -> bool {
     let mut command = Command::new("/usr/bin/osascript");
     command
         .args(words)
@@ -347,7 +355,8 @@ fn record_recap(
 
 /// An agent's limits from its status line: kept, and the reminders that are due shown.
 /// Says whether the ring has something new to show.
-pub fn line_quota(agent: &str, group: &Value) -> bool {
+/// `computer` is the other one it was read on.
+pub fn line_quota(agent: &str, group: &Value, computer: Option<&str>) -> bool {
     let (provider, fields): (_, &[&str]) = if agent == "antigravity-cli" {
         quota::PROVIDERS[0]
     } else {
@@ -365,11 +374,11 @@ pub fn line_quota(agent: &str, group: &Value) -> bool {
         return false;
     };
     let quotas = json!({ provider: quota::group_value(&group) });
-    account(extras, &quotas)
+    account(extras, computer, &quotas)
 }
 
 /// Codex's limits, from its session log. Says whether the ring has something new to show.
-pub fn codex_limits(limits: &Value, spark: bool, at_ms: i64) -> bool {
+pub fn codex_limits(limits: &Value, spark: bool, at_ms: i64, computer: Option<&str>) -> bool {
     let read = quota::codex_rate_limits(limits, spark, at_ms as f64, now_ms());
     let Some((provider, group)) = read else {
         return false;
@@ -378,13 +387,15 @@ pub fn codex_limits(limits: &Value, spark: bool, at_ms: i64) -> bool {
     let quotas = json!({ provider: quota::group_value(&group) });
     guard
         .as_mut()
-        .is_some_and(|extras| account(extras, &quotas))
+        .is_some_and(|extras| account(extras, computer, &quotas))
 }
 
 /// What a provider said of the owner's account.
 pub fn account_quota(quotas: &Value) -> bool {
     let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
-    guard.as_mut().is_some_and(|extras| account(extras, quotas))
+    guard
+        .as_mut()
+        .is_some_and(|extras| account(extras, None, quotas))
 }
 
 /// Forgets what a provider said.
@@ -398,9 +409,9 @@ pub fn clear_quota(provider: &str) {
     }
 }
 
-fn account(extras: &mut Extras, quotas: &Value) -> bool {
+fn account(extras: &mut Extras, computer: Option<&str>, quotas: &Value) -> bool {
     let now = now_ms();
-    let outcome = extras.quota.update(None, quotas, now);
+    let outcome = extras.quota.update(computer, quotas, now);
     if !outcome.accepted {
         return false;
     }

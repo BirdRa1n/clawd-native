@@ -49,14 +49,12 @@ impl Ingress {
         } = origin;
         let of = profile.clone();
         let report = move |mut report: Report| {
-            // Only its limits, which would be taken for this computer's.
-            if report.metadata_only {
-                return;
-            }
+            report.computer = Some(label.clone());
             // Numbers and folders of the other computer mean something else here.
             report.hook_pid = None;
             report.tmux = None;
-            report.quota = None;
+            // The limits come by themselves, and are kept as that computer's.
+            report.quota = report.quota.filter(|_| report.metadata_only);
             let event = &mut report.event;
             event.session = session(&of, &event.session);
             event.cwd = None;

@@ -1,11 +1,13 @@
 //! Keeps one `ssh` running for a profile until it is dropped.
 
 use crate::profile::Profile;
+use crate::relay::{Carrier, MAX_LINE, Told};
 use crate::ssh::{self, Reason};
 use std::io::{BufRead, BufReader, Read};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -46,6 +48,8 @@ pub struct Setup {
     /// The ingress of this profile.
     pub local_port: u16,
     pub wait: fn(usize) -> Duration,
+    /// What our program there tells, on a thread of the tunnel's.
+    pub on_told: Arc<dyn Fn(Told) + Send + Sync>,
 }
 
 impl Tunnel {
@@ -154,6 +158,9 @@ fn connect(
     // Dropped with it: its open input is what keeps the other end waiting.
     let mut running = Running(child);
     let (output, errors) = (running.0.stdout.take()?, running.0.stderr.take()?);
+    // Held until the end: without it the other end stops.
+    let input = Arc::new(Mutex::new(running.0.stdin.take()?));
+    let carrier = (setup.profile.stdio).then(|| Carrier::new(setup.local_port, input.clone()));
     let errors = std::thread::spawn(move || {
         let mut text = Vec::new();
         let mut errors = errors;
@@ -163,15 +170,36 @@ fn connect(
         String::from_utf8_lossy(&text).into_owned()
     });
     let back = back.clone();
+    let on_told = setup.on_told.clone();
     std::thread::spawn(move || {
-        // A host may greet first.
-        for line in BufReader::new(output.take(1024 * 1024)).lines() {
-            match line {
-                Ok(line) if line.trim() == ssh::READY => {
+        let mut output = BufReader::new(output);
+        let mut is_ready = false;
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            match (&mut output)
+                .take(MAX_LINE as u64)
+                .read_until(b'\n', &mut line)
+            {
+                Ok(1..) if line.ends_with(b"\n") => {}
+                _ => break,
+            }
+            // A host may greet first.
+            if !is_ready {
+                if line.trim_ascii() == ssh::READY.as_bytes() {
+                    is_ready = true;
                     let _ = back.send(Message::Ready(number));
                 }
-                Ok(_) => {}
-                Err(_) => break,
+                continue;
+            }
+            let Ok(message) = serde_json::from_slice::<serde_json::Value>(&line) else {
+                continue;
+            };
+            if carrier.as_ref().is_some_and(|it| it.take(&message)) {
+                continue;
+            }
+            if let Some(told) = Told::read(&message) {
+                on_told(told);
             }
         }
         let _ = back.send(Message::Ended(number));
@@ -197,6 +225,7 @@ fn connect(
         }
     }
     drop(running);
+    drop(input);
     let errors = errors.join().unwrap_or_default();
     Some((ssh::reason(&errors), is_open))
 }

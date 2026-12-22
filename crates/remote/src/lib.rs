@@ -2,5 +2,6 @@
 
 pub mod deploy;
 pub mod profile;
+pub mod relay;
 pub mod ssh;
 pub mod tunnel;

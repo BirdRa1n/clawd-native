@@ -313,3 +313,44 @@ fn only_the_owners_conversation_in_the_terminal_is_certain() {
         json!({ "source": { "subagent": { "thread_spawn": { "parent_thread_id": "p" } } } });
     assert_ne!(cli("codex-tui", child), Some(true));
 }
+
+/// Lines of another computer say what the same lines of a file here would.
+#[test]
+fn lines_from_elsewhere_are_read_as_a_file() {
+    let thread = "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
+    let file = format!("rollout-2026-12-22T10-00-00-{thread}.jsonl");
+    let at = |text: &str| {
+        let ms = agents::codex_log::parse_time(text).unwrap() as u64;
+        SystemTime::UNIX_EPOCH + Duration::from_millis(ms)
+    };
+    let start = at("2026-12-22T10:00:00Z");
+    let mut reader = Reader::new(PathBuf::new(), start);
+    let meta = format!(
+        r#"{{"type":"session_meta","timestamp":"2026-12-22T09:00:00Z","payload":{{"id":"{thread}","cwd":"/w/demo"}}}}"#
+    );
+    let old = r#"{"type":"event_msg","timestamp":"2026-12-22T09:00:01Z","payload":{"type":"task_started"}}"#;
+    // In two parts: history is not replayed, a question still open is told at the end.
+    let asked = r#"{"type":"response_item","timestamp":"2026-12-22T09:59:00Z","payload":{"type":"function_call","name":"request_user_input","call_id":"c1","arguments":"{\"questions\":[{\"id\":\"q\",\"header\":\"H\",\"question\":\"Which?\",\"options\":[{\"label\":\"A\",\"description\":\"\"},{\"label\":\"B\",\"description\":\"\"}]}]}"}}"#;
+    assert!(
+        reader
+            .feed(&file, &[&meta, old], (true, false), start)
+            .is_empty()
+    );
+    let logs = reader.feed(&file, &[asked], (false, true), start);
+    assert!(
+        matches!(&logs[..], [Log::Question { call, folder, .. }] if call == "c1" && folder.as_deref() == Some("demo")),
+        "{logs:?}"
+    );
+    let now = r#"{"type":"event_msg","timestamp":"2026-12-22T10:00:05Z","payload":{"type":"task_started"}}"#;
+    let logs = reader.feed(&file, &[now], (false, true), at("2026-12-22T10:00:05Z"));
+    assert!(matches!(&logs[..], [Log::Event(event)] if event.session == format!("codex:{thread}")));
+    let names = [(thread.to_owned(), "Fix it".to_owned())].into();
+    assert!(
+        matches!(&reader.feed_names(names)[..], [Log::Details { details, .. }] if details.title.as_deref() == Some("Fix it"))
+    );
+    assert!(
+        reader
+            .feed("other.txt", &[now], (true, true), start)
+            .is_empty()
+    );
+}

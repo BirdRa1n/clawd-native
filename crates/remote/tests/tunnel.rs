@@ -35,6 +35,7 @@ fn start(name: &str, script: &str) -> (Folder, Tunnel, Receiver<State>) {
         profile: Profile::parse(&profile).unwrap(),
         local_port: 5000,
         wait: |_| Duration::from_millis(50),
+        on_told: std::sync::Arc::new(|_| {}),
     };
     let tunnel = Tunnel::start(setup, move |state| {
         let _ = send.send(state);

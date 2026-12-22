@@ -156,3 +156,13 @@ fn resume_needs_a_known_key_and_a_folder_that_exists() {
     assert!(!root.join("elsewhere").exists());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_program_opens_in_the_terminal_with_its_words_whole() {
+    let words = ["/usr/bin/ssh", "-i", "/k \"y'", "me@box"].map(String::from);
+    let script = extras::history::terminal_script(&words);
+    assert_eq!(
+        script[1],
+        "tell application \"Terminal\" to do script \"'/usr/bin/ssh' '-i' '/k \\\"y'\\\\''' 'me@box'\""
+    );
+}

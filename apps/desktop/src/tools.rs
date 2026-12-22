@@ -8,6 +8,7 @@ use agents::kiro_log::{self, Record};
 use agents::{node, plugins, registry, search_folders};
 use clawd_core::{Event, State};
 use doctor::connection::{self, Heard};
+use remote::relay::Told;
 use serde_json::{Map, Value};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -153,6 +154,128 @@ pub fn to_event(log: &LogEvent) -> Option<Event> {
     Some(event)
 }
 
+/// An event that its hooks told already is only its details.
+fn beside_hooks(log: Log, now: SystemTime) -> Log {
+    match log {
+        Log::Event(event) if FENCE.lock().is_ok_and(|fence| fence.covers(&event, now)) => {
+            Log::Details {
+                session: event.session,
+                details: event.details,
+            }
+        }
+        other => other,
+    }
+}
+
+/// What Codex's logs on another computer say, by the name the app has for its sessions there.
+fn there(log: Log, profile: &str, label: &str) -> Log {
+    let name = |session: String| format!("ssh:{profile}:{session}");
+    let place = |folder: Option<String>| match folder {
+        Some(folder) => Some(format!("{folder} · {label}")),
+        None => Some(label.to_owned()),
+    };
+    // Who writes there is not known for certain, so no rule of one session is offered.
+    let details = |details: codex_log::Details| codex_log::Details {
+        cli: false,
+        ..details
+    };
+    match log {
+        Log::Event(event) => Log::Event(LogEvent {
+            session: name(event.session),
+            folder: place(event.folder),
+            cwd: None,
+            details: details(event.details),
+            ..event
+        }),
+        Log::Details {
+            session,
+            details: of,
+        } => Log::Details {
+            session: name(session),
+            details: details(of),
+        },
+        Log::Question {
+            session,
+            call,
+            questions,
+            folder,
+            details: of,
+            ..
+        } => Log::Question {
+            session: name(session),
+            call,
+            questions,
+            folder: place(folder),
+            cwd: None,
+            details: details(of),
+        },
+        Log::Answered { session, call } => Log::Answered {
+            session: name(session),
+            call,
+        },
+        Log::Child {
+            parent,
+            child,
+            turn,
+            phase,
+        } => Log::Child {
+            parent: name(parent),
+            child: name(child),
+            turn,
+            phase,
+        },
+        limits @ Log::Limits { .. } => limits,
+    }
+}
+
+/// Reads what our program on another computer tells of Codex's logs there.
+pub fn remote_codex_log(
+    profile: String,
+    label: String,
+    deliver: impl Fn(Log) + Send + Sync + 'static,
+) -> impl Fn(Told) + Send + Sync + 'static {
+    let reader = std::sync::Mutex::new(None);
+    let at = |ms: u64| SystemTime::UNIX_EPOCH + std::time::Duration::from_millis(ms);
+    move |told| {
+        let Ok(mut reader) = reader.lock() else {
+            return;
+        };
+        let logs = match told {
+            // By the clock there: its lines are.
+            Told::Hello { now_ms } => {
+                *reader = Some(Reader::new(std::path::PathBuf::new(), at(now_ms)));
+                return;
+            }
+            Told::Names(names) => match reader.as_mut() {
+                Some(reader) => reader.feed_names(names),
+                None => return,
+            },
+            Told::Log {
+                file,
+                first,
+                last,
+                now_ms,
+                lines,
+            } => match reader.as_mut() {
+                Some(reader) => {
+                    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+                    reader.feed(&file, &lines, (first, last), at(now_ms))
+                }
+                None => return,
+            },
+        };
+        if !is_followed("codex") {
+            return;
+        }
+        for log in codex_log::newest(logs) {
+            deliver(beside_hooks(
+                there(log, &profile, &label),
+                SystemTime::now(),
+            ));
+        }
+    }
+}
+
 /// Reads Codex's logs on a thread of its own while Codex is installed, and hands `deliver` what
 /// they say. An event its hooks told already is only its details. `follows` is asked before each look.
 pub fn follow_codex_log(
@@ -175,17 +298,7 @@ pub fn follow_codex_log(
                 }
                 let now = SystemTime::now();
                 for log in codex_log::newest(reader.poll(now)) {
-                    deliver(match log {
-                        Log::Event(event)
-                            if FENCE.lock().is_ok_and(|fence| fence.covers(&event, now)) =>
-                        {
-                            Log::Details {
-                                session: event.session,
-                                details: event.details,
-                            }
-                        }
-                        other => other,
-                    });
+                    deliver(beside_hooks(log, now));
                 }
             }
         });

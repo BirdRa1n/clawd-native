@@ -46,13 +46,96 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
     ),
     (
         "ownHostInstallDesc",
-        "Adds the pet's hooks to Claude Code, Codex, Gemini CLI, Cursor, Copilot and Qwen Code there, those that it finds.",
-        "Adiciona os hooks do pet ao Claude Code, Codex, Gemini CLI, Cursor, Copilot e Qwen Code de lá, os que encontrar.",
+        "Adds the pet's hooks to Claude Code, Codex, Gemini CLI, Cursor, Copilot, Qwen Code and Hermes Agent there, those that it finds. With Claude's quota on, also its status line.",
+        "Adiciona os hooks do pet ao Claude Code, Codex, Gemini CLI, Cursor, Copilot, Qwen Code e Hermes Agent de lá, os que encontrar. Com a cota do Claude ligada, também a linha de status dele.",
     ),
     (
         "ownHostInstallGo",
         "Install or repair",
         "Instalar ou reparar",
+    ),
+    ("ownHostLabel", "Name", "Nome"),
+    (
+        "ownHostLabelDesc",
+        "Shown beside the folder of each session there.",
+        "Aparece ao lado da pasta de cada sessão de lá.",
+    ),
+    ("ownHostKeyPath", "Key file", "Arquivo da chave"),
+    (
+        "ownHostKeyPathDesc",
+        "Empty uses what ~/.ssh/config or the agent chooses.",
+        "Vazio usa o que o ~/.ssh/config ou o agente escolher.",
+    ),
+    ("ownHostPortThere", "Port there", "Porta lá"),
+    (
+        "ownHostPortThereDesc",
+        "Another one when two Macs follow the same computer. Take the hooks out before you change it.",
+        "Use outra quando dois Macs acompanham o mesmo computador. Retire os hooks antes de mudar.",
+    ),
+    (
+        "ownHostStdio",
+        "Without port forwarding",
+        "Sem encaminhamento de porta",
+    ),
+    (
+        "ownHostStdioDesc",
+        "For servers that forbid it, such as some gateways. The pet's own program there carries the events, while the connection is open.",
+        "Para servidores que o proíbem, como alguns gateways. O programa do próprio pet leva os eventos de lá, enquanto a conexão estiver aberta.",
+    ),
+    (
+        "ownHostIsolated",
+        "Settings of its own",
+        "Configurações próprias",
+    ),
+    (
+        "ownHostIsolatedDesc",
+        "For an account that several people share: Claude Code, Codex and Copilot get folders and logins only for you, and are started from there. Take the hooks out before you change it.",
+        "Para uma conta que várias pessoas usam: Claude Code, Codex e Copilot ganham pastas e logins só seus, e são iniciados por ali. Retire os hooks antes de mudar.",
+    ),
+    (
+        "ownHostStarters",
+        "Start the tools with the programs in this folder there:",
+        "Inicie as ferramentas pelos programas desta pasta de lá:",
+    ),
+    ("ownHostTerminal", "In the Terminal", "No Terminal"),
+    (
+        "ownHostTerminalDesc",
+        "Connects with ssh, which may ask for a passphrase or whether the computer is the right one.",
+        "Conecta com o ssh, que pode pedir uma senha de chave ou confirmar se o computador é o certo.",
+    ),
+    ("ownHostTerminalGo", "Open", "Abrir"),
+    (
+        "ownHostNoTerminal",
+        "The Terminal could not be opened. macOS may have refused it: System Settings → Privacy & Security → Automation.",
+        "Não foi possível abrir o Terminal. O macOS pode ter recusado: Ajustes do Sistema → Privacidade e Segurança → Automação.",
+    ),
+    ("ownHostDetails", "Details for help", "Detalhes para ajuda"),
+    (
+        "ownHostDetailsDesc",
+        "How this computer is set up and how its connection is, with commands to look there. No secret.",
+        "Como este computador está configurado e como está a conexão, com comandos para olhar lá. Nenhum segredo.",
+    ),
+    ("ownHostDetailsGo", "Copy", "Copiar"),
+    ("ownHostCopied", "Copied", "Copiado"),
+    (
+        "ownHostCopiedDesc",
+        "The text has the computer's name and address. Read it before you send it.",
+        "O texto tem o nome e o endereço do computador. Leia antes de enviar.",
+    ),
+    (
+        "ownHostWrongValue",
+        "This value cannot be used. A key file is a whole path, such as ~/.ssh/id_ed25519.",
+        "Este valor não pode ser usado. O arquivo da chave é um caminho completo, como ~/.ssh/id_ed25519.",
+    ),
+    (
+        "ownHostOutFirst",
+        "Take the hooks out of that computer first. They were written for how it is now.",
+        "Retire primeiro os hooks daquele computador. Eles foram escritos para como está agora.",
+    ),
+    (
+        "ownHostOldHooks",
+        "The hooks there are of an earlier version, or gone. Install them again.",
+        "Os hooks de lá são de uma versão anterior ou sumiram. Instale de novo.",
     ),
     ("ownHostUninstall", "Take the hooks out", "Retirar os hooks"),
     (

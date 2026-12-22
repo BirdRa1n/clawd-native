@@ -17,6 +17,10 @@ pub struct Profile {
     pub key_file: Option<String>,
     pub remote_port: u16,
     pub connect_at_start: bool,
+    /// Our own program there carries the connections, where the server forbids SSH's forwarding.
+    pub stdio: bool,
+    /// The tools there get settings of their own, for an account that several people share.
+    pub isolated: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +31,7 @@ pub enum Wrong {
     Port,
     KeyFile,
     RemotePort,
+    Mode,
 }
 
 fn is_id(text: &str) -> bool {
@@ -91,7 +96,15 @@ impl Profile {
                 .filter(|port| PORTS.contains(port))
                 .ok_or(Wrong::RemotePort)?,
         };
+        let mode = |key: &str, plain: &str, other: &str| match &value[key] {
+            Value::Null => Ok(false),
+            Value::String(mode) if mode == plain => Ok(false),
+            Value::String(mode) if mode == other => Ok(true),
+            _ => Err(Wrong::Mode),
+        };
         Ok(Self {
+            stdio: mode("tunnelMode", "reverse", "stdio")?,
+            isolated: mode("runtimeMode", "account-default", "profile-isolated")?,
             id: id.into(),
             label: label.into(),
             host: host.into(),
@@ -115,7 +128,23 @@ impl Profile {
         }
         out.insert("remoteForwardPort".into(), json!(self.remote_port));
         out.insert("connectOnLaunch".into(), json!(self.connect_at_start));
+        if self.stdio {
+            out.insert("tunnelMode".into(), "stdio".into());
+        }
+        if self.isolated {
+            out.insert("runtimeMode".into(), "profile-isolated".into());
+        }
         Value::Object(out)
+    }
+
+    /// The folder there, in the home folder, that holds the tools' settings and ours. Empty is
+    /// the home folder itself.
+    pub fn root(&self) -> String {
+        if self.isolated {
+            format!(".clawd-native/profiles/{}", self.id)
+        } else {
+            String::new()
+        }
     }
 }
 

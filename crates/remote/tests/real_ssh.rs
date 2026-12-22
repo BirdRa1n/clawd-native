@@ -4,6 +4,7 @@
 
 use remote::deploy::Remote;
 use remote::profile::Profile;
+use remote::relay::Told;
 use remote::ssh::Reason;
 use remote::tunnel::{Setup, State, Tunnel};
 use serde_json::json;
@@ -43,13 +44,15 @@ fn script(path: &Path, text: &str) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
-fn run_sshd(folder: &Path, port: u16) -> Child {
+fn run_sshd(folder: &Path, port: u16, forwards: bool) -> Child {
     let at = folder.display();
     let config = format!(
         "ListenAddress 127.0.0.1\nPort {port}\nHostKey {at}/host\nAuthorizedKeysFile {at}/key.pub\n\
          PidFile none\nStrictModes no\nUsePAM no\nPasswordAuthentication no\n\
          KbdInteractiveAuthentication no\nForceCommand {at}/command\n"
     );
+    let forwarding = if forwards { "yes" } else { "no" };
+    let config = format!("{config}AllowTcpForwarding {forwarding}\n");
     fs::write(folder.join("sshd_config"), config).unwrap();
     let child = Command::new("/usr/sbin/sshd")
         .args(["-D", "-e", "-f"])
@@ -67,7 +70,21 @@ fn run_sshd(folder: &Path, port: u16) -> Child {
 
 #[test]
 fn hooks_and_permissions_come_through_a_real_connection() {
-    let folder = std::env::temp_dir().join(format!("clawd-real-ssh-{}", std::process::id()));
+    the_whole_way(false);
+}
+
+/// The server allows no forwarding: our program there carries the connections.
+#[test]
+fn they_come_where_forwarding_is_forbidden() {
+    the_whole_way(true);
+}
+
+fn the_whole_way(stdio: bool) {
+    // One at a time: they share the few ports of the tunnel.
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(|poison| poison.into_inner());
+    let folder =
+        std::env::temp_dir().join(format!("clawd-real-ssh-{}-{stdio}", std::process::id()));
     let _ = fs::remove_dir_all(&folder);
     let home = folder.join("home");
     fs::create_dir_all(home.join(".claude")).unwrap();
@@ -104,7 +121,7 @@ fn hooks_and_permissions_come_through_a_real_connection() {
     );
     let port = free_port([0]);
     let mut sshd = Sshd {
-        child: run_sshd(&folder, port),
+        child: run_sshd(&folder, port, !stdio),
         folder: folder.clone(),
     };
     let user = String::from_utf8(Command::new("id").arg("-un").output().unwrap().stdout).unwrap();
@@ -112,12 +129,14 @@ fn hooks_and_permissions_come_through_a_real_connection() {
     let profile = Profile::parse(&json!({
         "id": "a", "label": "Work", "host": format!("{}@127.0.0.1", user.trim()), "port": port,
         "identityFile": folder.join("key"), "remoteForwardPort": remote_port,
+        "tunnelMode": if stdio { "stdio" } else { "reverse" },
     }))
     .unwrap();
     let program = folder.join("ssh");
     let remote = Remote {
         program: &program,
         profile: &profile,
+        line: true,
     };
 
     // A computer never seen before is not trusted by the app.
@@ -152,11 +171,15 @@ fn hooks_and_permissions_come_through_a_real_connection() {
         })
         .unwrap();
     let (send, states) = channel();
+    let (told, on_told) = channel();
     let setup = Setup {
         program: program.clone(),
         profile: profile.clone(),
         local_port: ingress.port(),
         wait: |_| Duration::from_millis(300),
+        on_told: std::sync::Arc::new(move |it| {
+            let _ = told.send(it);
+        }),
     };
     let tunnel = Tunnel::start(setup, move |state| {
         let _ = send.send(state);
@@ -217,6 +240,25 @@ fn hooks_and_permissions_come_through_a_real_connection() {
     stream.read_to_string(&mut answer).unwrap();
     assert!(answer.ends_with("{\"yes\":1}"), "{answer}");
 
+    // What Codex writes there, without what was said.
+    let day = home.join(".codex/sessions/2026/12/22");
+    fs::create_dir_all(&day).unwrap();
+    let thread = "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
+    let line =
+        json!({ "type": "event_msg", "payload": { "type": "user_message", "message": "SECRET" } });
+    fs::write(
+        day.join(format!("rollout-2026-12-22T10-00-00-{thread}.jsonl")),
+        format!("{line}\n"),
+    )
+    .unwrap();
+    let lines = loop {
+        match on_told.recv_timeout(Duration::from_secs(5)).unwrap() {
+            Told::Log { lines, .. } => break lines,
+            _ => continue,
+        }
+    };
+    assert!(lines[0].contains("user_message") && !lines[0].contains("SECRET"));
+
     // The server goes away and comes back: so does the tunnel.
     let _ = sshd.child.kill();
     let _ = sshd.child.wait();
@@ -228,7 +270,7 @@ fn hooks_and_permissions_come_through_a_real_connection() {
         .args(["-f", &format!("UserKnownHostsFile={}", known.display())])
         .status();
     assert!(lost.unwrap().success());
-    sshd.child = run_sshd(&folder, port);
+    sshd.child = run_sshd(&folder, port, !stdio);
     until(State::Connected);
     say("s2");
     let report = on_report.recv_timeout(Duration::from_secs(5)).unwrap();

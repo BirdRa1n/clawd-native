@@ -63,6 +63,7 @@ impl There {
         act(&Remote {
             program: &program,
             profile: &self.profile,
+            line: true,
         })
     }
 }
@@ -198,4 +199,105 @@ fn the_hooks_there_use_the_tunnel() {
         drop(stream);
         child.wait().unwrap();
     }
+}
+
+/// The status line goes in only where there is none, and out with the hooks.
+#[test]
+fn the_status_line_of_claude_code() {
+    let there = There::new("line", "");
+    let claude = there.write(".claude/settings.json", "{}");
+    there.with(|remote| remote.install(SECRET)).unwrap();
+    let script = there
+        .home
+        .join(".clawd-native/hooks/clawd-native-statusline.js");
+    assert!(script.is_file());
+    assert!(read(&claude).contains(script.to_str().unwrap()));
+    there.with(|remote| remote.uninstall()).unwrap();
+    assert_eq!(read(&claude), "{}");
+    assert!(!there.home.join(".clawd-native").exists());
+
+    let own = "{\"statusLine\":{\"type\":\"command\",\"command\":\"mine\"}}";
+    let claude = there.write(".claude/settings.json", own);
+    there.with(|remote| remote.install(SECRET)).unwrap();
+    assert!(read(&claude).contains("\"mine\""));
+    assert!(!read(&claude).contains("statusline.js"));
+    there.with(|remote| remote.uninstall()).unwrap();
+    assert_eq!(read(&claude), own);
+}
+
+/// The account's own settings are not touched, and what starts the tools names the new ones.
+#[test]
+fn a_profile_with_settings_of_its_own() {
+    let mut there = There::new("isolated", "");
+    let claude = there.write(".claude/settings.json", "{\"model\": \"opus\"}");
+    let gemini = there.write(".gemini/settings.json", "{}");
+    there.profile.isolated = true;
+    let done = there.with(|remote| remote.install(SECRET)).unwrap();
+    assert_eq!(done.agents, ["claude-code"]);
+    let root = there.home.join(".clawd-native/profiles/a");
+    assert_eq!(done.starters, Some(root.join("bin")));
+    assert_eq!(read(&claude), "{\"model\": \"opus\"}");
+    assert_eq!(read(&gemini), "{}");
+    let own = read(&root.join(".claude/settings.json"));
+    assert!(own.contains(root.join(".clawd-native/hooks").to_str().unwrap()));
+    assert!(is_private(&root.join(".clawd-native/remote.json")));
+
+    // The starter finds the account's program, not itself.
+    let program = there.write("real/claude", "#!/bin/sh\necho \"$CLAUDE_CONFIG_DIR|$1\"\n");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let bin = root.join("bin");
+    let path = format!(
+        "{}:{}:/usr/bin:/bin",
+        bin.display(),
+        there.home.join("real").display()
+    );
+    let output = Command::new(bin.join("claude"))
+        .arg("a b")
+        .env("PATH", path)
+        .output()
+        .unwrap();
+    let said = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(said, format!("{}|a b\n", root.join(".claude").display()));
+
+    // A login made there stays.
+    fs::write(root.join(".claude/.credentials.json"), "x").unwrap();
+    there.with(|remote| remote.uninstall()).unwrap();
+    assert!(root.join(".claude/.credentials.json").is_file());
+    assert!(!bin.exists());
+    assert!(!root.join(".clawd-native").exists());
+}
+
+/// Hermes Agent's own command turns the plugin on and off.
+#[test]
+fn hermes_gets_its_plugin() {
+    let there = There::new("hermes", "");
+    there.write(".hermes/config.yaml", "");
+    there.write(".hermes/profiles/work/config.yaml", "");
+    let program = there.write(
+        ".hermes/hermes-agent/venv/bin/hermes",
+        "#!/bin/sh\necho \"$HERMES_HOME $*\" >> \"$HOME/said\"\n",
+    );
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let done = there.with(|remote| remote.install(SECRET)).unwrap();
+    assert_eq!(done.agents, ["hermes"]);
+    let said = read(&there.home.join("said"));
+    let home = there.home.join(".hermes");
+    assert_eq!(
+        said,
+        format!(
+            "{0} plugins enable clawd-native\n{0}/profiles/work plugins enable clawd-native\n",
+            home.display()
+        )
+    );
+    let plugin = home.join("plugins/clawd-native");
+    assert!(plugin.join("__init__.py").is_file());
+    let done = there.with(|remote| remote.uninstall()).unwrap();
+    assert_eq!(done.agents, ["hermes"]);
+    assert!(!plugin.exists());
+
+    // One that is not ours is left alone.
+    there.write(".hermes/plugins/clawd-native/__init__.py", "mine");
+    let done = there.with(|remote| remote.install(SECRET)).unwrap();
+    assert_eq!(done.skipped[0].0, "hermes");
+    assert_eq!(read(&plugin.join("__init__.py")), "mine");
 }

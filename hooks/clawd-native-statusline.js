@@ -115,7 +115,25 @@ function runBefore(command, input, then) {
   child.stdin.end(input);
 }
 
+/**
+ * On a computer that the app reaches through SSH, `{ port, secret }` of the tunnel's end here.
+ * It is beside the scripts, which may have a folder of their own. Only the owner can read it.
+ */
+function readRemote(home = os.homedir()) {
+  for (const folder of [path.dirname(__dirname), path.join(home, ".clawd-native")]) {
+    try {
+      const { app, port, secret } = JSON.parse(fs.readFileSync(path.join(folder, "remote.json"), "utf8"));
+      const fine = app === APP && Number.isInteger(port) && port > 0 && port <= 65535 && /^[0-9a-f]{32}$/.test(secret);
+      if (fine) return { port, secret };
+    } catch {}
+  }
+  return null;
+}
+
+/** A port, or what `readRemote` gives. */
 function readPort() {
+  const remote = readRemote();
+  if (remote) return remote;
   try {
     const file = path.join(os.homedir(), ".clawd-native", "runtime.json");
     const { app, port, ownerPid } = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -157,8 +175,9 @@ function main() {
     } else {
       ownLine();
     }
-    const port = body && readPort();
-    if (!port) return part();
+    const found = body && readPort();
+    if (!found) return part();
+    const { port, secret } = found.secret ? found : { port: found };
     let sent = false;
     const finish = () => {
       if (!sent) part();
@@ -166,7 +185,7 @@ function main() {
     };
     setTimeout(finish, POST_TIMEOUT_MS);
     const request = http.request(
-      { host: "127.0.0.1", port, path: "/state", method: "POST", headers: { "Content-Type": "application/json" } },
+      { host: "127.0.0.1", port, path: secret ? `/state/${secret}` : "/state", method: "POST", headers: { "Content-Type": "application/json" } },
       finish,
     );
     request.on("error", finish);

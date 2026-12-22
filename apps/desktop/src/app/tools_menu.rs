@@ -26,7 +26,7 @@ impl App {
                 spark,
             } = &log
             {
-                if crate::extras::codex_limits(limits, *spark, *at_ms) {
+                if crate::extras::codex_limits(limits, *spark, *at_ms, None) {
                     with_app(remote.clone(), App::update_hud);
                 }
                 return;
@@ -35,7 +35,7 @@ impl App {
         });
     }
 
-    fn codex_said(&self, log: Log) {
+    pub(super) fn codex_said(&self, log: Log) {
         match log {
             Log::Event(event) => {
                 let Some(told) = tools::to_event(&event) else {

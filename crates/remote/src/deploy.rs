@@ -23,8 +23,16 @@ const MAX_ANSWER: u64 = 32 * 1024 * 1024;
 const ANSWER: &str = "clawd-native-answer:";
 const FOLDER: &str = ".clawd-native";
 const CLAUDE_FILE: &str = ".claude/settings.json";
+const RELAY: &str = include_str!("../../../hooks/clawd-native-relay.js");
+/// The tools that can be given a folder of their own, and what names it to them.
+const ISOLATED: [(&str, &str, &str); 3] = [
+    ("claude-code", "claude", "CLAUDE_CONFIG_DIR"),
+    ("codex", "codex", "CODEX_HOME"),
+    ("copilot-cli", "copilot", "COPILOT_HOME"),
+];
 
 /// The agents that are followed there.
+/// Hermes Agent too, by a plugin of its own.
 pub const AGENTS: [&str; 6] = [
     "claude-code",
     "codex",
@@ -57,12 +65,16 @@ pub struct Done {
     pub agents: Vec<&'static str>,
     /// An agent's file that was left alone, and why.
     pub skipped: Vec<(&'static str, String)>,
+    /// Where the programs that start the tools with settings of their own are.
+    pub starters: Option<PathBuf>,
 }
 
 pub struct Remote<'a> {
     /// `/usr/bin/ssh`, except in tests.
     pub program: &'a Path,
     pub profile: &'a Profile,
+    /// Also Claude Code's status line, for the owner's limits, unless there is one already.
+    pub line: bool,
 }
 
 type Files = BTreeMap<PathBuf, Vec<u8>>;
@@ -84,8 +96,15 @@ impl Remote<'_> {
 
     fn change(&self, secret: Option<&str>) -> Result<Done, Problem> {
         let node = self.find_node()?;
-        let wanted: Vec<_> = AGENTS.iter().map(|agent| file_of(agent)).collect();
-        let answer = self.files(&node, &json!({ "read": wanted }))?;
+        let isolated = self.profile.isolated;
+        let agents = AGENTS.into_iter().filter(|agent| {
+            // The others would go on using the account's own folders.
+            !isolated || ISOLATED.iter().any(|(id, ..)| id == agent)
+        });
+        let agents: Vec<_> = agents.collect();
+        let root = self.profile.root();
+        let wanted: Vec<_> = agents.iter().map(|agent| file_of(agent)).collect();
+        let answer = self.files(&node, &json!({ "root": root, "read": wanted }))?;
         let home = PathBuf::from(answer["home"].as_str().unwrap_or_default());
         if !home.is_absolute() {
             return Err(Problem::Other("no home folder there".into()));
@@ -105,9 +124,9 @@ impl Remote<'_> {
         let staged = read_all(&stage.0)?;
 
         let mut done = Done::default();
-        for agent in AGENTS {
+        for agent in agents {
             let change = match secret {
-                Some(_) => add(agent, &stage.0, &home, &node),
+                Some(_) => add(agent, &stage.0, &home, &node, self.line),
                 None => remove(agent, &stage.0),
             };
             match change {
@@ -121,6 +140,23 @@ impl Remote<'_> {
             install::write_scripts(&stage.0)?;
             let about = json!({ "app": "clawd-native", "port": self.profile.remote_port, "secret": secret });
             fs::write(stage.0.join(FOLDER).join("remote.json"), about.to_string())?;
+            let hooks = stage.0.join(FOLDER).join("hooks");
+            fs::write(hooks.join("clawd-native-relay.js"), RELAY)?;
+            fs::write(
+                hooks.join("clawd-native-relay.sh"),
+                relay_starter(&home, &node, isolated),
+            )?;
+            if isolated {
+                fs::create_dir_all(stage.0.join("bin"))?;
+                for (agent, program, variable) in ISOLATED {
+                    if done.agents.contains(&agent) {
+                        let folder = home.join(folder_of(agent));
+                        let text = starter(&home, program, variable, &folder);
+                        fs::write(stage.0.join("bin").join(program), text)?;
+                    }
+                }
+                done.starters = Some(home.join("bin"));
+            }
         }
 
         let after = read_all(&stage.0)?;
@@ -139,7 +175,8 @@ impl Remote<'_> {
                 "path": path,
                 "text": String::from_utf8_lossy(&bytes),
                 "private": secret.is_some_and(|secret| contains(&bytes, secret)),
-                "ours": path.starts_with(FOLDER),
+                "ours": path.starts_with(FOLDER) || path.starts_with("bin"),
+                "runs": path.starts_with("bin"),
                 "before": before.get(path).map(|bytes| String::from_utf8_lossy(bytes)),
             }));
         }
@@ -149,11 +186,36 @@ impl Remote<'_> {
         }
         let answer = self.files(
             &node,
-            &json!({ "write": writes, "clean": secret.is_none() }),
+            &json!({ "root": root, "write": writes, "clean": secret.is_none() }),
         )?;
-        match answer["changed"].as_str() {
-            Some(path) => Err(Problem::Changed(path.into())),
-            None => Ok(done),
+        if let Some(path) = answer["changed"].as_str() {
+            return Err(Problem::Changed(path.into()));
+        }
+        if !isolated {
+            self.change_hermes(&node, secret.is_some(), &mut done);
+        }
+        Ok(done)
+    }
+
+    /// Its own command there turns the plugin on or off. A failure does not undo the others.
+    fn change_hermes(&self, node: &Path, enable: bool, done: &mut Done) {
+        const HERMES: &str = "hermes";
+        let (plugin, marker, files) = agents::cli_plugins::hermes_plugin();
+        let asked = json!({ "root": "", "hermes": {
+            "enable": enable,
+            "plugin": plugin,
+            "marker": marker,
+            "files": files.iter().map(|(name, text)| json!([name, text])).collect::<Vec<_>>(),
+        }});
+        match self.files(node, &asked) {
+            Ok(answer) if answer["done"] == true => done.agents.push(HERMES),
+            Ok(answer) => {
+                if let Some(error) = answer["failed"].as_str() {
+                    done.skipped.push((HERMES, error.into()));
+                }
+            }
+            Err(Problem::Other(error)) => done.skipped.push((HERMES, error)),
+            Err(error) => done.skipped.push((HERMES, format!("{error:?}"))),
         }
     }
 
@@ -253,6 +315,44 @@ impl Drop for Stage {
     }
 }
 
+fn quoted(path: &Path) -> String {
+    format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
+}
+
+/// Starts the relay with the Node.js found when the hooks went in. Without it the forwarding
+/// goes on by itself.
+fn relay_starter(home: &Path, node: &Path, isolated: bool) -> String {
+    let script = home.join(FOLDER).join("hooks/clawd-native-relay.js");
+    let (node, script) = (quoted(node), quoted(&script));
+    let sessions = if isolated {
+        format!(" {}", quoted(&home.join(".codex/sessions")))
+    } else {
+        String::new()
+    };
+    format!(
+        "# Made by clawd-native. Runs while its connection lives.\n\
+         [ -x {node} ] && exec {node} {script} \"$1\"{sessions}\n\
+         [ \"$1\" = 0 ] && {{ echo {}; exec cat; }}\n\
+         echo '{}' >&2\nexit 1\n",
+        ssh::READY,
+        ssh::OLD_HOOKS
+    )
+}
+
+/// Starts the account's own program with a folder of settings that is only this profile's.
+fn starter(home: &Path, program: &str, variable: &str, folder: &Path) -> String {
+    let (bin, folder) = (quoted(&home.join("bin")), quoted(folder));
+    format!(
+        "#!/bin/sh\n# Made by clawd-native: {program} with settings, login and hooks of its own.\n\
+         PATH=$(printf %s \"$PATH\" | tr : '\\n' | grep -vxF {bin} | paste -sd : -)\n\
+         export PATH\n{variable}={folder}\nexport {variable}\nexec {program} \"$@\"\n"
+    )
+}
+
+fn folder_of(agent: &str) -> &'static str {
+    install::find(agent).map_or(".claude", |integration| integration.folder)
+}
+
 fn file_of(agent: &str) -> &'static str {
     install::find(agent).map_or(CLAUDE_FILE, |integration| integration.file)
 }
@@ -273,7 +373,13 @@ fn is_elsewhere(agent: &str) -> bool {
     (agent == "codex" && moved("CODEX_HOME")) || (agent == "kimi-cli" && moved("KIMI_CODE_HOME"))
 }
 
-fn add(agent: &'static str, stage: &Path, home: &Path, node: &Path) -> io::Result<bool> {
+fn add(
+    agent: &'static str,
+    stage: &Path,
+    home: &Path,
+    node: &Path,
+    line: bool,
+) -> io::Result<bool> {
     if is_elsewhere(agent) {
         return Err(io::Error::other(
             "its folder is set to another one on this Mac",
@@ -290,7 +396,14 @@ fn add(agent: &'static str, stage: &Path, home: &Path, node: &Path) -> io::Resul
             version: None,
             start: None,
         };
-        return claude::install(&claude_home, &hook).map(|()| true);
+        claude::install(&claude_home, &hook)?;
+        let other = claude::status_line(&claude_home)? == claude::StatusLine::Other;
+        if line && !other {
+            claude::install_status_line_for(&claude_home, stage, home, node)?;
+        } else if !line {
+            claude::uninstall_status_line(&claude_home, stage)?;
+        }
+        return Ok(true);
     };
     if !stage.join(integration.folder).is_dir() {
         return Ok(false);
@@ -313,7 +426,12 @@ fn remove(agent: &str, stage: &Path) -> io::Result<bool> {
         ));
     }
     match install::find(agent) {
-        None if stage.join(CLAUDE_FILE).is_file() => claude::uninstall(&stage.join(".claude"))?,
+        None if stage.join(CLAUDE_FILE).is_file() => {
+            let claude_home = stage.join(".claude");
+            // First: the file is given back as it was only when nothing else of ours is in it.
+            claude::uninstall_status_line(&claude_home, stage)?;
+            claude::uninstall(&claude_home)?;
+        }
         Some(integration) if stage.join(integration.folder).is_dir() => {
             integration.uninstall(stage)?;
         }

@@ -178,9 +178,20 @@ fn is_our_line(line: &Value) -> bool {
 /// Puts our status line in Claude Code's only place for one. The one that was there is kept in
 /// a file, and our script goes on showing what it prints.
 pub fn install_status_line(claude_home: &Path, home: &Path, node: &Path) -> io::Result<()> {
+    install_status_line_for(claude_home, home, home, node)
+}
+
+/// As [`install_status_line`], in a copy at `home` of the home folder that is really `named`.
+pub fn install_status_line_for(
+    claude_home: &Path,
+    home: &Path,
+    named: &Path,
+    node: &Path,
+) -> io::Result<()> {
     let mut settings = Settings::read(claude_home)?;
     let script = script_path(home).with_file_name(LINE_NAME);
     write_one(&script, LINE)?;
+    let shown = script_path(named).with_file_name(LINE_NAME);
     let before = settings.root.get("statusLine").cloned();
     let mut ours = match &before {
         // Its padding and the like stay as they were.
@@ -188,7 +199,7 @@ pub fn install_status_line(claude_home: &Path, home: &Path, node: &Path) -> io::
         _ => json!({}),
     };
     ours["type"] = "command".into();
-    ours["command"] = format!("{} {}", quote(node), quote(&script)).into();
+    ours["command"] = format!("{} {}", quote(node), quote(&shown)).into();
     if before.as_ref() == Some(&ours) {
         return Ok(());
     }

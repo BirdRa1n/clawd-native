@@ -144,6 +144,12 @@ fn hermes_files() -> [(&'static str, String); 3] {
     ]
 }
 
+/// The plugin for a Hermes Agent on another computer: its name, the file that says it is ours,
+/// and its files.
+pub fn hermes_plugin() -> (&'static str, &'static str, [(&'static str, String); 3]) {
+    (PLUGIN, MARKER, hermes_files())
+}
+
 /// Whether `plugins.enabled` of a `config.yaml` names ours, as the original reads it.
 fn hermes_enabled(config: &str) -> bool {
     let is_ours = |text: &str| text.trim().trim_matches(['"', '\'']) == PLUGIN;

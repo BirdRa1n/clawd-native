@@ -37,14 +37,51 @@ pub fn arguments(profile: &Profile, extra: &[String]) -> Vec<String> {
 /// Said once the forwarding is open.
 pub const READY: &str = "clawd-native-ready";
 
-/// `local` is the ingress of this profile. The command there says it is open and then waits
+/// What the relay's folder there is called in the errors when it is missing.
+pub const OLD_HOOKS: &str = "clawd-native: install the hooks again";
+
+/// For the owner's own Terminal: this one may ask for a password, a passphrase or whether the
+/// computer is the right one.
+pub fn terminal_arguments(profile: &Profile) -> Vec<String> {
+    let mut out = vec!["-o".to_string(), "BatchMode=no".into()];
+    if let Some(path) = &profile.key_file {
+        out.extend(["-i".to_string(), path.clone()]);
+    }
+    if let Some(port) = profile.port {
+        out.extend(["-p".to_string(), port.to_string()]);
+    }
+    out.push(profile.host.clone());
+    out
+}
+
+/// `local` is the ingress of this profile. The program there says it is open and then waits
 /// for our end to close, so that nothing stays behind when the app dies. Its output stays open:
-/// the end of it is how a lost connection is noticed.
+/// the end of it is how a lost connection is noticed. Hooks of an earlier version have no relay;
+/// then the forwarding alone goes on.
 pub fn tunnel_arguments(profile: &Profile, local: u16) -> Vec<String> {
     let forward = format!("127.0.0.1:{}:127.0.0.1:{local}", profile.remote_port);
-    let extra = ["-o", "ExitOnForwardFailure=yes", "-R", &forward].map(String::from);
+    let mut extra = vec!["-o".to_string(), "ExitOnForwardFailure=yes".into()];
+    if !profile.stdio {
+        extra.extend(["-R".to_string(), forward]);
+    }
     let mut out = arguments(profile, &extra);
-    out.push(format!("echo {READY}; exec cat"));
+    let root = match profile.root() {
+        root if root.is_empty() => root,
+        root => format!("/{root}"),
+    };
+    let relay = format!("$HOME{root}/.clawd-native/hooks/clawd-native-relay.sh");
+    let (port, otherwise) = if profile.stdio {
+        (
+            profile.remote_port,
+            format!("echo \"{OLD_HOOKS}\" >&2; exit 1"),
+        )
+    } else {
+        (0, format!("echo {READY}; exec cat"))
+    };
+    // Whatever the shell there is, `sh` reads this.
+    out.push(format!(
+        "exec sh -c 'if [ -f \"{relay}\" ]; then exec sh \"{relay}\" {port}; fi; {otherwise}'"
+    ));
     out
 }
 
@@ -54,6 +91,7 @@ pub enum Reason {
     Refused,
     HostKey,
     PortTaken,
+    OldHooks,
     Configuration,
     KeyFile,
     UnknownHost,
@@ -77,6 +115,8 @@ pub fn reason(errors: &str) -> Reason {
         Reason::HostKey
     } else if has(&["remote port forwarding failed"]) {
         Reason::PortTaken
+    } else if has(&[OLD_HOOKS]) {
+        Reason::OldHooks
     } else if has(&["bad configuration option"]) {
         Reason::Configuration
     } else if has(&["no such identity", "cannot read identity"])

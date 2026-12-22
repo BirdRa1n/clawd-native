@@ -107,7 +107,11 @@ fn an_event_comes_without_what_acts_here() {
 
     let quota = EVENT.replacen('{', r#"{"metadata_only":true,"#, 1);
     answer(post(ingress.port(), &format!("/state/{SECRET}"), &quota));
-    assert!(reports.try_recv().is_err());
+    // The limits come alone, under that computer's name.
+    let report = reports.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(report.metadata_only && report.quota.is_some());
+    assert_eq!(report.computer.as_deref(), Some("Work"));
+    assert_eq!(report.event.session, "ssh:box1:s1");
 }
 
 #[test]

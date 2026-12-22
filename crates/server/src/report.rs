@@ -20,6 +20,8 @@ pub struct Report {
     /// The agent's subscription limits from its status line, checked by the app: Claude's
     /// `{claudeFiveHour, claudeWeekly}` buckets, or Antigravity's four.
     pub quota: Option<Value>,
+    /// What the owner calls the other computer it comes from.
+    pub computer: Option<String>,
     /// Only for what it carries, such as `quota`: no session starts or changes.
     pub metadata_only: bool,
     /// The command that just ended ran tests, and they passed or failed.
@@ -240,6 +242,7 @@ impl Report {
                 body.claude_quota
             })
             .filter(Value::is_object),
+            computer: None,
             metadata_only: body.metadata_only,
             turn_ask: turn_ask(&body.claude_turn_ask),
             asks_for: name(&body.asks_for),

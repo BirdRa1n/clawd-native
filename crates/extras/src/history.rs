@@ -564,9 +564,19 @@ pub fn resume_command(claude: &str, row: &Row) -> Option<Vec<String>> {
     } else {
         format!("cd -- {} && {prefix}{words}", posix_quote(&row.cwd))
     };
+    Some(in_terminal(&command))
+}
+
+/// The `osascript` arguments that open Terminal on a program with these arguments.
+pub fn terminal_script(words: &[String]) -> Vec<String> {
+    let words: Vec<_> = words.iter().map(|word| posix_quote(word)).collect();
+    in_terminal(&words.join(" "))
+}
+
+fn in_terminal(command: &str) -> Vec<String> {
     let script = command.replace('\\', "\\\\").replace('"', "\\\"");
-    Some(vec![
+    vec![
         "-e".into(),
         format!("tell application \"Terminal\" to do script \"{script}\""),
-    ])
+    ]
 }

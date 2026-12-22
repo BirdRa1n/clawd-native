@@ -363,6 +363,10 @@ impl Reader {
                 (!name.is_empty()).then(|| (id.into(), name.into()))
             })
             .collect();
+        self.renamed()
+    }
+
+    fn renamed(&mut self) -> Vec<Log> {
         let names = &self.shared.names;
         (self.files.iter_mut())
             .filter(|(_, tracked)| tracked.last.is_some())
@@ -377,6 +381,43 @@ impl Reader {
                 Some(Log::Details { session, details })
             })
             .collect()
+    }
+
+    /// The names of the threads on another computer, by thread.
+    pub fn feed_names(&mut self, names: HashMap<String, String>) -> Vec<Log> {
+        self.shared.names = names;
+        self.renamed()
+    }
+
+    /// Lines of a log on another computer, whose clock says `now`. The first look at a file may
+    /// come in parts: `first` starts it, and `last` ends each look.
+    pub fn feed(
+        &mut self,
+        file_name: &str,
+        lines: &[&str],
+        (first, last): (bool, bool),
+        now: SystemTime,
+    ) -> Vec<Log> {
+        let Some(session) = session_id(file_name) else {
+            return Vec::new();
+        };
+        let path = PathBuf::from(file_name);
+        if self.files.len() > MAX_FILES && !self.files.contains_key(&path) {
+            self.files.clear();
+        }
+        let tracked = self.files.entry(path).or_default();
+        if first {
+            *tracked = Tracked::default();
+        }
+        self.shared.now_ms = millis(now);
+        let mut found = Vec::new();
+        for line in lines {
+            tracked.line(&session, line, &mut self.shared, &mut found);
+        }
+        if last {
+            tracked.first_look_done(&session, &mut found);
+        }
+        found
     }
 
     /// Reads what was added to a file since the last look.
@@ -424,10 +465,7 @@ impl Reader {
         for line in lines.filter_map(|line| std::str::from_utf8(line).ok()) {
             tracked.line(&session, line, &mut self.shared, &mut found);
         }
-        if std::mem::take(&mut tracked.initializing) && !tracked.helper {
-            let open = tracked.asked.iter();
-            found.extend(open.map(|(call, questions)| tracked.question(&session, call, questions)));
-        }
+        tracked.first_look_done(&session, &mut found);
         found
     }
 
@@ -452,6 +490,14 @@ impl Reader {
 }
 
 impl Tracked {
+    /// What was asked before and still waits is told once, after the first look.
+    fn first_look_done(&mut self, session: &str, found: &mut Vec<Log>) {
+        if std::mem::take(&mut self.initializing) && !self.helper {
+            let open = self.asked.iter();
+            found.extend(open.map(|(call, questions)| self.question(session, call, questions)));
+        }
+    }
+
     fn question(&self, session: &str, call: &str, questions: &[Question]) -> Log {
         Log::Question {
             session: session.into(),

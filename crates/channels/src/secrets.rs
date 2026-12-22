@@ -1,5 +1,5 @@
 //! Where channel secrets live: the macOS Keychain, as generic passwords of the service
-//! `clawd-native`. The original keeps them in `.env` files beside its settings; nothing here
+//! `clawd-native`, or the Windows Credential Manager, as `clawd-native/<account>`. The original keeps them in `.env` files beside its settings; nothing here
 //! writes a secret to a file or a log.
 
 use std::collections::HashMap;
@@ -59,6 +59,13 @@ impl Secrets for Memory {
     }
 }
 
+/// What the owner knows the store as.
+pub const STORE: &str = if cfg!(windows) {
+    "Credential Manager"
+} else {
+    "Keychain"
+};
+
 /// The login Keychain.
 #[cfg(target_os = "macos")]
 pub struct Keychain;
@@ -81,6 +88,75 @@ impl Secrets for Keychain {
             // errSecItemNotFound
             Err(error) if error.code() == -25300 => Ok(()),
             Err(_) => Err(StoreError),
+        }
+    }
+}
+
+/// The Credential Manager's part of this account in Windows.
+#[cfg(windows)]
+pub struct Keychain;
+
+#[cfg(windows)]
+impl Keychain {
+    fn name(account: &str) -> Vec<u16> {
+        let name = format!("{SERVICE}/{account}");
+        name.encode_utf16().chain([0]).collect()
+    }
+}
+
+#[cfg(windows)]
+impl Secrets for Keychain {
+    fn get(&self, account: &str) -> Option<String> {
+        use windows_sys::Win32::Security::Credentials::{CRED_TYPE_GENERIC, CredFree, CredReadW};
+        let name = Self::name(account);
+        let mut found = std::ptr::null_mut();
+        // SAFETY: the name ends in zero. What is found is read before it is freed, once.
+        unsafe {
+            if CredReadW(name.as_ptr(), CRED_TYPE_GENERIC, 0, &mut found) == 0 || found.is_null() {
+                return None;
+            }
+            let (bytes, size) = ((*found).CredentialBlob, (*found).CredentialBlobSize);
+            let text = (!bytes.is_null())
+                .then(|| std::slice::from_raw_parts(bytes, size as usize).to_vec());
+            CredFree(found.cast());
+            String::from_utf8(text?).ok()
+        }
+    }
+
+    fn set(&self, account: &str, secret: &str) -> Result<(), StoreError> {
+        use windows_sys::Win32::Security::Credentials::{
+            CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredWriteW,
+        };
+        let mut name = Self::name(account);
+        let mut user: Vec<u16> = account.encode_utf16().chain([0]).collect();
+        let mut bytes = secret.as_bytes().to_vec();
+        // SAFETY: zeros are a valid value for each field left out; the texts end in zero and
+        // live through the call, which only reads them.
+        let done = unsafe {
+            let mut entry: CREDENTIALW = std::mem::zeroed();
+            entry.Type = CRED_TYPE_GENERIC;
+            entry.TargetName = name.as_mut_ptr();
+            entry.UserName = user.as_mut_ptr();
+            entry.CredentialBlob = bytes.as_mut_ptr();
+            entry.CredentialBlobSize = bytes.len() as u32;
+            // Kept on this computer: it does not follow the account to others.
+            entry.Persist = CRED_PERSIST_LOCAL_MACHINE;
+            CredWriteW(&entry, 0)
+        };
+        if done == 0 { Err(StoreError) } else { Ok(()) }
+    }
+
+    fn delete(&self, account: &str) -> Result<(), StoreError> {
+        use windows_sys::Win32::Foundation::ERROR_NOT_FOUND;
+        use windows_sys::Win32::Security::Credentials::{CRED_TYPE_GENERIC, CredDeleteW};
+        let name = Self::name(account);
+        // SAFETY: the name ends in zero.
+        if unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) } != 0 {
+            return Ok(());
+        }
+        match std::io::Error::last_os_error().raw_os_error() {
+            Some(error) if error as u32 == ERROR_NOT_FOUND => Ok(()),
+            _ => Err(StoreError),
         }
     }
 }

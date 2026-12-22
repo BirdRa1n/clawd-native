@@ -29,3 +29,23 @@ fn masks_as_the_original() {
     assert_eq!(mask_telegram("123:short"), "••••");
     assert_eq!(mask_telegram(""), "");
 }
+
+/// Only by hand, as it uses the real store: `cargo test -p channels -- --ignored credential`.
+/// Its entry has a name that nothing else uses, and goes away.
+#[cfg(windows)]
+#[test]
+#[ignore = "uses the real Credential Manager"]
+fn the_credential_manager_keeps_and_forgets() {
+    let store = channels::secrets::Keychain;
+    let account = format!("test-{}", std::process::id());
+    assert_eq!(store.get(&account), None);
+    store.set(&account, "ação:123").unwrap();
+    let kept = store.get(&account);
+    store.set(&account, "other").unwrap();
+    let changed = store.get(&account);
+    store.delete(&account).unwrap();
+    assert_eq!(kept.as_deref(), Some("ação:123"));
+    assert_eq!(changed.as_deref(), Some("other"));
+    assert_eq!(store.get(&account), None);
+    store.delete(&account).unwrap();
+}

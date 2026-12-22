@@ -74,12 +74,14 @@ pub use panel::{PetPanel, low_power_mode, reduce_motion};
 pub use power::{KeepAwake, PowerMonitor, WakeMonitor, on_ac_power};
 pub use process::{ExitMonitor, all_processes, read_process};
 pub use quota_ring::QuotaRing;
+pub(crate) use registry::machine_text;
 pub use scale::set_text_scale;
 pub use settings_window::SettingsWindow;
 pub use status_item::StatusItem;
+pub(crate) use system::total_memory;
 pub use system::{
     AppearanceMonitor, CursorMonitor, SpaceMonitor, command_is_held, copy_text, edit_menu,
-    fullscreen_in_front, prefers_portuguese, system_is_dark,
+    fullscreen_in_front, prefers_portuguese, refresh_rate, system_is_dark,
 };
 pub use window::is_topmost;
 

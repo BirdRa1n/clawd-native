@@ -10,13 +10,15 @@ use std::time::Duration;
 use windows_sys::Win32::Foundation::{GlobalFree, HWND, RECT};
 use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows_sys::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+    GetDC, GetDeviceCaps, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MonitorFromWindow, ReleaseDC, VREFRESH,
 };
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
 };
 use windows_sys::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
 use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
+use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON,
@@ -294,4 +296,30 @@ impl SpaceMonitor {
             _listener: listen(mtm, hear),
         }
     }
+}
+
+/// In bytes; 0 when it cannot be read.
+pub(crate) fn total_memory() -> u64 {
+    // SAFETY: a plain structure of numbers, whose first one says its size.
+    let mut status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    status.dwLength = size_of::<MEMORYSTATUSEX>() as u32;
+    // SAFETY: a place for the result, of the size it says.
+    let read = unsafe { GlobalMemoryStatusEx(&mut status) } != 0;
+    if read { status.ullTotalPhys } else { 0 }
+}
+
+/// How often the main display is drawn, in hertz.
+pub fn refresh_rate(_mtm: MainThreadMarker) -> u32 {
+    // SAFETY: the display's own context, given back after one number is read from it.
+    let rate = unsafe {
+        let context = GetDC(null_mut());
+        let rate = GetDeviceCaps(context, VREFRESH as i32);
+        ReleaseDC(null_mut(), context);
+        rate
+    };
+    // 0 and 1 stand for the hardware's own.
+    u32::try_from(rate)
+        .ok()
+        .filter(|rate| *rate > 1)
+        .unwrap_or(60)
 }

@@ -3,8 +3,8 @@
 use super::window::wide;
 use std::ptr::null_mut;
 use windows_sys::Win32::System::Registry::{
-    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
-    RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD,
+    RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
 };
 
 pub(super) fn read_number(key: &str, name: &str) -> Option<u32> {
@@ -25,14 +25,14 @@ pub(super) fn read_number(key: &str, name: &str) -> Option<u32> {
     (status == 0).then_some(value)
 }
 
-fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
+fn read(root: HKEY, key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
     let (key, name) = (wide(key), wide(name));
     let mut size = 0;
     let get = |out: *mut u8, size: &mut u32| {
         // SAFETY: the strings live through the call, and `out` is null or has `size` bytes.
         unsafe {
             RegGetValueW(
-                HKEY_CURRENT_USER,
+                root,
                 key.as_ptr(),
                 name.as_ptr(),
                 kind,
@@ -52,12 +52,21 @@ fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
 }
 
 pub(super) fn read_bytes(key: &str, name: &str) -> Option<Vec<u8>> {
-    read(key, name, RRF_RT_REG_BINARY)
+    read(HKEY_CURRENT_USER, key, name, RRF_RT_REG_BINARY)
 }
 
 /// An empty name is the key's own value.
 pub(super) fn read_text(key: &str, name: &str) -> Option<String> {
-    let bytes = read(key, name, RRF_RT_REG_SZ)?;
+    text(HKEY_CURRENT_USER, key, name)
+}
+
+/// From the part about the computer, which is only read.
+pub(crate) fn machine_text(key: &str, name: &str) -> Option<String> {
+    text(HKEY_LOCAL_MACHINE, key, name)
+}
+
+fn text(root: HKEY, key: &str, name: &str) -> Option<String> {
+    let bytes = read(root, key, name, RRF_RT_REG_SZ)?;
     let wide: Vec<u16> = (bytes.as_chunks::<2>().0.iter())
         .map(|pair| u16::from_le_bytes(*pair))
         .take_while(|c| *c != 0)

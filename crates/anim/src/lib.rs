@@ -4,7 +4,9 @@ mod eyes;
 mod ticks;
 
 pub use eyes::{body_offset, eye_offset, shadow};
-pub use ticks::{TICKS_PER_SECOND, fade, on_ticks, redraws_per_second, rest_after};
+pub use ticks::{
+    TICKS_PER_SECOND, fade, on_ticks, on_ticks_of, redraws_per_second, rest_after, rest_after_of,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -199,10 +201,15 @@ pub const MAX_STEPS: f64 = 7_200.0;
 /// the pivot has moved by `tolerance` units. Redrawing the screen is what animation costs, so
 /// slow motion ends up far below the clock. Use [`on_ticks`] first.
 pub fn steps(track: &Track, reach: f64, tolerance: f64) -> Vec<(f64, Pose)> {
+    steps_of(track, TICKS_PER_SECOND, reach, tolerance)
+}
+
+/// The same for a clip from [`on_ticks_of`], with the ticks it was given.
+pub fn steps_of(track: &Track, loops: f64, reach: f64, tolerance: f64) -> Vec<(f64, Pose)> {
     let (Some(first), Some(last)) = (track.keys.first(), track.keys.last()) else {
         return Vec::new();
     };
-    let frames = (track.duration_ms / 1000.0 * ticks::rate(track))
+    let frames = (track.duration_ms / 1000.0 * ticks::rate(track, loops))
         .round()
         .clamp(1.0, MAX_STEPS);
     let mut times: Vec<f64> = (0..frames as usize).map(|n| n as f64 / frames).collect();

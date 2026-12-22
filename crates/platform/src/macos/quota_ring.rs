@@ -7,6 +7,7 @@ use super::panel::{floating_panel, reduce_motion, set_on_top};
 use super::text_scale::{scaled, text_scale};
 use super::to_appkit;
 use crate::Rect;
+use crate::motion;
 pub use crate::{RingArc, RingCoin, RingPaint};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -317,7 +318,7 @@ impl QuotaRing {
             self.panel.setFrame_display(place, true);
         }
         let mut coins = coins.to_vec();
-        if reduce_motion() {
+        if reduce_motion() || !motion().rings {
             let arcs = coins.iter_mut().flat_map(|coin| &mut coin.arcs);
             arcs.for_each(|arc| arc.breathes = false);
         }

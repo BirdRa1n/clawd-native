@@ -32,8 +32,13 @@ window, the bubbles, the HUD and the Dashboard, in light and dark, with Clawd Al
 - **Screens move at the rate of the display**, by Core Animation (`macos/motion.rs`): the guide
   opens with the land, the sun or moon, the sprouts and the pet falling into place; pages, the tab
   picked, bubbles, the HUD and the Dashboard come in as they open. The pet plays smoothly on them.
-  On the desktop it stays at 24 changes a second, as it is always there. Nothing moves with Reduce
+  On the desktop it comes at 24 changes a second, as it is always there. Nothing moves with Reduce
   Motion.
+- **Performance tab**, asked for by the owner: the computer (`platform::hardware`, with a picture of
+  ours for macOS, Windows and Linux), five profiles from Potato to NASA, the frames a second of the
+  pet and of the screens, and a switch for each animation. Any other mix shows as Custom. It is
+  saved as this app's own `performance`; watching the cursor and resting stay the original's own
+  settings, which a profile picks too. Every choice takes effect at once, in open windows as well.
 - The guide waits for the theme chosen instead of showing Pebble first.
 - Letters use the system's rounded face; no font is added.
 
@@ -43,7 +48,7 @@ window, the bubbles, the HUD and the Dashboard, in light and dark, with Clawd Al
 
 ## State on 2026-12-22
 
-Built on branch `feat/garden-ui` for macOS. 828 Rust tests and 113 hook tests pass, fmt and clippy
+Built on branch `feat/garden-ui` for macOS. 836 Rust tests and 113 hook tests pass, fmt and clippy
 clean. A first run in a temporary home downloaded Clawd Alive and switched to it. The guide, the
 Settings, the permission, question and plan bubbles and the Dashboard were looked at in the running
 app in light and dark; the HUD in light. What they cost is in the [measurements](../measurements.md).
@@ -51,7 +56,13 @@ app in light and dark; the HUD in light. What they cost is in the [measurements]
 The guide, the Settings and a permission bubble were filmed frame by frame while they moved: 60
 frames a second, with 1 to 14 frames late in each film, mostly as a window opens.
 
+The Performance tab was looked at in light and dark, down to the first switch. With Potato the pet's
+window did not change by a pixel in 8 s, cursor included; the other profiles kept to their rate.
+
 Not checked:
+
+- The confetti, the squash and the rings with their switches off, in the running app.
+- The computer's data on Windows (not compiled) and on a real Linux (compiled, its parser tested).
 
 - The motion of the question and plan forms, the Dashboard's opening, the HUD and Reduce Motion.
 

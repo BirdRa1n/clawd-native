@@ -87,3 +87,20 @@ impl Drop for ExitMonitor {
         self.0.cancel();
     }
 }
+
+/// What the system says under this name, as its bytes.
+pub(crate) fn system_value(name: &str) -> Option<Vec<u8>> {
+    let name = std::ffi::CString::new(name).ok()?;
+    let read = |buffer: *mut libc::c_void, size: &mut usize| {
+        // SAFETY: the name lives through the call, and `buffer` is null or has `size` bytes.
+        unsafe { libc::sysctlbyname(name.as_ptr(), buffer, size, null_mut(), 0) == 0 }
+    };
+    let mut size = 0;
+    if !read(null_mut(), &mut size) {
+        return None;
+    }
+    let mut bytes = vec![0_u8; size];
+    let read = read(bytes.as_mut_ptr().cast(), &mut size);
+    bytes.truncate(size);
+    read.then_some(bytes)
+}

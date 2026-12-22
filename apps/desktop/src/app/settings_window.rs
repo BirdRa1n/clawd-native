@@ -39,6 +39,8 @@ pub(super) enum Target {
     RecapAgent,
     /// A row about what shows beside the pet, or about an account with a key.
     Quota(super::quota_rows::QuotaRow),
+    /// A row about what moves.
+    Performance(super::performance::PerformanceRow),
     /// A button of the Doctor tab.
     Doctor(super::doctor_tab::DoctorRow),
     /// A row of the Theme tab or of *Animation & sound*.
@@ -104,6 +106,7 @@ fn written(accelerator: &str, on_windows: bool) -> String {
 fn sign(tab: &str) -> &'static str {
     match tab {
         "general" => "slider.horizontal.3",
+        "performance" => "speedometer",
         "pet" => "pawprint",
         "companions" => "person.2",
         "notifications" => "bell",
@@ -249,6 +252,7 @@ impl App {
             "theme" => return self.theme_page(lang),
             "companions" => return self.companions_page(lang),
             "doctor" => return self.doctor_page(lang),
+            "performance" => return self.performance_page(lang),
             "remoteSsh" => return self.hosts_page(lang),
             "animOverrides" => return self.animations_page(lang),
             _ => {}
@@ -469,6 +473,7 @@ impl App {
                     let svg = ::channels::phone::qr::svg(&info.pair_url, None, None, None)?;
                     Some(Input::Picture {
                         svg: svg.into_bytes(),
+                        side: 160.0,
                         text: format!("{}\n\n{}", info.pair_code, info.pair_url),
                     })
                 });
@@ -556,6 +561,7 @@ impl App {
                     Quota(super::quota_rows::QuotaRow),
                     Pet(super::companions::PetRow),
                     Program(super::programs::ProgramRow),
+                    Performance(super::performance::PerformanceRow),
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -577,6 +583,7 @@ impl App {
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     Some(Target::Theme(row)) => Todo::Theme(*row),
                     Some(Target::Pet(row)) => Todo::Pet(row.clone()),
+                    Some(Target::Performance(row)) => Todo::Performance(*row),
                     Some(Target::Program(row)) => Todo::Program(row.clone()),
                     Some(Target::Quota(row)) => Todo::Quota(row.clone()),
                     Some(Target::Doctor(row)) => Todo::Doctor(row.clone()),
@@ -587,6 +594,7 @@ impl App {
                     Todo::Control(control) => self.control_changed(control, change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
                     Todo::Pet(row) => self.pet_row_changed(row, change),
+                    Todo::Performance(row) => self.performance_changed(row, change),
                     Todo::Program(row) => self.program_row_pressed(row),
                     Todo::Quota(row) => self.quota_row_changed(row, change),
                     Todo::Doctor(row) => self.doctor_row_pressed(row),

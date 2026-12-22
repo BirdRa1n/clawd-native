@@ -1,17 +1,19 @@
 //! How the screens move: things that slide in, grow and hop. Core Animation runs all of it, at
 //! every refresh of the display, so this process is not needed for a frame. Nothing moves with
-//! Reduce Motion, nor before its window is on screen.
+//! Reduce Motion or when the owner turned it off, nor before its window is on screen.
 
 use super::panel::reduce_motion;
 use super::player::curve;
+use crate::{Pace, motion};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::NSView;
 use objc2_core_foundation::CGPoint;
 use objc2_foundation::{NSArray, NSNumber, NSString, NSValue};
 use objc2_quartz_core::{
-    CAAnimation, CABasicAnimation, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming,
-    CASpringAnimation, CATransform3D, NSValueCATransform3DAdditions, kCAFillModeBackwards,
+    CAAnimation, CABasicAnimation, CACurrentMediaTime, CAFrameRateRange, CAKeyframeAnimation,
+    CALayer, CAMediaTiming, CASpringAnimation, CATransform3D, NSValueCATransform3DAdditions,
+    kCAFillModeBackwards,
 };
 
 /// Fast at first, then a long, soft stop.
@@ -20,7 +22,7 @@ const SETTLE: [f64; 4] = [0.16, 1.0, 0.3, 1.0];
 /// The layer of a view on screen; `None` when nothing may move.
 pub(super) fn layer_of(view: &NSView) -> Option<Retained<CALayer>> {
     let shown = view.window().is_some_and(|window| window.isVisible());
-    if !shown || reduce_motion() {
+    if !shown || reduce_motion() || !motion().entrances {
         return None;
     }
     if view.layer().is_none() {
@@ -48,7 +50,16 @@ fn down(layer: &CALayer) -> f64 {
     }
 }
 
+/// As often as the owner wants the screens to move.
+fn pace(animation: &CAAnimation) {
+    if let Pace::PerSecond(times) = motion().screens {
+        let times = times as f32;
+        animation.setPreferredFrameRateRange(CAFrameRateRange::new(8.0, times, times));
+    }
+}
+
 fn start(layer: &CALayer, animation: &CAAnimation, key: &str, delay: f64) {
+    pace(animation);
     animation.setBeginTime(CACurrentMediaTime() + delay);
     // As it begins, until then. SAFETY: a constant exported by QuartzCore.
     animation.setFillMode(unsafe { kCAFillModeBackwards });
@@ -173,5 +184,6 @@ pub(super) fn sway(layer: &CALayer, path: &str, [from, to]: [f64; 2], seconds: f
     animation.setTimingFunction(Some(&curve([0.45, 0.0, 0.55, 1.0])));
     animation.setAutoreverses(true);
     animation.setRepeatCount(f32::INFINITY);
+    pace(&animation);
     layer.addAnimation_forKey(&animation, Some(&NSString::from_str("sway")));
 }

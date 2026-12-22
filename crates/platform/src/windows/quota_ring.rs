@@ -11,6 +11,7 @@ use super::scale::text_scale;
 use super::text::{self, DT_CENTER, DT_RIGHT, Font, ONE_LINE, REGULAR, SEMIBOLD, fitting};
 use super::tooltip::Hints;
 use super::window::Panel;
+use crate::motion;
 use crate::{Rect, RingArc, RingCoin, RingPaint};
 use std::cell::{OnceCell, RefCell};
 use std::rc::{Rc, Weak};
@@ -203,7 +204,7 @@ impl QuotaRing {
     /// `left` says the coins stand at the pet's left, with the numbers away from it.
     pub fn show(&self, coins: &[RingCoin], frame: Rect, left: bool, tooltip: &str) {
         let mut coins = coins.to_vec();
-        if reduce_motion() {
+        if reduce_motion() || !motion().rings {
             let arcs = coins.iter_mut().flat_map(|coin| &mut coin.arcs);
             arcs.for_each(|arc| arc.breathes = false);
         }

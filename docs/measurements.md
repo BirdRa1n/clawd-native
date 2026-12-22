@@ -328,3 +328,17 @@ Walking is above the target of 5%, as on macOS, and only lasts while the pet wal
 | Pet at 60 (tried, not kept) | 47.1% | 0.0% | 13 MB |
 | Guide before | 40.7% | 2.25% | 39 MB |
 | Guide now | 47.3% | 4.37% | 27 MB |
+
+### Performance profiles
+
+2026-12-22, one after another, 5 s each from 3 s after the start, one sample, the computer in use. Pictures of the pet's window that differ from the one before, a second. An idle pet moves slowly, and a change too small to see is not drawn, so the numbers stay under the limit.
+
+| Profile | Limit | Drawn |
+|---|---|---|
+| Potato, not watching the cursor | still | 0 |
+| Low | 12 | 6 to 11 |
+| Balanced (as shipped) | 24 | 8 to 12 |
+| High | 30 | 9 to 14 |
+| NASA | the display, 60 | 59 to 60 |
+
+WindowServer took 29 to 46% of a core with no order among the profiles but NASA, the highest: the difference is smaller than the noise of a computer in use.

@@ -54,7 +54,7 @@ pub use dashboard::{
 };
 pub use dispatch2::MainThreadBound;
 pub use display_link::FrameClock;
-pub use displays::{DisplayMonitor, screens, work_areas};
+pub use displays::{DisplayMonitor, refresh_rate, screens, work_areas};
 pub use edit_menu::edit_menu;
 pub use focus::{all_processes, cmux_panel, focus, superset_homes, tmux_clients, tmux_program};
 pub use form::{Form, FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult};
@@ -71,6 +71,7 @@ pub use outside::{
 pub use panel::{PetPanel, low_power_mode, reduce_motion};
 pub use player::Fade;
 pub use power::{KeepAwake, PowerMonitor, WakeMonitor, on_ac_power};
+pub(crate) use process::system_value;
 pub use process::{ExitMonitor, read_process};
 pub use quota_ring::{QuotaRing, RingArc, RingCoin, RingPaint};
 pub use settings_window::{

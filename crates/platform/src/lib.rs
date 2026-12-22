@@ -5,9 +5,11 @@
 mod display_layout;
 pub mod garden;
 mod gesture;
+pub mod hardware;
 #[cfg(target_os = "macos")]
 pub mod macos;
 mod menu_item;
+mod motion;
 mod placement;
 mod process;
 #[cfg(any(windows, target_os = "macos"))]
@@ -22,6 +24,7 @@ pub mod windows;
 
 pub use gesture::{Gesture, PetInput};
 pub use menu_item::MenuItem;
+pub use motion::{Motion, Pace, motion, set_motion};
 pub use placement::{
     DEFAULT_SHARE, SIZE_STEPS, Saved, Sizing, centered, load_saved, nearest_display, pet_side,
     pinned_body, place, rest_range, store_saved,

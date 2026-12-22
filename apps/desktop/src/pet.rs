@@ -1,6 +1,6 @@
 use crate::report;
 use crate::themes::Skin;
-use anim::{Clip, body_offset, eye_offset, rest_after, shadow};
+use anim::{Clip, body_offset, eye_offset, rest_after_of, shadow};
 use clawd_core::{
     DragSamples, Edge, Fall, FallStep, Mini, MiniState, Mover, Path, Shown, Side, State, Walls,
 };
@@ -476,7 +476,8 @@ impl Pet {
         self.rest.set((self.rest.get().0, false));
         self.panel.load(&clip, &dir, area, fade)?;
         self.drawn.set(Instant::now());
-        self.rest.set((rest_after(&clip), false));
+        self.rest
+            .set((rest_after_of(&clip, platform::motion().pet.ticks()), false));
         self.on_screen.replace(on_screen);
         // The new layers look straight ahead.
         self.looking.set([0.0; 2]);
@@ -895,6 +896,14 @@ impl Pet {
     /// loaded again with its new colours.
     pub fn set_tint(&self, steps: &[theme::ColorMatrix]) {
         self.panel.set_tint(steps);
+        let skin = self.skin.borrow().clone();
+        let on_screen = self.on_screen.borrow().clone();
+        report(self.draw(&skin, on_screen));
+    }
+
+    /// After the owner chose other motion.
+    pub fn follow_motion(&self) {
+        self.panel.follow_motion();
         let skin = self.skin.borrow().clone();
         let on_screen = self.on_screen.borrow().clone();
         report(self.draw(&skin, on_screen));

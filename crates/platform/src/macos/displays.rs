@@ -27,6 +27,14 @@ pub fn screens(mtm: MainThreadMarker) -> Vec<(Rect, Rect)> {
         .collect()
 }
 
+/// How often the main display is drawn at most, in hertz.
+pub fn refresh_rate(mtm: MainThreadMarker) -> u32 {
+    let rate = NSScreen::mainScreen(mtm).map(|screen| screen.maximumFramesPerSecond());
+    (rate.and_then(|rate| u32::try_from(rate).ok()))
+        .filter(|rate| *rate > 0)
+        .unwrap_or(60)
+}
+
 /// Reports displays being added, removed or rearranged until dropped.
 pub struct DisplayMonitor(Retained<ProtocolObject<dyn NSObjectProtocol>>);
 

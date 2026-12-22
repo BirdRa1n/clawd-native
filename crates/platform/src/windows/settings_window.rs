@@ -28,7 +28,6 @@ const COLUMN: f64 = 680.0;
 const MARGIN: f64 = 24.0;
 const PADDING: f64 = 12.0;
 const GAP: f64 = 16.0;
-const QR_SIDE: f64 = 160.0;
 /// The height of a control, and of a line in the list of tabs.
 const TALL: f64 = 28.0;
 const TAB: f64 = 34.0;
@@ -153,10 +152,10 @@ impl RowView {
                 parts
             }
             (Widget::Button(control), _) => vec![(control, button(control, 0.0))],
-            (Widget::Picture(picture, words), Input::Picture { text, .. }) => {
-                let wide = 260.0 * size;
+            (Widget::Picture(picture, words), Input::Picture { text, side, .. }) => {
+                let wide = (420.0 - side) * size;
                 let height = fit.height(LABEL, text, wide) + 4.0;
-                vec![(picture, [QR_SIDE, QR_SIDE]), (words, [wide, height])]
+                vec![(picture, [*side, *side]), (words, [wide, height])]
             }
             _ => Vec::new(),
         }
@@ -810,7 +809,7 @@ fn row_view(own: &Weak<Shared>, page: HWND, row: &PageRow, at: usize, size: f64)
             &row.label,
             size,
         )),
-        Input::Picture { svg, text } => {
+        Input::Picture { svg, text, .. } => {
             let options = usvg::Options::default();
             let tree = usvg::Tree::from_data(svg, &options, &usvg::Resolvers::default()).ok();
             let picture = Control::new(page, Kind::Drawing, Back::Card, &row.label).drawn_by(

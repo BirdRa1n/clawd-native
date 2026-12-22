@@ -490,6 +490,7 @@ fn about() -> Tab {
 static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
     vec![
         general(),
+        crate::performance::tab(),
         pet(),
         crate::companions::tab(),
         notifications(),

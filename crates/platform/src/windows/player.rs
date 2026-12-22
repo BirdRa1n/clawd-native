@@ -5,10 +5,11 @@
 
 use super::canvas::{Canvas, Colour, round};
 use super::picture::{Affine, Picture, Target, draw};
+use crate::motion;
 use crate::{ColorMatrix, Fade, Rect};
 use anim::{
-    Clip, Easing, Layer, Pose, Property, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks,
-    reach, steps,
+    Clip, Easing, Layer, Pose, Property, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks_of,
+    reach, steps_of,
 };
 use std::collections::HashMap;
 use std::io;
@@ -25,7 +26,7 @@ impl Played {
     fn new(track: &Track, reach: f64, tolerance: f64) -> Self {
         Self {
             track: track.clone(),
-            held: steps(track, reach, tolerance),
+            held: steps_of(track, motion().pet.ticks(), reach, tolerance),
         }
     }
 
@@ -204,7 +205,7 @@ impl Drawing {
         let [_, _, w, h] = clip.view_box;
         // Keeps the proportions, as a browser does.
         let points_per_unit = (area.w / w).min(area.h / h);
-        let clip = on_ticks(clip);
+        let clip = on_ticks_of(clip, motion().pet.ticks());
         let mut named = HashMap::new();
         let density = points_per_unit * scale;
         let root = build(&clip.root, dir, tint, 1.0, density, &mut named)?;
@@ -530,6 +531,11 @@ impl Player {
             Clock::Stopped { .. } => None,
         };
         let old = self.drawing.replace(drawing);
+        let change = if motion().fades {
+            change
+        } else {
+            Fade::default()
+        };
         let track = |ms, appears| fade(ms, appears).map(|track| Played::new(&track, 0.0, 1.0));
         self.leaving = (old.zip(stopped_at).zip(track(change.before, false)))
             .map(|((old, at), track)| (old, at, now, track));

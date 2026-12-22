@@ -1,6 +1,6 @@
 use anim::{
     Clip, Easing, ImageRef, Key, Layer, Pose, Property, TICKS_PER_SECOND, Track, fade,
-    largest_scale, on_ticks, reach, redraws_per_second, rest_after, steps,
+    largest_scale, on_ticks, on_ticks_of, reach, redraws_per_second, rest_after, steps, steps_of,
 };
 
 fn track(duration_ms: f64, keys: &[(f64, f64, Easing)]) -> Track {
@@ -278,4 +278,19 @@ fn rests_at_the_start_of_a_loop() {
     assert_eq!(after(Vec::new(), 4_000.0), Some(8_000.0));
     assert_eq!(after(Vec::new(), 1_000.0), Some(5_000.0));
     assert_eq!(after(Vec::new(), 20_000.0), Some(20_000.0));
+}
+
+#[test]
+fn the_owner_can_pick_the_clock_of_the_loops() {
+    let sway = [
+        (0.0, 0.0, Easing::Linear),
+        (0.5, 90.0, Easing::Linear),
+        (1.0, 0.0, Easing::Linear),
+    ];
+    let clip = clip(vec![track(1000.0, &sway)]);
+    for loops in [12.0, 24.0, 30.0, 60.0] {
+        let clip = on_ticks_of(&clip, loops);
+        let held = steps_of(first(&clip), loops, 40.0, 0.1).len();
+        assert_eq!(held as f64, loops);
+    }
 }

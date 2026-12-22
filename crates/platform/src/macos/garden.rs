@@ -5,6 +5,7 @@ use super::motion::{appear, grow, land, layer_of, slide, sway};
 use super::panel::reduce_motion;
 use super::player::{Fade, Player, without_implicit_animation};
 use crate::garden::{Garden, Paint, garden};
+use crate::motion;
 use crate::{Portrait, Rect};
 use block2::RcBlock;
 use objc2::rc::Retained;
@@ -328,7 +329,7 @@ const STEPS: f64 = 4.0;
 pub(super) struct Land {
     has_sky: bool,
     step: Cell<usize>,
-    drawn: Cell<Option<(bool, f64)>>,
+    drawn: Cell<Option<(bool, f64, bool)>>,
     layers: RefCell<Vec<(Part, Retained<CALayer>)>>,
 }
 
@@ -386,15 +387,17 @@ impl Landscape {
         this
     }
 
-    /// The parts are made again only for another width or time of day.
-    fn draw(&self) {
+    /// The parts are made again only for another width or time of day, or to stand still or
+    /// move again.
+    pub fn draw(&self) {
         let (size, dark) = (self.frame().size, is_dark(&self.effectiveAppearance()));
         let Some(host) = self.layer().filter(|_| size.width > 0.0) else {
             return;
         };
         let land = self.ivars();
         without_implicit_animation(|| {
-            if land.drawn.replace(Some((dark, size.width))) != Some((dark, size.width)) {
+            let new = Some((dark, size.width, motion().landscape));
+            if land.drawn.replace(new) != new {
                 for (_, old) in land.layers.take() {
                     old.removeFromSuperlayer();
                 }
@@ -417,7 +420,7 @@ impl Landscape {
             layer.setBackgroundColor(Some(&paint(colour).CGColor()));
             layer
         };
-        let still = reduce_motion();
+        let still = reduce_motion() || !motion().landscape;
         let mut walk = 0.0;
         let mut tall = size.height;
         if self.ivars().has_sky {
@@ -613,9 +616,9 @@ impl PetView {
         };
         let host = CALayer::new();
         let mut player = Player::new(&host);
-        player.set_smooth();
+        player.set_on_screen();
         (player.load(&clip, &portrait.dir, whole, size, 2.0, Fade::default())).ok()?;
-        if reduce_motion() {
+        if reduce_motion() || !motion().screen_pet {
             player.hold(0.0);
         } else {
             player.play();

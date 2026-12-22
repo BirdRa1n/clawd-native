@@ -3,6 +3,7 @@ use super::main_loop::{FRAME, FrameClock, Listener, MainThreadMarker, Timer, Tol
 use super::player::Player;
 use super::window::Panel;
 use crate::{Fade, Rect};
+use crate::{Pace, motion};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::io;
 use std::path::Path;
@@ -108,7 +109,7 @@ impl PetPanel {
             }
         });
         let _ = inner.next.set(timer);
-        inner.pause(reason::REDUCED_MOTION, reduce_motion());
+        inner.pause(reason::REDUCED_MOTION, stands_still());
         let own: Weak<Inner> = Rc::downgrade(&inner);
         let listener = listen(mtm, move |told| {
             let Some(inner) = own.upgrade() else { return };
@@ -118,7 +119,7 @@ impl PetPanel {
                 Told::DisplayOff => inner.pause(reason::DISPLAY_ASLEEP, true),
                 Told::DisplayOn => inner.pause(reason::DISPLAY_ASLEEP, false),
                 Told::Settings => {
-                    let reduced = reduce_motion();
+                    let reduced = stands_still();
                     if reduced != (inner.paused.get() & reason::REDUCED_MOTION != 0) {
                         inner.pause(reason::REDUCED_MOTION, reduced);
                     }
@@ -185,6 +186,12 @@ impl PetPanel {
         Ok(())
     }
 
+    /// After the owner chose other motion. Load the drawing again to see another pace.
+    pub fn follow_motion(&self) {
+        self.inner.pause(reason::REDUCED_MOTION, stands_still());
+        self.inner.changed(true);
+    }
+
     /// Shows only the part of the window between these x, in points from its left edge. `None`
     /// shows all of it.
     pub fn set_visible_part(&self, part: Option<[f64; 2]>) {
@@ -217,7 +224,7 @@ impl PetPanel {
 
     /// Squashes the drawing onto `pivot` on landing, `intensity` 0 to 1, for 200 to 360 ms.
     pub fn squash(&self, intensity: f64, pivot: [f64; 2]) {
-        if intensity > 0.0 {
+        if intensity > 0.0 && motion().landing {
             self.inner.player.borrow_mut().squash(intensity, pivot);
             self.inner.changed(true);
         }
@@ -225,7 +232,7 @@ impl PetPanel {
 
     /// Wobbles the drawing around `pivot`; nothing without animations.
     pub fn shake(&self, pivot: [f64; 2]) {
-        if !reduce_motion() {
+        if !reduce_motion() && motion().reactions {
             self.inner.player.borrow_mut().shake(pivot);
             self.inner.changed(true);
         }
@@ -233,7 +240,7 @@ impl PetPanel {
 
     /// Paper bits over the drawing; nothing without animations.
     pub fn confetti(&self) {
-        if !reduce_motion() {
+        if !reduce_motion() && motion().reactions {
             self.inner.player.borrow_mut().confetti();
             self.inner.changed(true);
         }
@@ -295,6 +302,11 @@ impl PetPanel {
         let [b, g, r, a] = *canvas.bytes().get(at..at + 4)?.as_array()?;
         Some([r, g, b, a])
     }
+}
+
+/// The system or the owner wants the pet as a picture.
+fn stands_still() -> bool {
+    reduce_motion() || motion().pet == Pace::Still
 }
 
 /// Whether the owner turned off the system's animation effects.

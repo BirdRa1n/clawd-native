@@ -17,6 +17,7 @@ mod dashboard;
 mod doctor_tab;
 mod guide;
 mod hosts;
+mod performance;
 mod programs;
 mod quota_rows;
 mod recap_tab;
@@ -135,6 +136,7 @@ pub struct App {
     channels: Channels,
     hosts: hosts::Hosts,
     doctor: doctor_tab::Doctor,
+    computer: performance::Computer,
     companions: companions::Companions,
     told: told::TellState,
     huds: RefCell<Huds>,
@@ -206,6 +208,7 @@ impl App {
         let own = home.join(".clawd-native");
         let themes = Themes::new(&own);
         let mut settings = Settings::load(own.join("settings.json"));
+        platform::set_motion(performance::read_motion(settings.performance()));
         crate::extras::start(&own, settings.extras_choices());
         let active = settings.theme().map(str::to_owned);
         crate::extras::sync_codex_pets(&home, own.join("themes"), active);
@@ -306,6 +309,7 @@ impl App {
                 channels,
                 hosts: hosts::Hosts::default(),
                 doctor: doctor_tab::Doctor::default(),
+                computer: performance::Computer::default(),
                 told: told::TellState::new(Timer::new(mtm, on_reminder)),
                 companions: companions::Companions::new(&own, Timer::new(mtm, on_companion)),
                 places: places.clone(),

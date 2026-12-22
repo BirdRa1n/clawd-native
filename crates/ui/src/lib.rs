@@ -10,6 +10,7 @@ pub mod dashboard;
 mod doctor;
 pub mod guide;
 mod hosts;
+mod performance;
 mod programs;
 mod quota;
 mod recap;
@@ -170,6 +171,7 @@ fn own_words() -> impl Iterator<Item = &'static (&'static str, &'static str, &'s
         .chain(hosts::OWN)
         .chain(doctor::OWN)
         .chain(companions::OWN)
+        .chain(performance::OWN)
         .chain(programs::OWN)
         .chain(recap::OWN)
         .chain(quota::OWN)

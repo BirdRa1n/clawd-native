@@ -244,6 +244,12 @@ impl App {
         }
     }
 
+    pub(super) fn companions_follow_motion(&self) {
+        for extra in self.companions.shown.borrow().values() {
+            extra.pet.follow_motion();
+        }
+    }
+
     fn companion(&self, id: &str) -> Option<Rc<Pet>> {
         (self.companions.shown.borrow().get(id)).map(|extra| extra.pet.clone())
     }

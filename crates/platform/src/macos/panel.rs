@@ -2,6 +2,7 @@ use super::display_link::FrameClock;
 use super::player::{Fade, Player};
 use super::to_appkit;
 use crate::Rect;
+use crate::{Pace, motion};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
@@ -197,6 +198,11 @@ impl PetPanel {
         )
     }
 
+    /// After the owner chose other motion. Load the drawing again to see another pace.
+    pub fn follow_motion(&self) {
+        self.inner.pause(reason::REDUCED_MOTION, stands_still());
+    }
+
     /// Shows only the part of the window between these x, in points from its left edge. `None`
     /// shows all of it.
     pub fn set_visible_part(&self, part: Option<[f64; 2]>) {
@@ -242,21 +248,21 @@ impl PetPanel {
 
     /// Squashes the drawing onto `pivot` on landing, `intensity` 0 to 1, for 200 to 360 ms.
     pub fn squash(&self, intensity: f64, pivot: [f64; 2]) {
-        if intensity > 0.0 {
+        if intensity > 0.0 && motion().landing {
             self.inner.player.borrow().squash(intensity, pivot);
         }
     }
 
     /// Wobbles the drawing around `pivot`; nothing with Reduce Motion.
     pub fn shake(&self, pivot: [f64; 2]) {
-        if !reduce_motion() {
+        if !reduce_motion() && motion().reactions {
             self.inner.player.borrow().shake(pivot);
         }
     }
 
     /// Paper bits over the drawing; nothing with Reduce Motion.
     pub fn confetti(&self) {
-        if !reduce_motion() {
+        if !reduce_motion() && motion().reactions {
             self.inner.player.borrow().confetti();
         }
     }
@@ -289,10 +295,8 @@ impl Drop for PetPanel {
 
 /// Follows sleep and Reduce Motion.
 fn observe(inner: &Rc<Inner>) -> Vec<Observer> {
-    let workspace = NSWorkspace::sharedWorkspace();
-    let center = workspace.notificationCenter();
-    let reduced = workspace.accessibilityDisplayShouldReduceMotion();
-    inner.pause(reason::REDUCED_MOTION, reduced);
+    let center = NSWorkspace::sharedWorkspace().notificationCenter();
+    inner.pause(reason::REDUCED_MOTION, stands_still());
 
     let on = |name: &NSNotificationName, react: fn(&Inner)| -> Observer {
         let inner: Weak<Inner> = Rc::downgrade(inner);
@@ -322,14 +326,15 @@ fn observe(inner: &Rc<Inner>) -> Vec<Observer> {
             }),
             on(
                 NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
-                |i| {
-                    let workspace = NSWorkspace::sharedWorkspace();
-                    let reduced = workspace.accessibilityDisplayShouldReduceMotion();
-                    i.pause(reason::REDUCED_MOTION, reduced);
-                },
+                |i| i.pause(reason::REDUCED_MOTION, stands_still()),
             ),
         ]
     }
+}
+
+/// The system or the owner wants the pet as a picture.
+fn stands_still() -> bool {
+    reduce_motion() || motion().pet == Pace::Still
 }
 
 /// Whether the user asked macOS to reduce motion.

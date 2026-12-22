@@ -84,6 +84,7 @@ fn tabs_and_ids_are_unique() {
         ids,
         [
             "general",
+            "performance",
             "pet",
             "companions",
             "notifications",

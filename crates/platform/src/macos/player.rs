@@ -9,8 +9,10 @@ use super::keyframes::{KeyframeSpec, to_smooth_specs, to_specs};
 use crate::ColorMatrix;
 pub use crate::Fade;
 use crate::Rect;
+use crate::{Pace, motion};
 use anim::{
-    Clip, Layer, Pose, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks, reach, sample, steps,
+    Clip, Layer, Pose, TICKS_PER_SECOND, Track, VISIBLE_PIXELS, fade, largest_scale, on_ticks_of,
+    reach, sample, steps, steps_of,
 };
 use block2::RcBlock;
 use objc2::rc::{Retained, Weak};
@@ -74,8 +76,12 @@ pub struct Player {
     mirror: Option<Vec<(String, f64)>>,
     /// Applied to each picture as it is loaded.
     tint: Vec<ColorMatrix>,
-    /// Moves at every refresh of the display.
+    /// On a screen and not on the desktop, which have a pace each.
+    on_screen: bool,
+    /// The clip moves at every refresh of the display.
     smooth: bool,
+    /// The clock of its loops when it does not, in ticks a second.
+    ticks: f64,
 }
 
 impl Player {
@@ -105,13 +111,15 @@ impl Player {
             leaving: Weak::default(),
             mirror: None,
             tint: Vec::new(),
+            on_screen: false,
             smooth: false,
+            ticks: TICKS_PER_SECOND,
         }
     }
 
-    /// Moves at every refresh of the display from the next clip on, whatever it costs.
-    pub fn set_smooth(&mut self) {
-        self.smooth = true;
+    /// Follows the pace of the screens from the next clip on.
+    pub fn set_on_screen(&mut self) {
+        self.on_screen = true;
     }
 
     /// Colours the pictures of the clips loaded from now on.
@@ -131,10 +139,21 @@ impl Player {
         fade_ms: Fade,
     ) -> io::Result<()> {
         let mut tree = Tree::default();
-        let source = if self.smooth {
+        let moves = motion();
+        let pace = if self.on_screen {
+            moves.screens
+        } else {
+            moves.pet
+        };
+        let fade_ms = if moves.fades {
+            fade_ms
+        } else {
+            Fade::default()
+        };
+        let source = if pace == Pace::Display {
             clip.root.clone()
         } else {
-            on_ticks(clip).root
+            on_ticks_of(clip, pace.ticks()).root
         };
         let root = build(&source, dir, 1.0, &self.tint, &mut tree)?;
         let stage = CALayer::new();
@@ -163,6 +182,8 @@ impl Player {
             self.view_box = clip.view_box;
             self.area = area;
             self.tree = tree;
+            self.smooth = pace == Pace::Display;
+            self.ticks = pace.ticks();
             self.turn_back();
             self.freeze(0.0);
             self.fit(size, scale);
@@ -410,7 +431,7 @@ impl Player {
                         to_smooth_specs(track, &moving.base, sharing)
                     } else {
                         let tolerance = VISIBLE_PIXELS / (self.pixels_per_unit * moving.scale);
-                        let steps = steps(track, moving.reach, tolerance);
+                        let steps = steps_of(track, self.ticks, moving.reach, tolerance);
                         to_specs(track, &steps, &moving.base, sharing)
                     };
                     for spec in specs {

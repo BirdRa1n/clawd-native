@@ -18,7 +18,7 @@ use super::squares::SquaresView;
 use super::{from_appkit, to_appkit};
 use crate::screens::{page_shape as shape, read_number, written};
 pub use crate::{Change, Input, Page, PageRow, PageSection, SettingsEvent};
-use crate::{Portrait, Rect, Scene};
+use crate::{Motion, Portrait, Rect, Scene, motion};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{
@@ -59,7 +59,6 @@ const COLUMN: f64 = 680.0;
 const MARGIN: f64 = 24.0;
 const PADDING: f64 = 12.0;
 const GAP: f64 = 16.0;
-const QR_SIDE: f64 = 160.0;
 const TAB_HEIGHT: f64 = 32.0;
 
 enum Widget {
@@ -602,6 +601,8 @@ struct RootIvars {
     /// The pet, where it is in a view whose origin is at its feet, and what it shows.
     pet: RefCell<Option<(Retained<PetView>, NSPoint)>>,
     portrait: RefCell<Option<Portrait>>,
+    /// What the owner let move when the pet was made.
+    moves: Cell<Motion>,
     step: Cell<usize>,
 }
 
@@ -641,6 +642,7 @@ impl Root {
             column: column.clone(),
             pet: RefCell::default(),
             portrait: RefCell::default(),
+            moves: Cell::new(motion()),
             step: Cell::new(0),
         });
         // SAFETY: the designated initializer of NSView.
@@ -746,7 +748,8 @@ impl Root {
     }
 
     fn show_pet(&self, portrait: Option<&Portrait>) {
-        let same = self.ivars().portrait.borrow().as_ref() == portrait;
+        let moved = self.ivars().moves.replace(motion()) != motion();
+        let same = !moved && self.ivars().portrait.borrow().as_ref() == portrait;
         if same && (portrait.is_none() || self.ivars().pet.borrow().is_some()) {
             return;
         }
@@ -1354,16 +1357,16 @@ impl Controller {
                 let view = SquaresView::new(mtm, squares, &row.label, scale);
                 (as_view(&view), Widget::Words)
             }
-            Input::Picture { svg, text } => {
+            Input::Picture { svg, side, text } => {
                 let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(svg));
                 let picture = NSImageView::new(mtm);
                 if let Some(image) = image {
-                    image.setSize(NSSize::new(QR_SIDE, QR_SIDE));
+                    image.setSize(NSSize::new(*side, *side));
                     picture.setImage(Some(&image));
                 }
-                picture.setFrameSize(NSSize::new(QR_SIDE, QR_SIDE));
+                picture.setFrameSize(NSSize::new(*side, *side));
                 let text = words(text);
-                let width = 260.0 * scale;
+                let width = (420.0 - side) * scale;
                 text.setFrameSize(NSSize::new(width, height_in(&text, width)));
                 (self.beside(&[&picture, &text]), Widget::Words)
             }
@@ -1615,6 +1618,10 @@ impl SettingsWindow {
         let same_tab = self.controller.ivars().tab.replace(Some(tab)) == Some(tab);
         let same_scale = self.scale.replace(scale) == scale;
         self.select(tab);
+        match &self.root.ivars().frame {
+            Frame::Tabs { hills, .. } => hills.draw(),
+            Frame::Guide { scene, .. } => scene.draw(),
+        }
         let scene = page.scene.as_ref();
         let down = scene.map_or(0.0, |scene| self.root.show_scene(scene, tab));
         let same_shape = shape(&column.ivars().built.borrow().page) == shape(page);

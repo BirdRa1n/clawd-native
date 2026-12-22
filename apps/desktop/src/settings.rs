@@ -125,6 +125,15 @@ impl Settings {
         self.store.set_extra(key, value).map_err(io_error)
     }
 
+    /// What moves, in this app's own `performance`; `None` until it was chosen.
+    pub fn performance(&self) -> Option<&Value> {
+        self.store.extra("performance")
+    }
+
+    pub fn set_performance(&mut self, value: Value) -> io::Result<()> {
+        self.set_extra("performance", Some(value))
+    }
+
     pub fn flag(&self, key: &str) -> bool {
         self.store.flag(key)
     }

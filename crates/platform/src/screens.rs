@@ -442,9 +442,10 @@ pub enum Input {
     Button(String),
     /// Words the owner can select.
     Note(String),
-    /// An SVG image over words the owner can select.
+    /// An SVG image, this wide and tall, beside words the owner can select.
     Picture {
         svg: Vec<u8>,
+        side: f64,
         text: String,
     },
     Squares(Squares),

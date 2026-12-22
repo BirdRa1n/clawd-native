@@ -24,7 +24,7 @@ pub const WINDOW: f64 = 240.0;
 const PIXELS_PER_POINT: f64 = 4.0;
 
 /// Goes up when the same drawing gives another result.
-const CONVERTER: u32 = 3;
+const CONVERTER: u32 = 4;
 const COMPLETE: &str = "complete";
 const DRAWINGS: &str = "assets";
 const MAX_DRAWINGS: usize = 200;

@@ -268,3 +268,13 @@ A first version used 1.0 to 1.9%; now only the newest counts of each look are pa
 | Settings, first tab | 29 MB, 0.13% | 28 MB, 0.00% |
 
 The limit of 23 MB after closing is still not met. At rest, with a review command set: 18 MB, 0.10% (debug build).
+
+## Against the original
+
+2026-12-22: [comparison with Clawd on Desk 1.8.0](comparison-with-original.md), both running side by side.
+
+## Smoother motion
+
+2026-12-22. The owner compared both apps and found the original much smoother. Loops now change 24 times a second instead of 12, as the original's themes ask for; motions that play once and walks run at 60; the eyes glide for 0.2 s.
+
+`tools/measure.sh compare 4 4`, Clawd Alive working at `P:9`, temporary homes, the original and another copy of ours open: WindowServer increase of -1.2% (-2.5 to 2.5) before and 2.5% (-2.5 to 5.0) after. The ranges overlap and one step is 2.5%, so this only shows that the difference is small; the same copy measured 11.7% earlier that day, with 6 s windows. Memory while working: 19 MB, as before. Walking at 60 was not measured again: in stage 3 it cost WindowServer 31% against 22% at 30, only while the pet walks.

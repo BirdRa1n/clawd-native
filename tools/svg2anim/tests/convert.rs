@@ -531,3 +531,36 @@ fn document_type_without_definitions_is_accepted() {
     );
     assert_eq!(convert(&source, SCALE).unwrap().images.len(), 1);
 }
+
+#[test]
+fn a_single_step_is_a_jump() {
+    let jumps = |easing: &str| {
+        let style = format!(".a{{animation:k 1s {easing} infinite}}");
+        let output = animated(&style, r#"<rect class="a" width="9" height="9"/>"#);
+        assert!(
+            output.warnings.is_empty(),
+            "{easing}: {:?}",
+            output.warnings
+        );
+        moving(&output)[0].tracks[0].keys[0].easing
+    };
+    for easing in ["steps(1)", "steps(1, end)", "steps(1,jump-end)", "step-end"] {
+        assert_eq!(jumps(easing), anim::Easing::StepEnd, "{easing}");
+    }
+}
+
+#[test]
+fn the_first_pose_may_show_during_the_delay() {
+    let at_zero = |fill: &str| {
+        let style = format!(".a{{animation:k 1s linear 1s infinite {fill}}}");
+        let style = style.replace(":k ", ":from-above ")
+            + "@keyframes from-above{from{transform:translateY(-9px)}to{transform:none}}";
+        let output = animated(&style, r#"<rect class="a" width="9" height="9"/>"#);
+        assert!(output.warnings.is_empty(), "{fill}: {:?}", output.warnings);
+        let layer = moving(&output)[0].clone();
+        anim::sample(&layer.tracks[0], &layer.base, 0.0).translate[1]
+    };
+    assert_eq!(at_zero("both"), -9.0);
+    assert_eq!(at_zero("backwards"), -9.0);
+    assert_eq!(at_zero("none"), 0.0);
+}

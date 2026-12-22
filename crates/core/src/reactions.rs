@@ -204,12 +204,14 @@ impl Reactions {
         self.start_over(now_ms);
     }
 
-    /// While the pet walks on its own. Ends what plays, and the wait for an idle drawing starts
-    /// again after.
+    /// While the pet walks on its own. Ends what plays. The wait for an idle drawing goes on, as
+    /// only the owner's cursor starts it over.
     pub fn hold(&mut self, on: bool, now_ms: u64) {
         if self.held != on {
+            self.tick(now_ms);
             self.held = on;
-            self.start_over(now_ms);
+            self.playing = None;
+            self.clicks = None;
         }
     }
 

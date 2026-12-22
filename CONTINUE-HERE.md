@@ -146,7 +146,7 @@ To try it without touching your own settings, start it with another home folder 
 ## Known small problems
 
 - A hook gives up on a post after 100 ms, as the original, so a very busy computer can lose an event.
-- While the pet moves, WindowServer uses about 22% of a core and our process about 6%, above the 5% target. Moving a window costs that much on macOS; see [measurements](docs/measurements.md).
+- While the pet walks or falls, at 60 frames a second, WindowServer uses about 31% of a core and our process about 8%, above the 5% target. Moving a window costs that much on macOS; see [measurements](docs/measurements.md).
 
 - A GIF theme that fills the window costs WindowServer about 10% of a core, above the target of 5%. See [measurements](docs/measurements.md).
 - The smaller problems of part 2 are listed in [its plan](docs/stages/stage-03b.md).
@@ -158,3 +158,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | Focus of tabs and panes in five more terminals; the owner's own review command, tried in the app; sessions without a window decide by themselves; Doctor in Portuguese; keys in questions; the package can hold both kinds of Mac (the Intel half was not built); [parity audit](docs/parity-audit.md). 794 Rust tests and 110 hook tests pass, fmt and clippy clean |
 | 2026-12-22 | SSH: our own program there while the connection lives (Codex's log without its text, and connections where forwarding is forbidden), settings of their own for a shared account, the status line, Hermes Agent, key file, port, Terminal and details. Tested with this Mac's own `ssh` and `sshd`, not with another computer |
 | 2026-12-22 | The owner ran the release build and asked to merge `stage-05` into `main`: stages 5, 7, 8, 9, 10 and the package of stage 12, as far as macOS goes. The owner's checks of the parity audit are not recorded as done |
+| 2026-12-22 | Motion as smooth as the original's after the owner compared both: loops at 24 changes a second, single motions and walks at 60, eyes that glide, `steps(1)` and fills during a delay, idle drawings that play between walks. [Comparison of memory and CPU](docs/comparison-with-original.md) with Clawd on Desk 1.8.0. 806 Rust tests and 113 hook tests pass, clippy clean |

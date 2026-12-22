@@ -18,8 +18,10 @@ use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGColor;
 use objc2_foundation::{NSArray, NSData, NSNumber, NSString, NSValue};
 use objc2_quartz_core::{
-    CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming, CATransaction, CATransform3D,
-    NSValueCATransform3DAdditions, kCAAnimationDiscrete, kCAFillModeForwards,
+    CABasicAnimation, CACurrentMediaTime, CAKeyframeAnimation, CALayer, CAMediaTiming,
+    CAMediaTimingFunction, CATransaction, CATransform3D, NSValueCATransform3DAdditions,
+    kCAAnimationDiscrete, kCAFillModeBackwards, kCAFillModeBoth, kCAFillModeForwards,
+    kCAMediaTimingFunctionEaseOut,
 };
 use std::collections::HashMap;
 use std::io;
@@ -373,14 +375,14 @@ impl Player {
     /// Moves a named layer, in viewBox units, on top of whatever it is playing.
     pub fn set_offset(&self, id: &str, dx: f64, dy: f64) {
         if let Some((wrapper, _)) = self.tree.named.get(id) {
-            without_implicit_animation(|| wrapper.setPosition(CGPoint::new(dx, dy)));
+            glide(wrapper, || wrapper.setPosition(CGPoint::new(dx, dy)));
         }
     }
 
     /// Makes a named layer wider around its pivot and moves it.
     pub fn set_stretch(&self, id: &str, width: f64, dx: f64) {
         if let Some((wrapper, [pivot, _])) = self.tree.named.get(id) {
-            without_implicit_animation(|| {
+            glide(wrapper, || {
                 wrapper.setTransform(CATransform3D::new_scale(width, 1.0, 1.0));
                 wrapper.setPosition(CGPoint::new(pivot * (1.0 - width) + dx, 0.0));
             });
@@ -455,11 +457,19 @@ fn animation(spec: &KeyframeSpec, track: &Track, start: f64) -> Retained<CAKeyfr
     animation.setRepeatCount(spec.repeat);
     animation.setAutoreverses(spec.autoreverses);
     animation.setBeginTime(start + track.delay_ms / 1000.0);
-    if track.fill_forwards {
-        // SAFETY: a constant exported by QuartzCore.
-        animation.setFillMode(unsafe { kCAFillModeForwards });
-        animation.setRemovedOnCompletion(false);
+    // SAFETY: constants exported by QuartzCore.
+    let fill = unsafe {
+        match (track.fill_backwards, track.fill_forwards) {
+            (false, false) => None,
+            (false, true) => Some(kCAFillModeForwards),
+            (true, false) => Some(kCAFillModeBackwards),
+            (true, true) => Some(kCAFillModeBoth),
+        }
+    };
+    if let Some(fill) = fill {
+        animation.setFillMode(fill);
     }
+    animation.setRemovedOnCompletion(!track.fill_forwards);
     animation
 }
 
@@ -542,6 +552,40 @@ fn without_implicit_animation(change: impl FnOnce()) {
     CATransaction::setDisableActions(true);
     change();
     CATransaction::commit();
+}
+
+/// Moves a layer to where `change` puts it, from where it is seen now, so a cursor that goes on
+/// moving never makes the eyes jump. As `transition: transform 0.2s ease-out` in the original's
+/// drawings.
+fn glide(layer: &CALayer, change: impl FnOnce()) {
+    const SECONDS: f64 = 0.2;
+    // SAFETY: only read, before anything changes.
+    let seen = unsafe { layer.presentationLayer() };
+    without_implicit_animation(|| {
+        change();
+        // Not on screen yet: there is nowhere to come from.
+        let Some(seen) = seen else { return };
+        // SAFETY: plain structs, copied into the values.
+        let (position, transform) = unsafe {
+            (
+                NSValue::valueWithPoint(seen.position()),
+                NSValue::valueWithCATransform3D(seen.transform()),
+            )
+        };
+        let from = [("position", position), ("transform", transform)];
+        for (path, from) in from {
+            let path = NSString::from_str(path);
+            let animation = CABasicAnimation::animationWithKeyPath(Some(&path));
+            // SAFETY: the value has the type of the property; without a `toValue` it ends at the
+            // layer's own.
+            unsafe { animation.setFromValue(Some(&from)) };
+            animation.setDuration(SECONDS);
+            // SAFETY: a constant exported by QuartzCore.
+            let ease_out = unsafe { kCAMediaTimingFunctionEaseOut };
+            animation.setTimingFunction(Some(&CAMediaTimingFunction::functionWithName(ease_out)));
+            layer.addAnimation_forKey(&animation, Some(&path));
+        }
+    });
 }
 
 /// An empty box at `pivot`: children keep their SVG coordinates and turn around it.

@@ -9,12 +9,27 @@ use crate::{
 };
 use std::collections::BTreeSet;
 
-pub const TICKS_PER_SECOND: f64 = 12.0;
+/// For what plays on and on, as the original's themes ask for.
+pub const TICKS_PER_SECOND: f64 = 24.0;
+/// For a motion that plays once: it is over before its cost matters.
+const FRAMES_PER_SECOND: f64 = 60.0;
+
+/// How often a track may change. Always the clock of the loops for jumps alone, which have
+/// nothing in between to show.
+pub(crate) fn rate(track: &Track) -> f64 {
+    let glides = (track.keys.windows(2)).any(|pair| pair[0].easing != Easing::StepEnd);
+    if track.iterations.is_some() && glides {
+        FRAMES_PER_SECOND
+    } else {
+        TICKS_PER_SECOND
+    }
+}
 
 /// The clip with every delay, duration and jump on a whole tick.
 pub fn on_ticks(clip: &Clip) -> Clip {
     Clip {
-        duration_ms: ticks(clip.duration_ms).ceil() * 1000.0 / TICKS_PER_SECOND,
+        duration_ms: (clip.duration_ms / 1000.0 * TICKS_PER_SECOND).ceil() * 1000.0
+            / TICKS_PER_SECOND,
         root: layer_on_ticks(&clip.root),
         ..clip.clone()
     }
@@ -48,13 +63,10 @@ pub fn fade(duration_ms: f64, appears: bool) -> Option<Track> {
         iterations: Some(1.0),
         alternate: false,
         fill_forwards: true,
+        fill_backwards: false,
         keys: vec![key(0.0, from), key(1.0, to)],
     };
     (duration_ms > 0.0).then(|| track_on_ticks(&track))
-}
-
-fn ticks(ms: f64) -> f64 {
-    ms / 1000.0 * TICKS_PER_SECOND
 }
 
 fn layer_on_ticks(layer: &Layer) -> Layer {
@@ -69,12 +81,14 @@ fn track_on_ticks(track: &Track) -> Track {
     if track.duration_ms <= 0.0 {
         return track.clone();
     }
+    let rate = rate(track);
+    let ticks = |ms: f64| (ms / 1000.0 * rate).round();
     // With a single tick, a loop would stand still.
     let least = if track.keys.len() > 1 { 2.0 } else { 1.0 };
-    let length = ticks(track.duration_ms).round().max(least);
+    let length = ticks(track.duration_ms).max(least);
     Track {
-        delay_ms: ticks(track.delay_ms).round() * 1000.0 / TICKS_PER_SECOND,
-        duration_ms: length * 1000.0 / TICKS_PER_SECOND,
+        delay_ms: ticks(track.delay_ms) * 1000.0 / rate,
+        duration_ms: length * 1000.0 / rate,
         keys: jumps_on_ticks(&track.keys, length),
         ..track.clone()
     }
@@ -120,7 +134,7 @@ fn one_per_tick(keys: &[Key], length: f64) -> Vec<Key> {
     held.chain(last).collect()
 }
 
-/// How many of the 60 frames of a second change something, on average over 20 seconds.
+/// How many times a second something changes, on average over 20 seconds.
 /// `pixels_per_unit` is in physical pixels.
 pub fn redraws_per_second(clip: &Clip, pixels_per_unit: f64) -> f64 {
     let mut frames = BTreeSet::new();
@@ -129,6 +143,8 @@ pub fn redraws_per_second(clip: &Clip, pixels_per_unit: f64) -> f64 {
 }
 
 const SECONDS: f64 = 20.0;
+/// Moments told apart in a second. Both clocks fall on them exactly.
+const MOMENTS: f64 = 120.0;
 
 fn collect(layer: &Layer, pixels_per_unit: f64, frames: &mut BTreeSet<u64>) {
     let reach = reach(layer);
@@ -147,8 +163,8 @@ fn collect(layer: &Layer, pixels_per_unit: f64, frames: &mut BTreeSet<u64>) {
             let back = track.alternate && cycle % 2.0 == 1.0;
             for (at, _) in &steps {
                 let at = if back { 1.0 - at } else { *at };
-                let frame = ((start + at * track.duration_ms) / 1000.0 * 60.0).round();
-                if (0.0..SECONDS * 60.0).contains(&frame) {
+                let frame = ((start + at * track.duration_ms) / 1000.0 * MOMENTS).round();
+                if (0.0..SECONDS * MOMENTS).contains(&frame) {
                     frames.insert(frame as u64);
                 }
             }

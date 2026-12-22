@@ -15,6 +15,7 @@ fn track(duration_ms: f64, keys: &[(f64, f64, Easing)]) -> Track {
         iterations: None,
         alternate: false,
         fill_forwards: false,
+        fill_backwards: false,
         keys: keys
             .iter()
             .map(|(at, y, easing)| Key {
@@ -47,7 +48,25 @@ fn slow_motion_takes_few_steps() {
 fn fast_motion_is_capped_at_the_clock() {
     let linear = Easing::Linear;
     let fast = track(1000.0, &[(0.0, 1.0, linear), (1.0, 5.0, linear)]);
-    assert_eq!(steps(&fast, 40.0, 0.125).len(), 12);
+    assert_eq!(steps(&fast, 40.0, 0.125).len(), 24);
+}
+
+#[test]
+fn a_motion_that_plays_once_uses_every_frame() {
+    let linear = Easing::Linear;
+    let once = Track {
+        iterations: Some(1.0),
+        ..track(1000.0, &[(0.0, 1.0, linear), (1.0, 5.0, linear)])
+    };
+    assert_eq!(steps(&once, 40.0, 0.01).len(), 60);
+    // Jumps have nothing in between to show, so they stay on the clock of the loops.
+    let hold = Easing::StepEnd;
+    let jumps = Track {
+        iterations: Some(1.0),
+        ..track(1010.0, &[(0.0, 1.0, hold), (1.0, 5.0, hold)])
+    };
+    let clip = on_ticks(&clip(vec![jumps]));
+    assert_eq!(first(&clip).duration_ms, 24.0 * TICK_MS);
 }
 
 #[test]
@@ -216,16 +235,16 @@ fn still_clip_costs_nothing() {
 
 #[test]
 fn more_poses_than_ticks_are_spread_out() {
-    let keys: Vec<_> = (0..=24)
-        .map(|n| (f64::from(n) / 24.0, f64::from(n), Easing::StepEnd))
+    let keys: Vec<_> = (0..=48)
+        .map(|n| (f64::from(n) / 48.0, f64::from(n), Easing::StepEnd))
         .collect();
     let turn = clip(vec![track(1000.0, &keys)]);
     let poses: Vec<f64> = steps(first(&on_ticks(&turn)), 40.0, 0.1)
         .iter()
         .map(|(_, pose)| pose.scale[1])
         .collect();
-    assert_eq!(poses.len(), 12);
-    assert!(poses[11] >= 22.0, "it gets to the end: {poses:?}");
+    assert_eq!(poses.len(), 24);
+    assert!(poses[23] >= 45.0, "it gets to the end: {poses:?}");
 }
 
 #[test]
@@ -235,17 +254,15 @@ fn fade_uses_the_clock() {
     assert_eq!(appears.duration_ms, 250.0);
     let opacity: Vec<_> = steps(&appears, 0.0, 1.0)
         .into_iter()
-        .map(|(at, pose)| ((at * 3.0 * 100.0).round(), pose.opacity))
+        .map(|(at, pose)| ((at * 15.0).round(), pose.opacity))
         .collect();
-    // Three ticks: invisible, starting slowly, and there.
+    // 15 frames: invisible, starting slowly, and there.
     assert_eq!(opacity[0], (0.0, 0.0));
-    assert!(
-        opacity[1].0 == 100.0 && opacity[1].1 < 1.0 / 3.0,
-        "{opacity:?}"
-    );
-    assert_eq!(opacity[2], (200.0, 1.0));
+    let middle = opacity.iter().find(|(frame, _)| *frame >= 5.0).unwrap();
+    assert!(middle.1 < 1.0 / 3.0, "{opacity:?}");
+    assert_eq!(opacity.last().unwrap(), &(14.0, 1.0));
     let leaves = fade(1_000.0, false).unwrap();
-    assert!(steps(&leaves, 0.0, 1.0).len() <= 12);
+    assert!(steps(&leaves, 0.0, 1.0).len() <= 60);
     assert_eq!(steps(&leaves, 0.0, 1.0).last().unwrap().1.opacity, 0.0);
 }
 

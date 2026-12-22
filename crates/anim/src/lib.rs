@@ -73,6 +73,9 @@ pub struct Track {
     pub iterations: Option<f64>,
     pub alternate: bool,
     pub fill_forwards: bool,
+    /// Shows the first pose already during the delay.
+    #[serde(default)]
+    pub fill_backwards: bool,
     pub keys: Vec<Key>,
 }
 
@@ -129,7 +132,10 @@ pub fn sample(track: &Track, base: &Pose, t_ms: f64) -> Pose {
     if track.keys.is_empty() {
         return *base;
     }
-    let t = t_ms - track.delay_ms;
+    let mut t = t_ms - track.delay_ms;
+    if t < 0.0 && track.fill_backwards {
+        t = 0.0;
+    }
     if t < 0.0 || track.duration_ms <= 0.0 {
         return *base;
     }
@@ -182,7 +188,7 @@ fn pose_at(keys: &[Key], progress: f64) -> Pose {
     mix(&a.pose, &b.pose, local)
 }
 
-/// Poses of one iteration at most, not counting jumps. An iteration of more than ten minutes gets
+/// Poses of one iteration at most, not counting jumps. A loop of more than five minutes gets
 /// them further apart.
 pub const MAX_STEPS: f64 = 7_200.0;
 
@@ -195,7 +201,7 @@ pub fn steps(track: &Track, reach: f64, tolerance: f64) -> Vec<(f64, Pose)> {
     let (Some(first), Some(last)) = (track.keys.first(), track.keys.last()) else {
         return Vec::new();
     };
-    let frames = (track.duration_ms / 1000.0 * TICKS_PER_SECOND)
+    let frames = (track.duration_ms / 1000.0 * ticks::rate(track))
         .round()
         .clamp(1.0, MAX_STEPS);
     let mut times: Vec<f64> = (0..frames as usize).map(|n| n as f64 / frames).collect();

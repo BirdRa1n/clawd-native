@@ -20,6 +20,7 @@ fn fade() -> Track {
         iterations: None,
         alternate: false,
         fill_forwards: false,
+        fill_backwards: false,
         keys: vec![
             key(0.0, Pose::IDENTITY),
             key(0.5, gone),

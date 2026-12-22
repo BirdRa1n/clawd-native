@@ -15,6 +15,7 @@ fn slide(easing: Easing) -> Track {
         iterations: None,
         alternate: false,
         fill_forwards: false,
+        fill_backwards: false,
         keys: vec![
             Key {
                 at: 0.0,
@@ -79,6 +80,7 @@ fn forwards_keeps_last() {
     let track = Track {
         iterations: Some(1.0),
         fill_forwards: true,
+        fill_backwards: false,
         ..slide(Easing::Linear)
     };
     assert_eq!(x(&track, 5000.0), 10.0);

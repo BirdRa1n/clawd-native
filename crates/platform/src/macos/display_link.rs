@@ -5,7 +5,7 @@ use objc2_foundation::{NSObject, NSObjectProtocol, NSRunLoop, NSRunLoopCommonMod
 use objc2_quartz_core::{CADisplayLink, CAFrameRateRange};
 
 /// Frames per second while the pet moves.
-const FPS: f32 = 30.0;
+const FPS: f32 = 60.0;
 use std::cell::Cell;
 
 pub(super) struct Ivars {

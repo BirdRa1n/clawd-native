@@ -357,6 +357,7 @@ fn turn(times: &[[f64; 2]], length: f64, loops: LoopCount) -> Track {
         },
         alternate: false,
         fill_forwards: true,
+        fill_backwards: false,
         keys,
     }
 }

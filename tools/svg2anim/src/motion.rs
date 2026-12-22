@@ -237,6 +237,7 @@ fn easing(text: &str) -> Option<Result<Easing, String>> {
         "ease-out" => curve([0.0, 0.0, 0.58, 1.0]),
         "ease-in-out" => curve([0.42, 0.0, 0.58, 1.0]),
         "step-end" => Some(Ok(Easing::StepEnd)),
+        _ if is_one_step(text) => Some(Ok(Easing::StepEnd)),
         _ if text.starts_with("cubic-bezier(") => {
             let inner = text.strip_prefix("cubic-bezier(")?.strip_suffix(')')?;
             let points: Vec<f64> = inner
@@ -257,6 +258,13 @@ fn easing(text: &str) -> Option<Result<Easing, String>> {
         }
         _ => None,
     }
+}
+
+/// `steps(1)`, whose jump is at the end unless it says otherwise.
+fn is_one_step(text: &str) -> bool {
+    let inner = (text.strip_prefix("steps(")).and_then(|rest| rest.strip_suffix(')'));
+    let words = inner.map(|inner| inner.split(',').map(str::trim).collect::<Vec<_>>());
+    matches!(words.as_deref(), Some(["1"] | ["1", "end" | "jump-end"]))
 }
 
 fn iterations(text: &str) -> Option<Option<f64>> {
@@ -377,12 +385,6 @@ pub fn tracks(
             warnings.push(format!("unsupported direction `{}`", animation.direction));
             continue;
         }
-        if matches!(animation.fill.as_str(), "backwards" | "both") && animation.delay_ms > 0.0 {
-            warnings.push(format!(
-                "unsupported fill `{}` with a delay",
-                animation.fill
-            ));
-        }
         for property in [Property::Transform, Property::Opacity] {
             let shown = crate::opacity(element);
             let rest = (base, shown);
@@ -401,6 +403,7 @@ pub fn tracks(
                 iterations: animation.iterations,
                 alternate: animation.direction == "alternate",
                 fill_forwards: matches!(animation.fill.as_str(), "forwards" | "both"),
+                fill_backwards: matches!(animation.fill.as_str(), "backwards" | "both"),
                 keys,
             });
         }
@@ -597,6 +600,7 @@ fn subdivide(
             iterations: None,
             alternate: false,
             fill_forwards: false,
+            fill_backwards: false,
             keys: vec![
                 Key {
                     at: 0.0,

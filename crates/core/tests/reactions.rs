@@ -279,9 +279,18 @@ fn no_idle_drawing_while_walking() {
     assert_eq!(pet.next_wake(), None);
     pet.tick(IDLE_AFTER + 5_000);
     assert_eq!(pet.file(), None);
-    // The wait starts when the walk ends.
-    pet.hold(false, 30_000);
-    assert_eq!(pet.next_wake(), Some(30_000 + IDLE_AFTER));
+    // A walk is not the owner's doing, so the wait went on: with a walk every few seconds, one
+    // that started over would never end.
+    pet.hold(false, IDLE_AFTER + 6_000);
+    pet.tick(IDLE_AFTER + 6_000);
+    let shown = pet.file().map(str::to_owned);
+    assert!(shown.is_some());
+    // And one is enough for as long as the cursor stays still.
+    pet.hold(true, IDLE_AFTER + 60_000);
+    pet.hold(false, IDLE_AFTER + 70_000);
+    assert_eq!(pet.next_wake(), None);
+    pet.cursor_moved(IDLE_AFTER + 80_000);
+    assert_eq!(pet.next_wake(), Some(2 * IDLE_AFTER + 80_000));
 }
 
 #[test]

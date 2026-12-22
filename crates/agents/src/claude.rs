@@ -13,6 +13,9 @@ use std::path::{Path, PathBuf};
 
 const SCRIPT_NAME: &str = "clawd-native-hook.js";
 const SCRIPT: &str = include_str!("../../../hooks/clawd-native-hook.js");
+const START_NAME: &str = "clawd-native-start.js";
+const START: &str = include_str!("../../../hooks/clawd-native-start.js");
+const START_EVENT: &str = "SessionStart";
 const BACKUP_NAME: &str = "settings.json.clawd-native-backup";
 const TIMEOUT_SECONDS: u32 = 5;
 /// The app's first port. If it ever runs on another, the request fails and Claude Code asks in
@@ -53,6 +56,8 @@ pub struct Hook {
     pub script: PathBuf,
     /// Claude Code's. Without it, only the events that every version knows are added.
     pub version: Option<Version>,
+    /// The app's program, when a session that starts is to open it.
+    pub start: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -125,20 +130,25 @@ pub fn script_path(home: &Path) -> PathBuf {
     home.join(".clawd-native/hooks").join(SCRIPT_NAME)
 }
 
-/// Writes the script or brings it up to date.
+/// Writes the scripts or brings them up to date. Returns where the main one is.
 pub fn write_script(home: &Path) -> io::Result<PathBuf> {
     let path = script_path(home);
-    if fs::read(&path).is_ok_and(|bytes| bytes == SCRIPT.as_bytes()) {
-        return Ok(path);
+    write_one(&path.with_file_name(START_NAME), START)?;
+    write_one(&path, SCRIPT)?;
+    Ok(path)
+}
+
+fn write_one(path: &Path, script: &str) -> io::Result<()> {
+    if fs::read(path).is_ok_and(|bytes| bytes == script.as_bytes()) {
+        return Ok(());
     }
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
     // A hook can start at any moment.
     let draft = path.with_extension(format!("{}.tmp", std::process::id()));
-    fs::write(&draft, SCRIPT)?;
-    fs::rename(&draft, &path)?;
-    Ok(path)
+    fs::write(&draft, script)?;
+    fs::rename(&draft, path)
 }
 
 /// Claude Code's version. The terminal's and the desktop app's read the same settings, so the
@@ -194,6 +204,9 @@ impl Settings {
 
     /// Returns whether anything changed.
     fn add(&mut self, hook: &Hook) -> bool {
+        let start = hook.start.as_ref().map(|app| start_entry(hook, app));
+        let is_start =
+            |event: &str, entry: &Value| event == START_EVENT && start.as_ref() == Some(entry);
         let is_current = |event: &str, entry: &Value| {
             let known = EVENTS.iter().find(|(name, _)| *name == event);
             known.is_some_and(|(_, since)| hook.version.is_none_or(|version| version >= *since))
@@ -201,24 +214,39 @@ impl Settings {
         };
         let mut seen = BTreeSet::new();
         let mut changed = self.remove(|event, entry| {
-            // One per event.
-            !is_current(event, entry) || !seen.insert(event.to_owned())
+            // One per event, and one that opens the app.
+            let kind = if is_start(event, entry) {
+                START_NAME
+            } else if is_current(event, entry) {
+                event
+            } else {
+                return true;
+            };
+            !seen.insert(kind.to_owned())
         });
         let hooks = self.root.entry("hooks").or_insert_with(|| json!({}));
+        let mut wanted = Vec::new();
+        if let Some(start) = &start
+            && !seen.contains(START_NAME)
+        {
+            wanted.push((START_EVENT, start.clone()));
+        }
         for (event, since) in EVENTS {
             let is_wanted = match hook.version {
                 Some(version) => version >= since,
                 // What was there before is known to work.
                 None => since == ALWAYS || changed.contains(event),
             };
-            if !is_wanted || seen.contains(event) {
-                continue;
+            if is_wanted && !seen.contains(event) {
+                wanted.push((event, entry_for(hook, event)));
             }
+        }
+        for (event, entry) in wanted {
             if hooks[event].is_null() {
                 hooks[event] = json!([]);
             }
             if let Some(groups) = hooks[event].as_array_mut() {
-                groups.push(json!({ "matcher": "", "hooks": [entry_for(hook, event)] }));
+                groups.push(json!({ "matcher": "", "hooks": [entry] }));
                 changed.insert(event.to_owned());
             }
         }
@@ -331,6 +359,18 @@ fn entry_for(hook: &Hook, event: &str) -> Value {
     })
 }
 
+/// Opens the app; the state hook beside it finds it once it runs.
+fn start_entry(hook: &Hook, app: &Path) -> Value {
+    let script = hook.script.with_file_name(START_NAME);
+    let [node, script, app] = [&hook.node, &script, app].map(quote);
+    json!({
+        "type": "command",
+        "command": format!("{node} {script} {app}"),
+        "async": true,
+        "timeout": TIMEOUT_SECONDS,
+    })
+}
+
 /// For `sh`.
 fn quote(path: &Path) -> String {
     format!("'{}'", path.to_string_lossy().replace('\'', r"'\''"))
@@ -338,8 +378,11 @@ fn quote(path: &Path) -> String {
 
 fn is_ours(entry: &Value) -> bool {
     let command = entry["command"].as_str();
-    command.is_some_and(|command| command.contains(SCRIPT_NAME))
-        || entry["url"].as_str() == Some(PERMISSION_URL)
+    command.is_some_and(|command| {
+        [SCRIPT_NAME, START_NAME]
+            .iter()
+            .any(|own| command.contains(own))
+    }) || entry["url"].as_str() == Some(PERMISSION_URL)
 }
 
 /// Without empty lists of hooks.

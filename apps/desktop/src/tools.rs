@@ -117,6 +117,12 @@ pub fn asks_here(agent: &str) -> bool {
     follows(&agents, agent) && agents[agent]["permissionsEnabled"].as_bool() != Some(false)
 }
 
+/// Whether the pet reacts when this agent waits for the user: a missing flag is on.
+pub fn alerts(agent: &str) -> bool {
+    let agents = AGENTS.lock().unwrap_or_else(|poison| poison.into_inner());
+    agents[agent]["notificationHookEnabled"].as_bool() != Some(false)
+}
+
 /// A hook event was heard: for Codex, its log is quiet about what the hooks tell.
 pub fn heard(event: &Event) {
     if event.agent == "codex"

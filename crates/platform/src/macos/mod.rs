@@ -25,6 +25,7 @@ mod process;
 mod rich_text;
 mod settings_window;
 mod status_item;
+mod text_scale;
 
 pub use alert::{Confirm, confirm, show_alert};
 pub use appearance::{AppearanceMonitor, system_is_dark};
@@ -51,6 +52,7 @@ pub use settings_window::{
     Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
 };
 pub use status_item::StatusItem;
+pub use text_scale::set_text_scale;
 
 use crate::Rect;
 use objc2::MainThreadMarker;

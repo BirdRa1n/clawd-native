@@ -32,6 +32,8 @@ pub struct Scene<'a> {
     pub pinned: bool,
     pub badge: bool,
     pub options: Options,
+    /// The owner's text size, 1 for the usual.
+    pub scale: f64,
 }
 
 #[derive(Default)]
@@ -112,7 +114,8 @@ impl Huds {
         let work = bounds(scene.work);
         let rows = hud::rows(&sessions, &self.unread, options, *now);
         let size = [hud::width(options), hud::height(rows.len())];
-        let place = hud::place(edges(scene.pet), work, size);
+        let size = hud::scaled(size, scene.scale);
+        let place = hud::place(edges(scene.pet), work, size, scene.scale);
         let badge_place = hud::place_badge(edges(scene.body), work);
         let shown = |reminders: &Reminders| reminders.current().filter(|_| scene.pet_there);
 

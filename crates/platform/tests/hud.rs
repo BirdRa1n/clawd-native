@@ -5,14 +5,14 @@ fn main() {}
 
 #[cfg(target_os = "macos")]
 fn main() {
-    use clawd_core::hud::{Attention, Badge, Label, Row, Tone, height};
+    use clawd_core::hud::{Attention, Badge, Label, Row, Tone, height, scaled};
     use objc2::MainThreadMarker;
     use objc2_app_kit::{
         NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventModifierFlags, NSEventType,
     };
     use objc2_foundation::NSPoint;
     use platform::Rect;
-    use platform::macos::{AttentionBadge, Hud, HudClick};
+    use platform::macos::{AttentionBadge, Hud, HudClick, set_text_scale};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
@@ -84,6 +84,28 @@ fn main() {
     hud.show(&rows[..1], frame(1), true, "Unpin HUD");
     click([296.0, height(1)], 40.0, 14.0);
     assert_eq!(clicks.borrow().len(), 5);
+
+    // Larger text: the rows are taller, and the clicks still find them.
+    set_text_scale(1.6);
+    let [w, h] = scaled([296.0, height(2)], 1.6);
+    let larger = Rect { w, h, ..frame(2) };
+    hud.show(&rows, larger, false, "Pin HUD");
+    for (x, y) in [
+        (40.0, 40.0),
+        (40.0, 50.0),
+        (w - 40.0, 14.0),
+        (w - 50.0, 14.0),
+    ] {
+        click([w, h], x, y);
+    }
+    let expected = [
+        HudClick::Row(0),
+        HudClick::Row(1),
+        HudClick::Pin,
+        HudClick::Row(0),
+    ];
+    assert_eq!(clicks.borrow()[5..], expected);
+    set_text_scale(1.0);
     hud.hide();
     assert!(!hud.is_visible());
 

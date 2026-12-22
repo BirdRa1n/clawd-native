@@ -44,6 +44,6 @@ pub use mini::{
 };
 pub use movement::{JUMP_HEIGHT, JUMP_MS, Mover, Path};
 pub use reactions::{Drag, Reaction, ReactionRules, Reactions, Side, Spin};
-pub use roam::{Hold, POINTS_PER_S as ROAM_POINTS_PER_S, Roam, SHORTEST_WALK_MS, roam_target};
+pub use roam::{Hold, POINTS_PER_S as ROAM_POINTS_PER_S, Roam, SHORTEST_WALK_MS, Way, roam_target};
 pub use sessions::Limits;
 pub use state::{Shown, State};

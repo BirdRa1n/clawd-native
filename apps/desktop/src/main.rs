@@ -89,9 +89,9 @@ fn main() -> std::io::Result<()> {
         app.set_asleep(true);
     }
     // For measuring and looking at the window without the menu; it closes after
-    // these seconds, if given.
+    // these seconds, if given, and shows this tab, such as `agents`.
     if let ["settings", seconds @ ..] = &arguments[..] {
-        objc2::rc::autoreleasepool(|_| app.open_settings());
+        objc2::rc::autoreleasepool(|_| app.open_settings_at(seconds.get(1).copied()));
         if let Some(seconds) = seconds.first().and_then(|n| n.parse().ok()) {
             app.close_settings_after(std::time::Duration::from_secs(seconds));
         }

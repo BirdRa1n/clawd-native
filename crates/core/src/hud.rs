@@ -356,6 +356,16 @@ pub fn height(rows: usize) -> f64 {
     rows as f64 * ROW_HEIGHT + BORDER
 }
 
+/// The HUD for a text scale. As upstream, larger text widens it by less than its height.
+pub fn scaled([width, height]: [f64; 2], scale: f64) -> [f64; 2] {
+    let across = if scale > 1.0 {
+        1.0 + (scale - 1.0) * 0.4
+    } else {
+        scale
+    };
+    [round(width * across), (height * scale).ceil()]
+}
+
 /// Where something goes. Other windows keep clear of `outer`, which has room for the shadow.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placed {
@@ -374,22 +384,25 @@ fn clamp(n: f64, min: f64, max: f64) -> f64 {
 }
 
 /// Below the pet, or above it when there is no room.
-pub fn place(pet: Edges, work: Bounds, [width, height]: [f64; 2]) -> Placed {
+/// `size` is already `scaled`; the gaps grow with the text too.
+pub fn place(pet: Edges, work: Bounds, [width, height]: [f64; 2], scale: f64) -> Placed {
+    let gap = round(PET_GAP * scale);
+    let margin = round(EDGE_MARGIN * scale);
     let middle = round((pet.left + pet.right) / 2.0);
     let x = clamp(
         middle - round(width / 2.0),
         round(work.x),
         round(work.x + work.width - width),
     );
-    let floor = work.y + work.height - EDGE_MARGIN;
-    let below = round(pet.bottom) + PET_GAP;
+    let floor = work.y + work.height - margin;
+    let below = round(pet.bottom) + gap;
     let y = if below + height <= floor {
         below
     } else {
-        let above = round(pet.top) - height - PET_GAP;
-        clamp(above, round(work.y + EDGE_MARGIN), round(floor - height))
+        let above = round(pet.top) - height - gap;
+        clamp(above, round(work.y + margin), round(floor - height))
     };
-    let [top, right, bottom, left] = SHELL;
+    let [top, right, bottom, left] = SHELL.map(|side| round(side * scale));
     Placed {
         content: Bounds {
             x,

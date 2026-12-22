@@ -24,7 +24,7 @@ use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
     Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
     Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
-    State, fits_area, roam_target, selection_to_area,
+    State, Way, fits_area, roam_target, selection_to_area,
 };
 use dispatch2::MainThreadBound;
 use objc2::MainThreadMarker;
@@ -33,7 +33,8 @@ use platform::macos::{
     AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
     PickerText, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, choose_file, confirm,
     cursor_position, fullscreen_in_front, low_power_mode, on_main, prefers_portuguese,
-    read_process, reduce_motion, screens, show_alert, system_is_dark, tmux_clients, tmux_program,
+    read_process, reduce_motion, screens, set_text_scale, show_alert, system_is_dark, tmux_clients,
+    tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Permission, Report, Server, Tmux};
@@ -72,6 +73,10 @@ pub struct App {
     asleep: Cell<bool>,
     /// `None` until the first check, then what it found.
     hook: RefCell<Option<Option<Hook>>>,
+    /// Until the next look at the Claude Code hooks, while the app keeps them in order.
+    hook_timer: Timer,
+    /// How often it repaired them in this run.
+    repairs: Cell<u32>,
     /// What the open menu does.
     actions: RefCell<Vec<Action>>,
     status_item: RefCell<Option<StatusItem>>,
@@ -80,6 +85,8 @@ pub struct App {
     settings_rows: RefCell<Vec<settings_window::Target>>,
     /// Which tab it shows; kept for the next time.
     settings_tab: Cell<usize>,
+    /// Which tool its AI tools tab shows, once picked.
+    settings_agent: Cell<Option<usize>>,
     /// Until the next tool bubble closes unanswered, when the owner asked for that.
     bubble_timer: Timer,
     server: RefCell<Option<Server>>,
@@ -219,6 +226,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_patrol = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.patrol_hooks();
+                }
+            };
+            let weak = this.clone();
             let on_overdue = move || {
                 if let Some(app) = weak.upgrade() {
                     app.close_overdue_bubbles();
@@ -249,11 +262,14 @@ impl App {
                 cursor: RefCell::default(),
                 asleep: Cell::new(false),
                 hook: RefCell::default(),
+                hook_timer: Timer::new(mtm, on_patrol),
+                repairs: Cell::default(),
                 actions: RefCell::default(),
                 status_item: RefCell::default(),
                 settings_window: RefCell::default(),
                 settings_rows: RefCell::default(),
                 settings_tab: Cell::default(),
+                settings_agent: Cell::default(),
                 bubble_timer: Timer::new(mtm, on_overdue),
                 server: RefCell::default(),
                 mini_rules: Cell::new(None),
@@ -364,6 +380,7 @@ impl App {
         app.shortcuts.replace(app.settings.borrow().shortcuts());
         app.register_shortcuts();
 
+        set_text_scale(app.settings.borrow().text_scale());
         tools::set_agents(app.settings.borrow().get("agents").clone());
         let limits = app.settings.borrow().limits();
         app.update(|machine, now| machine.set_limits(limits, now));
@@ -386,10 +403,12 @@ impl App {
         }
 
         let remote = app.remote();
+        let starts = app.settings.borrow().flag("autoStartWithClaude");
         std::thread::spawn(move || {
-            let hook = places.check();
+            let hook = places.check(starts);
             with_app(remote, move |app| {
                 app.hook.replace(Some(hook));
+                app.patrol_hooks();
             });
         });
         Ok(app)
@@ -1092,8 +1111,9 @@ impl App {
 
     fn install_hooks(&self) {
         let (places, remote) = (self.places.clone(), self.remote());
+        let starts = self.settings.borrow().flag("autoStartWithClaude");
         std::thread::spawn(move || {
-            let result = places.install();
+            let result = places.install(starts);
             with_app(remote, move |app| match result {
                 Ok(hook) => {
                     app.hook.replace(Some(Some(hook)));
@@ -1114,6 +1134,55 @@ impl App {
             ),
             Err(error) => self.hooks_failed("removed", &error),
         }
+    }
+
+    /// With the owner's leave, repairs the Claude Code hooks they had installed, when another
+    /// program or a new version left them incomplete. Never installs them.
+    fn patrol_hooks(&self) {
+        const EVERY: std::time::Duration = std::time::Duration::from_secs(300);
+        /// Something keeps changing them back: the owner has to look.
+        const MOST: u32 = 3;
+        if !self.settings.borrow().manages_hooks() || !tools::is_followed("claude-code") {
+            self.hook_timer.set(None);
+            return;
+        }
+        self.hook_timer.set(Some(EVERY));
+        if self.hook_status() != Some(HookStatus::Partial) || self.repairs.get() >= MOST {
+            return;
+        }
+        self.repairs.set(self.repairs.get() + 1);
+        self.repair_hooks(|_, repaired| {
+            if let Err(error) = repaired {
+                eprintln!("clawd-native: the hooks were not repaired: {error}");
+            }
+        });
+    }
+
+    /// Repairs the hooks if they are there, off the main thread; `then` gets whether they were.
+    fn repair_hooks(&self, then: impl FnOnce(&App, io::Result<bool>) + Send + 'static) {
+        let starts = self.settings.borrow().flag("autoStartWithClaude");
+        self.repair_hooks_as(starts, then);
+    }
+
+    fn repair_hooks_as(
+        &self,
+        starts: bool,
+        then: impl FnOnce(&App, io::Result<bool>) + Send + 'static,
+    ) {
+        let (places, remote) = (self.places.clone(), self.remote());
+        std::thread::spawn(move || {
+            let repaired = places.repair(starts);
+            with_app(remote, move |app| {
+                let repaired = repaired.map(|hook| {
+                    let there = hook.is_some();
+                    if there {
+                        app.hook.replace(Some(hook));
+                    }
+                    there
+                });
+                then(app, repaired);
+            });
+        });
     }
 
     fn explain_hooks(&self) {
@@ -1229,14 +1298,32 @@ impl App {
         self.read_area();
         let area = self.fence.borrow().status().walk_area();
         let work = self.pet_screen().map(|screen| screen.work);
+        let one_axis = self.settings.borrow().flag("roamConstrainAxis");
         let to = match (work, area) {
             (Some(work), Some(area)) => {
                 // With gravity, along the floor only.
-                let to = roam_target(window, work, self.gravity.get(), area, random);
-                let to = to.map(|to| self.pet.on_screen_place(to));
-                // Keeping it on the display may have moved it out of the area.
+                let way = match (self.gravity.get(), one_axis) {
+                    (true, _) => Way::Floor,
+                    (_, true) => Way::OneAxis,
+                    _ => Way::Free,
+                };
                 let size = window_size(window);
-                to.filter(|to| area.is_none_or(|area| fits_area(*to, size, work, area)))
+                roam_target(window, work, way, area, random).and_then(|to| {
+                    let [mut to_x, mut to_y] = self.pet.on_screen_place(to);
+                    if way == Way::OneAxis {
+                        // The walk stays on its line.
+                        if to[0] == window[0] {
+                            to_x = to[0];
+                        }
+                        if to[1] == window[1] {
+                            to_y = to[1];
+                        }
+                    }
+                    let place = [to_x, to_y];
+                    // Keeping it on the display may have moved it out of the area.
+                    let fits = |area| place == to || fits_area(place, size, work, area);
+                    area.is_none_or(fits).then_some(place)
+                })
             }
             // Before the area is known, no walk.
             _ => None,
@@ -1403,6 +1490,7 @@ impl App {
                 pinned,
                 badge: settings.attention_badge(),
                 options: settings.hud_options(self.portuguese()),
+                scale: settings.text_scale(),
             }
         };
         let (weak, badge) = (self.this.clone(), self.this.clone());
@@ -2068,6 +2156,7 @@ fn receive(
         event.pid_chain = owner.chain;
         event.tmux_socket = tmux.and_then(|tmux| tmux.socket);
     }
+    event.muted = !tools::alerts(&event.agent);
     tools::heard(&event);
     with_app(remote, move |app| {
         app.update(|machine, now| machine.on_event(event, now));

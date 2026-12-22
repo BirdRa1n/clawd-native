@@ -50,3 +50,15 @@ fn an_agent_no_longer_followed_leaves() {
     machine.tick(20_000);
     assert_eq!(machine.shown().state, State::Idle);
 }
+
+#[test]
+fn muted_idle_alerts_are_kept_but_not_shown() {
+    for (muted, shown) in [(false, State::Notification), (true, State::Working)] {
+        let mut machine = machine();
+        let mut event = Event::new("claude-code", "a", "Notification", State::Notification);
+        event.muted = muted;
+        machine.on_event(event, 5_000);
+        assert_eq!(machine.shown().state, shown);
+        assert_eq!(sessions(&machine).len(), 2);
+    }
+}

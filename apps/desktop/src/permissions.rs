@@ -266,6 +266,14 @@ impl Permissions {
         (due.into_iter().map(|(id, _)| id).collect(), next)
     }
 
+    /// The text size changed: the queue's bubble is made again. The others keep theirs.
+    pub fn forget_sizes(&mut self) {
+        self.queue_size = None;
+        if let Some((_, form)) = self.queue.take() {
+            form.close();
+        }
+    }
+
     /// The requests of this agent go back to its terminal, unanswered. Returns which.
     pub fn leave_agent(&mut self, agent: &str) -> Vec<u64> {
         let own =

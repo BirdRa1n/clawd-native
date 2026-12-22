@@ -72,6 +72,8 @@ pub struct Event {
     pub subagent_session: bool,
     /// One of the agent's own helper threads (Codex's title and suggestion workers): never shown.
     pub internal: bool,
+    /// The owner turned off this agent's idle alerts: a `Notification` is kept, not shown.
+    pub muted: bool,
 }
 
 impl Event {
@@ -108,6 +110,7 @@ impl Event {
             turn: None,
             subagent_session: false,
             internal: false,
+            muted: false,
         }
     }
 

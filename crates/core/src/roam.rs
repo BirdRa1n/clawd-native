@@ -117,13 +117,24 @@ impl Roam {
     }
 }
 
+/// Which way a walk may go.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// Anywhere.
+    Free,
+    /// Across or up and down, one at a time.
+    OneAxis,
+    /// Across only, for gravity.
+    Floor,
+}
+
 /// A place for the window, `[x, y, width, height]`, inside `work` and the roam area, or `None`
-/// when there is none far enough. `sideways` keeps the height, for gravity. `random` gives
+/// when there is none far enough. `random` gives
 /// numbers from 0 to 1, without 1. A window outside the area is brought back.
 pub fn roam_target(
     window: [f64; 4],
     work: [f64; 4],
-    sideways: bool,
+    way: Way,
     area: Option<Area>,
     mut random: impl FnMut() -> f64,
 ) -> Option<[f64; 2]> {
@@ -147,39 +158,52 @@ pub fn roam_target(
     } else {
         SHORTEST
     };
-    let mut between = |low: f64, high: f64| low + (random() * (high - low)).floor();
 
-    if sideways {
-        // Only x can be brought back into the area.
-        if !inside[1] {
-            return None;
-        }
-        let range = x_max - x_min;
-        if range < 0.0 {
-            return None;
-        }
-        let shortest = if !inside[0] {
-            1.0
-        } else if altered[0] {
-            SHORTEST.min(js_round(range / 2.0).max(24.0))
-        } else {
-            SHORTEST
-        };
-        if range > 0.0 {
-            for _ in 0..ATTEMPTS {
-                let to = between(x_min, x_max);
-                if (to - x).abs() >= shortest {
-                    return Some([to, y]);
+    if way != Way::Free {
+        // One coordinate stays exactly as it is, so the walk must fix the other.
+        let along = |axis: usize, recovers: bool, random: &mut dyn FnMut() -> f64| {
+            let (from, [low, high]) = [(x, [x_min, x_max]), (y, [y_min, y_max])][axis];
+            let range = high - low;
+            if range < 0.0 {
+                return None;
+            }
+            let shortest = if recovers {
+                1.0
+            } else if altered[axis] {
+                SHORTEST.min(js_round(range / 2.0).max(24.0))
+            } else {
+                SHORTEST
+            };
+            let place = |to: f64| if axis == 0 { [to, y] } else { [x, to] };
+            if range > 0.0 {
+                for _ in 0..ATTEMPTS {
+                    let to = low + (random() * range).floor();
+                    if (to - from).abs() >= shortest {
+                        return Some(place(to));
+                    }
                 }
             }
-        }
-        let far = if (x_min - x).abs() >= (x_max - x).abs() {
-            x_min
-        } else {
-            x_max
+            let far = if (low - from).abs() >= (high - from).abs() {
+                low
+            } else {
+                high
+            };
+            ((far - from).abs() >= shortest).then(|| place(far))
         };
-        return ((far - x).abs() >= shortest).then_some([far, y]);
+        return match (way, inside) {
+            // Only x can be brought back into the area.
+            (Way::Floor, [_, false]) => None,
+            (Way::Floor, [x_inside, _]) => along(0, !x_inside, &mut random),
+            // Both outside: x now, y on the next walk.
+            (_, [false, _]) => along(0, true, &mut random),
+            (_, [_, false]) => along(1, true, &mut random),
+            _ => {
+                let first = usize::from(random() >= 0.5);
+                along(first, false, &mut random).or_else(|| along(1 - first, false, &mut random))
+            }
+        };
     }
+    let mut between = |low: f64, high: f64| low + (random() * (high - low)).floor();
 
     let empty = if area.is_some() {
         x_max < x_min || y_max < y_min

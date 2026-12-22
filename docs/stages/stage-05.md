@@ -72,10 +72,25 @@ Notes:
 
 General, Pet, Notifications, Sessions, Permissions & approval (*On this machine*), AI tools (Claude Code), Shortcuts (recording a new combination) and About, each change applied to the live app as the original does.
 
-Done with task 3: language, menu bar icon, sleep prevention, size, roaming, gravity, mini mode off, on top and fullscreen, eye tracking, volume, bubbles (placement, hiding, closing by themselves unanswered), HUD, session limits, shortcuts, agents followed, Footprints, quota choices and channels take effect at once. Not done: the effects recorded from the original, `roamConstrainAxis`, `manageClaudeHooksAutomatically`, `autoStartWithClaude`, the text size outside the Settings window, and tests of the effects beyond the session limits and the shortcuts. Not tried for real: recording a shortcut, saving a secret, a bubble closing by itself.
+Done:
 
-- [ ] **Step 1:** record the original's effects for each key; tests for the effects.
-- [ ] **Step 2:** implement.
+- The original's immediate effects are recorded by `tools/record-setting-effects.cjs` (52 settings). A test asks that every one of them whose row works here is applied at once here too; `effect_of` in `settings_window.rs` says how.
+- **One axis at a time** (`roamConstrainAxis`): same places as the original in 120 recorded walks (`tools/record-roam-axis.cjs`).
+- **Idle alerts of each tool** (`notificationHookEnabled`): off, a `Notification` is still kept with its session, but the pet does not react.
+- **Keep the Claude Code hooks in order** (`manageClaudeHooksAutomatically`): looks when the app starts and every 5 minutes, repairs at most 3 times in a run. It only repairs what the owner had installed and never installs. *Different on purpose:* on by default in the original, off here until the owner turns it on.
+- **Start with Claude Code** (`autoStartWithClaude`): a second `SessionStart` hook, `hooks/clawd-native-start.js`, opens this program if it is not open. It is saved only after Claude Code's file is changed, and needs the hooks installed first.
+- **Text size** also in the permission bubbles, questions, plans and the HUD, whose size and place follow the original at 0.8, 1, 1.25 and 1.6. A bubble already open keeps its size.
+- The AI tools tab shows one tool at a time, picked from a list.
+- Found on the way and fixed: the text of a request was cut after one line, instead of using up to four.
+
+Tried in a temporary home with the real app: turning the two hook settings on and off, and the repair of a hook that another program removed. Looked at as images: bubbles, questions, plans and the HUD at 0.8, 1 and 1.6.
+
+Not tested: the start hook inside a real Claude Code session; the new settings by hand in the window; the text size on a second display (`textScaleByDisplay` is not in this version); recording a shortcut, saving a secret, a bubble closing by itself.
+
+Memory, release build: 30 MB with the AI tools tab open and 28 MB about 30 s after closing, close to the other tabs (26 to 29 MB). **The limit of 23 MB is still not met**: what is left does not depend on the tab.
+
+- [x] **Step 1:** record the original's effects for each key; tests for the effects.
+- [x] **Step 2:** implement.
 
 ### Task 5: Theme, animation and sound
 

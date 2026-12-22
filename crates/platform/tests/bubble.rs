@@ -8,7 +8,7 @@ fn main() {
     use objc2::MainThreadMarker;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
     use platform::Rect;
-    use platform::macos::{Bubble, BubbleChoice, BubbleText};
+    use platform::macos::{Bubble, BubbleChoice, BubbleText, set_text_scale};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -36,6 +36,18 @@ fn main() {
     let [w, h] = bubble.size();
     assert!((300.0..=400.0).contains(&w) && h > 60.0, "{w}×{h}");
     let plain = Bubble::new(mtm, &text(Vec::new()), |_| {});
+    // What is asked shows on as many lines as it needs, up to four.
+    let height = |summary: &str| {
+        let summary = summary.into();
+        let text = BubbleText {
+            summary,
+            ..text(Vec::new())
+        };
+        Bubble::new(mtm, &text, |_| {}).size()[1]
+    };
+    let [one, two, many, more] = [2, 15, 60, 90].map(|count| height(&"words ".repeat(count)));
+    assert!(one < two && two < many, "{one} {two} {many}");
+    assert_eq!(many, more);
     assert!(plain.size()[1] < h, "a suggestion adds a row");
 
     bubble.show(Rect {
@@ -57,5 +69,13 @@ fn main() {
     );
     bubble.close();
     assert!(!bubble.is_visible());
+
+    let size = |scale: f64| {
+        set_text_scale(scale);
+        Bubble::new(mtm, &text(vec!["Always allow".into()]), |_| {}).size()
+    };
+    let [usual, larger, smaller] = [1.0, 1.6, 0.8].map(size);
+    assert_eq!([larger[0], smaller[0]], [usual[0] * 1.6, usual[0] * 0.8]);
+    assert!(larger[1] > usual[1] * 1.4 && smaller[1] < usual[1] * 0.9);
     println!("bubble: ok");
 }

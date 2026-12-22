@@ -437,10 +437,16 @@ impl Machine {
         let base = self.base();
         self.display.set_base(base);
         let cue = match outcome {
-            Outcome::Show(state) if state.is_one_shot() && !already_celebrated => Shown {
-                hint: completion.filter(|_| state == State::Attention),
-                ..state.into()
-            },
+            Outcome::Show(state)
+                if state.is_one_shot()
+                    && !already_celebrated
+                    && !(event.muted && event.name == "Notification") =>
+            {
+                Shown {
+                    hint: completion.filter(|_| state == State::Attention),
+                    ..state.into()
+                }
+            }
             _ => base,
         };
         self.display.request(cue, now_ms);

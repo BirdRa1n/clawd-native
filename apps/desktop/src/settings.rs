@@ -47,6 +47,17 @@ impl Settings {
         self.store.get(key)
     }
 
+    /// Whether the app keeps the Claude Code hooks in order by itself. The original does unless
+    /// told not to; here the owner has to turn it on, as nothing else writes to their files.
+    pub fn manages_hooks(&self) -> bool {
+        let key = "manageClaudeHooksAutomatically";
+        self.store.is_saved(key) && self.flag(key)
+    }
+
+    pub fn text_scale(&self) -> f64 {
+        self.store.number("textScale")
+    }
+
     /// Whether to speak Portuguese: as chosen, or as the system does.
     pub fn portuguese(&self, system: bool) -> bool {
         if self.store.is_saved("lang") {

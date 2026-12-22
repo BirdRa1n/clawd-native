@@ -3,8 +3,8 @@
 //! `settings-effect-router.js`. What cannot be saved is explained and goes back.
 
 use super::{
-    App, Mode, Shortcut, Shortcuts, StatusItem, confirm, prefers_portuguese, report, show_alert,
-    with_app,
+    App, Hold, Mode, Shortcut, Shortcuts, StatusItem, confirm, prefers_portuguese, report,
+    set_text_scale, show_alert, with_app,
 };
 use crate::remote as channels;
 use crate::tools;
@@ -20,6 +20,8 @@ use ui::{Command, Control, Field, Lang, Panel, Shown, text};
 /// What a row of the open page stands for.
 pub(super) enum Target {
     Control(&'static Control),
+    /// Picks the AI tool shown below it, by its place in the list.
+    Agent,
     /// Forgets this paired phone.
     Revoke(String),
     Nothing,
@@ -33,18 +35,17 @@ fn works(control: &Control) -> bool {
             *key,
             // The app bundle (stage 12).
             "openAtLogin" | "showDock"
-            // Hooks kept in order by themselves, and starting with Claude Code (task 4).
-            | "manageClaudeHooksAutomatically" | "autoStartWithClaude"
             // The quota ring beside the pet is not drawn yet (stage 10's gaps).
             | "sessionHudShowQuota" | "quotaMergeSources"
         ),
         Control::Choice { key, .. } => {
-            // Walking along one axis (task 4), and the ring again.
-            !matches!(*key, "roamConstrainAxis" | "quotaRingDisplayMode")
+            // The ring again.
+            *key != "quotaRingDisplayMode"
         }
         // The dashboard (task 6).
         Control::Shortcut { action } => *action != "quickSelectSession",
-        Control::AgentSwitch { flag, .. } => matches!(*flag, "enabled" | "permissionsEnabled"),
+        // Codex's own notification sound (stage 7's gaps).
+        Control::AgentSwitch { flag, .. } => *flag != "nativeNotificationSoundEnabled",
         // The dashboard (task 6) and the guide (task 7).
         Control::Button { command, .. } => {
             !matches!(command, Command::OpenDashboard | Command::ReplayGuide)
@@ -137,6 +138,14 @@ impl App {
     }
 
     /// For measuring what is left once the window is gone.
+    /// The window on one of its tabs.
+    pub fn open_settings_at(&self, tab: Option<&str>) {
+        let tab = tab.and_then(|id| ui::tabs().iter().position(|tab| tab.id == id));
+        self.settings_tab
+            .set(tab.unwrap_or(self.settings_tab.get()));
+        self.open_settings();
+    }
+
     pub fn close_settings_after(&self, wait: std::time::Duration) {
         let remote = self.remote();
         std::thread::spawn(move || {
@@ -178,6 +187,7 @@ impl App {
                 Mode::AutoTools => "auto-tools".into(),
                 Mode::Unattended => "unattended".into(),
             },
+            "manageClaudeHooksAutomatically" => self.settings.borrow().manages_hooks().into(),
             "lang" if self.portuguese() => "pt-BR".into(),
             "lang" => "en".into(),
             "shortcuts" => saved_shortcuts(&self.shortcuts.borrow()),
@@ -190,7 +200,17 @@ impl App {
         let get = |key: &str| self.setting(key);
         let mut targets = Vec::new();
         let mut sections = Vec::new();
-        for section in &tab.sections {
+        let agents = tab.id == "agents";
+        let shown_agent = self.shown_agent();
+        for (at, section) in tab.sections.iter().enumerate() {
+            // One tool at a time: all of them at once are hundreds of controls.
+            if agents && at == 1 {
+                sections.push(self.agent_picker(lang, tab, shown_agent, targets.len()));
+                targets.push(Target::Agent);
+            }
+            if agents && at > 0 && at - 1 != shown_agent {
+                continue;
+            }
             let mut rows = Vec::new();
             for row in section.rows.iter().filter(|row| row.visible(&get)) {
                 if matches!(row.control, Control::Panel(Panel::Devices)) {
@@ -245,6 +265,44 @@ impl App {
             title: say(lang, tab.title),
             subtitle: tab.subtitle.map_or(String::new(), |key| say(lang, key)),
             sections,
+        }
+    }
+
+    /// The tool picked on its tab, or the first one the pet follows.
+    fn shown_agent(&self) -> usize {
+        let followed = || other_agents().position(|agent| tools::is_followed(&agent.id));
+        (self.settings_agent.get()).unwrap_or_else(|| followed().unwrap_or(0))
+    }
+
+    /// The list of tools; the ones followed have a mark.
+    fn agent_picker(
+        &self,
+        lang: Lang,
+        tab: &'static ui::Tab,
+        picked: usize,
+        id: usize,
+    ) -> PageSection {
+        let names = tab.sections[1..].iter().zip(other_agents());
+        let options = names.map(|(section, agent)| {
+            let name = section.title.unwrap_or_default();
+            if tools::is_followed(&agent.id) {
+                format!("{name} ✓")
+            } else {
+                name.to_owned()
+            }
+        });
+        PageSection {
+            title: say(lang, "ownOtherTools"),
+            rows: vec![PageRow {
+                id,
+                label: say(lang, "ownShownTool"),
+                description: say(lang, "ownShownToolDesc"),
+                input: Input::Choice {
+                    options: options.collect(),
+                    picked,
+                },
+                enabled: true,
+            }],
         }
     }
 
@@ -423,6 +481,12 @@ impl App {
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
+                    Some(Target::Agent) => {
+                        if let Change::Pick(at) = change {
+                            self.settings_agent.set(Some(at));
+                        }
+                        return self.refresh_settings();
+                    }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     _ => return,
                 };
@@ -496,6 +560,9 @@ impl App {
                     return;
                 }
             }
+            "manageClaudeHooksAutomatically" | "autoStartWithClaude" => {
+                return self.change_hooks(key, value == true);
+            }
             "feishuApproval" => value = self.channels.bind_feishu(&value),
             _ => {}
         }
@@ -503,6 +570,40 @@ impl App {
         if self.explain_unsaved(saved) {
             self.apply_setting(key);
         }
+    }
+
+    /// The hooks first, off the main thread, and the setting only once they are as it says.
+    fn change_hooks(&self, key: &'static str, on: bool) {
+        let starting = key == "autoStartWithClaude";
+        let starts = if starting {
+            on
+        } else {
+            self.settings.borrow().flag("autoStartWithClaude")
+        };
+        let save = move |app: &App| {
+            let saved = app.settings.borrow_mut().set(key, on.into());
+            app.explain_unsaved(saved);
+            app.repairs.set(0);
+            app.patrol_hooks();
+            app.refresh_settings();
+        };
+        if !starting && !on {
+            return save(self);
+        }
+        self.repair_hooks_as(starts, move |app, repaired| match repaired {
+            // There is nothing to open the app until they are installed.
+            Ok(false) if starting && on => {
+                let lang = app.lang();
+                let (title, why) = ("ownHooksFirst", "ownHooksFirstDesc");
+                show_alert(app.mtm, &say(lang, title), &say(lang, why));
+                app.refresh_settings();
+            }
+            Ok(_) => save(app),
+            Err(error) => {
+                app.hooks_failed("changed", &error);
+                app.refresh_settings();
+            }
+        });
     }
 
     /// Returns whether it was saved.
@@ -517,60 +618,62 @@ impl App {
     /// What a saved setting changes in the app that is running. The rest is read when used.
     fn apply_setting(&self, key: &str) {
         let flag = self.settings.borrow().get(key) == true;
-        match key {
-            "lang" => self.language_changed(),
-            "showTray" => report(self.apply_status_item()),
-            "keepAwakeWhileWorking" => self.keep_awake_if_working(),
-            "freeRoam" => self.set_roams(flag),
-            "gravity" => self.set_gravity(flag),
-            "disableMiniMode" if flag => self.leave_mini(),
-            "petAlwaysOnTop" | "fullscreenAutoHide" => {
+        match effect_of(key) {
+            Effect::Language => self.language_changed(),
+            Effect::MenuBarIcon => report(self.apply_status_item()),
+            Effect::TextSize => {
+                set_text_scale(self.settings.borrow().text_scale());
+                self.permissions.borrow_mut().forget_sizes();
+                self.update_hud();
+                self.place_bubbles();
+            }
+            // A walk that goes both ways ends, for the next to follow the rule.
+            Effect::WalkRule if flag => {
+                self.end_walk(Hold::Blocked, self.now());
+                self.refresh(None, self.now());
+            }
+            Effect::KeepAwake => self.keep_awake_if_working(),
+            Effect::Roam => self.set_roams(flag),
+            Effect::Gravity => self.set_gravity(flag),
+            Effect::MiniMode if flag => self.leave_mini(),
+            Effect::OnTop => {
                 let (on_top, hides) = {
                     let settings = self.settings.borrow();
                     (settings.on_top(), settings.hides_in_fullscreen())
                 };
                 self.apply_on_top(on_top, hides);
             }
-            "eyeTrackingEnabled" if !flag => self.pet.look_ahead(),
-            "hideBubbles" => self.hide_bubbles(flag),
-            "permissionBubblesEnabled" => {
+            Effect::Eyes if !flag => self.pet.look_ahead(),
+            Effect::HideBubbles => self.hide_bubbles(flag),
+            Effect::AskWithBubbles => {
                 if !flag {
                     self.permissions.borrow_mut().leave_all();
                     self.update_hud();
                 }
                 self.place_bubbles();
             }
-            "permissionBubbleAutoCloseSeconds" => self.close_overdue_bubbles(),
-            "bubbleFollowPet" | "bubbleFollowPreference" | "bubbleFixedCorner" => {
+            Effect::CloseBubbles => self.close_overdue_bubbles(),
+            Effect::BubblePlace => {
                 self.place_bubbles();
             }
-            "sessionHudEnabled"
-            | "sessionStatusBadgeEnabled"
-            | "sessionHudShowStateLabels"
-            | "sessionHudStateLabelStyle"
-            | "sessionHudShowElapsed"
-            | "sessionHudShowContextUsage" => {
+            Effect::Hud => {
                 self.update_hud();
                 self.place_bubbles();
             }
-            "sessionStaleMs" | "workingStaleMs" | "detachedIdleStaleMs" => {
+            Effect::Limits => {
                 let limits = self.settings.borrow().limits();
                 self.update(|machine, now| machine.set_limits(limits, now));
             }
-            "shortcuts" => {
+            Effect::Shortcuts => {
                 self.shortcuts.replace(self.settings.borrow().shortcuts());
                 self.register_shortcuts();
             }
-            "agents" => self.agents_changed(),
-            "recapEnabled"
-            | "claudeQuotaCollectionEnabled"
-            | "quotaAlertsEnabled"
-            | "quotaAlertThresholds"
-            | "quotaRecoveryAlertsEnabled" => {
+            Effect::Agents => self.agents_changed(),
+            Effect::Extras => {
                 crate::extras::set_choices(self.settings.borrow().extras_choices());
             }
-            key if channels::KEYS.contains(&key) => self.configure_channels(),
-            _ => {}
+            Effect::Channels => self.configure_channels(),
+            Effect::MiniMode | Effect::Eyes | Effect::WalkRule | Effect::None => {}
         }
     }
 
@@ -699,6 +802,73 @@ impl App {
     }
 }
 
+/// What a setting changes at once in the running app.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Effect {
+    Language,
+    MenuBarIcon,
+    TextSize,
+    WalkRule,
+    KeepAwake,
+    Roam,
+    Gravity,
+    MiniMode,
+    OnTop,
+    Eyes,
+    HideBubbles,
+    AskWithBubbles,
+    CloseBubbles,
+    BubblePlace,
+    Hud,
+    Limits,
+    Shortcuts,
+    Agents,
+    Extras,
+    Channels,
+    /// It is read when it is needed.
+    None,
+}
+
+fn effect_of(key: &str) -> Effect {
+    match key {
+        "lang" => Effect::Language,
+        "showTray" => Effect::MenuBarIcon,
+        "textScale" => Effect::TextSize,
+        "roamConstrainAxis" => Effect::WalkRule,
+        "keepAwakeWhileWorking" => Effect::KeepAwake,
+        "freeRoam" => Effect::Roam,
+        "gravity" => Effect::Gravity,
+        "disableMiniMode" => Effect::MiniMode,
+        "petAlwaysOnTop" | "fullscreenAutoHide" => Effect::OnTop,
+        "eyeTrackingEnabled" => Effect::Eyes,
+        "hideBubbles" => Effect::HideBubbles,
+        "permissionBubblesEnabled" => Effect::AskWithBubbles,
+        "permissionBubbleAutoCloseSeconds" => Effect::CloseBubbles,
+        "bubbleFollowPet" | "bubbleFollowPreference" | "bubbleFixedCorner" => Effect::BubblePlace,
+        "sessionHudEnabled"
+        | "sessionStatusBadgeEnabled"
+        | "sessionHudShowStateLabels"
+        | "sessionHudStateLabelStyle"
+        | "sessionHudShowElapsed"
+        | "sessionHudShowContextUsage" => Effect::Hud,
+        "sessionStaleMs" | "workingStaleMs" | "detachedIdleStaleMs" => Effect::Limits,
+        "shortcuts" => Effect::Shortcuts,
+        "agents" => Effect::Agents,
+        "recapEnabled"
+        | "claudeQuotaCollectionEnabled"
+        | "quotaAlertsEnabled"
+        | "quotaAlertThresholds"
+        | "quotaRecoveryAlertsEnabled" => Effect::Extras,
+        key if channels::KEYS.contains(&key) => Effect::Channels,
+        _ => Effect::None,
+    }
+}
+
+/// In the order of their cards.
+fn other_agents() -> impl Iterator<Item = &'static agents::registry::Agent> {
+    (agents::registry::all().iter()).filter(|agent| agent.id != "claude-code")
+}
+
 fn tab_titles(lang: Lang) -> Vec<String> {
     ui::tabs().iter().map(|tab| say(lang, tab.title)).collect()
 }
@@ -752,18 +922,52 @@ mod tests {
         assert_eq!(
             waits,
             [
-                "rowManageClaudeHooks",
                 "rowOpenAtLogin",
                 "rowQuotaMergeSources",
                 "rowQuotaRingDisplayMode",
                 "rowQuotaRingEnabled",
-                "rowRoamMovementStyle",
                 "rowSessionDashboard",
                 "rowShowInDock",
-                "rowStartWithClaude",
                 "settingsTutorialReplayLink",
                 "shortcutLabelQuickSelectSession",
             ]
         );
+    }
+
+    /// Every setting that the original applies at once (`tools/record-setting-effects.cjs`)
+    /// is applied at once here, if its row works.
+    #[test]
+    fn what_the_original_applies_at_once_is_applied_at_once() {
+        let recorded: Value = serde_json::from_str(include_str!("setting_effects.json")).unwrap();
+        let rows = ui::tabs().iter().flat_map(|tab| &tab.sections);
+        let mut read_later = Vec::new();
+        for row in rows.flat_map(|section| &section.rows) {
+            let (Control::Switch { key, .. }
+            | Control::Choice { key, .. }
+            | Control::Slider { key, .. }
+            | Control::Number { key, .. }) = &row.control
+            else {
+                continue;
+            };
+            let Some(seen) = recorded[*key].as_array() else {
+                continue;
+            };
+            // The menus here are made each time they open.
+            let acts = (seen.iter().flat_map(|call| call[1].as_array().unwrap()))
+                .any(|call| call != "rebuildAllMenus");
+            if acts && works(&row.control) && effect_of(key) == Effect::None {
+                read_later.push(*key);
+            }
+        }
+        read_later.sort_unstable();
+        // *Auto-approve* and the size are applied before this, as they are not only saved.
+        assert_eq!(read_later, ["permissionAutomationMode"]);
+    }
+
+    #[test]
+    fn the_tools_are_in_the_order_of_their_cards() {
+        let tab = ui::tabs().iter().find(|tab| tab.id == "agents").unwrap();
+        let cards = tab.sections[1..].iter().map(|card| card.title.unwrap());
+        assert!(cards.eq(other_agents().map(|agent| agent.name.as_str())));
     }
 }

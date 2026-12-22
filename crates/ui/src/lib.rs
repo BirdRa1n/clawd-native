@@ -99,6 +99,23 @@ const OWN: &[(&str, &str, &str)] = &[
     ("ownStatusProblem", "Problem", "Problema"),
     ("ownNoPhones", "No paired phones", "Nenhum celular pareado"),
     ("ownVersion", "Version", "Versão"),
+    ("ownOtherTools", "Other tools", "Outras ferramentas"),
+    ("ownShownTool", "Tool", "Ferramenta"),
+    (
+        "ownShownToolDesc",
+        "Pick one to see its settings. A check mark means the pet follows it.",
+        "Escolha uma para ver os ajustes dela. A marca ✓ indica que o pet a acompanha.",
+    ),
+    (
+        "ownHooksFirst",
+        "Install the Claude Code hooks first",
+        "Instale primeiro os hooks do Claude Code",
+    ),
+    (
+        "ownHooksFirstDesc",
+        "Use Install Claude Code Hooks in the pet's menu, then turn this on.",
+        "Use Instalar os hooks do Claude Code no menu do pet e depois ligue este ajuste.",
+    ),
     ("ownBasedOn", "Based on", "Baseado em"),
 ];
 

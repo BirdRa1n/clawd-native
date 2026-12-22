@@ -1,8 +1,8 @@
 //! The cases come from `tools/record-fence.cjs`: the original must agree with us.
 
 use clawd_core::{
-    Area, Fence, FenceRead, FenceStatus, Grip, drag_selection, fits_area, hit_test, parse_area,
-    roam_target, selection_to_area,
+    Area, Fence, FenceRead, FenceStatus, Grip, Way, drag_selection, fits_area, hit_test,
+    parse_area, roam_target, selection_to_area,
 };
 use serde_json::Value;
 
@@ -196,7 +196,7 @@ fn area_beats_the_band() {
         let to = roam_target(
             window,
             WORK,
-            false,
+            Way::Free,
             Some(left),
             numbers(&[random, 1.0 - random]),
         )
@@ -208,17 +208,17 @@ fn area_beats_the_band() {
         assert!(fits_area(to, [240.0, 240.0], WORK, left));
     }
     assert_eq!(
-        roam_target(window, WORK, false, Some(left), numbers(&[0.0])),
+        roam_target(window, WORK, Way::Free, Some(left), numbers(&[0.0])),
         Some([0.0, 156.0])
     );
     // Without an area, the band.
     assert_eq!(
-        roam_target(window, WORK, false, None, numbers(&[0.0])),
+        roam_target(window, WORK, Way::Free, None, numbers(&[0.0])),
         Some([216.0, 156.0])
     );
     // A smaller area allows shorter walks: one axis of 192 points allows min(100, 192 / 2).
     let window = [0.0, 300.0, 240.0, 240.0];
-    let to = roam_target(window, WORK, true, Some(left), numbers(&[0.5])).unwrap();
+    let to = roam_target(window, WORK, Way::Floor, Some(left), numbers(&[0.5])).unwrap();
     assert_eq!(to, [96.0, 300.0]);
 }
 
@@ -231,12 +231,12 @@ fn outside_walks_back() {
         bottom: 1.0,
     };
     let window = [100.0, 300.0, 240.0, 240.0];
-    let to = roam_target(window, WORK, false, Some(right), numbers(&[0.0])).unwrap();
+    let to = roam_target(window, WORK, Way::Free, Some(right), numbers(&[0.0])).unwrap();
     assert_eq!(to, [720.0, 156.0]);
     assert!(fits_area(to, [240.0, 240.0], WORK, right));
     assert!(!fits_area([100.0, 300.0], [240.0, 240.0], WORK, right));
     // Sideways, only x can be wrong: it is brought back.
-    let to = roam_target(window, WORK, true, Some(right), numbers(&[0.0])).unwrap();
+    let to = roam_target(window, WORK, Way::Floor, Some(right), numbers(&[0.0])).unwrap();
     assert_eq!(to, [720.0, 300.0]);
     // Sideways cannot fix the height.
     let top = Area {
@@ -249,7 +249,7 @@ fn outside_walks_back() {
         roam_target(
             [600.0, 500.0, 240.0, 240.0],
             WORK,
-            true,
+            Way::Floor,
             Some(top),
             numbers(&[0.0])
         ),

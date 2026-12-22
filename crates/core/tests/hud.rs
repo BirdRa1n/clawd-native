@@ -79,7 +79,8 @@ fn places_match_the_original() {
         for hud in list(&case["huds"]) {
             let height = hud::height(hud["rows"].as_u64().unwrap() as usize);
             assert_eq!(height, number(&hud["height"]));
-            let placed = hud::place(pet, work, [356.0, height]);
+            let scale = number(&hud["scale"]);
+            let placed = hud::place(pet, work, hud::scaled([356.0, height], scale), scale);
             assert_eq!(placed.content, bounds(&hud["content"]), "{name}");
             assert_eq!(placed.outer, bounds(&hud["bounds"]), "{name}");
         }

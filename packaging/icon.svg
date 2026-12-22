@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- A block behind a hill of the garden, drawn for this project. AGPL-3.0-only. -->
+  <!-- A block behind a hill of the garden, drawn for this project. AGPL-3.0-only.
+       For Windows and the phone. The Mac has the same drawing in layers, in AppIcon.icon. -->
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0e2"/><stop offset="1" stop-color="#ffd3ae"/></linearGradient>
     <linearGradient id="block" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f5f"/><stop offset="1" stop-color="#ea6236"/></linearGradient>
@@ -10,12 +11,12 @@
     <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
     <circle cx="796" cy="248" r="72" fill="#ffc794"/>
     <path d="M100 650 Q330 500 924 640 V924 H100 Z" fill="#ffbc8c"/>
-    <rect x="252" y="300" width="500" height="520" rx="120" fill="url(#block)"/>
+    <rect x="262" y="300" width="500" height="600" rx="120" fill="url(#block)"/>
     <g fill="none" stroke="#3b1512" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M350 530 Q400 446 450 530 M554 530 Q604 446 654 530" stroke-width="48"/>
-      <path d="M470 584 Q502 616 534 584" stroke-width="28"/>
+      <path d="M360 530 Q410 446 460 530 M564 530 Q614 446 664 530" stroke-width="48"/>
+      <path d="M480 584 Q512 616 544 584" stroke-width="28"/>
     </g>
-    <g fill="#d43f2a" fill-opacity="0.45"><ellipse cx="332" cy="606" rx="56" ry="34"/><ellipse cx="672" cy="606" rx="56" ry="34"/></g>
+    <g fill="#d43f2a" fill-opacity="0.45"><ellipse cx="342" cy="606" rx="56" ry="34"/><ellipse cx="682" cy="606" rx="56" ry="34"/></g>
     <path d="M100 742 Q480 620 924 770 V924 H100 Z" fill="url(#hill)"/>
   </g>
 </svg>

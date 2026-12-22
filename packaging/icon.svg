@@ -1,12 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- "Pebble", this project's own character, on a tile. AGPL-3.0-only. -->
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="#f3efe4"/>
-  <g transform="translate(160 145) scale(11)">
-    <ellipse cx="32" cy="57" rx="19" ry="3" fill="#0b2a33" fill-opacity="0.25"/>
-    <path d="M32 24 C31 18 33 14 39 11 C41 17 38 22 32 24 Z" fill="#7cc36a"/>
-    <path d="M12 46 C12 32 20 23 32 23 C44 23 52 32 52 46 C52 53 46 57 32 57 C18 57 12 53 12 46 Z" fill="#3f8fa3"/>
-    <path d="M18 43 C18 35 23 29 30 28 C24 32 21 37 21 44 Z" fill="#6fb6c6"/>
-    <ellipse cx="25" cy="40" rx="2.5" ry="4" fill="#0b2a33"/>
-    <ellipse cx="39" cy="40" rx="2.5" ry="4" fill="#0b2a33"/>
+  <!-- A block behind a hill of the garden, drawn for this project. AGPL-3.0-only. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0e2"/><stop offset="1" stop-color="#ffd3ae"/></linearGradient>
+    <linearGradient id="block" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f5f"/><stop offset="1" stop-color="#ea6236"/></linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#98381a"/><stop offset="1" stop-color="#6e2410"/></linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="190"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="796" cy="248" r="72" fill="#ffc794"/>
+    <path d="M100 650 Q330 500 924 640 V924 H100 Z" fill="#ffbc8c"/>
+    <rect x="252" y="300" width="500" height="520" rx="120" fill="url(#block)"/>
+    <g fill="none" stroke="#3b1512" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M350 530 Q400 446 450 530 M554 530 Q604 446 654 530" stroke-width="48"/>
+      <path d="M470 584 Q502 616 534 584" stroke-width="28"/>
+    </g>
+    <g fill="#d43f2a" fill-opacity="0.45"><ellipse cx="332" cy="606" rx="56" ry="34"/><ellipse cx="672" cy="606" rx="56" ry="34"/></g>
+    <path d="M100 742 Q480 620 924 770 V924 H100 Z" fill="url(#hill)"/>
   </g>
 </svg>

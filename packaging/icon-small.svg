@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- icon.svg for up to 24 pixels: only what still reads, on whole pixels. AGPL-3.0-only. -->
+  <defs><clipPath id="tile"><rect width="16" height="16" rx="3.500"/></clipPath></defs>
+  <g clip-path="url(#tile)">
+    <rect width="16" height="16" fill="#ffdfc2"/>
+    <rect x="3" y="3" width="10" height="11" rx="2" fill="#f7794a"/>
+    <path d="M5 6h2v3h-2Z M9 6h2v3h-2Z" fill="#3b1512"/>
+    <path d="M0 12 Q8 10.500 16 12 V16 H0 Z" fill="#852d14"/>
+  </g>
+</svg>

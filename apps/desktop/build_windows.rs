@@ -5,6 +5,8 @@ use resvg::{tiny_skia, usvg};
 use std::path::Path;
 
 const ICON: &str = "../../packaging/icon.svg";
+/// For up to 24 pixels, where the face of the other one is lost.
+const SMALL: &str = "../../packaging/icon-small.svg";
 /// Small in lists and titles, on displays of any scale, and large on the desktop.
 const SIZES: [u32; 9] = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 
@@ -17,6 +19,7 @@ const UNICODE: u16 = 1200;
 
 pub fn add_resources(out: &Path) {
     println!("cargo::rerun-if-changed={ICON}");
+    println!("cargo::rerun-if-changed={SMALL}");
     println!("cargo::rerun-if-changed=build_windows.rs");
     let icons = SIZES.map(drawn);
     // An empty one says that the file is of this kind.
@@ -59,7 +62,7 @@ fn add(file: &mut Vec<u8>, kind: u16, name: u16, data: &[u8]) {
 
 /// The icon as a PNG of this side.
 fn drawn(side: u32) -> Vec<u8> {
-    let svg = std::fs::read(ICON).unwrap();
+    let svg = std::fs::read(if side <= 24 { SMALL } else { ICON }).unwrap();
     let tree = usvg::Tree::from_data(&svg, &usvg::Options::default(), &usvg::Resolvers::default())
         .unwrap();
     let mut pixmap = tiny_skia::Pixmap::new(side, side).unwrap();
@@ -67,7 +70,12 @@ fn drawn(side: u32) -> Vec<u8> {
         side as f32 / tree.size().width(),
         side as f32 / tree.size().height(),
     );
-    let scale = tiny_skia::Transform::from_scale(x, y);
+    // Without the margin of the drawing where every pixel counts.
+    let margin = if (25..=48).contains(&side) { 88.0 } else { 0.0 };
+    let whole = tree.size().width();
+    let grown = whole / (whole - 2.0 * margin);
+    let scale =
+        tiny_skia::Transform::from_translate(-margin, -margin).post_scale(x * grown, y * grown);
     resvg::render(&tree, scale, &mut pixmap.as_mut());
     let mut png = Vec::new();
     let mut encoder = png::Encoder::new(&mut png, side, side);

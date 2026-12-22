@@ -361,6 +361,17 @@ impl HudView {
             left += scaled(DOT) + scaled(GAP);
         }
 
+        if let Some(percent) = row.plan {
+            // A thin line under the row, over a fainter one of its whole length.
+            let whole = width - left - scaled(RIGHT);
+            let y = top + scaled(ROW_HEIGHT) - 2.0;
+            let colour = dot_colour(Badge::Running, dark);
+            let faint = colour.colorWithAlphaComponent(0.2);
+            self.patch(area(left, y, whole, 2.0), 1.0, faint);
+            let done = whole * f64::from(percent.min(100)) / 100.0;
+            self.patch(area(left, y, done, 2.0), 1.0, colour);
+        }
+
         // From the right: the time gives way first, the labels never.
         let labels: Vec<_> = [(&row.state, medium), (&row.context, semibold)]
             .into_iter()

@@ -4,85 +4,121 @@
     "tool_turn": {
       "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
       "started_ms_before_now": 500,
-      "now_ms": 1797879096552,
+      "now_ms": 1797914678180,
       "steps": [
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:36.552Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "session_meta",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:38.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"user_message\",\"message\":\"secret words\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"user_message\",\"message\":\"secret words\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:user_message",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:39.552Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c1\",\"arguments\":\"{}\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c1\",\"arguments\":\"{}\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "working",
               "event": "response_item:function_call",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:40.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"exec_command_end\",\"call_id\":\"c1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"exec_command_end\",\"call_id\":\"c1\"}}\n",
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:41.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"exec_command_end\",\"call_id\":\"c2\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:43.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"exec_command_end\",\"call_id\":\"c2\"}}\n",
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:42.552Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c3\",\"arguments\":\"{}\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:44.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c3\",\"arguments\":\"{}\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "working",
               "event": "response_item:function_call",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:43.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:45.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "attention",
               "event": "event_msg:task_complete",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         }
@@ -91,40 +127,58 @@
     "text_turn": {
       "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b_0199a1b2-c3d4-7e5f-8a9b-ffffffffffff.jsonl",
       "started_ms_before_now": 500,
-      "now_ms": 1797879096552,
+      "now_ms": 1797914678180,
       "steps": [
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:36.552Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-21T18:51:37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "session_meta",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             },
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:38.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"agent_message\",\"message\":\"secret answer\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"agent_message\",\"message\":\"secret answer\"}}\n",
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:39.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "attention",
               "event": "event_msg:task_complete",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         }
@@ -133,40 +187,58 @@
     "quiet_turn": {
       "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
       "started_ms_before_now": 500,
-      "now_ms": 1797879096552,
+      "now_ms": 1797914678180,
       "steps": [
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:36.552Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-21T18:51:37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "session_meta",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             },
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:38.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\"}}\n",
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:39.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "event_msg:task_complete",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         }
@@ -175,100 +247,148 @@
     "aborted_and_compacted": {
       "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
       "started_ms_before_now": 500,
-      "now_ms": 1797879096552,
+      "now_ms": 1797914678180,
       "steps": [
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:36.552Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-21T18:51:37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "session_meta",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             },
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:38.552Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"name\":\"apply_patch\",\"call_id\":\"c1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"custom_tool_call\",\"name\":\"apply_patch\",\"call_id\":\"c1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "working",
               "event": "response_item:custom_tool_call",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:39.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"turn_aborted\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"turn_aborted\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "event_msg:turn_aborted",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:40.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t2\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t2\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:41.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"context_compacted\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:43.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"context_compacted\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "sweeping",
               "event": "event_msg:context_compacted",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:42.552Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"web_search_call\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:44.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"web_search_call\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "working",
               "event": "response_item:web_search_call",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:43.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"guardian_assessment\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:45.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"guardian_assessment\"}}\n",
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:44.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t2\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:46.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t2\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "attention",
               "event": "event_msg:task_complete",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         }
@@ -277,33 +397,1135 @@
     "history_is_not_replayed": {
       "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
       "started_ms_before_now": 500,
-      "now_ms": 1797879096552,
+      "now_ms": 1797914678180,
       "steps": [
         {
-          "append": "{\"timestamp\":\"2026-12-21T17:51:36.552Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-21T17:51:37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t0\"}}\n{\"timestamp\":\"2026-12-21T17:51:38.552Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c0\"}}\n{\"timestamp\":\"2026-12-21T17:51:39.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t0\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T03:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T03:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t0\"}}\n{\"timestamp\":\"2026-12-22T03:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c0\"}}\n{\"timestamp\":\"2026-12-22T03:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t0\"}}\n",
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:38.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "event_msg:task_complete",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "plan_and_context": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"update_plan\",\"call_id\":\"p1\",\"arguments\":\"{\\\"plan\\\":[{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"completed\\\"},{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"in_progress\\\"},{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"pending\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": [
+                  1,
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"last_token_usage\":{\"total_tokens\":5000},\"model_context_window\":20000}}}\n",
+          "emitted": [
+            {
+              "kind": "details",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "details": {
+                "title": null,
+                "context": [
+                  5000,
+                  20000
+                ],
+                "plan": [
+                  1,
+                  3
+                ]
+              },
+              "quota": false
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c1\",\"arguments\":\"{}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  5000,
+                  20000
+                ],
+                "plan": [
+                  1,
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:43.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"update_plan\",\"call_id\":\"p2\",\"arguments\":\"{\\\"plan\\\":[{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"completed\\\"},{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"completed\\\"},{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"completed\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  5000,
+                  20000
+                ],
+                "plan": [
+                  3,
+                  3
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:44.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"update_plan\",\"call_id\":\"p3\",\"arguments\":\"{broken\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  5000,
+                  20000
+                ],
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:45.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"update_plan\",\"call_id\":\"p4\",\"arguments\":\"{\\\"plan\\\":[{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"completed\\\"},{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"pending\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  5000,
+                  20000
+                ],
+                "plan": [
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:46.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "attention",
+              "event": "event_msg:task_complete",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  5000,
+                  20000
+                ],
+                "plan": [
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:47.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"total_tokens\":7000}}\n",
+          "emitted": [
+            {
+              "kind": "details",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "details": {
+                "title": null,
+                "context": [
+                  7000,
+                  null
+                ],
+                "plan": [
+                  1,
+                  2
+                ]
+              },
+              "quota": false
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:48.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t2\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  7000,
+                  null
+                ],
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:49.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"update_plan\",\"call_id\":\"p5\",\"arguments\":\"{\\\"plan\\\":[{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"completed\\\"},{\\\"step\\\":\\\"secret step\\\",\\\"status\\\":\\\"unknown\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": [
+                  7000,
+                  null
+                ],
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:50.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":null}}\n",
+          "emitted": []
+        }
+      ]
+    },
+    "titles": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"turn_context\",\"payload\":{\"model\":\"gpt-x\",\"summary\":\"auto\"}}\n",
+          "emitted": []
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"turn_context\",\"payload\":{\"model\":\"gpt-x\",\"summary\":\"  A summary  \"}}\n",
+          "emitted": []
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"user_message\",\"message\":\"secret words\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:user_message",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": "A summary",
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "index": true,
+          "append": "{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"thread_name\":\" First name \"}\n{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-cccccccccccc\",\"thread_name\":\"Another\"}\n",
+          "emitted": [
+            {
+              "kind": "details",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "details": {
+                "title": "First name",
+                "context": null,
+                "plan": null
+              },
+              "quota": false
+            }
+          ]
+        },
+        {
+          "index": true,
+          "append": "{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"thread_name\":\"Second name\"}\n",
+          "emitted": [
+            {
+              "kind": "details",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "details": {
+                "title": "Second name",
+                "context": null,
+                "plan": null
+              },
+              "quota": false
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:43.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "event_msg:task_complete",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": "Second name",
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "limits": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\":{\"limit_id\":\"codex\",\"primary\":{\"used_percent\":12,\"window_minutes\":300,\"resets_at\":1800000000},\"secondary\":{\"used_percent\":40,\"window_minutes\":10080,\"resets_at\":1800500000}}}}\n",
+          "emitted": [
+            {
+              "kind": "details",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              },
+              "quota": true
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T03:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"rate_limits\":{\"limit_id\":\"codex\",\"primary\":{\"used_percent\":12,\"window_minutes\":300,\"resets_at\":1800000000},\"secondary\":{\"used_percent\":40,\"window_minutes\":10080,\"resets_at\":1800500000}}}}\n",
+          "emitted": []
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"total_tokens\":10,\"rate_limits\":{\"limit_id\":\"codex\",\"primary\":{\"used_percent\":12,\"window_minutes\":300,\"resets_at\":1800000000},\"secondary\":{\"used_percent\":40,\"window_minutes\":10080,\"resets_at\":1800500000}}}}\n",
+          "emitted": [
+            {
+              "kind": "details",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "details": {
+                "title": null,
+                "context": [
+                  10,
+                  null
+                ],
+                "plan": null
+              },
+              "quota": true
+            }
+          ]
+        }
+      ]
+    },
+    "question": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q1\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "question",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q1",
+              "questions": [
+                {
+                  "id": "a",
+                  "header": "Colour",
+                  "question": "Which one?",
+                  "options": [
+                    {
+                      "label": "Red",
+                      "description": "warm"
+                    },
+                    {
+                      "label": "Blue",
+                      "description": ""
+                    }
+                  ],
+                  "isOther": true,
+                  "isSecret": false
+                },
+                {
+                  "id": "question_3",
+                  "header": "",
+                  "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "options": [],
+                  "isOther": false,
+                  "isSecret": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"other\",\"output\":\"x\"}}\n",
+          "emitted": []
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"q1\",\"output\":\"secret answer\"}}\n",
+          "emitted": [
+            {
+              "kind": "answered",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q1"
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:43.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q2\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "question",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q2",
+              "questions": [
+                {
+                  "id": "a",
+                  "header": "Colour",
+                  "question": "Which one?",
+                  "options": [
+                    {
+                      "label": "Red",
+                      "description": "warm"
+                    },
+                    {
+                      "label": "Blue",
+                      "description": ""
+                    }
+                  ],
+                  "isOther": true,
+                  "isSecret": false
+                },
+                {
+                  "id": "question_3",
+                  "header": "",
+                  "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "options": [],
+                  "isOther": false,
+                  "isSecret": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:44.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "answered",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q2"
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "attention",
+              "event": "event_msg:task_complete",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:45.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"q2\"}}\n",
+          "emitted": []
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:46.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t2\"}}\n{\"timestamp\":\"2026-12-22T04:44:47.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q3\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "question",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q3",
+              "questions": [
+                {
+                  "id": "a",
+                  "header": "Colour",
+                  "question": "Which one?",
+                  "options": [
+                    {
+                      "label": "Red",
+                      "description": "warm"
+                    },
+                    {
+                      "label": "Blue",
+                      "description": ""
+                    }
+                  ],
+                  "isOther": true,
+                  "isSecret": false
+                },
+                {
+                  "id": "question_3",
+                  "header": "",
+                  "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "options": [],
+                  "isOther": false,
+                  "isSecret": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:48.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"turn_aborted\",\"turn_id\":\"t2\"}}\n",
+          "emitted": [
+            {
+              "kind": "answered",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q3"
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "event_msg:turn_aborted",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:49.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q4\",\"arguments\":\"{\\\"questions\\\":[]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "question_open_at_start": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "initial": true,
+          "append": "{\"timestamp\":\"2026-12-22T03:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T03:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t0\"}}\n{\"timestamp\":\"2026-12-22T03:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q0\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n{\"timestamp\":\"2026-12-22T03:44:41.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"q0\"}}\n{\"timestamp\":\"2026-12-22T03:44:42.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q1\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n",
+          "emitted": [
+            {
+              "kind": "question",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q1",
+              "questions": [
+                {
+                  "id": "a",
+                  "header": "Colour",
+                  "question": "Which one?",
+                  "options": [
+                    {
+                      "label": "Red",
+                      "description": "warm"
+                    },
+                    {
+                      "label": "Blue",
+                      "description": ""
+                    }
+                  ],
+                  "isOther": true,
+                  "isSecret": false
+                },
+                {
+                  "id": "question_3",
+                  "header": "",
+                  "question": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "options": [],
+                  "isOther": false,
+                  "isSecret": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call_output\",\"call_id\":\"q1\"}}\n",
+          "emitted": [
+            {
+              "kind": "answered",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "call": "q1"
+            }
+          ]
+        }
+      ]
+    },
+    "question_too_old_at_start": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "initial": true,
+          "append": "{\"timestamp\":\"2026-12-21T03:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-21T03:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t0\"}}\n{\"timestamp\":\"2026-12-21T03:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q0\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n",
+          "emitted": []
+        }
+      ]
+    },
+    "subagent": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-cccccccccccc\",\"cwd\":\"/work/demo-project\",\"source\":{\"subagent\":{\"thread_spawn\":{\"parent_thread_id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"depth\":1}}}}}\n{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"c1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            },
+            {
+              "kind": "child",
+              "parent": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "child": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "turn": "c1",
+              "phase": "start",
+              "at_ms_after_now": 3000
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c1\",\"arguments\":\"{}\"}}\n",
+          "emitted": [
+            {
+              "kind": "child",
+              "parent": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "child": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "turn": "c1",
+              "phase": "activity",
+              "at_ms_after_now": 4000
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:42.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"agent_reasoning\",\"text\":\"secret thought\"}}\n",
+          "emitted": [
+            {
+              "kind": "child",
+              "parent": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "child": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "turn": "c1",
+              "phase": "activity",
+              "at_ms_after_now": 4000
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:43.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"request_user_input\",\"call_id\":\"q1\",\"arguments\":\"{\\\"questions\\\":[{\\\"id\\\":\\\"a\\\",\\\"header\\\":\\\"  Colour\\\\n \\\",\\\"question\\\":\\\"Which  one?\\\",\\\"options\\\":[{\\\"label\\\":\\\"Red\\\",\\\"description\\\":\\\"warm\\\"},{\\\"label\\\":\\\" \\\"},{\\\"label\\\":\\\"Blue\\\"},{\\\"label\\\":\\\"Lost\\\"}],\\\"isOther\\\":true},{\\\"question\\\":\\\"\\\"},{\\\"question\\\":\\\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\\"},{\\\"question\\\":\\\"a fourth is dropped\\\"}]}\"}}\n",
+          "emitted": []
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:44.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"c1\"}}\n",
+          "emitted": [
+            {
+              "kind": "child",
+              "parent": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "child": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "turn": "c1",
+              "phase": "stop",
+              "at_ms_after_now": 6000
+            },
+            {
+              "kind": "answered",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "call": "q1"
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "idle",
+              "event": "event_msg:task_complete",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:44.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"exec_command_end\",\"call_id\":\"late\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "working",
+              "event": "event_msg:exec_command_end",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:45.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"c2\"}}\n",
+          "emitted": [
+            {
+              "kind": "child",
+              "parent": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "child": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "turn": "c2",
+              "phase": "start",
+              "at_ms_after_now": 7000
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-cccccccccccc.jsonl",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:46.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"turn_aborted\",\"turn_id\":\"c2\"}}\n",
+          "emitted": [
+            {
+              "kind": "child",
+              "parent": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "child": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "turn": "c2",
+              "phase": "stop",
+              "at_ms_after_now": 8000
+            },
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-cccccccccccc",
+              "state": "idle",
+              "event": "event_msg:turn_aborted",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:47.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "event_msg:task_complete",
+              "folder": "demo-project",
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "other_helper_threads": {
+      "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
+      "started_ms_before_now": 500,
+      "now_ms": 1797914678180,
+      "steps": [
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":{\"subagent\":\"review\"}}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "session_meta",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "thinking",
+              "event": "event_msg:task_started",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"shell\",\"call_id\":\"c1\",\"arguments\":\"{}\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "working",
+              "event": "response_item:function_call",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
+            }
+          ]
+        },
+        {
+          "append": "{\"timestamp\":\"2026-12-22T04:44:41.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "emitted": [
+            {
+              "kind": "state",
+              "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+              "state": "idle",
+              "event": "event_msg:task_complete",
+              "folder": "demo-project",
+              "headless": true,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         }
@@ -312,33 +1534,45 @@
     "a_line_in_two_pieces": {
       "file": "rollout-2026-12-21T10-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl",
       "started_ms_before_now": 500,
-      "now_ms": 1797879096552,
+      "now_ms": 1797914678180,
       "steps": [
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:36.552Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:38.180Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"cwd\":\"/work/demo-project\",\"originator\":\"codex_cli_rs\",\"source\":\"cli\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "session_meta",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51",
+          "append": "{\"timestamp\":\"2026-12-22T04:44",
           "emitted": []
         },
         {
-          "append": ":37.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
+          "append": ":39.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "thinking",
               "event": "event_msg:task_started",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         },
@@ -347,14 +1581,20 @@
           "emitted": []
         },
         {
-          "append": "{\"timestamp\":\"2026-12-21T18:51:38.552Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
+          "append": "{\"timestamp\":\"2026-12-22T04:44:40.180Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"t1\"}}\n",
           "emitted": [
             {
+              "kind": "state",
               "session": "codex:0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
               "state": "idle",
               "event": "event_msg:task_complete",
               "folder": "demo-project",
-              "headless": false
+              "headless": false,
+              "details": {
+                "title": null,
+                "context": null,
+                "plan": null
+              }
             }
           ]
         }

@@ -8,7 +8,7 @@ mod report;
 mod runtime;
 
 pub use ingress::{Ingress, Origin};
-pub use permission::{Asked, Permission, Reply};
+pub use permission::{Asked, Permission, Reply, next_id};
 pub use report::{Report, Tmux};
 
 use http::{Request, Route, Status};

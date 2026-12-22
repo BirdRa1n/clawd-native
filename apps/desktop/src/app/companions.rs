@@ -124,7 +124,11 @@ fn facts(views: &[clawd_core::SessionView]) -> Vec<Session> {
             let is_notice = event.as_deref() == Some("Notification");
             Session {
                 agent: view.agent.clone(),
-                state: view.state.name().into(),
+                state: if view.helpers > 0 {
+                    State::Juggling.name().into()
+                } else {
+                    view.state.name().into()
+                },
                 headless: view.headless,
                 recent: vec![Recent {
                     event,

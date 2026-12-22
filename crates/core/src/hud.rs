@@ -6,7 +6,7 @@
 //! points; times are the machine's.
 
 use crate::bubble_stack::{Bounds, Edges};
-use crate::{SessionView, State};
+use crate::{Plan, SessionView, State};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const ROW_HEIGHT: f64 = 28.0;
@@ -112,6 +112,8 @@ pub struct Row {
     pub state: Option<Label>,
     pub context: Option<Label>,
     pub elapsed: Option<String>,
+    /// How much of the agent's plan is done, in percent.
+    pub plan: Option<u32>,
 }
 
 /// The lines of the HUD. `sessions` come from [`visible`].
@@ -129,7 +131,8 @@ pub fn rows(
             Row {
                 session: Some(session.id.clone()),
                 dot: dot(session.badge, options),
-                tooltip: if title == full { String::new() } else { full },
+                tooltip: tooltip(session, full, &title, options),
+                plan: session.plan.map(Plan::percent),
                 title,
                 bell: session.badge == Badge::Done && unread.contains(&session.id),
                 state: state_label(session, options),
@@ -158,9 +161,21 @@ pub fn rows(
             state: None,
             context: None,
             elapsed: None,
+            plan: None,
         });
     }
     rows
+}
+
+/// The whole title when it is cut, and the plan.
+fn tooltip(session: &SessionView, full: String, shown: &str, options: &Options) -> String {
+    let title = (full != shown).then_some(full);
+    let plan = session.plan.map(|plan| {
+        let name = if options.portuguese { "Plano" } else { "Plan" };
+        format!("{name} {}/{} · {}%", plan.done, plan.steps, plan.percent())
+    });
+    let parts: Vec<String> = title.into_iter().chain(plan).collect();
+    parts.join(" · ")
 }
 
 /// How many of these sessions get a line of their own.

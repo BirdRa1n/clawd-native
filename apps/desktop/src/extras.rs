@@ -286,9 +286,26 @@ pub fn claude_quota(group: &Value) -> bool {
     let Some(group) = quota::normalize_group(group, &quota::CLAUDE_FIELDS) else {
         return false;
     };
-    let now = now_ms();
     let quotas = json!({ "claudeQuota": quota::group_value(&group) });
-    let outcome = extras.quota.update(None, &quotas, now);
+    account(extras, &quotas)
+}
+
+/// Codex's limits, from its session log. Says whether the ring has something new to show.
+pub fn codex_limits(limits: &Value, spark: bool, at_ms: i64) -> bool {
+    let read = quota::codex_rate_limits(limits, spark, at_ms as f64, now_ms());
+    let Some((provider, group)) = read else {
+        return false;
+    };
+    let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    let quotas = json!({ provider: quota::group_value(&group) });
+    guard
+        .as_mut()
+        .is_some_and(|extras| account(extras, &quotas))
+}
+
+fn account(extras: &mut Extras, quotas: &Value) -> bool {
+    let now = now_ms();
+    let outcome = extras.quota.update(None, quotas, now);
     if !outcome.accepted {
         return false;
     }

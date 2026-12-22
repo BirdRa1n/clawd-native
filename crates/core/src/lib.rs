@@ -39,12 +39,12 @@ pub use gravity::{
     DragSamples, Fall, FallStep, Motion, Wall, Walls, advance_throw, measure_release_velocity,
     spin_rotation, spin_turn_ms, throw_velocity,
 };
-pub use machine::{Machine, SessionView, Snapshot};
+pub use machine::{CODEX_QUESTION, HelperPhase, Machine, SessionView, Snapshot};
 pub use mini::{
     Edge, Entry, Mini, MiniRules, MiniState, Peek, PeekMove, Saved as MiniSaved, Screen, Walk,
 };
 pub use movement::{JUMP_HEIGHT, JUMP_MS, Mover, Path};
 pub use reactions::{Drag, Reaction, ReactionRules, Reactions, Side, Spin};
 pub use roam::{Hold, POINTS_PER_S as ROAM_POINTS_PER_S, Roam, SHORTEST_WALK_MS, Way, roam_target};
-pub use sessions::Limits;
+pub use sessions::{Limits, Plan};
 pub use state::{Shown, State};

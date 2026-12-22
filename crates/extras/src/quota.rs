@@ -191,6 +191,69 @@ pub fn claude_rate_limits(statusline: &Value) -> Option<Group> {
     normalize_group(&Value::Object(out), &CLAUDE_FIELDS)
 }
 
+/// Codex's own limits, from `rate_limits` in its session log, as the original's
+/// `hooks/codex-rate-limits.js`: whose they are, `codexQuota` or `codexSparkQuota`, and the
+/// numbers. `spark` says that the turn uses the model with limits of its own. Limits with a name
+/// not known here are nobody's.
+pub fn codex_rate_limits(
+    limits: &Value,
+    spark: bool,
+    captured_ms: f64,
+    now_ms: f64,
+) -> Option<(&'static str, Group)> {
+    const FIELDS: [&str; 2] = ["codexFiveHour", "codexWeekly"];
+    let limits = limits.as_object()?;
+    let name = |key: &str| match limits.get(key) {
+        None | Some(Value::Null) => Some(String::new()),
+        Some(name) => Some(name.as_str()?.trim().to_lowercase()),
+    };
+    let is_spark = match name("limit_id")?.as_str() {
+        "codex_bengalfox" => true,
+        "codex" => spark,
+        "" => spark || name("limit_name").as_deref() == Some("gpt-5.3-codex-spark"),
+        _ => return None,
+    };
+    let mut out = Map::new();
+    for (key, usual) in [("primary", FIELDS[0]), ("secondary", FIELDS[1])] {
+        let Some(bucket) = limits.get(key).filter(|b| b.is_object()) else {
+            continue;
+        };
+        let used = js::number(bucket.get("used_percent"));
+        if !used.is_finite() {
+            continue;
+        }
+        let mut entry = Map::new();
+        entry.insert("usedPercent".into(), used.into());
+        entry.insert("capturedAt".into(), captured_ms.into());
+        // The window says which limit it is, not its place.
+        let window = js::number(bucket.get("window_minutes"));
+        let mut field = usual;
+        if window.is_finite() && window > 0.0 {
+            entry.insert("windowMinutes".into(), window.into());
+            field = FIELDS[usize::from(window >= 24.0 * 60.0)];
+        }
+        let resets = js::number(bucket.get("resets_at"));
+        let resets = if resets.is_finite() {
+            Some(resets * 1000.0)
+        } else {
+            (bucket.get("resets_in_seconds")).and_then(|s| anchor_relative_reset(s, now_ms))
+        };
+        if let Some(resets) = resets {
+            entry.insert("resetAt".into(), resets.into());
+        }
+        if out.contains_key(field) {
+            field = FIELDS[usize::from(field == FIELDS[0])];
+        }
+        out.insert(field.into(), Value::Object(entry));
+    }
+    let provider = if is_spark {
+        "codexSparkQuota"
+    } else {
+        "codexQuota"
+    };
+    Some((provider, normalize_group(&Value::Object(out), &FIELDS)?))
+}
+
 fn model(statusline: &Value) -> Option<&Value> {
     statusline
         .get("model")

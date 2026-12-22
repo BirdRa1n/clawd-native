@@ -19,6 +19,8 @@ fn session(id: &str, updated_at: u64) -> SessionView {
         folder: None,
         cwd: None,
         context: None,
+        plan: None,
+        helpers: 0,
         badge: Badge::Idle,
         event: String::new(),
         event_at: updated_at,

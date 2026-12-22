@@ -1,13 +1,16 @@
 use crate::codex::{CodexTurns, Turn};
 use crate::focus::Target;
 use crate::hud::Badge;
-use crate::sessions::{Limits, Session, Stale};
+use crate::sessions::{HELPER_TTL, Helper, Limits, Plan, Session, Stale};
 use crate::turns::{Phase, Turns};
 use crate::{ContextUsage, Display, Event, Hint, Rules, Shown, State};
 use std::collections::{BTreeSet, VecDeque};
 
 const MAX_SESSIONS: usize = 20;
 const MAX_ENDED: usize = 20;
+const MAX_HELPERS: usize = 200;
+/// The event of a question that Codex asks in its own window.
+pub const CODEX_QUESTION: &str = "CodexUserInputRequest";
 /// Another stop hook can still refuse the stop, unseen by us.
 const QUIET_BEFORE_COMPLETION: u64 = 2_000;
 
@@ -39,6 +42,9 @@ pub struct SessionView {
     /// The whole path of the folder.
     pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
+    pub plan: Option<Plan>,
+    /// Sessions at work for this one.
+    pub helpers: usize,
     pub badge: Badge,
     /// The last event and when it came; empty for a stop that is not the end yet.
     pub event: String,
@@ -47,6 +53,14 @@ pub struct SessionView {
     pub detached: bool,
     /// Where its terminal is, while it is open.
     pub focus: Option<Target>,
+}
+
+/// What a session that works for another one did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HelperPhase {
+    Start,
+    Activity,
+    Stop,
 }
 
 /// Follows the sessions of all agents and decides what the pet shows. Every method that takes the
@@ -63,6 +77,8 @@ pub struct Machine {
     ended: VecDeque<(String, Option<String>)>,
     do_not_disturb: bool,
     limits: Limits,
+    /// Helpers heard before the session they work for, and that session.
+    early: VecDeque<(String, Helper)>,
     /// Agents that another pet shows: this one does not react to them.
     elsewhere: Vec<String>,
     version: u64,
@@ -79,6 +95,7 @@ impl Machine {
             codex: CodexTurns::default(),
             hidden: VecDeque::new(),
             ended: VecDeque::new(),
+            early: VecDeque::new(),
             elsewhere: Vec::new(),
             do_not_disturb: false,
             limits: Limits::default(),
@@ -155,6 +172,107 @@ impl Machine {
         })
     }
 
+    /// What the agent's log says of a session it already has. Without a title or a context, the
+    /// ones known stay; without a plan, there is none.
+    pub fn on_details(
+        &mut self,
+        id: &str,
+        title: Option<String>,
+        context: Option<ContextUsage>,
+        plan: Option<Plan>,
+    ) {
+        let Some(session) = self.sessions.iter_mut().find(|s| s.id == id) else {
+            return;
+        };
+        let title = title.or_else(|| session.title.clone());
+        let context = context.or(session.context);
+        if (&title, context, plan) != (&session.title, session.context, session.plan) {
+            (session.title, session.context, session.plan) = (title, context, plan);
+            self.version += 1;
+        }
+    }
+
+    /// A session that works for `parent` started a turn, goes on or ended it, as the original's
+    /// `src/codex-subagent-presentation.js`: the parent's own state and times stay as they are.
+    pub fn on_helper(
+        &mut self,
+        parent: &str,
+        id: &str,
+        turn: &str,
+        phase: HelperPhase,
+        now_ms: u64,
+    ) -> Option<Shown> {
+        self.change(now_ms, |machine| {
+            if phase == HelperPhase::Stop {
+                return machine.helper_gone(id, Some(turn), now_ms);
+            }
+            let helper = Helper {
+                id: id.into(),
+                turn: turn.into(),
+                at: now_ms,
+                live: true,
+            };
+            let Some(session) = machine.sessions.iter_mut().find(|s| s.id == parent) else {
+                // An ended session is not helped, and its helpers do not bring it back.
+                if phase == HelperPhase::Start && !machine.ended.iter().any(|(id, _)| id == parent)
+                {
+                    machine.early.retain(|(_, early)| early.id != id);
+                    if machine.early.len() >= MAX_HELPERS {
+                        machine.early.pop_front();
+                    }
+                    machine.early.push_back((parent.into(), helper));
+                }
+                return;
+            };
+            if session.headless {
+                return;
+            }
+            let before = session.live_helpers();
+            let room = session.helpers.len() < MAX_HELPERS;
+            match session.helpers.iter_mut().find(|known| known.id == id) {
+                Some(known) if phase == HelperPhase::Start || known.turn == turn => *known = helper,
+                None if phase == HelperPhase::Start && room => {
+                    session.helpers.push(helper);
+                }
+                _ => return,
+            }
+            session.helped_at = now_ms;
+            if session.live_helpers() != before {
+                machine.version += 1;
+                machine.settle(now_ms);
+            }
+        })
+    }
+
+    /// The helper ended this turn, or for good. The celebration that waited for the last one
+    /// comes now.
+    fn helper_gone(&mut self, id: &str, turn: Option<&str>, now_ms: u64) {
+        let is_it = |helper: &Helper| helper.id == id && turn.is_none_or(|t| t == helper.turn);
+        self.early.retain(|(_, helper)| !is_it(helper));
+        let mut celebrates = false;
+        let mut changed = false;
+        for session in &mut self.sessions {
+            let before = session.helpers.len();
+            session.helpers.retain(|helper| !is_it(helper));
+            if session.helpers.len() == before {
+                continue;
+            }
+            changed = true;
+            session.helped_at = now_ms;
+            if session.live_helpers() == 0 && std::mem::take(&mut session.cue_held) {
+                celebrates |= !self.elsewhere.contains(&session.agent);
+            }
+        }
+        if !changed {
+            return;
+        }
+        self.version += 1;
+        self.settle(now_ms);
+        if celebrates {
+            self.display.request(State::Attention.into(), now_ms);
+        }
+    }
+
     /// The owner no longer follows this agent: its sessions go.
     pub fn forget_agent(&mut self, agent: &str, now_ms: u64) -> Option<Shown> {
         self.change(now_ms, |machine| {
@@ -226,6 +344,8 @@ impl Machine {
             folder: session.folder.clone(),
             cwd: session.cwd.clone(),
             context: session.context,
+            plan: session.plan,
+            helpers: session.live_helpers(),
             badge: session.badge(),
             event: session.event.clone(),
             event_at: session.event_at,
@@ -258,7 +378,10 @@ impl Machine {
     fn next_session_wake(&self) -> Option<(u64, usize)> {
         let wake = |session: &Session| {
             let stale = session.stale(&self.limits).map(|(at, _)| at);
-            [session.completes_at, stale].into_iter().flatten().min()
+            [session.completes_at, stale, session.helper_wake()]
+                .into_iter()
+                .flatten()
+                .min()
         };
         let wakes = self.sessions.iter().enumerate();
         wakes
@@ -301,6 +424,15 @@ impl Machine {
             self.display.request(done, now_ms);
             return;
         }
+        if session.helper_wake().is_some_and(|at| at <= now_ms) {
+            for helper in &mut session.helpers {
+                helper.live &= now_ms <= helper.at + HELPER_TTL;
+            }
+            if session.live_helpers() == 0 {
+                session.cue_held = false;
+            }
+            return self.settle(now_ms);
+        }
         match session.stale(&self.limits) {
             Some((_, Stale::Forget)) => {
                 self.sessions.remove(index);
@@ -334,7 +466,7 @@ impl Machine {
                 .filter(|session| !session.headless && !self.elsewhere.contains(&session.agent))
         };
         let Some(state) = visible()
-            .map(|session| session.state)
+            .map(Session::visual)
             .max_by_key(|state| state.priority())
         else {
             return State::Idle.into();
@@ -342,17 +474,19 @@ impl Machine {
         let rules = self.display.rules();
         // What the latest session with that state says.
         let hint = visible()
-            .filter(|session| state.is_busy() && session.state == state)
+            .filter(|session| state.is_busy() && session.visual() == state)
+            .filter(|session| session.live_helpers() == 0)
             .max_by_key(|session| session.updated_at)
             .and_then(|session| position(&rules.hints, session.hint.as_deref()?));
         let (tiers, count) = match state {
             State::Working | State::Executing => {
-                let busy = visible().filter(|session| session.state.is_busy());
+                let busy = visible().filter(|session| session.visual().is_busy());
                 (&rules.working_tiers, busy.count())
             }
             State::Juggling => {
-                let juggling = visible().filter(|session| session.state == State::Juggling);
-                let count = juggling.map(|session| session.subagents.len().max(1)).sum();
+                let juggling = visible().filter(|session| session.visual() == State::Juggling);
+                let helpers = |session: &Session| session.live_helpers() + session.subagents.len();
+                let count = juggling.map(|session| helpers(session).max(1)).sum();
                 (&rules.juggling_tiers, count)
             }
             _ => (&Vec::new(), 1),
@@ -426,6 +560,9 @@ impl Machine {
             if self.ended.len() >= MAX_ENDED {
                 self.ended.pop_front();
             }
+            if event.agent == "codex" {
+                self.helper_gone(&event.session, None, now_ms);
+            }
             self.ended.push_back((event.session, prompt));
             if elsewhere {
                 return self.settle(now_ms);
@@ -451,8 +588,11 @@ impl Machine {
             && state == State::Attention
             && session.state == State::Idle
             && session.celebrated;
+        if matches!(name, "UserPromptSubmit" | "event_msg:task_started") {
+            session.cue_held = false;
+        }
         let hint = session.hint.take();
-        let outcome = update(
+        let mut outcome = update(
             session,
             &event,
             state,
@@ -469,6 +609,17 @@ impl Machine {
         });
         if outcome == Outcome::Forget {
             self.sessions.remove(index);
+        }
+        let session = self
+            .sessions
+            .get_mut(index)
+            .filter(|_| event.agent == "codex");
+        if let Some(session) = session
+            && outcome == Outcome::Show(State::Attention)
+            && session.live_helpers() > 0
+        {
+            session.cue_held = !already_celebrated;
+            outcome = Outcome::Settle;
         }
         if elsewhere {
             return self.settle(now_ms);
@@ -546,7 +697,16 @@ impl Machine {
                 self.sessions.remove(index);
             }
         }
-        let session = Session::new(&event.session, &event.agent, now_ms);
+        let mut session = Session::new(&event.session, &event.agent, now_ms);
+        let (own, others) = std::mem::take(&mut self.early)
+            .into_iter()
+            .partition(|(parent, _)| *parent == session.id);
+        self.early = others;
+        let own: VecDeque<(String, Helper)> = own;
+        session.helpers = (own.into_iter().map(|(_, helper)| helper))
+            .filter(|helper| !event.headless && now_ms <= helper.at + HELPER_TTL)
+            .collect();
+        session.helped_at = session.helpers.iter().map(|h| h.at).max().unwrap_or(0);
         self.sessions.push(session);
         self.sessions.len() - 1
     }
@@ -643,6 +803,11 @@ fn update(
     }
     // A subagent has a context of its own.
     session.context = event.context.filter(|_| is_main).or(session.context);
+    if name == CODEX_QUESTION {
+        // The turn goes on once the user answers.
+        (session.event, session.event_at) = (name.into(), now_ms);
+        return Outcome::Show(state);
+    }
     // A finishing subagent or a notification is not progress of the turn.
     if !matches!(
         name,

@@ -22,6 +22,33 @@ impl Default for Limits {
     }
 }
 
+/// Steps of the agent's own to-do list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Plan {
+    pub done: u32,
+    pub steps: u32,
+}
+
+impl Plan {
+    pub fn percent(self) -> u32 {
+        (f64::from(self.done) / f64::from(self.steps.max(1)) * 100.0).round() as u32
+    }
+}
+
+/// How long a helper that says nothing still counts, as the original's
+/// `CODEX_LOCAL_WORKING_STALE_FLOOR_MS`.
+pub(crate) const HELPER_TTL: u64 = 20 * 60 * 1000;
+
+/// A session that works for another one (a Codex subagent).
+#[derive(Clone, Debug)]
+pub(crate) struct Helper {
+    pub id: String,
+    pub turn: String,
+    pub at: u64,
+    /// Heard within the limit. A quiet one may still come back with the same turn.
+    pub live: bool,
+}
+
 /// What to do with a session that went quiet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Stale {
@@ -64,6 +91,12 @@ pub(crate) struct Session {
     pub folder: Option<String>,
     pub cwd: Option<String>,
     pub context: Option<ContextUsage>,
+    pub plan: Option<Plan>,
+    pub helpers: Vec<Helper>,
+    /// When a helper was last heard: the session is not quiet until then.
+    pub helped_at: u64,
+    /// Its turn ended while helpers still work: the celebration waits for them.
+    pub cue_held: bool,
     /// The last event, for the HUD: empty for a stop that is not the end yet.
     pub event: String,
     pub event_at: u64,
@@ -97,6 +130,10 @@ impl Session {
             folder: None,
             cwd: None,
             context: None,
+            plan: None,
+            helpers: Vec::new(),
+            helped_at: 0,
+            cue_held: false,
             event: String::new(),
             event_at: now_ms,
         }
@@ -107,8 +144,33 @@ impl Session {
         match self.event.as_str() {
             _ if self.state != State::Idle => Badge::Running,
             "StopFailure" | "PostToolUseFailure" | "ApiError" => Badge::Interrupted,
-            "Stop" => Badge::Done,
+            "Stop" | "event_msg:task_complete" => Badge::Done,
             _ => Badge::Idle,
+        }
+    }
+
+    pub fn live_helpers(&self) -> usize {
+        self.helpers.iter().filter(|helper| helper.live).count()
+    }
+
+    /// When the first of them has been quiet for too long.
+    pub fn helper_wake(&self) -> Option<u64> {
+        (self.helpers.iter())
+            .filter(|helper| helper.live)
+            .map(|helper| helper.at + HELPER_TTL + 1)
+            .min()
+    }
+
+    /// The state for the pet: with helpers at work, the session is juggling.
+    pub fn visual(&self) -> State {
+        let strong = matches!(
+            self.state,
+            State::Notification | State::Sweeping | State::Error
+        );
+        if self.live_helpers() > 0 && !strong {
+            State::Juggling
+        } else {
+            self.state
         }
     }
 
@@ -123,6 +185,9 @@ impl Session {
 
     /// When the silence limit ends and what happens then, if nothing changes.
     pub fn stale(&self, limits: &Limits) -> Option<(u64, Stale)> {
+        if self.live_helpers() > 0 {
+            return None;
+        }
         // The app may be open for days: it does not vouch for one conversation.
         let alive = !self.desktop && (self.agent_pid.is_some() || self.has_source());
         let (limit, action) = if self.state.is_busy() {
@@ -138,7 +203,7 @@ impl Session {
         } else {
             (limits.idle?, Stale::Forget)
         };
-        Some((self.updated_at + limit + 1, action))
+        Some((self.updated_at.max(self.helped_at) + limit + 1, action))
     }
 
     fn has_source(&self) -> bool {

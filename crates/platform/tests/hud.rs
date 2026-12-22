@@ -52,6 +52,7 @@ fn main() {
         state: label("Handling tools", Tone::Working),
         context: label("90%", Tone::Hot),
         elapsed: Some("4m 59s ago".into()),
+        plan: Some(40),
     };
     let rows = [row("fix the login…"), row("clawd-native")];
 

@@ -2,7 +2,7 @@
 //! `tools/record-codex-turns.cjs`, and the pet's answer to them.
 
 use clawd_core::codex::{CodexTurns, Turn};
-use clawd_core::{Event, Machine, Rules, State};
+use clawd_core::{CODEX_QUESTION, Event, HelperPhase, Machine, Plan, Rules, State};
 use serde_json::Value;
 
 fn event(step: &Value) -> Event {
@@ -130,4 +130,104 @@ fn a_codex_subagent_works_out_of_sight() {
         1_000,
     );
     assert_ne!(stop.map(|shown| shown.state), Some(State::Attention));
+}
+
+fn machine_with_parent() -> Machine {
+    let mut machine = Machine::new(Rules::default(), 0);
+    machine.on_event(
+        Event::new("codex", "p", "event_msg:task_started", State::Thinking),
+        0,
+    );
+    machine
+}
+
+#[test]
+fn a_session_with_helpers_juggles_and_celebrates_after_the_last() {
+    let mut machine = machine_with_parent();
+    machine.on_helper("p", "c1", "t1", HelperPhase::Start, 1_000);
+    machine.on_helper("p", "c2", "t2", HelperPhase::Start, 1_100);
+    machine.tick(5_000);
+    assert_eq!(machine.shown().state, State::Juggling);
+    let snapshot = machine.snapshot();
+    assert_eq!(snapshot.sessions[0].helpers, 2);
+    assert_eq!(
+        snapshot.sessions[0].state,
+        State::Thinking,
+        "its own state stays"
+    );
+    // The parent ends first: nothing to celebrate yet.
+    machine.on_event(
+        Event::new("codex", "p", "event_msg:task_complete", State::Attention),
+        6_000,
+    );
+    machine.on_helper("p", "c1", "t1", HelperPhase::Stop, 7_000);
+    machine.on_helper("p", "c2", "another", HelperPhase::Stop, 7_100);
+    machine.tick(10_000);
+    assert_eq!(machine.shown().state, State::Juggling);
+    machine.on_helper("p", "c2", "t2", HelperPhase::Stop, 11_000);
+    assert_eq!(machine.shown().state, State::Attention);
+    machine.tick(30_000);
+    assert_eq!(machine.shown().state, State::Idle);
+}
+
+#[test]
+fn a_quiet_helper_stops_counting_and_can_come_back() {
+    let mut machine = machine_with_parent();
+    machine.on_helper("p", "c", "t", HelperPhase::Start, 0);
+    machine.tick(15 * 60_000);
+    assert_eq!(
+        machine.snapshot().sessions[0].helpers,
+        1,
+        "past the busy limit"
+    );
+    machine.tick(21 * 60_000);
+    assert_eq!(machine.snapshot().sessions[0].helpers, 0);
+    machine.on_helper("p", "c", "other", HelperPhase::Activity, 21 * 60_000 + 1);
+    assert_eq!(machine.snapshot().sessions[0].helpers, 0);
+    machine.on_helper("p", "c", "t", HelperPhase::Activity, 21 * 60_000 + 2);
+    assert_eq!(machine.snapshot().sessions[0].helpers, 1);
+}
+
+#[test]
+fn helpers_wait_for_their_session_and_end_with_it() {
+    let mut machine = Machine::new(Rules::default(), 0);
+    machine.on_helper("p", "c", "t", HelperPhase::Start, 0);
+    assert!(machine.snapshot().sessions.is_empty());
+    let start = || Event::new("codex", "p", "SessionStart", State::Idle);
+    machine.on_event(start(), 100);
+    assert_eq!(machine.snapshot().sessions[0].helpers, 1);
+    // The helper's own end counts as a stop.
+    machine.on_event(Event::new("codex", "c", "SessionEnd", State::Sleeping), 200);
+    assert_eq!(machine.snapshot().sessions[0].helpers, 0);
+    machine.on_event(Event::new("codex", "p", "SessionEnd", State::Sleeping), 300);
+    machine.on_helper("p", "d", "t", HelperPhase::Start, 400);
+    machine.on_event(start(), 500);
+    assert_eq!(machine.snapshot().sessions[0].helpers, 0);
+}
+
+#[test]
+fn details_change_nothing_else() {
+    let mut machine = machine_with_parent();
+    let steps = Plan { done: 1, steps: 3 };
+    let plan = Some(steps);
+    machine.on_details("missing", Some("x".into()), None, plan);
+    assert_eq!(machine.snapshot().sessions.len(), 1);
+    machine.on_details("p", Some("A title".into()), None, plan);
+    let version = machine.version();
+    machine.on_details("p", None, None, plan);
+    assert_eq!(machine.version(), version, "nothing new");
+    let view = &machine.snapshot().sessions[0];
+    assert_eq!((view.title.as_deref(), view.plan), (Some("A title"), plan));
+    assert_eq!((view.state, steps.percent()), (State::Thinking, 33));
+    machine.on_details("p", None, None, None);
+    assert_eq!(machine.snapshot().sessions[0].plan, None);
+}
+
+#[test]
+fn a_question_calls_and_the_turn_goes_on() {
+    let mut machine = machine_with_parent();
+    let question = Event::new("codex", "p", CODEX_QUESTION, State::Notification);
+    machine.on_event(question, 5_000);
+    assert_eq!(machine.shown().state, State::Notification);
+    assert_eq!(machine.snapshot().sessions[0].state, State::Thinking);
 }

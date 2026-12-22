@@ -1,6 +1,6 @@
 # Continue here
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ## Status
 
@@ -18,7 +18,7 @@
 - [ ] Stage 9 on macOS (SSH): see the [finishing plan](docs/finish-plan.md)
 - [ ] Stages 6 and 11 (Windows, Linux): after macOS is complete
 
-**Next action:** the owner tries [stage 9](docs/stages/stage-09.md) (SSH, built on 2026-12-21) with a real computer. Then the gaps that remain in [stage 7](docs/stages/stage-07.md) (Antigravity, Hermes Agent and DeepSeek Harness installers, Codex log reader), [stage 8](docs/stages/stage-08.md) and [stage 10](docs/stages/stage-10.md) (official catalog, Footprints grid). [Stage 5](docs/stages/stage-05.md) waits for the owner's checks and `main` for their OK; the app is packaged with `packaging/macos.sh` ([stage 12](docs/stages/stage-12.md)). Still open from them: the memory the Settings window leaves (26 to 32 MB after closing, and 25 for the Dashboard, against a limit of 23), and what [tasks 5 and 6](docs/stages/stage-05.md) list as not done or not tested. Stages 7, 8 and 10 are merged into `stage-05`. After stage 5, the gaps listed in the three stage files, then stage 9. `main` stays at stage 4 until stage 5 is accepted.
+**Next action:** the owner tries [stage 9](docs/stages/stage-09.md) (SSH, built on 2026-12-21) with a real computer. Then the gaps that remain in [stage 7](docs/stages/stage-07.md) (Antigravity, Hermes Agent and DeepSeek Harness installers), [stage 8](docs/stages/stage-08.md) and [stage 10](docs/stages/stage-10.md) (official catalog, Footprints grid). [Stage 5](docs/stages/stage-05.md) waits for the owner's checks and `main` for their OK; the app is packaged with `packaging/macos.sh` ([stage 12](docs/stages/stage-12.md)). Still open from them: the memory the Settings window leaves (26 to 32 MB after closing, and 25 for the Dashboard, against a limit of 23), and what [tasks 5 and 6](docs/stages/stage-05.md) list as not done or not tested. Stages 7, 8 and 10 are merged into `stage-05`. After stage 5, the gaps listed in the three stage files, then stage 9. `main` stays at stage 4 until stage 5 is accepted.
 
 Before that: stages 3 and 4 are merged into `main`. In [stage 4](docs/stages/stage-04.md) tasks 1 to 9 are done (permission bubble, questions and plans, stack, automation, HUD and badge, terminal focus, menus with meeting mode and keep-awake, global shortcuts) and tested with `curl` and unit tests. To try them with a real Claude Code session, the owner chooses *Repair Claude Code Hooks* in the pet's menu (it adds the original's blocking `PermissionRequest` HTTP hook, and the names the HUD shows), then runs something that needs permission; a click on the pet opens the HUD, and a click on one of its rows or on *Go to Terminal* brings that session's terminal forward. The menus are now grouped as the original's and in Portuguese; meeting mode follows the original (a timed hide with Do Not Disturb, not camera or microphone detection). Global shortcuts as the original: ⌘⇧⌥C shows or hides the pet, ⌘⇧Y and ⌘⇧N allow or deny the newest tool bubble while one is on screen. Left for the owner (stage 4, task 9, step 3): allow, deny, a question and a plan with a real Claude Code session, and the menus by hand; a Claude Code started from an agent session cannot sign in, so it cannot be done from here. [Stage 5](docs/stages/stage-05.md) (the screens) started on branch `stage-05`: the screens are native AppKit windows described by a new `ui` crate, and a new `settings` crate holds the original's schema. Task 1 (the settings engine) is done: the settings file now uses the original's 124 keys and rules, and a file of an earlier build is renamed once on load. Task 2 is done: the `ui` crate describes the eight tabs of this version with the original's words in English and pt-BR, and gives every other key a reason. On 2026-12-21 the owner asked to finish the project on macOS in one go, with full freedom: the order and the parallel sessions are in the [finishing plan](docs/finish-plan.md). The owner asked (2026-12-20) to carry on through stage 5, creating branches, committing, merging and pushing along the way. Still open: a second display was never tested here, and the file chooser of *Import Theme…* was not driven by hand. Still open from stage 2: when the owner removes the hooks, compare `settings.json` with the earlier copy ([stage 2](docs/stages/stage-02.md), task 6, step 5).
 
@@ -90,7 +90,7 @@ To try it without touching your own settings, start it with another home folder 
 
 - Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
 - A real `/design` command in Claude Code, and a GIF theme on the owner's screen (not mentioned in their report).
-- Codex: nothing is built yet (stage 2b, on hold).
+- Codex: hooks, approvals and the log reader are built, but nothing was tried with the real Codex.
 - `claude --version` from a terminal install: this Mac only has the version inside the desktop app.
 
 ## Log
@@ -141,6 +141,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-21 | Stage 9 built: SSH profiles, tunnel, guarded way in, hooks installed there, Settings tab. Tested against a temporary `sshd` on this Mac; not with another computer. Full check: 697 Rust tests pass, `frame_clock` too with the screen on |
 | 2026-12-22 | Doctor tab with repairs, bubbles that say which tool and computer ask, permissions through Telegram and Feishu with bubbles off, reasons on remote cards, sessions of a lost SSH computer forgotten |
 | 2026-12-22 | Extra pets: a window for each, with its theme, size and tools, and their Settings tab; the main pet leaves their tools alone. 12 MB with none, 14 with two. Full check: 705 Rust tests pass |
+| 2026-12-22 | The Codex log reader follows subagents, questions, plans, context, titles and limits, replayed against the original's and driven with invented logs; not tried with the real Codex. Full check: 713 Rust tests pass |
 
 ## Known small problems
 

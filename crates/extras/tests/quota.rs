@@ -63,6 +63,18 @@ fn claude_status_line() {
 }
 
 #[test]
+fn codex_session_log() {
+    for case in cases("quota")["codexLimits"].as_array().unwrap() {
+        let now = 1_700_000_000_000.0;
+        let got = quota::codex_rate_limits(&case["limits"], case["spark"] == true, now, now);
+        let got = opt(got.map(|(provider, group)| {
+            serde_json::json!({ "providerKey": provider, "quota": quota::group_value(&group) })
+        }));
+        assert_same(&got, &case["output"], &case["limits"].to_string());
+    }
+}
+
+#[test]
 fn account_store_stories() {
     for story in cases("quota")["stories"].as_array().unwrap() {
         let name = story["name"].as_str().unwrap();

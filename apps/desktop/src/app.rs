@@ -1478,6 +1478,11 @@ impl App {
                 self.channels.finish(id, false);
             }
         }
+        self.bubbles_changed();
+    }
+
+    /// The bubbles that wait changed: they take their places, and the HUD and pets hear of it.
+    fn bubbles_changed(&self) {
         self.update_hud();
         self.place_bubbles();
         self.sync_companions();
@@ -1488,9 +1493,7 @@ impl App {
             self.channels.finish(id, true);
         }
         let terminal = self.permissions.borrow_mut().choose(id, choice);
-        self.update_hud();
-        self.place_bubbles();
-        self.sync_companions();
+        self.bubbles_changed();
         if let Some(session) = terminal {
             self.focus_session(&session);
         }
@@ -2280,6 +2283,10 @@ fn receive(
     event.muted = !tools::alerts(&event.agent);
     tools::heard(&event);
     with_app(remote, move |app| {
+        // The questions of a session that ended have nobody to answer to.
+        if event.agent == "codex" && event.name == "SessionEnd" {
+            app.codex_answered(&event.session, None);
+        }
         app.update(|machine, now| machine.on_event(event, now));
     });
 }

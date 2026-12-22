@@ -115,8 +115,16 @@ pub fn context(
 }
 
 /// What the original calls an event of an agent; its own name when it has no word for it.
+pub fn plan(lang: Lang, done: u32, steps: u32, percent: u32) -> String {
+    say(lang, "codexPlanProgress")
+        .replace("{completed}", &done.to_string())
+        .replace("{total}", &steps.to_string())
+        .replace("{percent}", &percent.to_string())
+}
+
 pub fn event(lang: Lang, name: &str) -> String {
     let key = match name {
+        "event_msg:task_complete" => "eventLabelStop".into(),
         "UserPromptExpansion" => "eventLabelUserPromptSubmit".into(),
         name => format!("eventLabel{name}"),
     };

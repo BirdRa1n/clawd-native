@@ -30,6 +30,8 @@ mod code {
     pub const ANSWER: usize = 1;
     pub const APPROVE: usize = 2;
     pub const FEEDBACK: usize = 3;
+    /// Seen; nothing is sent.
+    pub const SEEN: usize = 4;
 }
 
 /// What the owner did in a bubble.
@@ -82,7 +84,7 @@ struct Waiting {
     id: u64,
     since: Instant,
     request: Request,
-    /// `None` once answered.
+    /// `None` once answered, and for what is only told (see [`Permissions::tell`]).
     reply: Option<Reply>,
     bubble: Shown,
     /// Its bubble is on screen now.
@@ -250,6 +252,58 @@ impl Permissions {
             }
         }
         route
+    }
+
+    /// Shows a question that only the agent's own window can answer: it has no way back, so
+    /// nothing done here is an answer. The same question again takes the place of its bubble.
+    /// `can_go` says that the window where the agent runs is known.
+    pub fn tell(
+        &mut self,
+        mtm: MainThreadMarker,
+        (session, call): (&str, String),
+        questions: &[agents::codex_log::Question],
+        can_go: bool,
+        portuguese: bool,
+        on_choice: impl Fn(u64, Picked) + 'static,
+    ) {
+        self.told_enough(session, Some(&call));
+        let id = server::next_id();
+        let pages = told_pages(questions, can_go, portuguese);
+        self.waiting.push(Waiting {
+            id,
+            since: Instant::now(),
+            request: Request {
+                event: None,
+                agent: Some("codex".into()),
+                session: session.into(),
+                // Neither the shortcuts nor the time limit are for questions.
+                tool: "AskUserQuestion".into(),
+                input: serde_json::Value::Object(serde_json::Map::new()),
+                exact_input: false,
+                tool_use: Some(call),
+                suggestions: Vec::new(),
+            },
+            reply: None,
+            bubble: Shown::Form(Form::new(mtm, &pages, move |result| {
+                on_choice(id, Picked::Form(result))
+            })),
+            on_screen: false,
+        });
+    }
+
+    /// Closes the bubbles of [`Self::tell`] for this question, or for all of the session.
+    pub fn told_enough(&mut self, session: &str, call: Option<&str>) -> bool {
+        let before = self.waiting.len();
+        self.waiting.retain(|waiting| {
+            let told = waiting.reply.is_none() && waiting.request.session == session;
+            let same = call.is_none_or(|call| waiting.request.tool_use.as_deref() == Some(call));
+            let goes = told && same;
+            if goes {
+                waiting.bubble.close();
+            }
+            !goes
+        });
+        before != self.waiting.len()
     }
 
     /// Whether a request that gets no bubble may still go to the channels: only bubbles are off,
@@ -638,6 +692,73 @@ fn question_pages(asked: &[Question], rules: &Rules) -> Vec<FormPage> {
         .collect()
 }
 
+/// One page per question of Codex, to read: the options are not buttons.
+fn told_pages(
+    asked: &[agents::codex_log::Question],
+    can_go: bool,
+    portuguese: bool,
+) -> Vec<FormPage> {
+    let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
+    let count = asked.len();
+    (asked.iter().enumerate())
+        .map(|(at, question)| {
+            let mut caption = pick("Codex Needs Input", "O Codex precisa de resposta");
+            if count > 1 {
+                caption = format!("{caption} · {} / {count}", at + 1);
+            }
+            let mut items = vec![FormItem::Caption(caption)];
+            if !question.header.is_empty() {
+                items.push(FormItem::Title(question.header.clone()));
+            }
+            items.push(FormItem::Text(question.question.clone()));
+            let options = (question.options.iter()).map(|(label, description)| {
+                if description.is_empty() {
+                    format!("• {label}")
+                } else {
+                    format!("• {label}: {description}")
+                }
+            });
+            let other = (question.other).then(|| pick("• Other", "• Outra"));
+            let options: Vec<String> = options.chain(other).collect();
+            if !options.is_empty() {
+                items.push(FormItem::Text(options.join("\n")));
+            }
+            items.push(FormItem::Caption(pick(
+                "Choose or type your answer in Codex.",
+                "Escolha ou digite a resposta no Codex.",
+            )));
+            let plain = |title, action| button(title, action, FormNeeds::Nothing, false);
+            let mut steps = Vec::new();
+            if at > 0 {
+                steps.push(plain(pick("Back", "Voltar"), FormAction::Page(at - 1)));
+            }
+            if at + 1 < count {
+                steps.push(plain(pick("Next", "Avançar"), FormAction::Page(at + 1)));
+            }
+            if !steps.is_empty() {
+                items.push(FormItem::Buttons(steps));
+            }
+            let seen = FormAction::Finish(code::SEEN);
+            let mut last = vec![button(
+                pick("Got it", "Entendi"),
+                seen,
+                FormNeeds::Nothing,
+                !can_go,
+            )];
+            if can_go {
+                last.push(button(
+                    pick("Go to Codex", "Ir para o Codex"),
+                    FormAction::Finish(code::TERMINAL),
+                    FormNeeds::Nothing,
+                    true,
+                ));
+            }
+            items.push(FormItem::Buttons(last));
+            FormPage { items }
+        })
+        .collect()
+}
+
 /// The plan with Approve, and a second page to say what should change.
 fn plan_pages(request: &Request, rules: &Rules) -> Vec<FormPage> {
     let portuguese = rules.portuguese;
@@ -793,6 +914,41 @@ mod tests {
         let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
         let request = Request::parse(body).unwrap();
         assert!(held(&request, &rules(Mode::Off, true, String::new())).is_none());
+    }
+
+    #[test]
+    fn a_codex_question_is_only_told() {
+        let question = |options: Vec<(String, String)>| agents::codex_log::Question {
+            header: "Colour".into(),
+            question: "Which one?".into(),
+            options,
+            other: true,
+        };
+        let options = vec![
+            ("Red".into(), "warm".into()),
+            ("Blue".into(), String::new()),
+        ];
+        let pages = told_pages(&[question(options), question(Vec::new())], true, false);
+        assert_eq!(pages.len(), 2);
+        let nowhere = told_pages(&[question(Vec::new())], false, false);
+        assert!(!format!("{nowhere:?}").contains("Go to Codex"));
+        let text = format!("{:?}", pages[0].items);
+        assert!(text.contains("• Red: warm\\n• Blue\\n• Other"), "{text}");
+        for page in &pages {
+            for item in &page.items {
+                assert!(!matches!(
+                    item,
+                    FormItem::Options { .. } | FormItem::Field { .. }
+                ));
+                let FormItem::Buttons(buttons) = item else {
+                    continue;
+                };
+                assert!(buttons.iter().all(|button| matches!(
+                    button.action,
+                    FormAction::Page(_) | FormAction::Finish(code::SEEN | code::TERMINAL)
+                )));
+            }
+        }
     }
 
     #[test]

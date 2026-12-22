@@ -11,6 +11,7 @@ const upstream = path.resolve(process.argv[2] || "../clawd-on-desk");
 const need = (file) => require(path.join(upstream, file));
 const { normalizeQuotaBucket, normalizeQuotaGroup, anchorRelativeResetAt } = need("hooks/quota-bucket.js");
 const claude = need("hooks/claude-rate-limits.js");
+const codex = need("hooks/codex-rate-limits.js");
 const { isDrawableBalanceBucket } = need("src/quota-balance.js");
 const { createAccountQuotaStore } = need("src/state-account-quota.js");
 const { createQuotaAlerts, normalizeQuotaAlertThresholds } = need("src/quota-alerts.js");
@@ -40,6 +41,20 @@ const anchors = [[30, 1700000000000], [29.6, 1700000012345], [-30, 1700000000000
 const balances = [null, { amount: 1, baseline: 2, currency: "USD" }, { amount: 1, baseline: 2 }, { amount: -1, baseline: 2, currency: "CNY" },
   { amount: 1, baseline: NaN, currency: "CNY" }, { amount: 0, baseline: 0, currency: "CNY" }]
   .map((input) => ({ input, output: isDrawableBalanceBucket(input) }));
+
+// ── Codex's limits, from its session log ──
+const FIVE = { used_percent: 12, window_minutes: 300, resets_at: 1800000000 };
+const WEEK = { used_percent: 40.6, window_minutes: 10080, resets_at: 1800500000 };
+const SPARK = codex.CODEX_SPARK_QUOTA_PROVIDER;
+const codexLimits = [
+  [null], ["x"], [{}], [{ primary: FIVE, secondary: WEEK }], [{ limit_id: "codex", primary: FIVE }],
+  [{ limit_id: "codex", primary: WEEK }], [{ primary: FIVE, secondary: { ...FIVE, used_percent: 90 } }],
+  [{ primary: WEEK, secondary: { ...WEEK, used_percent: 90 } }], [{ primary: { used_percent: 5 }, secondary: { used_percent: 6 } }],
+  [{ primary: { used_percent: 5, resets_in_seconds: 90 } }], [{ primary: { used_percent: "x" }, secondary: 5 }],
+  [{ limit_id: "codex_bengalfox", primary: FIVE }], [{ limit_id: " Codex ", primary: FIVE }, SPARK], [{ limit_id: "another", primary: FIVE }],
+  [{ limit_id: 5, primary: FIVE }], [{ limit_name: "gpt-5.3-codex-spark", primary: FIVE }], [{ primary: FIVE }, SPARK],
+].map(([limits, hint]) => ({ limits, spark: hint === SPARK, output: codex.resolveCodexRateLimitReport({ rate_limits: limits },
+  { nowMs: 1700000000000, capturedAt: 1700000000000, providerHint: hint }) }));
 
 // ── Claude's statusline ──
 const STATUSLINES = [
@@ -258,6 +273,6 @@ for (let i = 0; i < 120; i += 1) {
 const target = path.resolve(__dirname, "../crates/extras/tests/cases/quota.json");
 fs.mkdirSync(path.dirname(target), { recursive: true });
 fs.writeFileSync(target, JSON.stringify({
-  buckets, groups, anchors, balances, statuslines, stories, alerts, thresholds, coins, labels, severities, bounds,
+  buckets, groups, anchors, balances, codexLimits, statuslines, stories, alerts, thresholds, coins, labels, severities, bounds,
 }, null, 1) + "\n");
 console.log(`${buckets.length} buckets, ${statuslines.length} statuslines, ${stories.length} store stories, ${alerts.length} alert stories, ${bounds.length} ring bounds`);

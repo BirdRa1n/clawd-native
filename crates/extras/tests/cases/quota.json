@@ -350,6 +350,327 @@
    "output": true
   }
  ],
+ "codexLimits": [
+  {
+   "limits": null,
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": "x",
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {},
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    },
+    "secondary": {
+     "used_percent": 40.6,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 41,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 40.6,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexWeekly": {
+      "usedPercent": 41,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    },
+    "secondary": {
+     "used_percent": 90,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 90,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 40.6,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    },
+    "secondary": {
+     "used_percent": 90,
+     "window_minutes": 10080,
+     "resets_at": 1800500000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 90,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 41,
+      "windowMinutes": 10080,
+      "resetAt": 1800500000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 5
+    },
+    "secondary": {
+     "used_percent": 6
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 5,
+      "capturedAt": 1700000000000
+     },
+     "codexWeekly": {
+      "usedPercent": 6,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 5,
+     "resets_in_seconds": 90
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 5,
+      "resetAt": 1700000100000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": "x"
+    },
+    "secondary": 5
+   },
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "limit_id": "codex_bengalfox",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": " Codex ",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": true,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "limit_id": "another",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "limit_id": 5,
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": null
+  },
+  {
+   "limits": {
+    "limit_name": "gpt-5.3-codex-spark",
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": false,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  },
+  {
+   "limits": {
+    "primary": {
+     "used_percent": 12,
+     "window_minutes": 300,
+     "resets_at": 1800000000
+    }
+   },
+   "spark": true,
+   "output": {
+    "providerKey": "codexSparkQuota",
+    "quota": {
+     "codexFiveHour": {
+      "usedPercent": 12,
+      "windowMinutes": 300,
+      "resetAt": 1800000000000,
+      "capturedAt": 1700000000000
+     }
+    }
+   }
+  }
+ ],
  "statuslines": [
   {
    "input": null,

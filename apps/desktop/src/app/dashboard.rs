@@ -456,6 +456,9 @@ fn card(lang: Lang, slot: Slot, now: u64) -> Card {
             ago(session.event_at),
         ));
     }
+    if let Some(plan) = session.plan {
+        lines.push(words::plan(lang, plan.done, plan.steps, plan.percent()));
+    }
     if let Some(usage) = &session.context {
         lines.extend(words::context(lang, usage.used, usage.limit, usage.percent));
     }
@@ -491,7 +494,7 @@ fn tag(id: &str) -> String {
 mod tests {
     use super::*;
     use clawd_core::focus::Target;
-    use clawd_core::{ContextUsage, State};
+    use clawd_core::{ContextUsage, Plan, State};
 
     fn session() -> SessionView {
         SessionView {
@@ -508,6 +511,8 @@ mod tests {
                 limit: Some(200_000),
                 percent: Some(25),
             }),
+            plan: Some(Plan { done: 1, steps: 4 }),
+            helpers: 0,
             badge: Badge::Running,
             event: "PreToolUse".into(),
             event_at: 60_000,
@@ -529,10 +534,11 @@ mod tests {
             (shown.tag.as_str(), shown.initials.as_str()),
             ("#123", "CC")
         );
-        assert_eq!(shown.lines.len(), 4);
+        assert_eq!(shown.lines.len(), 5);
         assert_eq!(shown.lines[0], "Claude Code · Running · 2m ago");
         assert_eq!(shown.lines[1], "/work/project");
-        assert_eq!(shown.lines[3], "Context: 50,000 / 200,000 (25%)");
+        assert_eq!(shown.lines[3], "Plan 1/4 · 25%");
+        assert_eq!(shown.lines[4], "Context: 50,000 / 200,000 (25%)");
         assert_eq!(shown.button.unwrap().action, CardAction::Focus);
     }
 
@@ -542,6 +548,7 @@ mod tests {
         session.focus = None;
         session.event.clear();
         session.context = None;
+        session.plan = None;
         let shown = live(&session, Lang::Portuguese);
         assert_eq!(shown.button.unwrap().action, CardAction::OpenFolder);
         assert_eq!(shown.lines.len(), 2);

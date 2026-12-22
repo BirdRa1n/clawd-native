@@ -2,6 +2,8 @@
 
 use super::{App, show_alert, with_app};
 use crate::tools;
+use agents::codex_log::{Details, Log, Phase, Question};
+use clawd_core::{CODEX_QUESTION, ContextUsage, Event, HelperPhase, Plan, State};
 
 impl App {
     /// Reads Codex's logs while the user follows Codex.
@@ -15,11 +17,116 @@ impl App {
             });
             answer.recv().unwrap_or(false)
         };
-        tools::follow_codex_log(home, follows, move |event| {
-            with_app(remote.clone(), move |app| {
-                app.update(|machine, now| machine.on_event(event, now));
-            });
+        tools::follow_codex_log(home, follows, move |log| {
+            // Saved to disk, so not on the main thread.
+            if let Log::Limits {
+                limits,
+                at_ms,
+                spark,
+            } = &log
+            {
+                if crate::extras::codex_limits(limits, *spark, *at_ms) {
+                    with_app(remote.clone(), App::update_hud);
+                }
+                return;
+            }
+            with_app(remote.clone(), move |app| app.codex_said(log));
         });
+    }
+
+    fn codex_said(&self, log: Log) {
+        match log {
+            Log::Event(event) => {
+                let Some(told) = tools::to_event(&event) else {
+                    return;
+                };
+                self.update(|machine, now| machine.on_event(told, now));
+                self.codex_details(&event.session, event.details);
+            }
+            Log::Details { session, details } => self.codex_details(&session, details),
+            Log::Limits { .. } => {}
+            Log::Child {
+                parent,
+                child,
+                turn,
+                phase,
+            } => {
+                let phase = match phase {
+                    Phase::Start => HelperPhase::Start,
+                    Phase::Activity => HelperPhase::Activity,
+                    Phase::Stop => HelperPhase::Stop,
+                };
+                self.update(|machine, now| machine.on_helper(&parent, &child, &turn, phase, now));
+            }
+            Log::Question {
+                session,
+                call,
+                questions,
+                folder,
+                cwd,
+                details,
+            } => {
+                if !self.codex_asks(&session, call, &questions) {
+                    return;
+                }
+                let mut event = Event::new("codex", &session, CODEX_QUESTION, State::Notification);
+                event.folder = folder;
+                event.cwd = cwd;
+                event.muted = !tools::alerts("codex");
+                self.update(|machine, now| machine.on_event(event, now));
+                self.codex_details(&session, details);
+            }
+            Log::Answered { session, call } => self.codex_answered(&session, Some(&call)),
+        }
+    }
+
+    fn codex_details(&self, session: &str, details: Details) {
+        let context = details.context.map(|(used, limit)| ContextUsage {
+            used: Some(used),
+            limit,
+            percent: limit
+                .map(|limit| (used as f64 / limit as f64 * 100.0).round().min(100.0) as u8),
+        });
+        let plan = details.plan.map(|(done, steps)| Plan { done, steps });
+        self.update(|machine, _| {
+            machine.on_details(session, details.title, context, plan);
+            None
+        });
+    }
+
+    /// Shows what Codex asks in its own window. Only Codex takes the answer: the bubble leads
+    /// there. Returns whether it shows.
+    fn codex_asks(&self, session: &str, call: String, questions: &[Question]) -> bool {
+        if self.asleep.get() || self.settings.borrow().bubbles_hidden() {
+            return false;
+        }
+        let sessions = self.machine.borrow().snapshot().sessions;
+        let can_go = sessions
+            .iter()
+            .any(|s| s.id == session && s.focus.is_some());
+        let weak = self.this.clone();
+        self.permissions.borrow_mut().tell(
+            self.mtm,
+            (session, call),
+            questions,
+            can_go,
+            self.portuguese(),
+            move |id, choice| {
+                if let Some(app) = weak.upgrade() {
+                    app.permission_chosen(id, choice);
+                }
+            },
+        );
+        self.bubbles_changed();
+        true
+    }
+
+    /// Codex no longer waits for this answer, or for any of the session.
+    pub(super) fn codex_answered(&self, session: &str, call: Option<&str>) {
+        let gone = self.permissions.borrow_mut().told_enough(session, call);
+        if gone {
+            self.bubbles_changed();
+        }
     }
 
     pub(super) fn connect_tool(&self, agent: String) {

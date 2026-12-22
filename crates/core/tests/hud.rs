@@ -50,6 +50,8 @@ fn session(id: &str) -> SessionView {
         folder: None,
         cwd: None,
         context: None,
+        plan: None,
+        helpers: 0,
         badge: Badge::Idle,
         event: String::new(),
         event_at: 0,

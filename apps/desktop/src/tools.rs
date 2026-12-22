@@ -2,7 +2,7 @@
 //! user's request, Codex's session logs read for what its hooks miss, the registered custom
 //! applications handed to the server, and Doctor. Nothing is installed unless the user asks.
 
-use agents::codex_log::{self, HookFence, LogEvent, Reader};
+use agents::codex_log::{self, HookFence, Log, LogEvent, Reader};
 use agents::install::{self, Command, Status};
 use agents::{node, plugins, registry, search_folders};
 use clawd_core::{Event, State};
@@ -132,19 +132,22 @@ pub fn heard(event: &Event) {
     }
 }
 
-fn to_event(log: LogEvent) -> Option<Event> {
+pub fn to_event(log: &LogEvent) -> Option<Event> {
     let state = State::from_name(&log.state)?;
     let mut event = Event::new("codex", &log.session, &log.record, state);
-    event.folder = log.folder;
+    event.folder.clone_from(&log.folder);
+    event.cwd.clone_from(&log.cwd);
+    event.subagent_session = log.helper;
+    event.headless = log.helper;
     Some(event)
 }
 
-/// Reads Codex's logs on a thread of its own while Codex is installed, and hands each event
-/// its hooks did not tell to `deliver`. `follows` is asked before each look.
+/// Reads Codex's logs on a thread of its own while Codex is installed, and hands `deliver` what
+/// they say. An event its hooks told already is only its details. `follows` is asked before each look.
 pub fn follow_codex_log(
     home: &Path,
     follows: impl Fn() -> bool + Send + 'static,
-    deliver: impl Fn(Event) + Send + 'static,
+    deliver: impl Fn(Log) + Send + 'static,
 ) {
     let codex = agents::codex::home(home);
     if !codex.is_dir() {
@@ -160,14 +163,18 @@ pub fn follow_codex_log(
                     continue;
                 }
                 let now = SystemTime::now();
-                for log in reader.poll(now) {
-                    let covered = FENCE.lock().is_ok_and(|fence| fence.covers(&log, now));
-                    if covered {
-                        continue;
-                    }
-                    if let Some(event) = to_event(log) {
-                        deliver(event);
-                    }
+                for log in codex_log::newest(reader.poll(now)) {
+                    deliver(match log {
+                        Log::Event(event)
+                            if FENCE.lock().is_ok_and(|fence| fence.covers(&event, now)) =>
+                        {
+                            Log::Details {
+                                session: event.session,
+                                details: event.details,
+                            }
+                        }
+                        other => other,
+                    });
                 }
             }
         });

@@ -183,7 +183,7 @@ Nothing was measured with several pets at once: the extra pet windows are not bu
 
 Beside the pet, with the HUD: a click on the pet opens both and the pin keeps both. Up to three coins, each with one or two rings and a number; a click opens the Dashboard. *Show the ring*, *used or remaining* and *merge machines* take effect. Turning Claude's quota off erases what was collected, as in the original.
 
-Different from the original: a letter instead of the provider's logo, no pulse when a limit is nearly used, and no short return to the 5-hour number when the weekly one takes its place. Only Claude's limits arrive for now.
+Different from the original: a letter instead of the provider's logo, no pulse when a limit is nearly used, and no short return to the 5-hour number when the weekly one takes its place. Only Claude's and Codex's limits arrive for now.
 
 Checked in the app with a temporary home and made-up limits: the window opened beside the pet, 15 MB asleep. Not looked at beside a real pet with the HUD open.
 
@@ -197,6 +197,7 @@ Checked in the app with a temporary home and made-up limits: the window opened b
 - **Multiple pets, not tested.** Dragging, the right-click menu, the delete question and VoiceOver by hand; a second display; an extra pet with a theme converted from outside. Creating, dressing, resizing, assigning, hiding and deleting were driven by temporary test code through the same functions the page calls, with events sent by `curl`. Cost, release build on the M1: 12 MB with no extra pet, 13 with one, 14 with two (15 while both work); our CPU at most 0.1% of a core. WindowServer, with everything else open, read 28, 29 and 31% at rest and 31 and 34% with one and two working: single 10 s readings, so only a hint.
 - **The Footprints activity grid.** The tab now lists turns, tool calls and activity signals per agent for today, this week, this month and this year; the original's grid of hours and days, with its highlights, is not drawn.
 - **The official catalog in the app.** No `curl` fetcher, no download of the catalog at start, no theme list to install from: these come with the Theme tab.
+- **Codex's limits** are read from its session log since 2026-12-22 (`codexQuota` and `codexSparkQuota`, recorded cases in `quota.json`); not seen with a real account. The other providers are still missing.
 - **`clawd://import-pet` links.** The checks are done; the app does not register the URL scheme, which needs the app bundle (stage 12). Zips can be installed with `codex_pet::install_zip`, but nothing in the app calls it yet.
 - **The providers list of the Sessions tab** (`quotaRingShownProviders`, `quotaRingHiddenProviders`) is not shown; the ring obeys both keys.
 - **Settings changes while running.** `recapEnabled`, `claudeQuotaCollectionEnabled` and the reminder settings are read at start.

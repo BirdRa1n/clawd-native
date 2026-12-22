@@ -246,3 +246,14 @@ The reader looks at the two newest day folders every 1.5 s, as the original, and
 ## Stages 7, 8 and 10 together
 
 2026-12-21, release build, temporary home, default settings (channels off), 30 s without events: 14 MB, 0.03% of a core for our process. WindowServer was not measured.
+
+## The fuller Codex log reader
+
+2026-12-22, release builds, each in its own temporary home, `tools/measure.sh <pid> 9`, two rounds each in turn. A script appended about 9 tool calls and 2 token counts with limits a second.
+
+| | Memory | Our process |
+|---|---|---|
+| Before (states only) | 13 MB | 0.33% and 0.22% |
+| After (plans, context, limits, questions, subagents) | 13 MB | 0.33% and 0.33% |
+
+A first version used 1.0 to 1.9%; now only the newest counts of each look are passed on.

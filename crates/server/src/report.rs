@@ -1,3 +1,4 @@
+use clawd_core::turn_ask::TurnAsk;
 use clawd_core::{ContextUsage, Event, Hint, State, focus};
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -20,6 +21,12 @@ pub struct Report {
     pub quota: Option<Value>,
     /// Only for what it carries, such as `quota`: no session starts or changes.
     pub metadata_only: bool,
+    /// The command that just ended ran tests, and they passed or failed.
+    pub tests_passed: Option<bool>,
+    /// The question Claude Desktop shows at the end of a turn.
+    pub turn_ask: Option<TurnAsk>,
+    /// What Kimi asks permission for in its terminal.
+    pub asks_for: Option<String>,
 }
 
 /// What the hook knew of tmux, to find the terminal behind its server.
@@ -96,6 +103,12 @@ struct Body {
     #[serde(default)]
     metadata_only: bool,
     #[serde(default)]
+    test_result: Value,
+    #[serde(default)]
+    claude_turn_ask: Value,
+    #[serde(default)]
+    asks_for: Value,
+    #[serde(default)]
     context_usage: Value,
     #[serde(default)]
     tmux: Value,
@@ -106,6 +119,12 @@ struct Body {
 fn name(value: &Value) -> Option<String> {
     let text = value.as_str()?.trim();
     (!text.is_empty()).then(|| text.chars().take(MAX_NAME).collect())
+}
+
+fn turn_ask(value: &Value) -> Option<TurnAsk> {
+    let actions = value["actions"].as_array().into_iter().flatten();
+    let labels = actions.filter_map(Value::as_str).map(str::to_owned);
+    TurnAsk::new(value["ask"].as_str()?, labels)
 }
 
 /// An absolute folder, without control characters.
@@ -196,6 +215,13 @@ impl Report {
             tmux: Tmux::read(&body.tmux, &body.tmux_pane),
             quota: (body.claude_quota.is_object()).then_some(body.claude_quota),
             metadata_only: body.metadata_only,
+            turn_ask: turn_ask(&body.claude_turn_ask),
+            asks_for: name(&body.asks_for),
+            tests_passed: match body.test_result.as_str() {
+                Some("pass") => Some(true),
+                Some("fail") => Some(false),
+                _ => None,
+            },
         }))
     }
 }

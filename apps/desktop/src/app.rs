@@ -20,6 +20,7 @@ mod hosts;
 mod programs;
 mod settings_window;
 mod theme_tabs;
+mod told;
 mod tools_menu;
 
 use agents::claude::{self, Hook, HookStatus};
@@ -38,10 +39,10 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
 use platform::macos::{
     AppearanceMonitor, AreaPicker, Confirm, CursorMonitor, ExitMonitor, HotKeys, KeepAwake,
-    PickerText, ReopenMonitor, SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor,
-    choose_file, command_is_held, confirm, cursor_position, fullscreen_in_front, low_power_mode,
-    on_main, prefers_portuguese, read_process, reduce_motion, screens, set_text_scale, show_alert,
-    show_in_dock, system_is_dark, tmux_clients, tmux_program,
+    PickerText, PowerMonitor, ReopenMonitor, SettingsWindow, SpaceMonitor, StatusItem, Timer,
+    WakeMonitor, choose_file, command_is_held, confirm, cursor_position, fullscreen_in_front,
+    low_power_mode, on_ac_power, on_main, prefers_portuguese, read_process, reduce_motion, screens,
+    set_text_scale, show_alert, show_in_dock, system_is_dark, tmux_clients, tmux_program,
 };
 use platform::{MenuItem, Rect, Sizing, find_owner, find_owner_of};
 use server::{Permission, Report, Server, Tmux};
@@ -127,6 +128,7 @@ pub struct App {
     hosts: hosts::Hosts,
     doctor: doctor_tab::Doctor,
     companions: companions::Companions,
+    told: told::TellState,
     huds: RefCell<Huds>,
     /// The limits last read, by machine.
     quota: RefCell<Vec<serde_json::Value>>,
@@ -145,6 +147,9 @@ pub struct App {
     meeting: Cell<Meeting>,
     meeting_timer: Timer,
     woke: OnceCell<WakeMonitor>,
+    /// Only while the setting that needs it is on, with what it last found.
+    power: RefCell<Option<PowerMonitor>>,
+    on_ac: Cell<bool>,
     /// The app was opened again while it runs.
     reopened: OnceCell<ReopenMonitor>,
     /// Held while an agent works, when the owner asked for it.
@@ -209,6 +214,7 @@ impl App {
             own.join("pet.json"),
             skin,
             State::Idle.into(),
+            settings.flag("allowEdgePinning"),
             |work| {
                 sizing = Sizing::restore(share, keep, kept, work);
                 sizing.side(work)
@@ -258,6 +264,12 @@ impl App {
                 }
             };
             let weak = this.clone();
+            let on_reminder = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.reminder_due();
+                }
+            };
+            let weak = this.clone();
             let on_companion = move || {
                 if let Some(app) = weak.upgrade() {
                     app.companions_due();
@@ -279,6 +291,7 @@ impl App {
                 channels,
                 hosts: hosts::Hosts::default(),
                 doctor: doctor_tab::Doctor::default(),
+                told: told::TellState::new(Timer::new(mtm, on_reminder)),
                 companions: companions::Companions::new(&own, Timer::new(mtm, on_companion)),
                 places: places.clone(),
                 wanted: RefCell::new(pet.theme()),
@@ -336,6 +349,8 @@ impl App {
                 meeting: Cell::default(),
                 meeting_timer: Timer::new(mtm, on_meeting),
                 woke: OnceCell::new(),
+                power: RefCell::default(),
+                on_ac: Cell::new(false),
                 reopened: OnceCell::new(),
                 keep_awake: RefCell::default(),
                 awake_of: Cell::new(u64::MAX),
@@ -413,6 +428,8 @@ impl App {
             }
         });
         app.woke.get_or_init(|| woke);
+        app.watch_power();
+        app.set_activities();
         let weak = app.this.clone();
         let reopened = ReopenMonitor::new(mtm, move || {
             if let Some(app) = weak.upgrade() {
@@ -450,6 +467,9 @@ impl App {
         app.programs_changed();
         app.update(Machine::tick);
         app.follow_codex_log(&home);
+        app.follow_kiro(&home);
+        app.let_codex_start_us();
+        app.check_codex_hooks();
         app.configure_channels();
         app.follow_hosts();
         app.companions_changed();
@@ -530,12 +550,11 @@ impl App {
     /// Closes the tool bubbles that waited as long as the owner allows, unanswered: the
     /// terminal asks. Never a decision.
     fn close_overdue_bubbles(&self) {
-        let limit = self.settings.borrow().bubble_limit();
-        let Some(limit) = limit else {
-            self.bubble_timer.set(None);
-            return;
+        let (tools, notices) = {
+            let settings = self.settings.borrow();
+            (settings.bubble_limit(), settings.notice_limit())
         };
-        let (due, next) = self.permissions.borrow().overdue(limit);
+        let (due, next) = self.permissions.borrow().overdue(tools, notices);
         for id in &due {
             self.permissions.borrow_mut().leave(*id);
             self.channels.finish(*id, false);
@@ -871,11 +890,12 @@ impl App {
             }
             report(result);
         }
+        let rests = self.pet_rests(&self.pet);
+        self.hold_activities(now);
         let (wake, version) = {
             let machine = self.machine.borrow();
             let reactions = self.reactions.borrow().next_wake();
             // One more, because `now` has no fractions.
-            let rests = self.pet.rest(low_power_mode());
             let rests = rests.map(|left| now + left.as_millis() as u64 + 1);
             let mini = self.mini.borrow().next_wake();
             let roam = self.roam.borrow().next_wake();
@@ -899,6 +919,64 @@ impl App {
             self.update_hud();
         }
         self.sync_companions();
+    }
+
+    /// Lets a pet stand still where that saves power. Returns how long until then.
+    pub(super) fn pet_rests(&self, pet: &Pet) -> Option<Duration> {
+        let settings = self.settings.borrow();
+        let saves = settings.flag("lowPowerIdleMode") || low_power_mode();
+        let sleep_plays = settings.flag("deepSleepAnimationOnAc") && self.on_ac.get();
+        pet.rest(saves, sleep_plays)
+    }
+
+    /// Deep sleep may go on moving while the Mac is plugged in, if the owner asked for that.
+    pub(super) fn watch_power(&self) {
+        if !self.settings.borrow().flag("deepSleepAnimationOnAc") {
+            self.power.take();
+        } else if self.power.borrow().is_none() {
+            let weak = self.this.clone();
+            let monitor = PowerMonitor::new(self.mtm, move || {
+                if let Some(app) = weak.upgrade() {
+                    app.on_ac.set(on_ac_power());
+                    app.refresh(None, app.now());
+                    app.companions_due();
+                }
+            });
+            self.on_ac.set(monitor.is_some() && on_ac_power());
+            self.power.replace(monitor);
+        }
+        self.refresh(None, self.now());
+    }
+
+    /// Nothing plays on its own over work, a question, the owner's hand, or out of sight.
+    fn hold_activities(&self, now: u64) {
+        let wait = self.pet.rests()
+            || self.pet.is_hidden()
+            || self.dragging.get()
+            || self.pet.is_falling()
+            || self.mini.borrow().is_on()
+            || self.machine.borrow().snapshot().in_progress()
+            || !self.permissions.borrow().is_empty();
+        self.reactions.borrow_mut().hold_activities(wait, now);
+    }
+
+    pub(super) fn set_activities(&self) {
+        let now = self.now();
+        let pace = self.settings.borrow().activities();
+        self.reactions.borrow_mut().set_pace(pace, now);
+        self.refresh(None, now);
+    }
+
+    /// The agent's tests passed or failed. Nobody watches a `headless` session.
+    fn tests_ended(&self, passed: bool, headless: bool) {
+        let in_the_way = headless
+            || self.asleep.get()
+            || self.dragging.get()
+            || self.pet.is_hidden()
+            || self.mini.borrow().is_on();
+        if self.settings.borrow().flag("testReactionsEnabled") && !in_the_way {
+            self.pet.react_to_tests(passed);
+        }
     }
 
     fn tell_channels(&self) {
@@ -1432,6 +1510,7 @@ impl App {
         match event {
             Permission::Asked(asked) => {
                 let asked = *asked;
+                tools::note_arrival(asked.request.agent.as_deref().unwrap_or("claude-code"));
                 let weak = self.this.clone();
                 let on_choice = move |id: u64, choice: Picked| {
                     if let Some(app) = weak.upgrade() {
@@ -2244,9 +2323,13 @@ fn receive(
         tmux,
         quota,
         metadata_only,
+        tests_passed,
+        turn_ask,
+        asks_for,
     }: Report,
     remote: Remote,
 ) {
+    tools::note_arrival(&event.agent);
     if !tools::is_followed(&event.agent) {
         return;
     }
@@ -2285,11 +2368,18 @@ fn receive(
     event.muted = !tools::alerts(&event.agent);
     tools::heard(&event);
     with_app(remote, move |app| {
+        if let Some(passed) = tests_passed {
+            app.tests_ended(passed, event.headless);
+        }
         // The questions of a session that ended have nobody to answer to.
         if event.agent == "codex" && event.name == "SessionEnd" {
-            app.codex_answered(&event.session, None);
+            app.told_enough(&event.session, None);
         }
+        let about = event.clone();
         app.update(|machine, now| machine.on_event(event, now));
+        app.claude_went_on(&about, turn_ask);
+        app.kimi_went_on(&about, asks_for);
+        app.kiro_went_on(&about);
     });
 }
 

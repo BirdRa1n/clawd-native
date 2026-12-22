@@ -191,6 +191,22 @@ test("launching an agent starts a subagent", async () => {
   }
 });
 
+test("the question at the end of a turn is told, and nothing else of the box", async () => {
+  const ask = (input) => {
+    received = [];
+    return report("PreToolUse", { tool_name: "mcp__ccd_turn__wrap_up", tool_input: input });
+  };
+  const input = { ask: ` ${"é".repeat(400)}`, recap: "secret", actions: [{ label: "Yes" }, { action: "commit" }, { label: " No " }] };
+  const body = await ask(input);
+  assert.equal(Array.from(body.claude_turn_ask.ask).length, 300);
+  assert.deepEqual(body.claude_turn_ask.actions, ["Yes", "No"]);
+  assert.ok(!JSON.stringify(body).includes("secret"));
+  assert.equal((await ask({ recap: "done" })).claude_turn_ask, undefined);
+  received = [];
+  const other = await report("PreToolUse", { tool_name: "Bash", tool_input: { ask: "x" } });
+  assert.equal(other.claude_turn_ask, undefined);
+});
+
 test("clear sweeps and says why the next session started", async () => {
   assert.equal((await report("SessionEnd", { reason: "clear" })).state, "sweeping");
   received = [];
@@ -326,4 +342,28 @@ test("does not post to another app or after a crash", async () => {
 test("a stuck app does not hold the agent", async () => {
   hang = true;
   assert.ok((await run("PreToolUse", { session_id: "s" })).ms < 1000);
+});
+
+test("says how the tests went, and nothing else of them", async () => {
+  const cases = [
+    ["PostToolUse", "cargo test", "test result: ok. 3 passed; 0 failed", "pass"],
+    ["PostToolUse", "cd app && npm test", "2 failed, 3 passed", "fail"],
+    ["PostToolUse", "FOO=1 npx vitest", "✓ works", "pass"],
+    ["PostToolUse", 'echo "run npm test"', "3 passed", undefined],
+    ["PostToolUse", "npm test", "no idea", undefined],
+    ["PostToolUseFailure", "cd app && pytest -q", "", "fail"],
+    // The build may be what failed.
+    ["PostToolUseFailure", "make && npm test", "exit code 2", undefined],
+    ["PostToolUseFailure", "npm test; make", "# fail 2", "fail"],
+  ];
+  for (const [event, command, output, result] of cases) {
+    received = [];
+    await run(event, {
+      session_id: "s1", tool_name: "Bash", tool_input: { command }, tool_response: { stdout: output },
+    });
+    const [{ body }] = received;
+    assert.equal(body.test_result, result, command);
+    const sent = JSON.stringify(body);
+    assert.ok(!sent.includes(command) && (!output || !sent.includes(output)));
+  }
 });

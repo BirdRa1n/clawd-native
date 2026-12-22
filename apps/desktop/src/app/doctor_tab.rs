@@ -3,6 +3,7 @@
 use super::settings_window::{Target, say};
 use super::{App, Server, show_alert, with_app};
 use crate::tools;
+use doctor::connection::Outcome;
 use doctor::{Fix, Level, Report};
 use platform::macos::{Input, Page, PageRow, PageSection};
 use std::cell::{Cell, RefCell};
@@ -12,6 +13,15 @@ use ui::Lang;
 pub(super) struct Doctor {
     report: RefCell<Option<Report>>,
     checking: Cell<bool>,
+    listening: Cell<bool>,
+    heard: RefCell<Option<Outcome>>,
+}
+
+/// The connection test, as its row says it.
+enum Test {
+    Idle,
+    Running,
+    Done(Outcome),
 }
 
 impl Doctor {
@@ -26,6 +36,7 @@ pub(super) enum DoctorRow {
     Show,
     Repair(String),
     TurnOnBubbles,
+    Listen,
 }
 
 fn title(id: &str) -> &'static str {
@@ -36,11 +47,12 @@ fn title(id: &str) -> &'static str {
         "permission-bubble-policy" => "ownDoctorBubbles",
         "theme-health" => "ownDoctorTheme",
         "remote-ssh" => "ownHosts",
+        "feishu-approval" => "ownDoctorFeishu",
         _ => "ownDoctor",
     }
 }
 
-fn sections(lang: Lang, report: Option<&Report>) -> (Vec<PageSection>, Vec<Target>) {
+fn sections(lang: Lang, report: Option<&Report>, test: &Test) -> (Vec<PageSection>, Vec<Target>) {
     let mut targets = Vec::new();
     let mut row = |target, label: String, description: String, input| {
         targets.push(target);
@@ -84,6 +96,28 @@ fn sections(lang: Lang, report: Option<&Report>) -> (Vec<PageSection>, Vec<Targe
             button(press),
         ));
     }
+    let (about, input) = match test {
+        Test::Idle => (
+            say(lang, "ownDoctorListenDesc"),
+            button("ownDoctorListenStart"),
+        ),
+        Test::Running => (
+            say(lang, "ownDoctorListenDesc"),
+            Input::Note(say(lang, "ownDoctorListening")),
+        ),
+        Test::Done(outcome) => {
+            let mark = if outcome.is_well { "✓" } else { "⚠" };
+            (
+                format!("{mark} {}", outcome.detail),
+                button("ownDoctorListenStart"),
+            )
+        }
+    };
+    let target = match test {
+        Test::Running => Target::Nothing,
+        _ => Target::Doctor(DoctorRow::Listen),
+    };
+    top.push(row(target, say(lang, "ownDoctorListen"), about, input));
     let mut out = vec![PageSection {
         title: String::new(),
         rows: top,
@@ -139,7 +173,12 @@ impl App {
         if self.doctor.report.borrow().is_none() {
             self.check_health();
         }
-        let (sections, targets) = sections(lang, self.doctor.report.borrow().as_ref());
+        let test = match self.doctor.heard.borrow().clone() {
+            _ if self.doctor.listening.get() => Test::Running,
+            Some(outcome) => Test::Done(outcome),
+            None => Test::Idle,
+        };
+        let (sections, targets) = sections(lang, self.doctor.report.borrow().as_ref(), &test);
         self.settings_rows.replace(targets);
         Page {
             title: say(lang, "ownDoctor"),
@@ -164,11 +203,39 @@ impl App {
         let port = self.server.borrow().as_ref().map(Server::port);
         let (asleep, remote) = (self.asleep.get(), self.remote());
         let (theme, computers) = (self.theme_problem(), self.host_states());
+        let feishu = self.feishu_health();
         std::thread::spawn(move || {
-            let report = tools::doctor_report(&home, &settings, port, asleep, theme, computers);
+            let report =
+                tools::doctor_report(&home, &settings, port, asleep, theme, computers, feishu);
             with_app(remote, move |app| {
                 app.doctor.checking.set(false);
                 app.doctor.report.replace(Some(report));
+                app.refresh_settings();
+            });
+        });
+    }
+
+    fn feishu_health(&self) -> doctor::Feishu {
+        if self.settings.borrow().get("feishuApproval")["enabled"] != true {
+            return doctor::Feishu::Off;
+        }
+        match self.channels.state("feishu").as_deref() {
+            None | Some("running" | "connecting") => doctor::Feishu::Ready,
+            Some(why) => doctor::Feishu::Broken(why.into()),
+        }
+    }
+
+    fn listen_for_tools(&self) {
+        if self.doctor.listening.replace(true) {
+            return;
+        }
+        let (home, remote) = (self.places.home.clone(), self.remote());
+        let settings = self.settings.borrow().values(&["agents"]);
+        std::thread::spawn(move || {
+            let outcome = tools::test_connection(&home, &settings);
+            with_app(remote, move |app| {
+                app.doctor.listening.set(false);
+                app.doctor.heard.replace(Some(outcome));
                 app.refresh_settings();
             });
         });
@@ -188,6 +255,7 @@ impl App {
                 let text = self.doctor.report.borrow().as_ref().map(Report::text);
                 return show_alert(self.mtm, "Doctor", &text.unwrap_or_default());
             }
+            DoctorRow::Listen => return self.listen_for_tools(),
             DoctorRow::Again => {}
             DoctorRow::Repair(agent) => self.connect_tool(agent),
             DoctorRow::TurnOnBubbles => {
@@ -206,7 +274,7 @@ mod tests {
 
     #[test]
     fn a_problem_the_app_can_fix_has_its_button() {
-        let (waiting, _) = sections(Lang::English, None);
+        let (waiting, _) = sections(Lang::English, None, &Test::Idle);
         assert_eq!(waiting[0].rows.len(), 1);
         let check = Check {
             id: "agent-integrations",
@@ -218,15 +286,17 @@ mod tests {
         let report = Report {
             checks: vec![check],
         };
-        let (sections, targets) = sections(Lang::English, Some(&report));
+        let outcome = doctor::connection::evaluate(&[], false, None);
+        let (sections, targets) = sections(Lang::English, Some(&report), &Test::Done(outcome));
         let rows: Vec<_> = sections.iter().flat_map(|section| &section.rows).collect();
         assert!(rows.iter().enumerate().all(|(at, row)| row.id == at));
         assert_eq!(rows[0].input, Input::Note("Needs attention".into()));
-        assert_eq!(rows[3].label, "⚠ AI tools");
-        assert!(rows[3].description.ends_with("→ Repair it."));
-        assert_eq!(rows[4].label, "Codex CLI");
+        assert!(rows[3].description.starts_with("⚠ No event came"));
+        assert_eq!(rows[4].label, "⚠ AI tools");
+        assert!(rows[4].description.ends_with("→ Repair it."));
+        assert_eq!(rows[5].label, "Codex CLI");
         let repair = DoctorRow::Repair("codex".into());
-        assert!(matches!(&targets[4], Target::Doctor(row) if *row == repair));
-        assert_eq!(rows.len(), 5);
+        assert!(matches!(&targets[5], Target::Doctor(row) if *row == repair));
+        assert_eq!(rows.len(), 6);
     }
 }

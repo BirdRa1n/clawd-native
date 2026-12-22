@@ -108,6 +108,11 @@ fn general() -> Tab {
                 vec![
                     row("rowOpenAtLogin", switch("openAtLogin")),
                     row("rowKeepAwakeWhileWorking", switch("keepAwakeWhileWorking")),
+                    row("rowLowPowerIdleMode", switch("lowPowerIdleMode")),
+                    row(
+                        "rowDeepSleepAnimationOnAc",
+                        switch("deepSleepAnimationOnAc"),
+                    ),
                     row(
                         "settingsTutorialReplayLink",
                         button(Command::ReplayGuide, "settingsTutorialReplayLink"),
@@ -132,6 +137,11 @@ fn pet() -> Tab {
         (json!(false), "idleBehaviorNone"),
         (json!(true), "idleBehaviorRoam"),
     ];
+    let frequency = texts(&[
+        ("low", "idleActivityFrequencyLow"),
+        ("medium", "idleActivityFrequencyMedium"),
+        ("high", "idleActivityFrequencyHigh"),
+    ]);
     let movement = [
         (json!(false), "roamMovementNatural"),
         (json!(true), "roamMovementAxis"),
@@ -171,7 +181,14 @@ fn pet() -> Tab {
                         button(Command::ResetRoamArea, "roamAreaReset"),
                     )
                     .shows_when("freeRoam", roams()),
+                    row("idleBehaviorActivities", switch("idleActivities")),
+                    row(
+                        "rowIdleActivityFrequency",
+                        choice("idleActivityFrequency", &frequency),
+                    )
+                    .shows_when("idleActivities", json!(true)),
                     row("rowGravity", switch("gravity")),
+                    row("rowAllowEdgePinning", switch("allowEdgePinning")),
                     row("rowDisableMiniMode", switch("disableMiniMode")),
                 ],
             ),
@@ -186,6 +203,10 @@ fn pet() -> Tab {
             section(
                 "sectionPetGaze",
                 vec![row("rowEyeTracking", switch("eyeTrackingEnabled"))],
+            ),
+            section(
+                "sectionPetReactions",
+                vec![row("rowTestReactions", switch("testReactionsEnabled"))],
             ),
         ],
     }
@@ -212,6 +233,20 @@ fn notifications() -> Tab {
         unit: "unitSeconds",
         zero: Some("valueDisabled"),
     };
+    let notices = Control::Number {
+        key: "notificationBubbleAutoCloseSeconds",
+        scale: Scale::Same,
+        min: 0.0,
+        max: 3600.0,
+        unit: "unitSeconds",
+        zero: Some("valueDisabled"),
+    };
+    let again = number(
+        "claudeTurnAskReminderMinutes",
+        Scale::Same,
+        (1.0, 120.0),
+        "unitMinutes",
+    );
     let placement = [
         (json!(true), "bubblePlacementFollow"),
         (json!(false), "bubblePlacementFixed"),
@@ -249,6 +284,12 @@ fn notifications() -> Tab {
                     row("ownBubbleAutoClose", auto_close)
                         .enabled_when("hideBubbles", json!(false))
                         .enabled_when("permissionBubblesEnabled", json!(true)),
+                    row("bubbleNotificationLabel", notices)
+                        .described("bubbleNotificationDesc")
+                        .enabled_when("hideBubbles", json!(false)),
+                    row("rowClaudeTurnAskReminder", switch("claudeTurnAskReminder")),
+                    row("rowClaudeTurnAskReminderMinutes", again)
+                        .enabled_when("claudeTurnAskReminder", json!(true)),
                     row("rowBubblePlacement", choice("bubbleFollowPet", &placement)),
                     row(
                         "rowBubbleFollowPreference",
@@ -308,6 +349,11 @@ fn sessions() -> Tab {
                     row(
                         "rowSessionHudContextUsage",
                         switch("sessionHudShowContextUsage"),
+                    )
+                    .enabled_when("sessionHudEnabled", hud()),
+                    row(
+                        "rowSessionHudCleanupDetached",
+                        switch("sessionHudCleanupDetached"),
                     )
                     .enabled_when("sessionHudEnabled", hud()),
                     row(
@@ -469,12 +515,10 @@ pub fn tabs() -> &'static [Tab] {
 const BY_THEME: &str = "its rows depend on the theme shown, so the app makes them";
 const ACCESSORY: &str = "accessories were left for later";
 const KEPT: &str = "kept by the app as it runs, not a choice";
-const CODEX: &str = "Codex, Kimi and the other agents come in the agents stage";
 const QUOTA: &str = "quotas come with the agents that report them (agents stage)";
 const RING_LIST: &str =
     "a list of the providers that have reported, drawn from live data by the app";
 const REMOTE: &str = "the original moving off its old bridges; this version starts on the new ones";
-const NOT_YET: &str = "not built in this version yet; the original's default applies";
 
 /// Every key of the schema with no control, and why.
 pub fn not_shown() -> &'static [(&'static str, &'static str)] {
@@ -513,17 +557,9 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
             "autoApproveAllPermissions",
             "never saved; Auto-approve lasts one run",
         ),
-        ("autoStartWithCodex", CODEX),
-        ("codexHookHealthNotifyEnabled", CODEX),
-        ("codexHookHealthLastNotified", CODEX),
-        ("notificationBubbleAutoCloseSeconds", CODEX),
         (
-            "claudeTurnAskReminder",
-            "the Claude Desktop reminder comes with Claude Desktop (agents stage)",
-        ),
-        (
-            "claudeTurnAskReminderMinutes",
-            "the Claude Desktop reminder comes with Claude Desktop (agents stage)",
+            "codexHookHealthLastNotified",
+            "remembers the last problem told, not a choice",
         ),
         (
             "customToolDiscoveryPaths",
@@ -584,14 +620,10 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
             "textScaleByDisplay",
             "per-display text scale, kept by the app as windows move",
         ),
-        ("fullscreenOverlay", NOT_YET),
-        ("lowPowerIdleMode", NOT_YET),
-        ("deepSleepAnimationOnAc", NOT_YET),
-        ("testReactionsEnabled", NOT_YET),
-        ("allowEdgePinning", NOT_YET),
-        ("idleActivities", NOT_YET),
-        ("idleActivityFrequency", NOT_YET),
-        ("sessionHudCleanupDetached", NOT_YET),
+        (
+            "fullscreenOverlay",
+            "keeps the pet over fullscreen windows of Windows (Windows stage)",
+        ),
         ("holidayAccessoryEnabled", ACCESSORY),
         ("petAccessory", ACCESSORY),
         ("petMouthAccessory", ACCESSORY),

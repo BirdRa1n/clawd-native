@@ -4,6 +4,7 @@
 //! something the app offers the user, never done here.
 
 pub mod codex;
+pub mod connection;
 
 use agents::install::{self, Status};
 use agents::plugins;
@@ -120,6 +121,16 @@ pub struct Input<'a> {
     pub theme_problem: Option<String>,
     /// The computers followed through SSH: name, state, and whether it is a problem.
     pub computers: Vec<(String, String, bool)>,
+    /// What keeps Feishu from working, if it is on.
+    pub feishu: Feishu,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Feishu {
+    #[default]
+    Off,
+    Ready,
+    Broken(String),
 }
 
 pub struct Report {
@@ -163,6 +174,7 @@ pub fn run(input: &Input) -> Report {
             agents(input),
             permission_bubbles(input.settings, input.do_not_disturb),
             theme(input.theme_problem.as_deref()),
+            feishu(&input.feishu),
         ]
         .into_iter()
         .chain(computers(&input.computers))
@@ -175,6 +187,80 @@ fn theme(problem: Option<&str>) -> Check {
         Some(problem) => Check::new("theme-health", Level::Warning, problem)
             .hint("Open Settings → Theme and pick another theme."),
         None => Check::new("theme-health", Level::Pass, "The chosen theme is shown"),
+    }
+}
+
+fn feishu(state: &Feishu) -> Check {
+    let id = "feishu-approval";
+    match state {
+        Feishu::Off => Check::new(id, Level::Pass, "Feishu/Lark remote approval is disabled"),
+        Feishu::Ready => Check::new(id, Level::Pass, "Feishu/Lark remote approval is configured"),
+        Feishu::Broken(why) => Check::new(
+            id,
+            Level::Warning,
+            format!("Feishu/Lark remote approval is enabled but unavailable: {why}"),
+        )
+        .hint(if why.ends_with("provenance-unknown") {
+            "The saved credentials predate the choice of platform: choose Feishu or Lark, then save the app and the approver again."
+        } else {
+            "Open Settings → Remote approval and finish Feishu / Lark."
+        }),
+    }
+}
+
+/// What keeps Codex from asking through our hooks, by a name that stays the same while the
+/// problem does. `None` when all is well, or there is no Codex or no hook that was asked for.
+pub fn codex_problem(
+    home: &Path,
+    settings: &Map<String, Value>,
+    node: Option<PathBuf>,
+) -> Option<&'static str> {
+    let integration = install::find("codex")?;
+    let command = install::Command {
+        node: node.unwrap_or_default(),
+        script: install::script_path(home),
+        agent: "codex",
+    };
+    let folder = agents::codex::home(home);
+    let config = fs::read_to_string(folder.join("config.toml")).unwrap_or_default();
+    match integration.status(home, &command) {
+        Status::NoAgent => return None,
+        Status::Missing => {
+            return flag(settings, "codex", "integrationInstalled").then_some("not-registered");
+        }
+        Status::Partial if codex::feature(&config).0 == codex::Found::Disabled => {
+            return Some("feature-disabled");
+        }
+        Status::Partial => return Some("broken-path"),
+        Status::Unreadable(_) => return Some("unreadable"),
+        Status::Installed => {}
+    }
+    let path = folder.join("hooks.json");
+    let hooks = fs::read(&path).ok()?;
+    let hooks = serde_json::from_slice(&hooks).ok()?;
+    match codex::trust(&config, &hooks, &path.to_string_lossy()) {
+        codex::Trust::NeedsReview { missing, .. } => {
+            let asks = missing.iter().any(|it| it.starts_with("PermissionRequest"));
+            Some(if asks {
+                "needs-review"
+            } else {
+                REVIEW_OPTIONAL
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Codex still asks; only some of its news are missing.
+pub const REVIEW_OPTIONAL: &str = "needs-review-optional";
+
+/// Whether to tell the owner of this problem, and what to remember of it: each is told once, and
+/// again if it comes back.
+pub fn tell_once(problem: Option<&str>, told: &str, may_tell: bool) -> (bool, String) {
+    match problem {
+        None => (false, String::new()),
+        Some(problem) if may_tell && problem != told => (true, problem.into()),
+        Some(_) => (false, told.into()),
     }
 }
 

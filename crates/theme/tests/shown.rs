@@ -420,3 +420,18 @@ fn the_owner_picks_the_drawing_to_rest_in() {
     theme.rest_on(None);
     assert_eq!(idle(&theme), ["i.svg"]);
 }
+
+#[test]
+fn an_activity_is_a_state_that_is_no_rest() {
+    let mut json = smallest();
+    json["states"]["mini-idle"] = json!(["m.svg"]);
+    json["timings"] = json!({ "autoReturn": { "thinking": 4000 } });
+    let rules = theme(json).reaction_rules();
+    let files: Vec<_> = rules.activities.iter().flat_map(|a| &a.files).collect();
+    assert!(files.contains(&&"t.svg".to_owned()) && files.contains(&&"w.svg".to_owned()));
+    for file in ["i.svg", "s.svg", "m.svg"] {
+        assert!(!files.contains(&&file.to_owned()), "{file}");
+    }
+    let thinking = rules.activities.iter().find(|a| a.files == ["t.svg"]);
+    assert_eq!(thinking.unwrap().duration, 4000);
+}

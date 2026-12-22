@@ -1,8 +1,9 @@
 //! The App's side of the other AI coding tools: the menu's actions, Codex's log and Doctor.
 
+use super::settings_window::say;
 use super::{App, show_alert, with_app};
 use crate::tools;
-use agents::codex_log::{Details, Log, Phase, Question};
+use agents::codex_log::{Details, Log, Phase};
 use clawd_core::{CODEX_QUESTION, ContextUsage, Event, HelperPhase, Plan, State};
 
 impl App {
@@ -76,7 +77,7 @@ impl App {
                 self.update(|machine, now| machine.on_event(event, now));
                 self.codex_details(&session, details);
             }
-            Log::Answered { session, call } => self.codex_answered(&session, Some(&call)),
+            Log::Answered { session, call } => self.told_enough(&session, Some(&call)),
         }
     }
 
@@ -94,39 +95,48 @@ impl App {
         });
     }
 
-    /// Shows what Codex asks in its own window. Only Codex takes the answer: the bubble leads
-    /// there. Returns whether it shows.
-    fn codex_asks(&self, session: &str, call: String, questions: &[Question]) -> bool {
-        if self.asleep.get() || self.settings.borrow().bubbles_hidden() {
-            return false;
+    /// Codex's hook opens the app only where this file names it.
+    pub(super) fn let_codex_start_us(&self) {
+        let wanted =
+            self.settings.borrow().flag("autoStartWithCodex") && tools::is_followed("codex");
+        if let Err(error) = tools::let_codex_start(&self.places.home, wanted) {
+            eprintln!("clawd-native: starting with Codex: {error}");
         }
-        let sessions = self.machine.borrow().snapshot().sessions;
-        let can_go = sessions
-            .iter()
-            .any(|s| s.id == session && s.focus.is_some());
-        let weak = self.this.clone();
-        self.permissions.borrow_mut().tell(
-            self.mtm,
-            (session, call),
-            questions,
-            can_go,
-            self.portuguese(),
-            move |id, choice| {
-                if let Some(app) = weak.upgrade() {
-                    app.permission_chosen(id, choice);
-                }
-            },
-        );
-        self.bubbles_changed();
-        true
     }
 
-    /// Codex no longer waits for this answer, or for any of the session.
-    pub(super) fn codex_answered(&self, session: &str, call: Option<&str>) {
-        let gone = self.permissions.borrow_mut().told_enough(session, call);
-        if gone {
-            self.bubbles_changed();
-        }
+    /// Tells the owner, once for each problem, that Codex cannot ask through our hooks.
+    pub(super) fn check_codex_hooks(&self) {
+        let (home, remote) = (self.places.home.clone(), self.remote());
+        let settings = self.settings.borrow().values(&["agents"]);
+        std::thread::spawn(move || {
+            let problem = doctor::codex_problem(&home, &settings, tools::find_node(&home));
+            with_app(remote, move |app| {
+                const TOLD: &str = "codexHookHealthLastNotified";
+                let before = app.settings.borrow().get(TOLD).as_str().map(str::to_owned);
+                let before = before.unwrap_or_default();
+                let may = tools::is_followed("codex")
+                    && app.settings.borrow().flag("codexHookHealthNotifyEnabled");
+                let (tell, after) = doctor::tell_once(problem, &before, may);
+                if after != before
+                    && let Err(error) = app.settings.borrow_mut().set(TOLD, after.into())
+                {
+                    eprintln!("clawd-native: {error}");
+                }
+                if tell {
+                    let (title, body) = if problem == Some(doctor::REVIEW_OPTIONAL) {
+                        (
+                            "codexHookHealthOptionalNudgeTitle",
+                            "codexHookHealthOptionalNudgeBody",
+                        )
+                    } else {
+                        ("codexHookHealthNudgeTitle", "codexHookHealthNudgeBody")
+                    };
+                    let lang = app.lang();
+                    let (title, body) = (say(lang, title), say(lang, body));
+                    std::thread::spawn(move || crate::extras::show_notification(&title, &body));
+                }
+            });
+        });
     }
 
     pub(super) fn connect_tool(&self, agent: String) {

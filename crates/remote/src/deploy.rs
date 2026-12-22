@@ -269,12 +269,15 @@ fn inside(value: &Value) -> Result<PathBuf, Problem> {
 
 fn is_elsewhere(agent: &str) -> bool {
     // It would move the copy's folder to this Mac's own.
-    agent == "codex" && std::env::var_os("CODEX_HOME").is_some()
+    let moved = |name| std::env::var_os(name).is_some();
+    (agent == "codex" && moved("CODEX_HOME")) || (agent == "kimi-cli" && moved("KIMI_CODE_HOME"))
 }
 
 fn add(agent: &'static str, stage: &Path, home: &Path, node: &Path) -> io::Result<bool> {
     if is_elsewhere(agent) {
-        return Err(io::Error::other("CODEX_HOME is set on this Mac"));
+        return Err(io::Error::other(
+            "its folder is set to another one on this Mac",
+        ));
     }
     let Some(integration) = install::find(agent) else {
         let claude_home = stage.join(".claude");
@@ -305,7 +308,9 @@ fn add(agent: &'static str, stage: &Path, home: &Path, node: &Path) -> io::Resul
 
 fn remove(agent: &str, stage: &Path) -> io::Result<bool> {
     if is_elsewhere(agent) {
-        return Err(io::Error::other("CODEX_HOME is set on this Mac"));
+        return Err(io::Error::other(
+            "its folder is set to another one on this Mac",
+        ));
     }
     match install::find(agent) {
         None if stage.join(CLAUDE_FILE).is_file() => claude::uninstall(&stage.join(".claude"))?,

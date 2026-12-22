@@ -136,7 +136,11 @@ fn posts_an_event() {
         tmux,
         quota,
         metadata_only,
+        tests_passed,
+        turn_ask,
+        asks_for,
     } = reports.try_recv().expect("reported before the answer");
+    assert_eq!((tests_passed, turn_ask, asks_for), (None, None, None));
     assert_eq!(tmux, None);
     assert_eq!((quota, metadata_only), (None, false));
     assert_eq!(hook_pid, Some(42));

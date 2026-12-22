@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 pub const SCRIPT_NAME: &str = "clawd-native-agent-hook.js";
 /// The scripts the hook needs, side by side.
-const SCRIPTS: [(&str, &str); 3] = [
+const SCRIPTS: [(&str, &str); 4] = [
     (
         SCRIPT_NAME,
         include_str!("../../../hooks/clawd-native-agent-hook.js"),
@@ -24,6 +24,10 @@ const SCRIPTS: [(&str, &str); 3] = [
     (
         "clawd-native-codex.js",
         include_str!("../../../hooks/clawd-native-codex.js"),
+    ),
+    (
+        "clawd-native-start.js",
+        include_str!("../../../hooks/clawd-native-start.js"),
     ),
 ];
 /// The app's first port, as for Claude Code's permission hook.
@@ -619,11 +623,36 @@ pub fn find(agent: &str) -> Option<&'static Integration> {
         .find(|integration| integration.agent == agent)
 }
 
+/// Kimi's second generation, with a folder of its own. Either may be installed, or both.
+static KIMI_CODE: Integration = Integration {
+    agent: "kimi-cli",
+    file: ".kimi-code/config.toml",
+    folder: ".kimi-code",
+    shape: Shape::Toml(toml_hooks::KIMI_CODE),
+};
+
+/// As Kimi Code finds its own folder.
+fn kimi_code_home(home: &Path) -> PathBuf {
+    let set = std::env::var_os("KIMI_CODE_HOME").filter(|folder| !folder.is_empty());
+    set.map_or_else(|| home.join(KIMI_CODE.folder), PathBuf::from)
+}
+
 impl Integration {
-    /// Where the file is. Codex's moves with `CODEX_HOME`.
+    /// The agent's other generation, whose folder is another.
+    fn other(&self) -> Option<&'static Integration> {
+        (self.agent == KIMI_CODE.agent && self.folder != KIMI_CODE.folder).then_some(&KIMI_CODE)
+    }
+
+    /// Whether the agent is on this computer.
+    pub fn is_here(&self, home: &Path) -> bool {
+        self.folder_in(home).is_dir() || self.other().is_some_and(|other| other.is_here(home))
+    }
+
+    /// Where the file is. Codex's moves with `CODEX_HOME`, and Kimi Code's with `KIMI_CODE_HOME`.
     pub fn file_in(&self, home: &Path) -> PathBuf {
         match self.agent {
             "codex" => codex::home(home).join("hooks.json"),
+            _ if self.folder == KIMI_CODE.folder => kimi_code_home(home).join("config.toml"),
             _ => home.join(self.file),
         }
     }
@@ -631,11 +660,24 @@ impl Integration {
     fn folder_in(&self, home: &Path) -> PathBuf {
         match self.agent {
             "codex" => codex::home(home),
+            _ if self.folder == KIMI_CODE.folder => kimi_code_home(home),
             _ => home.join(self.folder),
         }
     }
 
+    /// Of both generations, where there are two.
     pub fn status(&self, home: &Path, cmd: &Command) -> Status {
+        let own = self.own_status(home, cmd);
+        match self.other().map(|other| other.own_status(home, cmd)) {
+            None | Some(Status::NoAgent) => own,
+            Some(other) if own == Status::NoAgent || own == other => other,
+            Some(other @ Status::Unreadable(_)) => other,
+            Some(_) if matches!(own, Status::Unreadable(_)) => own,
+            Some(_) => Status::Partial,
+        }
+    }
+
+    fn own_status(&self, home: &Path, cmd: &Command) -> Status {
         if !self.folder_in(home).is_dir() {
             return Status::NoAgent;
         }
@@ -729,6 +771,12 @@ impl Integration {
     /// Adds our hooks or repairs them. Returns a warning to show, if any.
     pub fn install(&self, home: &Path, cmd: &Command) -> io::Result<Option<String>> {
         let folder = self.folder_in(home);
+        if let Some(other) = self.other().filter(|other| other.is_here(home)) {
+            let warning = other.install(home, cmd)?;
+            if !folder.is_dir() {
+                return Ok(warning);
+            }
+        }
         if !folder.is_dir() {
             return Err(io::Error::new(
                 ErrorKind::NotFound,
@@ -778,6 +826,9 @@ impl Integration {
 
     /// Removes our hooks. Gives back the file as it was, if nothing else changed since.
     pub fn uninstall(&self, home: &Path) -> io::Result<()> {
+        if let Some(other) = self.other() {
+            other.uninstall(home)?;
+        }
         let config = Config::read(&self.file_in(home))?;
         match &self.shape {
             Shape::Json { at, .. } => json_uninstall(&config, at)?,

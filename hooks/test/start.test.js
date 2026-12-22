@@ -70,3 +70,21 @@ test("a program that is not there is no error", async () => {
   start();
   assert.equal(await times(), 0);
 });
+
+test("Codex opens it only where the app left its program", async () => {
+  const hook = path.join(__dirname, "..", "clawd-native-agent-hook.js");
+  const codex = (event) => {
+    const env = { ...process.env, HOME: home };
+    delete env.CODEX_HOME;
+    const input = JSON.stringify({ session_id: "s", cwd: home, source: "startup" });
+    const run = spawnSync(process.execPath, [hook, "codex", event], { env, input, encoding: "utf8" });
+    assert.equal(run.status, 0);
+  };
+  codex("SessionStart");
+  assert.equal(await times(), 0);
+  fs.writeFileSync(path.join(home, ".clawd-native", "codex-start"), program);
+  codex("Stop");
+  assert.equal(await times(), 0);
+  codex("SessionStart");
+  assert.equal(await times(), 1);
+});

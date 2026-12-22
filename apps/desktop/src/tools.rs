@@ -4,8 +4,10 @@
 
 use agents::codex_log::{self, HookFence, Log, LogEvent, Reader};
 use agents::install::{self, Command, Status};
+use agents::kiro_log::{self, Record};
 use agents::{node, plugins, registry, search_folders};
 use clawd_core::{Event, State};
+use doctor::connection::{self, Heard};
 use serde_json::{Map, Value};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -192,6 +194,88 @@ pub fn follow_codex_log(
     }
 }
 
+/// Reads the conversations of Kiro IDE on a thread of its own while it is installed and the owner
+/// wants its reminders, and hands over what it waits for, by conversation.
+pub fn follow_kiro_log(home: &Path, deliver: impl Fn(String, Record) + Send + 'static) {
+    let folder = home.join(".kiro");
+    if !folder.is_dir() {
+        return;
+    }
+    let work = move || {
+        let mut reader: Option<kiro_log::Reader> = None;
+        let mut waiting = std::collections::BTreeSet::new();
+        loop {
+            std::thread::sleep(kiro_log::POLL);
+            if !asks_here("kiro-desktop") {
+                reader = None;
+                for session in std::mem::take(&mut waiting) {
+                    deliver(session, Record::Lost);
+                }
+                continue;
+            }
+            let now = SystemTime::now();
+            let reader =
+                reader.get_or_insert_with(|| kiro_log::Reader::new(folder.join("sessions"), now));
+            for (session, record) in reader.poll(now) {
+                if matches!(record, Record::Asked(_)) {
+                    waiting.insert(session.clone());
+                }
+                deliver(session, record);
+            }
+        }
+    };
+    let spawned = std::thread::Builder::new()
+        .name("kiro-log".into())
+        .spawn(work);
+    if let Err(error) = spawned {
+        eprintln!("kiro log: {error}");
+    }
+}
+
+/// Leaves this program's path where Codex's hook looks for what to open, or takes it away.
+pub fn let_codex_start(home: &Path, wanted: bool) -> std::io::Result<()> {
+    let file = home.join(".clawd-native/codex-start");
+    if wanted {
+        let program = std::env::current_exe()?;
+        return std::fs::write(file, program.to_string_lossy().as_bytes());
+    }
+    match std::fs::remove_file(file) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// What the tools sent while the Doctor listens; `None` while it does not.
+static HEARD: Mutex<Option<Vec<Heard>>> = Mutex::new(None);
+
+/// An event or a request came, wanted or not.
+pub fn note_arrival(agent: &str) {
+    if let Ok(mut heard) = HEARD.lock()
+        && let Some(heard) = heard.as_mut()
+    {
+        heard.push(Heard {
+            agent: agent.into(),
+            followed: is_followed(agent),
+        });
+    }
+}
+
+/// The Doctor's connection test. Takes as long as it listens.
+pub fn test_connection(home: &Path, settings: &Map<String, Value>) -> connection::Outcome {
+    let start = SystemTime::now();
+    let swap = |to| {
+        HEARD
+            .lock()
+            .map(|mut heard| std::mem::replace(&mut *heard, to))
+    };
+    let _ = swap(Some(Vec::new()));
+    std::thread::sleep(connection::LISTEN);
+    let heard = swap(None).ok().flatten().unwrap_or_default();
+    let wrote = heard.is_empty() && connection::codex_wrote(home, start);
+    let problem = wrote.then(|| doctor::codex_problem(home, settings, find_node(home)));
+    connection::evaluate(&heard, wrote, problem.flatten())
+}
+
 /// Doctor's report, for the user to read and copy. Slow.
 pub fn doctor_report(
     home: &Path,
@@ -200,6 +284,7 @@ pub fn doctor_report(
     do_not_disturb: bool,
     theme_problem: Option<String>,
     computers: Vec<(String, String, bool)>,
+    feishu: doctor::Feishu,
 ) -> doctor::Report {
     let runtime = std::fs::read_to_string(home.join(".clawd-native/runtime.json"))
         .ok()
@@ -226,5 +311,6 @@ pub fn doctor_report(
         do_not_disturb,
         theme_problem,
         computers,
+        feishu,
     })
 }

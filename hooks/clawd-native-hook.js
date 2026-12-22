@@ -113,6 +113,11 @@ function buildBody(event, payload, env) {
         body.state = "juggling";
         body.subagent_lifecycle_source = "synthetic-tool";
       }
+      body.claude_turn_ask = turnAsk(payload);
+      break;
+    case "PostToolUse":
+    case "PostToolUseFailure":
+      body.test_result = testResult(event, payload);
       break;
     case "PostCompact":
       if (payload.trigger === "manual") body.state = "idle";
@@ -129,6 +134,79 @@ function buildBody(event, payload, env) {
       break;
   }
   return body;
+}
+
+/**
+ * The question in Claude Desktop's box at the end of a turn, and the labels of its buttons. No
+ * other hook tells of it. Without one, the box asks nothing any more.
+ */
+function turnAsk({ tool_name: tool, tool_input: input }) {
+  if (tool !== "mcp__ccd_turn__wrap_up" || typeof input?.ask !== "string" || !input.ask.trim()) return undefined;
+  const actions = Array.isArray(input.actions) ? input.actions.slice(0, 4) : [];
+  const cut = (text, most) => Array.from(text.trim()).slice(0, most).join("");
+  return {
+    ask: cut(input.ask, 300),
+    actions: actions.filter((action) => typeof action?.label === "string").map((action) => cut(action.label, 60)),
+  };
+}
+
+// A command that starts with a program that runs tests, after any variables and package runner.
+const RUNNER = new RegExp(`^(?:(?:env\\s+)?(?:[A-Za-z_]\\w*=\\S+\\s+)*)?(?:(?:npx|bunx|(?:pnpm|yarn)\\s+(?:exec|dlx)|npm\\s+exec)\\s+)?(?:${[
+  "(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+)?test(?::[\\w.-]+)?", "npm\\s+t", "jest", "vitest", "mocha", "ava", "tap",
+  "node\\s+--test", "pytest", "py\\.test", "python(?:3(?:\\.\\d+)?)?\\s+-m\\s+pytest", "uv\\s+run\\s+pytest",
+  "(?:go|cargo|dotnet|deno|rake|mix|swift|make)\\s+test", "(?:bundle\\s+exec\\s+)?rspec", "(?:\\./vendor/bin/)?phpunit",
+  "(?:\\./)?gradlew?\\s+test", "\\./mvnw\\s+test", "mvn(?:\\s+\\S+)*\\s+test", "ctest",
+].join("|")})(?:\\s|$)`, "i");
+
+/** The commands of a line, each with the operator after it. What is in quotes is left alone. */
+function commandsIn(line) {
+  const parts = [];
+  let start = 0;
+  let quote = null;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === "\\" && quote !== "'") i++;
+    else if (quote) quote = char === quote ? null : quote;
+    else if (char === "'" || char === '"') quote = char;
+    else {
+      const operator = /^(?:&&|\|\||[|;\n])/.exec(line.slice(i, i + 2))?.[0];
+      if (!operator) continue;
+      parts.push({ text: line.slice(start, i).trim(), operator });
+      i += operator.length - 1;
+      start = i + 1;
+    }
+  }
+  parts.push({ text: line.slice(start).trim() });
+  return parts.filter((part) => part.text);
+}
+
+function outputOf(response) {
+  if (typeof response === "string") return response;
+  const content = Array.isArray(response?.content) ? response.content.map((item) => item?.text) : [response?.content];
+  return [response?.stdout, response?.stderr, response?.output, response?.text, ...content]
+    .filter((text) => typeof text === "string").join("\n");
+}
+
+/** "pass" or "fail" when the command ran tests and says how they went. Nothing else of it is sent. */
+function testResult(event, payload) {
+  const line = payload.tool_name === "Bash" ? payload.tool_input?.command : undefined;
+  if (typeof line !== "string") return undefined;
+  const commands = commandsIn(line);
+  if (!commands.some((command) => RUNNER.test(command.text))) return undefined;
+  const failed = event === "PostToolUseFailure";
+  // Another command of the line may be the one that failed, except `cd` before the tests.
+  const last = commands.pop();
+  const isAlone = commands.every(({ text, operator }) => operator === "&&" && /^cd(?:\s|$)/i.test(text));
+  if (failed && isAlone && RUNNER.test(last.text)) return "fail";
+  const text = outputOf(payload.tool_response).slice(-8000);
+  if (/[1-9]\d*\s+(?:failed|failing)\b|(?:^|\n)[#\s]*fail(?:ed|ures)?[:\s]+[1-9]\d*|\bfailures?[:=]\s*[1-9]\d*/i.test(text)
+    || /test result:\s*FAILED|\btests? failed\b/.test(text)) return "fail";
+  if (failed) return undefined;
+  if (/(?:^|\n)\s*(?:FAIL|FAILED|✗|✖|✘)\b|AssertionError|Traceback \(most recent|panic:|\bBUILD FAIL(?:ED|URE)\b|\bexit (?:code|status) [1-9]/.test(text)
+    || /[1-9]\d*\s+errors?\b/i.test(text)) return "fail";
+  if (/[1-9]\d*\s+pass(?:ed|ing)\b|(?:^|\n)[#\s]*pass(?:ed)?[:\s]+[1-9]\d*|\b(?:all tests passed|test result:\s*ok|tests? passed)\b|(?:^|\n)ok\s+\S/i.test(text)
+    || /(?:^|\n)\s*PASS\b|\bBUILD SUCCESS(?:FUL)?\b|(?:^|\n)\s*Passed!\s*(?:\n|$)|✓|✔/.test(text)) return "pass";
+  return undefined;
 }
 
 function toTitle(value) {

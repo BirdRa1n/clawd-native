@@ -131,3 +131,21 @@ fn a_temporary_codex_chat_may_be_left_out() {
     machine.on_event(chat("Stop", State::Attention, false), 11_000);
     assert!(shown(&machine, true, true, false));
 }
+
+#[test]
+fn a_session_with_no_program_leaves_sooner_only_if_asked() {
+    for (detached, left) in [(Some(30_000), 0), (None, 1)] {
+        let mut machine = Machine::new(Rules::default(), 0);
+        let mut event = Event::new("claude-code", "a", "Stop", State::Attention);
+        event.source_pid = Some(7);
+        machine.on_event(event, 0);
+        machine.on_process_gone(7, 1_000);
+        let limits = Limits {
+            detached,
+            ..Limits::default()
+        };
+        machine.set_limits(limits, 1_000);
+        machine.tick(60_000);
+        assert_eq!(sessions(&machine).len(), left, "{detached:?}");
+    }
+}

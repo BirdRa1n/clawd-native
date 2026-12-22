@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Opens the pet when a Claude Code session starts, if the owner asked for that and it is not
-// open yet. Usage: node clawd-native-start.js <the app's program>
+// Opens the pet when a session of Claude Code or Codex starts, if the owner asked for that and it
+// is not open yet. Usage: node clawd-native-start.js <the app's program>
 //
 // Prints nothing and always succeeds, so it cannot change what the agent does.
 //
@@ -44,8 +44,7 @@ function claim(folder) {
   }
 }
 
-function main() {
-  const program = process.argv[2];
+function open(program) {
   const folder = path.join(os.homedir(), ".clawd-native");
   if (!program || !path.isAbsolute(program) || !fs.existsSync(program)) return;
   if (isRunning(folder) || !claim(folder)) return;
@@ -54,6 +53,17 @@ function main() {
   child.unref();
 }
 
-try {
-  main();
-} catch {}
+/** For Codex, whose hook is one for everything: the app leaves its program here if it may. */
+function openForCodex() {
+  try {
+    open(fs.readFileSync(path.join(os.homedir(), ".clawd-native", "codex-start"), "utf8").trim());
+  } catch {}
+}
+
+if (require.main === module) {
+  try {
+    open(process.argv[2]);
+  } catch {}
+}
+
+module.exports = { openForCodex };

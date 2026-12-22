@@ -247,6 +247,20 @@ impl PetPanel {
         }
     }
 
+    /// Wobbles the drawing around `pivot`; nothing with Reduce Motion.
+    pub fn shake(&self, pivot: [f64; 2]) {
+        if !reduce_motion() {
+            self.inner.player.borrow().shake(pivot);
+        }
+    }
+
+    /// Paper bits over the drawing; nothing with Reduce Motion.
+    pub fn confetti(&self) {
+        if !reduce_motion() {
+            self.inner.player.borrow().confetti();
+        }
+    }
+
     pub fn end_squash(&self) {
         self.inner.player.borrow().end_squash();
     }

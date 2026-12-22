@@ -37,7 +37,7 @@ impl Zone for SystemZone {
     }
 }
 
-/// What the settings say, read once at start.
+/// What the settings say.
 #[derive(Clone, Debug)]
 pub struct Choices {
     pub recap: bool,

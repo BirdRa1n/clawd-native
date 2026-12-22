@@ -2,6 +2,7 @@
 //! `src/settings-tab-agents.js`: how it is connected, whether the pet follows it, and the
 //! switches its capabilities allow. Each switch is a flag of the agent's entry in `agents`.
 
+use crate::tabs::switch;
 use crate::{Command, Control, Row, Section, word};
 use ::agents::registry::{self, Agent, Capability, Source};
 
@@ -52,6 +53,16 @@ fn card(agent: &'static Agent) -> Section {
             "rowCodexNativeNotificationSound",
             "rowCodexNativeNotificationSoundDesc",
             flag(id, "nativeNotificationSoundEnabled"),
+        ));
+        rows.push(row(
+            "rowStartWithCodex",
+            "rowStartWithCodexDesc",
+            switch("autoStartWithCodex"),
+        ));
+        rows.push(row(
+            "rowCodexHookHealthNotify",
+            "rowCodexHookHealthNotifyDesc",
+            switch("codexHookHealthNotifyEnabled"),
         ));
     }
     if agent.can(Capability::ApprovalReminder) {

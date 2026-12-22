@@ -132,7 +132,11 @@ const OWN: &[(&str, &str, &str)] = &[
 ];
 
 /// Original words only the app names, which the recorder looks for here.
-pub const APP_WORDS: [&str; 3] = [
+pub const APP_WORDS: [&str; 7] = [
+    "codexHookHealthNudgeTitle",
+    "codexHookHealthNudgeBody",
+    "codexHookHealthOptionalNudgeTitle",
+    "codexHookHealthOptionalNudgeBody",
     "settingsWindowTitle",
     "shortcutUnassigned",
     "shortcutRecordingHint",

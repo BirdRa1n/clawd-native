@@ -203,3 +203,13 @@ test("an unknown agent or event posts nothing", async () => {
   await run(["gemini-cli", "Unknown"], { session_id: "s" });
   assert.equal(received.length, 0);
 });
+
+test("Kimi tells what it asks for, and its other events that it was answered", async () => {
+  const ask = { session_id: "s", tool_name: "Bash", display: { command: "x".repeat(900) }, action: "run" };
+  await run(["kimi-cli", "PermissionRequest"], ask);
+  assert.equal(received.at(-1).body.asks_for, "x".repeat(200));
+  await run(["kimi-cli", "PermissionRequest"], { session_id: "s", action: "write a file" });
+  assert.equal(received.at(-1).body.asks_for, "write a file");
+  await run(["kimi-cli", "PermissionResult"], { session_id: "s", decision: "approved" });
+  assert.deepEqual([received.at(-1).body.event, received.at(-1).body.asks_for], ["PermissionResult", undefined]);
+});

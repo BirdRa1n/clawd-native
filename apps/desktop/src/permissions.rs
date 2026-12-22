@@ -86,9 +86,28 @@ struct Waiting {
     request: Request,
     /// `None` once answered, and for what is only told (see [`Permissions::tell`]).
     reply: Option<Reply>,
+    /// It closes by itself: see [`Told::passes`].
+    passes: bool,
     bubble: Shown,
     /// Its bubble is on screen now.
     on_screen: bool,
+}
+
+/// What only the agent's own window can answer.
+pub struct Told<'a> {
+    pub agent: &'a str,
+    pub session: &'a str,
+    /// Which of its questions this is.
+    pub call: String,
+    pub questions: &'a [agents::codex_log::Question],
+    pub title: String,
+    /// Where to answer.
+    pub hint: String,
+    /// The button that leads there, when the window is known.
+    pub go: Option<String>,
+    /// A notice, which closes by itself after a while.
+    pub passes: bool,
+    pub portuguese: bool,
 }
 
 /// Oldest first.
@@ -246,6 +265,7 @@ impl Permissions {
                     since: Instant::now(),
                     request,
                     reply: Some(reply),
+                    passes: false,
                     bubble,
                     on_screen: false,
                 });
@@ -254,40 +274,48 @@ impl Permissions {
         route
     }
 
-    /// Shows a question that only the agent's own window can answer: it has no way back, so
-    /// nothing done here is an answer. The same question again takes the place of its bubble.
-    /// `can_go` says that the window where the agent runs is known.
+    /// Shows what only the agent's own window can answer: it has no way back, so nothing done here
+    /// is an answer. The same question again takes the place of its bubble.
     pub fn tell(
         &mut self,
         mtm: MainThreadMarker,
-        (session, call): (&str, String),
-        questions: &[agents::codex_log::Question],
-        can_go: bool,
-        portuguese: bool,
+        told: Told,
         on_choice: impl Fn(u64, Picked) + 'static,
     ) {
-        self.told_enough(session, Some(&call));
+        self.told_enough(told.session, Some(&told.call));
         let id = server::next_id();
-        let pages = told_pages(questions, can_go, portuguese);
+        let pages = told_pages(&told);
         self.waiting.push(Waiting {
             id,
             since: Instant::now(),
             request: Request {
                 event: None,
-                agent: Some("codex".into()),
-                session: session.into(),
-                // Neither the shortcuts nor the time limit are for questions.
+                agent: Some(told.agent.into()),
+                session: told.session.into(),
+                // Neither the shortcuts nor the time limit of tools are for these.
                 tool: "AskUserQuestion".into(),
                 input: serde_json::Value::Object(serde_json::Map::new()),
                 exact_input: false,
-                tool_use: Some(call),
+                tool_use: Some(told.call),
                 suggestions: Vec::new(),
             },
             reply: None,
+            passes: told.passes,
             bubble: Shown::Form(Form::new(mtm, &pages, move |result| {
                 on_choice(id, Picked::Form(result))
             })),
             on_screen: false,
+        });
+    }
+
+    /// Closes every bubble of [`Self::tell`].
+    pub fn told_all(&mut self) {
+        self.waiting.retain(|waiting| {
+            let told = waiting.reply.is_none();
+            if told {
+                waiting.bubble.close();
+            }
+            !told
         });
     }
 
@@ -375,15 +403,28 @@ impl Permissions {
         before != self.waiting.len() + self.far.len()
     }
 
-    /// Tool bubbles that waited this long, and how long until the next one has. Questions and
-    /// plans wait for as long as it takes, as in the original.
-    pub fn overdue(&self, limit: Duration) -> (Vec<u64>, Option<Duration>) {
-        let tools = (self.waiting.iter())
-            .filter(|waiting| Kind::of(&waiting.request.tool) == Kind::Tool)
-            .map(|waiting| (waiting.id, waiting.since.elapsed()));
-        let (due, rest): (Vec<_>, Vec<_>) = tools.partition(|(_, waited)| *waited >= limit);
-        let next = rest.into_iter().map(|(_, waited)| limit - waited).min();
-        (due.into_iter().map(|(id, _)| id).collect(), next)
+    /// The bubbles that waited for as long as they may, tools with one limit and notices with
+    /// another, and how long until the next one has. Questions and plans wait for as long as it
+    /// takes, as in the original.
+    pub fn overdue(
+        &self,
+        tools: Option<Duration>,
+        notices: Option<Duration>,
+    ) -> (Vec<u64>, Option<Duration>) {
+        let (mut due, mut next) = (Vec::new(), None);
+        for waiting in &self.waiting {
+            let limit = match Kind::of(&waiting.request.tool) {
+                _ if waiting.passes => notices,
+                Kind::Tool => tools,
+                Kind::Question | Kind::Plan => None,
+            };
+            let Some(limit) = limit else { continue };
+            match limit.checked_sub(waiting.since.elapsed()) {
+                None | Some(Duration::ZERO) => due.push(waiting.id),
+                Some(left) => next = Some(next.map_or(left, |next: Duration| next.min(left))),
+            }
+        }
+        (due, next)
     }
 
     /// The text size changed: the queue's bubble is made again. The others keep theirs.
@@ -692,17 +733,14 @@ fn question_pages(asked: &[Question], rules: &Rules) -> Vec<FormPage> {
         .collect()
 }
 
-/// One page per question of Codex, to read: the options are not buttons.
-fn told_pages(
-    asked: &[agents::codex_log::Question],
-    can_go: bool,
-    portuguese: bool,
-) -> Vec<FormPage> {
+/// One page per question, to read: the options are not buttons.
+fn told_pages(told: &Told) -> Vec<FormPage> {
+    let portuguese = told.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
-    let count = asked.len();
-    (asked.iter().enumerate())
+    let count = told.questions.len();
+    (told.questions.iter().enumerate())
         .map(|(at, question)| {
-            let mut caption = pick("Codex Needs Input", "O Codex precisa de resposta");
+            let mut caption = told.title.clone();
             if count > 1 {
                 caption = format!("{caption} · {} / {count}", at + 1);
             }
@@ -710,7 +748,9 @@ fn told_pages(
             if !question.header.is_empty() {
                 items.push(FormItem::Title(question.header.clone()));
             }
-            items.push(FormItem::Text(question.question.clone()));
+            if !question.question.is_empty() {
+                items.push(FormItem::Text(question.question.clone()));
+            }
             let options = (question.options.iter()).map(|(label, description)| {
                 if description.is_empty() {
                     format!("• {label}")
@@ -723,10 +763,7 @@ fn told_pages(
             if !options.is_empty() {
                 items.push(FormItem::Text(options.join("\n")));
             }
-            items.push(FormItem::Caption(pick(
-                "Choose or type your answer in Codex.",
-                "Escolha ou digite a resposta no Codex.",
-            )));
+            items.push(FormItem::Caption(told.hint.clone()));
             let plain = |title, action| button(title, action, FormNeeds::Nothing, false);
             let mut steps = Vec::new();
             if at > 0 {
@@ -743,11 +780,11 @@ fn told_pages(
                 pick("Got it", "Entendi"),
                 seen,
                 FormNeeds::Nothing,
-                !can_go,
+                told.go.is_none(),
             )];
-            if can_go {
+            if let Some(go) = &told.go {
                 last.push(button(
-                    pick("Go to Codex", "Ir para o Codex"),
+                    go.clone(),
                     FormAction::Finish(code::TERMINAL),
                     FormNeeds::Nothing,
                     true,
@@ -928,9 +965,25 @@ mod tests {
             ("Red".into(), "warm".into()),
             ("Blue".into(), String::new()),
         ];
-        let pages = told_pages(&[question(options), question(Vec::new())], true, false);
+        let told = |questions: &[agents::codex_log::Question], go: Option<&str>| {
+            told_pages(&Told {
+                agent: "codex",
+                session: "s",
+                call: "c".into(),
+                questions,
+                title: "Codex Needs Input".into(),
+                hint: "Answer in Codex.".into(),
+                go: go.map(str::to_owned),
+                passes: false,
+                portuguese: false,
+            })
+        };
+        let pages = told(
+            &[question(options), question(Vec::new())],
+            Some("Go to Codex"),
+        );
         assert_eq!(pages.len(), 2);
-        let nowhere = told_pages(&[question(Vec::new())], false, false);
+        let nowhere = told(&[question(Vec::new())], None);
         assert!(!format!("{nowhere:?}").contains("Go to Codex"));
         let text = format!("{:?}", pages[0].items);
         assert!(text.contains("• Red: warm\\n• Blue\\n• Other"), "{text}");

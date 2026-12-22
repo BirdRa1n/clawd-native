@@ -16,7 +16,42 @@ const MINI_ENTER: u64 = 3_200;
 /// The original lets the eyes go back to the middle before the yawn.
 const EYES_TO_CENTER: u64 = 250;
 
+/// Resting itself, what warns of something, and an answer to the owner: never played on their own.
+const NOT_ACTIVITIES: [&str; 10] = [
+    "idle",
+    "roam",
+    "sleeping",
+    "waking",
+    "yawning",
+    "dozing",
+    "collapsing",
+    "error",
+    "notification",
+    "dizzy",
+];
+const ACTIVITY: u64 = 3_000;
+
 impl Theme {
+    /// The states whose drawings may play now and then while idle, as the original's
+    /// `src/idle-activity.js`.
+    fn activities(&self) -> Vec<Reaction> {
+        let states = self.states.iter().filter(|(name, state)| {
+            let resting = NOT_ACTIVITIES.contains(&name.as_str()) || name.starts_with("mini-");
+            !resting && !state.files.is_empty()
+        });
+        let length = |name: &str| {
+            self.timings
+                .auto_return
+                .get(name)
+                .filter(|time| **time > 0.0)
+        };
+        let activity = |(name, state): (&String, &crate::Binding)| Reaction {
+            files: state.files.clone(),
+            duration: length(name).map_or(ACTIVITY, |time| ms(*time)),
+        };
+        states.map(activity).collect()
+    }
+
     /// The drawings to choose from, never empty.
     pub fn files_for(&self, shown: Shown) -> &[String] {
         let state = shown.state;
@@ -211,6 +246,7 @@ impl Theme {
             }),
             idle: idle.collect(),
             idle_after: ms(self.timings.mouse_idle_timeout) + EYES_TO_CENTER,
+            activities: self.activities(),
         }
     }
 }

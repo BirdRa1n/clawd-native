@@ -10,8 +10,8 @@ pub struct Limits {
     pub busy: u64,
     /// For a busy Codex session, whose turns are long and silent. `None` never settles it.
     pub codex: Option<u64>,
-    /// After a finished session lost its terminal.
-    pub detached: u64,
+    /// After a finished session lost its terminal. `None` treats it as any other idle one.
+    pub detached: Option<u64>,
 }
 
 impl Default for Limits {
@@ -20,7 +20,7 @@ impl Default for Limits {
             idle: Some(600_000),
             busy: 300_000,
             codex: Some(QUIET_TURN),
-            detached: 30_000,
+            detached: Some(30_000),
         }
     }
 }
@@ -219,8 +219,8 @@ impl Session {
                 };
                 (limit, Stale::Settle)
             }
-        } else if self.is_detached() {
-            (limits.detached, Stale::Forget)
+        } else if let Some(limit) = limits.detached.filter(|_| self.is_detached()) {
+            (limit, Stale::Forget)
         } else if alive && self.source_pid.is_some() {
             return None;
         } else {

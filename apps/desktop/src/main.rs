@@ -96,7 +96,7 @@ fn main() -> std::io::Result<()> {
         let id = std::env::var("CLAWD_THEME").unwrap_or_default();
         let skin = themes::Skin::built_in(&id).unwrap_or_else(themes::Skin::fallback);
         let side = |work| platform::pet_side(platform::DEFAULT_SHARE, work);
-        let _pet = pet::Pet::new(mtm, saved_at, skin, shown, side)?;
+        let _pet = pet::Pet::new(mtm, saved_at, skin, shown, false, side)?;
         application.run();
         return Ok(());
     }

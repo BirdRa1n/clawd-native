@@ -356,6 +356,40 @@ fn toml_keeps_the_users_comments_and_tables() {
 }
 
 #[test]
+fn kimi_code_has_its_own_folder_and_tells_permissions() {
+    let integration = install::find("kimi-cli").unwrap();
+    let home = Home::with_agent(integration);
+    let cmd = cmd(&home.0, "kimi-cli");
+    integration.install(&home.0, &cmd).unwrap();
+    assert_eq!(integration.status(&home.0, &cmd), Status::Installed);
+    // The new one came after.
+    let new = home.0.join(".kimi-code");
+    fs::create_dir(&new).unwrap();
+    assert_eq!(integration.status(&home.0, &cmd), Status::Partial);
+    let text = "[providers]\nname = \"mine\"\n";
+    fs::write(new.join("config.toml"), text).unwrap();
+    integration.install(&home.0, &cmd).unwrap();
+    assert_eq!(integration.status(&home.0, &cmd), Status::Installed);
+    let installed = fs::read_to_string(new.join("config.toml")).unwrap();
+    assert!(installed.starts_with(text));
+    assert_eq!(installed.matches("[[hooks]]").count(), 16);
+    for line in installed.split("[[hooks]]").skip(1).flat_map(str::lines) {
+        let key = line.split(" = ").next().unwrap();
+        assert!(
+            ["", "event", "matcher", "command", "timeout"].contains(&key),
+            "{line}"
+        );
+    }
+    // Only the new one is left.
+    fs::remove_dir_all(home.0.join(".kimi")).unwrap();
+    assert!(integration.is_here(&home.0));
+    assert_eq!(integration.status(&home.0, &cmd), Status::Installed);
+    integration.install(&home.0, &cmd).unwrap();
+    integration.uninstall(&home.0).unwrap();
+    assert_eq!(fs::read_to_string(new.join("config.toml")).unwrap(), text);
+}
+
+#[test]
 fn codex_turns_its_hooks_feature_on_and_back_off() {
     let integration = install::find("codex").unwrap();
     let home = Home::with_agent(integration);

@@ -609,6 +609,15 @@ impl App {
             "feishuApproval" => value = self.channels.bind_feishu(&value),
             _ => {}
         }
+        // The pet either walks or plays: the original keeps only the one picked last.
+        let other = match key {
+            "freeRoam" => "idleActivities",
+            "idleActivities" => "freeRoam",
+            _ => "",
+        };
+        if value == true && !other.is_empty() && self.settings.borrow().flag(other) {
+            self.change_setting(other, false.into());
+        }
         let saved = self.settings.borrow_mut().set(key, value);
         if self.explain_unsaved(saved) {
             self.apply_setting(key);
@@ -721,6 +730,17 @@ impl App {
             }
             Effect::KeepAwake => self.keep_awake_if_working(),
             Effect::Roam => self.set_roams(flag),
+            Effect::Activities => self.set_activities(),
+            Effect::Edges => {
+                self.pet.set_pins(flag);
+                self.pin_companions(flag);
+                self.update_hud();
+                self.place_bubbles();
+            }
+            Effect::Power => {
+                self.watch_power();
+                self.companions_due();
+            }
             Effect::Gravity => self.set_gravity(flag),
             Effect::MiniMode if flag => self.leave_mini(),
             Effect::OnTop => {
@@ -731,15 +751,24 @@ impl App {
                 self.apply_on_top(on_top, hides);
             }
             Effect::Eyes if !flag => self.pet.look_ahead(),
-            Effect::HideBubbles => self.hide_bubbles(flag),
+            Effect::HideBubbles => {
+                self.hide_bubbles(flag);
+                self.show_kiro_again();
+            }
             Effect::AskWithBubbles => {
                 if !flag {
                     self.leave_requests();
                     self.update_hud();
                 }
                 self.place_bubbles();
+                self.show_kiro_again();
             }
             Effect::CloseBubbles => self.close_overdue_bubbles(),
+            Effect::Notices => {
+                self.tell_nothing();
+                self.show_kiro_again();
+            }
+            Effect::StartWithCodex => self.let_codex_start_us(),
             Effect::BubblePlace => {
                 self.place_bubbles();
             }
@@ -806,6 +835,8 @@ impl App {
         }
         self.update_hud();
         self.place_bubbles();
+        self.show_kiro_again();
+        self.let_codex_start_us();
     }
 
     /// The icon in the menu bar, there or not as the setting says.
@@ -1022,6 +1053,9 @@ enum Effect {
     WalkRule,
     KeepAwake,
     Roam,
+    Activities,
+    Edges,
+    Power,
     Gravity,
     MiniMode,
     OnTop,
@@ -1029,6 +1063,9 @@ enum Effect {
     HideBubbles,
     AskWithBubbles,
     CloseBubbles,
+    /// What is only told, such as Kiro's reminders.
+    Notices,
+    StartWithCodex,
     BubblePlace,
     Hud,
     /// Codex's temporary chats: the HUD and the pet.
@@ -1053,6 +1090,9 @@ fn effect_of(key: &str) -> Effect {
         "roamConstrainAxis" => Effect::WalkRule,
         "keepAwakeWhileWorking" => Effect::KeepAwake,
         "freeRoam" => Effect::Roam,
+        "idleActivities" | "idleActivityFrequency" => Effect::Activities,
+        "allowEdgePinning" => Effect::Edges,
+        "lowPowerIdleMode" | "deepSleepAnimationOnAc" => Effect::Power,
         "gravity" => Effect::Gravity,
         "disableMiniMode" => Effect::MiniMode,
         "petAlwaysOnTop" | "fullscreenAutoHide" => Effect::OnTop,
@@ -1060,6 +1100,8 @@ fn effect_of(key: &str) -> Effect {
         "hideBubbles" => Effect::HideBubbles,
         "permissionBubblesEnabled" => Effect::AskWithBubbles,
         "permissionBubbleAutoCloseSeconds" => Effect::CloseBubbles,
+        "notificationBubbleAutoCloseSeconds" => Effect::Notices,
+        "autoStartWithCodex" => Effect::StartWithCodex,
         "bubbleFollowPet" | "bubbleFollowPreference" | "bubbleFixedCorner" => Effect::BubblePlace,
         "sessionHudEnabled"
         | "sessionStatusBadgeEnabled"
@@ -1073,9 +1115,11 @@ fn effect_of(key: &str) -> Effect {
         "sessionHudHideCompletedCodexEphemeral" | "sessionHudHideActiveCodexEphemeral" => {
             Effect::TemporaryChats
         }
-        "sessionStaleMs" | "workingStaleMs" | "codexWorkingStaleMs" | "detachedIdleStaleMs" => {
-            Effect::Limits
-        }
+        "sessionStaleMs"
+        | "workingStaleMs"
+        | "codexWorkingStaleMs"
+        | "detachedIdleStaleMs"
+        | "sessionHudCleanupDetached" => Effect::Limits,
         "customApplications" => Effect::Programs,
         "shortcuts" => Effect::Shortcuts,
         "agents" => Effect::Agents,

@@ -145,7 +145,55 @@ fn input<'a>(home: &'a Home, settings: &'a Map<String, Value>, node: Option<Path
         do_not_disturb: false,
         theme_problem: None,
         computers: Vec::new(),
+        feishu: doctor::Feishu::Off,
     }
+}
+
+#[test]
+fn a_problem_of_codex_is_told_once() {
+    let told = |problem, before, may| doctor::tell_once(problem, before, may);
+    assert_eq!(
+        told(Some("needs-review"), "", true),
+        (true, "needs-review".into())
+    );
+    assert!(!told(Some("needs-review"), "needs-review", true).0);
+    assert!(told(Some("broken-path"), "needs-review", true).0);
+    // Turned off, it is kept for later.
+    assert_eq!(
+        told(Some("needs-review"), "", false),
+        (false, String::new())
+    );
+    assert_eq!(told(None, "needs-review", false), (false, String::new()));
+}
+
+#[test]
+fn the_connection_test_says_what_came() {
+    use doctor::connection::{Heard, codex_wrote, evaluate};
+    let heard = |agent: &str, followed| Heard {
+        agent: agent.into(),
+        followed,
+    };
+    let status = |heard: &[Heard], wrote, problem| evaluate(heard, wrote, problem).status;
+    let both = [heard("codex", false), heard("claude-code", true)];
+    let outcome = evaluate(&both, true, None);
+    assert!(outcome.is_well && outcome.detail.contains("1 accepted event: claude-code"));
+    assert_eq!(status(&both[..1], true, None), "http-dropped");
+    let review = Some("needs-review-optional");
+    assert_eq!(status(&[], true, review), "hooks-need-review");
+    assert_eq!(status(&[], true, Some("broken-path")), "http-blocked");
+    assert_eq!(status(&[], false, review), "no-activity");
+
+    let home = Home::new();
+    let folder = home.0.join(".codex/sessions/2026/12/22");
+    fs::create_dir_all(&folder).unwrap();
+    let before = std::time::SystemTime::now() - std::time::Duration::from_secs(5);
+    assert!(!codex_wrote(&home.0, before));
+    fs::write(folder.join("rollout-a.jsonl"), "{}").unwrap();
+    assert!(codex_wrote(&home.0, before));
+    assert!(!codex_wrote(
+        &home.0,
+        before + std::time::Duration::from_secs(60)
+    ));
 }
 
 #[test]

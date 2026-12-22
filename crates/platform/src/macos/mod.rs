@@ -53,7 +53,7 @@ pub use keyframes::{KeyframeSpec, to_specs};
 pub use main_loop::{Timer, on_main};
 pub use panel::{PetPanel, low_power_mode, reduce_motion};
 pub use player::Fade;
-pub use power::{KeepAwake, WakeMonitor};
+pub use power::{KeepAwake, PowerMonitor, WakeMonitor, on_ac_power};
 pub use process::{ExitMonitor, read_process};
 pub use quota_ring::{QuotaRing, RingArc, RingCoin, RingPaint};
 pub use settings_window::{

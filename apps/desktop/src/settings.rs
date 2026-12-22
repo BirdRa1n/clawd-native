@@ -78,8 +78,34 @@ impl Settings {
             idle: Some(ms("sessionStaleMs")).filter(|ms| *ms > 0),
             busy: ms("workingStaleMs"),
             codex: Some(ms("codexWorkingStaleMs")).filter(|ms| *ms > 0),
-            detached: ms("detachedIdleStaleMs"),
+            detached: (self.flag("sessionHudCleanupDetached")).then(|| ms("detachedIdleStaleMs")),
         }
+    }
+
+    /// How long a notice stays, such as Kimi's permissions; `None` tells nothing.
+    pub fn notice_limit(&self) -> Option<std::time::Duration> {
+        let seconds = self.store.number("notificationBubbleAutoCloseSeconds");
+        (seconds > 0.0).then(|| std::time::Duration::from_secs_f64(seconds))
+    }
+
+    /// Whether there are cards for what is only told, as in the original's bubble policy.
+    pub fn tells(&self) -> bool {
+        self.notice_limit().is_some()
+    }
+
+    /// How long a question of Claude Desktop waits before it is told again.
+    pub fn ask_again_minutes(&self) -> u64 {
+        let minutes = self.store.number("claudeTurnAskReminderMinutes");
+        minutes.clamp(1.0, 120.0) as u64
+    }
+
+    /// How often the drawings of other states play while idle.
+    pub fn activities(&self) -> Option<clawd_core::Pace> {
+        let pace = self
+            .get("idleActivityFrequency")
+            .as_str()
+            .unwrap_or_default();
+        (self.flag("idleActivities")).then(|| clawd_core::Pace::from_name(pace))
     }
 
     /// After how long a tool bubble closes unanswered; `None` waits.

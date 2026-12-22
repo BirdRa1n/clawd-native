@@ -365,7 +365,9 @@ impl Machine {
             temporary: session.temporary,
             event: session.event.clone(),
             event_at: session.event_at,
-            detached: session.state == State::Idle && session.is_detached(),
+            detached: self.limits.detached.is_some()
+                && session.state == State::Idle
+                && session.is_detached(),
             focus: session
                 .source_pid
                 .filter(|_| !session.source_gone)

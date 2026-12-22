@@ -20,32 +20,46 @@ fn quoted(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_default()
 }
 
+const KIMI_EVENTS: [&str; 13] = [
+    "SessionStart",
+    "SessionEnd",
+    "UserPromptSubmit",
+    "PreToolUse",
+    "PostToolUse",
+    "PostToolUseFailure",
+    "Stop",
+    "StopFailure",
+    "SubagentStart",
+    "SubagentStop",
+    "PreCompact",
+    "PostCompact",
+    "Notification",
+];
+
+/// Kimi Code drops every hook of the file for one key it does not know, so only these.
+fn kimi_table(cmd: &Command, event: &str) -> String {
+    let command = quoted(&cmd.shell(event));
+    format!("event = \"{event}\"\ncommand = {command}\nmatcher = \"\"\ntimeout = 30\n")
+}
+
+/// The first Kimi CLI.
 pub const KIMI: Layout = Layout {
     header: "[[hooks]]",
     table: None,
     tables: |cmd| {
-        let events = [
-            "SessionStart",
-            "SessionEnd",
-            "UserPromptSubmit",
-            "PreToolUse",
-            "PostToolUse",
-            "PostToolUseFailure",
-            "Stop",
-            "StopFailure",
-            "SubagentStart",
-            "SubagentStop",
-            "PreCompact",
-            "PostCompact",
-            "Notification",
-        ];
-        events
-            .into_iter()
-            .map(|event| {
-                let command = quoted(&cmd.shell(event));
-                format!("event = \"{event}\"\ncommand = {command}\nmatcher = \"\"\ntimeout = 30\n")
-            })
-            .collect()
+        let events = KIMI_EVENTS.iter();
+        events.map(|event| kimi_table(cmd, event)).collect()
+    },
+};
+
+/// Its successor, Kimi Code, which also tells when it asks for permission.
+pub const KIMI_CODE: Layout = Layout {
+    header: "[[hooks]]",
+    table: None,
+    tables: |cmd| {
+        let more = ["PermissionRequest", "PermissionResult", "Interrupt"];
+        let events = KIMI_EVENTS.iter().chain(&more);
+        events.map(|event| kimi_table(cmd, event)).collect()
     },
 };
 

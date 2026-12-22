@@ -10,7 +10,7 @@ use crate::tools;
 use agents::install::Status;
 use clawd_core::{Shown, State};
 use extras::companions::{Catalog, Facts, Op, Recent, Session, assignments, displayed_on, project};
-use platform::macos::{Change, Input, Page, PageRow, PageSection, Timer, low_power_mode};
+use platform::macos::{Change, Input, Page, PageRow, PageSection, Timer};
 use platform::{MenuItem, pet_side};
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
@@ -191,6 +191,7 @@ impl App {
                 file,
                 skin.unwrap_or_else(Skin::fallback),
                 State::Idle.into(),
+                self.settings.borrow().flag("allowEdgePinning"),
                 |work| pet_side(share(size), work),
             );
             let pet = match made {
@@ -233,6 +234,13 @@ impl App {
         }
         if !same_theme {
             self.dress_companion(id.into(), theme.into());
+        }
+    }
+
+    /// As `Pet::set_pins`, for all of them.
+    pub(super) fn pin_companions(&self, pins: bool) {
+        for extra in self.companions.shown.borrow().values() {
+            extra.pet.set_pins(pins);
         }
     }
 
@@ -373,7 +381,7 @@ impl App {
                 cue = cue.or_else(|| Cue::of(state));
                 report(pet.show(Shown::from(state), None, None));
             }
-            let rests = pet.rest(low_power_mode());
+            let rests = self.pet_rests(pet);
             let wakes = [
                 until.map(|until| until as u64),
                 rests.map(|left| now + left.as_millis() as u64 + 1),

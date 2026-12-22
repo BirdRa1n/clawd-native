@@ -32,6 +32,15 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
         "Balões de permissão",
     ),
     ("ownDoctorTheme", "Theme", "Tema"),
+    ("ownDoctorFeishu", "Feishu / Lark", "Feishu / Lark"),
+    ("ownDoctorListen", "Connection test", "Teste de conexão"),
+    (
+        "ownDoctorListenDesc",
+        "Listens for 10 seconds. Ask one of your tools for something meanwhile.",
+        "Escuta por 10 segundos. Enquanto isso, peça algo a uma das suas ferramentas.",
+    ),
+    ("ownDoctorListenStart", "Test", "Testar"),
+    ("ownDoctorListening", "Listening…", "Escutando…"),
 ];
 
 pub(crate) fn tab() -> Tab {

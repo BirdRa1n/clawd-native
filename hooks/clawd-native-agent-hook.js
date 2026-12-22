@@ -353,6 +353,13 @@ function folderOf(payload, env) {
 }
 
 /** The body to post, `null` to post nothing, or `PERMISSION`. */
+/** What Kimi wants to do, for its card. Only the terminal can allow it. */
+function wanted(payload) {
+  const text = [payload.display?.command, payload.action, payload.tool_input?.command]
+    .find((value) => typeof value === "string" && value.trim());
+  return text && Array.from(text.trim()).slice(0, 200).join("");
+}
+
 function buildBody(agentId, raw, payload, env) {
   const agent = AGENTS[agentId];
   if (!agent || !Object.hasOwn(agent.events, raw)) return null;
@@ -361,6 +368,8 @@ function buildBody(agentId, raw, payload, env) {
   if (agent.skip && first(payload, agent.skip)) return null;
   if (mapped === PERMISSION) return PERMISSION;
   const [event, state] = Array.isArray(mapped) ? mapped : [raw, mapped];
+  // Its failure was told already; nothing runs now.
+  if (agentId === "kimi-cli" && raw === "PermissionResult" && payload.decision === "rejected") return null;
   const session = (agent.env && toId(env[agent.env])) || first(payload, agent.session || SESSION) || "default";
   return {
     event,
@@ -372,6 +381,7 @@ function buildBody(agentId, raw, payload, env) {
     prompt_id: toId(payload.prompt_id ?? payload.promptId),
     turn_id: toId(payload.turn_id),
     folder: folderOf(payload, env),
+    asks_for: agentId === "kimi-cli" && raw === "PermissionRequest" ? wanted(payload) : undefined,
   };
 }
 
@@ -475,7 +485,12 @@ function main() {
     const out = stdoutFor(agentId, raw);
     if (out !== undefined) process.stdout.write(`${out}\n`);
     const port = body && readPort();
-    if (!port) exit();
+    if (!port) {
+      if (agentId === "codex" && raw === "SessionStart" && body && !body.subagent_session && !body.internal_thread) {
+        require("./clawd-native-start.js").openForCodex();
+      }
+      exit();
+    }
     const slow = SLOW_EVENTS.has(body.event);
     post(port, "/state", body, slow ? SLOW_POST_TIMEOUT_MS : POST_TIMEOUT_MS, exit);
   });

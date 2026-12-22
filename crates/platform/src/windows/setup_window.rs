@@ -309,12 +309,23 @@ impl Shared {
         self.shows.get()[2].then_some(next)
     }
 
+    /// The button with the keyboard when the window opens.
+    fn first(&self) -> Option<&Control> {
+        let [_, other, _] = self.buttons.get()?;
+        self.shows.get()[1].then_some(other).or_else(|| self.next())
+    }
+
     fn key(&self, message: &MSG) -> bool {
-        // Without another button to press, the way ahead.
-        message.message == WM_KEYDOWN
-            && message.wParam as u16 == VK_RETURN
-            && matches!(kit::focused_kind(), None | Some(Kind::Field { .. }))
-            && self.next().is_some_and(Control::press)
+        if message.message != WM_KEYDOWN || message.wParam as u16 != VK_RETURN {
+            return false;
+        }
+        // The way ahead, unless the page asks and no answer has the keyboard.
+        let ahead = match kit::focused_kind() {
+            Some(Kind::Field { .. }) => true,
+            None => !self.shows.get()[1],
+            Some(_) => false,
+        };
+        ahead && self.next().is_some_and(Control::press)
     }
 
     fn grow(&self) {
@@ -739,7 +750,8 @@ impl SetupWindow {
         }
     }
 
-    /// In front, with the keyboard, coming in the first time.
+    /// In front, with the keyboard, coming in the first time. It may take a key meant for another
+    /// window, so a page that can be declined starts there.
     pub fn open(&self) {
         let screen = self.shared.screen();
         let scenery = self.shared.scenery.get();
@@ -749,7 +761,7 @@ impl SetupWindow {
         }
         screen.open();
         scenery.inspect(|scenery| scenery.wake());
-        self.shared.next().inspect(|next| next.focus());
+        self.shared.first().inspect(|first| first.focus());
     }
 
     /// The pet throws paper bits.

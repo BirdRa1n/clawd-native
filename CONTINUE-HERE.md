@@ -21,6 +21,7 @@
 - [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; built and looked at on Windows the same day. `garden::hills`, which macOS shares, changed there and was not compiled on a Mac
 - [ ] **First beta, 0.1.1** ([releasing](docs/releasing.md)): updates built and tried on Windows with releases of a test, merged into `main`. 0.1.0 stayed a draft: it has the old icon. Updating on a Mac was not tried
 - [ ] Stage 11 (Linux): not started
+- [ ] **New documentation** ([design](docs/superpowers/specs/2026-12-22-documentation-redesign-design.md)): written on branch `docs/redesign`, not merged nor pushed. Waits for the owner's look
 
 **Next action:** try an update on a Mac. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`). Then the whole suite runs on a Mac.
 
@@ -91,7 +92,7 @@ To try it without touching your own settings, start it with another home folder 
 - By the owner, on the pet: clicks beside the pet reach the window behind, typing in another app continues while clicking the pet, motion looks smooth and sharp (also on a display that is not Retina).
 - Text input in GPUI with accents (dead keys) and IME.
 - The original app was never run; the survey comes from code, tests and docs.
-- There are no screenshots.
+- The documentation's front page and guide were looked at in a local viewer, by day and by night, not on GitHub itself.
 - The resource use of the full original app was not measured.
 
 - Removing the hooks from the owner's real `settings.json`. It was tested in a temporary home.
@@ -150,6 +151,7 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-22 | Extra pets: a window for each, with its theme, size and tools, and their Settings tab; the main pet leaves their tools alone. 12 MB with none, 14 with two. Full check: 705 Rust tests pass |
 | 2026-12-22 | The Codex log reader follows subagents, questions, plans, context, titles and limits, replayed against the original's and driven with invented logs; not tried with the real Codex. Full check: 713 Rust tests pass |
 | 2026-12-22 | Updates: signed releases, a notice with the notes, *About*, and a new version that puts itself in place and goes back if it does not start. Tried on Windows with test builds: later, skip, cancel, update, a version that does not start, no answer, a changed package. The repository is public. See [releasing](docs/releasing.md) |
+| 2026-12-22 | New documentation: front page, [guide](docs/README.md), gallery, architecture, events, security, themes and building, with recordings and pictures of the app and diagrams from `tools/docs-art.js`. By the owner's decision the pictures show Clawd Alive ([licensing](docs/06-licensing-and-art.md#pictures-of-the-documentation)). The example event, the answers of the server and the smallest theme were tried on an isolated copy of 0.1.1; 113 hook tests pass; no Rust changed, so its tests were not run |
 
 ## Known small problems
 

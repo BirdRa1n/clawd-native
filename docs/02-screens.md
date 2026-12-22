@@ -2,7 +2,7 @@
 
 All strings, per screen and in both languages, are in [screen-strings.md](catalog/screen-strings.md). Colours, fonts, radii and animations are in [styles.md](catalog/styles.md). Window sizes and options are in [windows-and-ipc.md](catalog/windows-and-ipc.md).
 
-> There are no screenshots here. To compare looks, run the original side by side under a separate profile.
+> This is the survey of the **original's** screens. For the screens of this app, with pictures, see the [guide](README.md). To compare looks, run the original side by side under a separate profile.
 
 ## Floating surfaces
 

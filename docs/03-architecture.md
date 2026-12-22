@@ -1,125 +1,100 @@
-# 03. Architecture
+# Architecture
 
-**Status:** pet part accepted after stage 1; process for the screens awaits the owner. **Date:** 2026-12-19.
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/art/crates-dark.svg"><img src="media/art/crates-light.svg" width="100%" alt="The desktop app connects thirteen crates: some hear the tools, some decide, some show and some reach out"></picture>
 
-## Decision
+Clawd Native is **one Rust program**. It hears what the coding agents do, decides what matters, and shows it with the windows and drawing of each system. The hooks that the agents run are small JavaScript files, because the tools already work with that format and they only run when called.
 
-One Rust application with three parts:
+## The way of an event
 
-1. **Rust core**, no UI: local server, states, sessions, permissions, agents, settings and remote channels.
-2. **Native pet per system**, because it is always on screen and sets the idle cost.
-3. **Screens in GPUI** (bubbles, HUD, dashboard, settings), created on open and destroyed on close.
+<picture><source media="(prefers-color-scheme: dark)" srcset="media/art/flow-dark.svg"><img src="media/art/flow-light.svg" width="100%" alt="An event goes from the agent through a hook to the local server, the core and the pet; your answer goes back the same way"></picture>
 
-Agent hooks stay in JavaScript: they only run when called and the format already works with the tools.
+1. The agent runs a **hook**, or writes to a log that the app reads (Codex).
+2. The hook sends a small JSON to the **server** on `127.0.0.1`. It waits at most 100 ms, so the agent never waits for the pet.
+3. The server checks it and gives the app an event.
+4. The **core** receives the event and the current time, updates the sessions and returns *effects*: show this state, play this sound, wake me at this time.
+5. The app carries them out: pet, list, Dashboard, phone, Discord.
 
-## Why not the alternatives
+A permission request goes the same way, but its connection stays open until there is an answer, or until there will not be one. [The format of it all](events.md).
 
-| Option | Reason |
+## The crates
+
+| Crate | What it is for |
 |---|---|
-| Keep Electron | Two windows already took 190 MB in the test below |
-| Tauri | Still uses a system browser; in the test it used more CPU than Electron |
-| Everything in GPUI | No click-through window support found in the public docs |
-| Separate Swift + C# | Best native result, but every screen is written twice |
-| Slint, egui, iced | Fallbacks for the screens if GPUI fails in stage 1; core and pet do not change |
+| [`core`](../crates/core) | Sessions, priorities, timings, reactions, movement, permission rules. **Pure**: no files, network, clock or screens |
+| [`settings`](../crates/settings) | The 124 settings: types, limits, migration. The only one that writes them |
+| [`server`](../crates/server) | The local HTTP server, `runtime.json` and the separate entrance for SSH |
+| [`agents`](../crates/agents) | The table of 29 tools, installers for their formats, log readers |
+| [`remote`](../crates/remote) | SSH profiles, tunnels and installation on the other computer |
+| [`theme`](../crates/theme) | `theme.json`: checks, fallbacks, import, tints, conversion |
+| [`anim`](../crates/anim) | The animation format, and what it looks like at a given time |
+| [`platform`](../crates/platform) | What is different in each system: windows, drawing, terminals, displays. Also the landscape of the screens |
+| [`ui`](../crates/ui) | Describes every screen, in English and Brazilian Portuguese. Draws nothing |
+| [`channels`](../crates/channels) | Telegram, Feishu, Slack, phone, Discord, ntfy, and the vault for secrets |
+| [`extras`](../crates/extras) | Quotas, footprints, recent sessions, several pets, theme catalogue |
+| [`doctor`](../crates/doctor) | Checks that never change anything, and the report |
+| [`updates`](../crates/updates) | Signed versions: check, download, replace, go back |
+| [`apps/desktop`](../apps/desktop) | The program. **The only part that connects the others** |
 
-### Reference test
+Around them: [`hooks/`](../hooks) has the scripts that the tools run, [`tools/svg2anim`](../tools/svg2anim) turns SVG into the animation format, and `tools/record-*.cjs` record how the original behaves, for the tests.
 
-Measured on an 8 GB M1 Mac, one run per scenario. These are test windows, **not the full application**, with Electron 45.8.2 (upstream uses 41.10.4).
+**Rules of dependency:** `core` depends on no other crate. `ui` and `platform` do not know each other.
 
-| Scenario | Electron | System browser |
+### Why the core is pure
+
+It takes the time as an argument. A test can make ten minutes go by in a microsecond, and replay what the original did, step by step.
+
+## The pet
+
+Each drawing is converted once into **layers** and **timelines** of position, opacity and visibility, and kept in a cache. Eyes, body and shadow are layers with names, so that they can follow the cursor.
+
+| | macOS | Windows |
 |---|---|---|
-| RAM, 2 windows | 190 MB | 74 MB |
-| RAM, 4 windows | 224 MB | 99 MB |
-| CPU, free-running animation | 24.6% | 28.9% |
-| CPU, capped at 24 fps | 15.8% | 21.0% |
-| CPU, paused animation | 0.1% | 0.0% |
+| Window | AppKit, transparent; clicks beside the drawing go through | A layered window, the same |
+| Drawing | Core Animation, by WindowServer | By the program itself |
+| Pace | In steps, up to 24 a second in the *Balanced* profile | The same |
 
-A simple native window with a GIF used 10 MB and 5.2% CPU.
+**Playing in steps is what makes it light.** With smooth Core Animation, WindowServer used about 17% of a core in the first prototype. In steps, and only when something moves at least half a pixel, it was about 3%.
 
-**Conclusion:** capping frames and pausing animation matters as much as changing technology.
+## The screens
 
-## Resource targets
+Settings, Dashboard, guide and bubbles use the controls of the system: AppKit on macOS and Win32 on Windows. The `ui` crate says what a tab has, `platform` turns it into controls. They are made when they open and destroyed when they close.
 
-These are project targets, not forecasts. Measure on the same machine, in a release build.
+The first plan was to use GPUI for them. It left more memory behind than wanted, and native controls bring text input and accessibility with them, so it was dropped in [stage 5](stages/stage-05.md).
 
-| Situation | Target |
+## Why not something else
+
+| Option | Why not |
 |---|---|
-| Pet only, animating (prototype) | < 40 MB and < 5% of one core |
-| Pet only, sleeping | < 0.5% of one core |
-| Full app, no screens open | < 80 MB |
-| Dashboard or Settings open | < 150 MB |
-| 10 min after closing screens | within 10 MB of the earlier value |
+| Electron | Two test windows already took 190 MB |
+| Tauri | The browser of the system; in the test it used more processor than Electron |
+| One program in Swift and another in C# | The best of each system, but everything written twice |
 
-### Stage 1 result
+Measured on an M1 Mac with 8 GB, one run for each case. They were test windows, not the whole app.
 
-Details in [measurements.md](measurements.md).
-
-- **Pet targets met:** 9.2 MB and about 3.3% of one core while animating, all of it in WindowServer. Asleep, our process uses 0.00% and the WindowServer increase is below what we can measure.
-- **Animation is played as steps**, at most 24 per second, only when something moves half a pixel. Smooth Core Animation cost about 17% of a core in WindowServer.
-- **GPUI coexists with the pet**, but it has to own the application object: its main loop runs and the pet starts inside it.
-- **GPUI keeps about 11 MB** after the first screen closes. The limit was 10 MB, so the stage 1 rule points to a separate process for the screens.
-
-**Open for the owner, before stage 4:** follow that rule, or accept one process. One process is recommended: the extra 11 MB does not grow, the total of 21 MB is far below the 80 MB target, and a separate process needs its own messages, start-up and failure handling for every screen. Its drawback: a GPUI crash also takes the pet down. Repeat the measurement with a real screen either way.
-
-## Modules
-
-```text
-crates/
-  core/            states, sessions, priorities, timings (no I/O)
-  settings/        schema, migration, writing and validation
-  server/          local HTTP and runtime.json
-  agents/          registry, installers, log readers
-  permissions/     queue, decision, automation and review
-  remote/          Telegram, Feishu, Slack, phone, Discord
-  ssh/             profiles, tunnel, remote install and WSL
-  insights/        quotas, footprints and history
-  anim/            animation format and sampling over time
-  theme/           theme.json, validation and sanitising
-  platform/        interfaces + macOS, Windows and Linux
-  ui/              GPUI screens and en/pt-BR strings
-apps/desktop/      executable that wires everything
-tools/svg2anim/    converts SVG into the animation format
-hooks/             agent JavaScript scripts
-```
-
-Create each module only in the stage that needs it.
-
-**Dependency rules:** `core` depends on no other module. `ui` and `platform` do not know each other. Only `apps/desktop` connects the parts.
-
-## Flow
-
-```text
-hook/log → server or agents → core → session snapshot → pet, HUD, dashboard, phone, Discord
-permission request → server → permissions → bubble and remote channels → first valid decision → agent
-```
-
-- `core` takes events and the current time and returns effects, so timings are tested without waiting.
-- The session snapshot is immutable and versioned.
-- Only `settings` writes preferences.
-
-## Animation
-
-- The converter turns each SVG into **layers** and **timelines** (`transform`, `opacity`, `visibility`).
-- macOS uses Core Animation, in steps (see the stage 1 result). Windows draws layered windows by itself ([stage 6](stages/stage-06.md)). Both read the same format.
-- 47 SVGs animate only those properties. The 27 Cloudling ones carry script and must be redone or turned into frames. Calico uses APNG. Details in [assets.md](catalog/assets.md).
-- Eyes, body and shadow are named layers moved by the cursor.
-- User themes go through the same converter. Anything unsupported becomes a still image with a warning; never script.
-
-## Open decisions
-
-| Question | How to decide | Stage |
+| | Electron | Browser of the system |
 |---|---|---|
-| Screens in the same process as the pet? | **Decided in stage 5:** native AppKit windows in the same process; see [stage 5](stages/stage-05.md) | before 4 |
-| Text input with dead keys and IME in GPUI | **Retired in stage 5:** the screens use the system's text fields | 4 |
-| GPUI is not at version 1.0 | Pin the exact version and isolate it in `ui` | 1 |
-| Pet layers on Windows | **Decided in stage 6:** a layered window drawn by the program; see [stage 6](stages/stage-06.md) | 6 |
-| Wayland: position and click-through | Test per environment; XWayland as fallback | 11 |
-| Scripts in Cloudling themes | Layers or frames, after measuring | 3 |
+| Memory, 2 windows | 190 MB | 74 MB |
+| Memory, 4 windows | 224 MB | 99 MB |
+| Processor, free animation | 24.6% | 28.9% |
+| Processor, up to 24 frames a second | 15.8% | 21.0% |
+| Processor, animation paused | 0.1% | 0.0% |
+
+## Targets
+
+Goals, not promises. They are measured in a release build. [Results](measurements.md).
+
+| Situation | Target | |
+|---|---|---|
+| Pet only, animated | < 40 MB, < 5% of a core | Memory met. Processor: not settled |
+| Pet only, asleep | < 0.5% of a core | Met |
+| Whole app, no screens | < 80 MB | Met |
+| Dashboard or Settings open | < 150 MB | Met |
+| 10 minutes after closing them | within 10 MB of before | **Not met** on a Mac: 25 to 32 MB, for a limit of 23 |
 
 ## Rules that must not change
 
-1. The hook server listens on `127.0.0.1` only. The phone page is another server, off by default.
-2. A channel failing, stalling or dropping never approves or denies a request.
+1. The server for hooks listens on `127.0.0.1` only. The phone's page is another server, off by default.
+2. A channel that fails, stalls or drops never approves or denies a request.
 3. Do Not Disturb does not decide for the user; it hands the question back to the agent.
 4. We only change our own entries in the user's configuration.
 5. Pausing an agent does not remove the integration.
@@ -128,8 +103,27 @@ permission request → server → permissions → bubble and remote channels →
 8. Keys live in the system vault, never in preferences.
 9. Hooks depend only on Node and registered helpers.
 
-The full list is in [AGENTS-original.md](../reference/upstream-docs/AGENTS-original.md).
+The original's full list is in [AGENTS-original.md](../reference/upstream-docs/AGENTS-original.md).
 
-## Living alongside the original
+## Beside the original
 
-During development use the folder `~/.clawd-native/`, another server name and another hook marker. Never write to `~/.clawd/`. Preference import comes in stage 5.
+Both apps can run at the same time. This one has its own folder (`~/.clawd-native/`), ports, server name and mark in the hooks. It never writes to `~/.clawd/`.
+
+## Open
+
+| Question | |
+|---|---|
+| Accessories for the pet | Not built |
+| An editor extension of our own | Tabs of VS Code and Cursor need the original's |
+| Scripts in the drawings of Cloudling themes | Shown as still pictures |
+| Linux: position and click-through on Wayland | Stage 11, not started |
+
+How each decision was reached is in the [plan](04-plan.md) and in the [notes of each stage](stages).
+
+---
+
+<div align="center">
+
+[**Documentation**](README.md) · [Events and protocol](events.md) →
+
+</div>

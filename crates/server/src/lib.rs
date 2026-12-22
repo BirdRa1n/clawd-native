@@ -2,10 +2,12 @@
 //! them. It never answers one by itself: whatever goes wrong closes the connection unanswered.
 
 mod http;
+mod ingress;
 mod permission;
 mod report;
 mod runtime;
 
+pub use ingress::{Ingress, Origin};
 pub use permission::{Asked, Permission, Reply};
 pub use report::{Report, Tmux};
 
@@ -78,7 +80,7 @@ impl Server {
         let thread = std::thread::Builder::new()
             .name("server".into())
             .stack_size(THREAD_STACK)
-            .spawn(move || accept(&listener, port, &stop, callbacks))?;
+            .spawn(move || accept(&listener, port, None, &stop, callbacks))?;
         Ok(Self {
             port,
             stopping,
@@ -98,6 +100,12 @@ impl Server {
 
     pub fn port(&self) -> u16 {
         self.port
+    }
+
+    /// Listens for one other computer. What it reports goes to the same callbacks, without
+    /// what would act on this one.
+    pub fn open_ingress(&self, origin: Origin) -> io::Result<Ingress> {
+        Ingress::start(origin, self._on_report.clone(), self._on_permission.clone())
     }
 }
 
@@ -120,7 +128,13 @@ fn listen() -> io::Result<TcpListener> {
         .unwrap_or_else(|| Err(io::Error::other("no free port")))
 }
 
-fn accept(listener: &TcpListener, port: u16, stopping: &AtomicBool, callbacks: Callbacks) {
+fn accept(
+    listener: &TcpListener,
+    port: u16,
+    secret: Option<Arc<str>>,
+    stopping: &AtomicBool,
+    callbacks: Callbacks,
+) {
     let clients = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         if stopping.load(Ordering::SeqCst) {
@@ -137,14 +151,17 @@ fn accept(listener: &TcpListener, port: u16, stopping: &AtomicBool, callbacks: C
             continue;
         }
         let (on_report, on_permission, custom) = callbacks.clone();
+        let secret = secret.clone();
         let _ = std::thread::Builder::new()
             .name("client".into())
             .stack_size(THREAD_STACK)
             .spawn(move || {
                 let _client = client;
-                http::serve(stream, |request, stream| match request.route {
-                    Route::State => Some(respond(request, port, &*on_report, &custom)),
-                    Route::Permission => hold(request, stream, &*on_permission),
+                http::serve(stream, secret.as_deref(), |request, stream| {
+                    match request.route {
+                        Route::State => Some(respond(request, port, &*on_report, &custom)),
+                        Route::Permission => hold(request, stream, &*on_permission),
+                    }
                 });
             });
     }

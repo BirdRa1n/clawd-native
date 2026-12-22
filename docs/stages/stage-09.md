@@ -27,10 +27,10 @@
 
 ## Tasks
 
-- [ ] **1. Profiles** (`crates/remote/src/profile.rs`): parse, validate, compare with cases recorded from `remote-ssh-profile.js`.
-- [ ] **2. The `ssh` command** (`crates/remote/src/ssh.rs`): arguments, reading its errors, waits; recorded from `remote-ssh-runtime.js`.
-- [ ] **3. Ingress** (`crates/server`): a second listener with a secret, for one profile.
-- [ ] **4. Tunnel** (`crates/remote/src/tunnel.rs`): run, watch, try again, stop; tested with a made-up `ssh` program.
+- [x] **1. Profiles** (`crates/remote/src/profile.rs`): parse, validate, compare with cases recorded from `remote-ssh-profile.js`.
+- [x] **2. The `ssh` command** (`crates/remote/src/ssh.rs`): arguments, reading its errors, waits; recorded from `remote-ssh-runtime.js`.
+- [x] **3. Ingress** (`crates/server`): a second listener with a secret, for one profile.
+- [x] **4. Tunnel** (`crates/remote/src/tunnel.rs`): run, watch, try again, stop; tested with a made-up `ssh` program.
 - [ ] **5. Hook scripts**: `remote.json` instead of `runtime.json` when it exists.
 - [ ] **6. Install and remove** (`crates/remote/src/deploy.rs`): probe, fetch, change, write back; tested with a made-up `ssh` that runs `sh` in a temporary home.
 - [ ] **7. Settings tab and wiring**: list, add, remove, connect, install; connect at start when asked; the host in the HUD and Dashboard.

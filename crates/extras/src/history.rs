@@ -541,14 +541,20 @@ fn posix_quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))
 }
 
+/// `claude --resume <id>`, for the row's session.
+pub fn resume_words(claude: &str, row: &Row) -> Option<[String; 3]> {
+    let id = session_id(&row.session)?;
+    Some([claude.into(), "--resume".into(), id])
+}
+
 /// The `osascript` arguments that open Terminal on `claude --resume <id>` in the row's folder.
 pub fn resume_command(claude: &str, row: &Row) -> Option<Vec<String>> {
-    let id = session_id(&row.session)?;
     let prefix = match &row.profile {
         Profile::Default => "env -u CLAUDE_CONFIG_DIR ".to_owned(),
         Profile::Custom(dir) => format!("env CLAUDE_CONFIG_DIR={} ", posix_quote(dir)),
     };
-    let words = [claude, "--resume", &id].map(posix_quote).join(" ");
+    let words = resume_words(claude, row)?.map(|word| posix_quote(&word));
+    let words = words.join(" ");
     let command = if row.cwd.is_empty() {
         format!("{prefix}{words}")
     } else {

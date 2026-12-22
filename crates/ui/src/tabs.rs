@@ -96,12 +96,15 @@ fn general() -> Tab {
         sections: vec![
             section(
                 "sectionInterface",
-                vec![
+                Vec::from([
                     row("rowLanguage", language),
                     row("rowTextScale", text_scale),
+                    // On Windows the icon is always there, as in the original.
+                    #[cfg(not(windows))]
                     row("rowShowInMenuBar", switch("showTray")),
+                    #[cfg(not(windows))]
                     row("rowShowInDock", switch("showDock")),
-                ],
+                ]),
             ),
             section(
                 "sectionStartupSystem",
@@ -580,6 +583,10 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("telegramMigrationLastNotified", REMOTE),
         ("feishuApprovalMigrationLastNotified", REMOTE),
         ("tgMigration", REMOTE),
+        #[cfg(windows)]
+        ("showTray", "on Windows the icon is always there"),
+        #[cfg(windows)]
+        ("showDock", "only macOS has a Dock"),
         ("remoteSsh", "kept by the app, from the SSH tab"),
         ("autoUpdateCheck", "updates come with signed releases"),
         ("pendingUpdateVersion", "updates come with signed releases"),

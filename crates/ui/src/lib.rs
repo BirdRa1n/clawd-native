@@ -14,6 +14,8 @@ mod programs;
 mod quota;
 mod recap;
 mod tabs;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod windows_words;
 
 pub use animations::THEME_WORDS;
 pub use channels::LOOKUP_WORDS;
@@ -180,6 +182,10 @@ pub fn own_keys() -> impl Iterator<Item = &'static str> {
 
 /// The words for `key`, or `None` when there are none.
 pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
+    #[cfg(windows)]
+    if let Some(found) = windows_words::text(lang, key) {
+        return Some(found);
+    }
     if let Some((_, en, pt)) = own_words().find(|(own, ..)| *own == key) {
         return Some(if lang == Lang::Portuguese { pt } else { en });
     }

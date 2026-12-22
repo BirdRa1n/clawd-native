@@ -99,6 +99,7 @@ fn tabs_and_ids_are_unique() {
             "shortcuts",
             "recap",
             "remoteSsh",
+            "doctor",
             "about"
         ]
     );

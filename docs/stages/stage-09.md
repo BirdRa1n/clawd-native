@@ -52,4 +52,4 @@ Another computer, Linux, a dropped network, sleep and wake, the tab by hand or w
 - Only Claude Code, Codex, Gemini CLI, Cursor, Copilot and Qwen Code. Plugins (Pi, OpenCode, OpenClaw) and the other tools are not installed there.
 - A port or a key file other than SSH's own choice: the port can be typed; the key file comes from `~/.ssh/config`.
 - No *Open Terminal*, diagnostics, per-profile isolated folders, jump host mode, Codex log reading or status line there.
-- When a tunnel falls, its sessions stay as they were until they go stale.
+- When a tunnel falls and does not come back at the first try, its sessions are forgotten; they return with their next event.

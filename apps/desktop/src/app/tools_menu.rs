@@ -1,6 +1,6 @@
 //! The App's side of the other AI coding tools: the menu's actions, Codex's log and Doctor.
 
-use super::{App, Server, show_alert, with_app};
+use super::{App, show_alert, with_app};
 use crate::tools;
 
 impl App {
@@ -26,19 +26,23 @@ impl App {
         let (home, remote) = (self.places.home.clone(), self.remote());
         std::thread::spawn(move || {
             let result = tools::connect(&home, &agent);
-            with_app(remote, move |app| match result {
-                Ok(warning) => {
-                    let text = warning.unwrap_or_else(|| {
+            with_app(remote, move |app| {
+                app.doctor.forget();
+                app.refresh_settings();
+                match result {
+                    Ok(warning) => {
+                        let text = warning.unwrap_or_else(|| {
                         "Sessions that start from now on move the pet. Not tested in the real tool yet."
                             .into()
                     });
-                    show_alert(app.mtm, &format!("{agent} connected"), &text);
+                        show_alert(app.mtm, &format!("{agent} connected"), &text);
+                    }
+                    Err(error) => show_alert(
+                        app.mtm,
+                        &format!("{agent} was not connected"),
+                        &error.to_string(),
+                    ),
                 }
-                Err(error) => show_alert(
-                    app.mtm,
-                    &format!("{agent} was not connected"),
-                    &error.to_string(),
-                ),
             });
         });
     }
@@ -73,25 +77,5 @@ impl App {
                 &text,
             );
         }
-    }
-
-    /// Doctor's report, in an alert the user can copy from.
-    pub(super) fn doctor(&self) {
-        let home = self.places.home.clone();
-        let keys = [
-            "agents",
-            "permissionBubblesEnabled",
-            "hideBubbles",
-            "customApplications",
-        ];
-        let settings = self.settings.borrow().values(&keys);
-        let port = self.server.borrow().as_ref().map(Server::port);
-        let (asleep, remote) = (self.asleep.get(), self.remote());
-        std::thread::spawn(move || {
-            let report = tools::doctor_report(&home, &settings, port, asleep);
-            with_app(remote, move |app| {
-                show_alert(app.mtm, "Doctor", &report.text())
-            });
-        });
     }
 }

@@ -486,6 +486,11 @@ impl Hub {
         verdict
     }
 
+    /// Whether some channel that can answer a permission is on.
+    pub fn can_decide(&self) -> bool {
+        self.telegram.is_some() || self.feishu.is_some()
+    }
+
     /// Decided at the desk, or withdrawn by the agent: the cards close everywhere.
     pub fn finish(&mut self, id: u64, decided: bool) {
         self.race.finish(id);

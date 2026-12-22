@@ -93,6 +93,8 @@ struct Waiting {
 #[derive(Default)]
 pub struct Permissions {
     waiting: Vec<Waiting>,
+    /// Without a bubble, as bubbles are off: only a channel can answer them.
+    far: Vec<(u64, Request, Reply)>,
     /// Shown while some bubbles wait off screen: how many, and its bubble.
     queue: Option<(usize, Form)>,
     /// Whether some bubbles wait off screen; leaving that takes a little more room.
@@ -111,6 +113,37 @@ pub struct Rules {
     pub automation: Mode,
     /// The original's opt-in `destructiveActionReminder`.
     pub reminder: bool,
+    /// Who asks, when it is not Claude Code on this Mac.
+    pub from: String,
+}
+
+/// The agent, and the computer it runs on when followed through SSH. Empty for Claude Code here.
+pub fn from(agent: Option<&str>, computer: Option<&str>) -> String {
+    let agent = agent.unwrap_or("claude-code");
+    let name = crate::remote::agent_name(agent);
+    match computer {
+        Some(computer) => format!("{name} · {computer}"),
+        None if agent == "claude-code" => String::new(),
+        None => name.into(),
+    }
+}
+
+fn caption(what: String, from: &str) -> String {
+    if from.is_empty() {
+        what
+    } else {
+        format!("{what} · {from}")
+    }
+}
+
+/// The reason for the channels' cards, by the same rules as the bubble's badge.
+pub fn held(request: &Request, rules: &Rules) -> Option<channels::remote::Held> {
+    let hold = reminder::evaluate(&request.tool, &request.input)?;
+    let paused = rules.reminder && rules.automation != Mode::Off;
+    (paused || hold.tag != reminder::SCAN_ERROR).then(|| channels::remote::Held {
+        paused,
+        reason: reminder_reason(hold.tag, rules.portuguese).into(),
+    })
 }
 
 /// The answer automation gives, when it gives one.
@@ -167,7 +200,6 @@ impl Permissions {
         rules: &Rules,
         on_choice: impl Fn(u64, Picked) + 'static,
     ) -> Route {
-        let portuguese = rules.portuguese;
         let route = clawd_core::permission::route(&request, rules.asleep, rules.bubbles);
         let automatic = match route {
             Route::Ask => automatic(&request, rules),
@@ -185,8 +217,8 @@ impl Permissions {
                     Kind::Tool => None,
                     Kind::Question => questions(&request.input)
                         .ok()
-                        .map(|asked| question_pages(&asked, portuguese)),
-                    Kind::Plan => Some(plan_pages(&request, portuguese)),
+                        .map(|asked| question_pages(&asked, rules)),
+                    Kind::Plan => Some(plan_pages(&request, rules)),
                 };
                 let bubble = match pages {
                     Some(pages) => Shown::Form(Form::new(mtm, &pages, move |result| {
@@ -211,9 +243,33 @@ impl Permissions {
         route
     }
 
+    /// Whether a request that gets no bubble may still go to the channels: only bubbles are off,
+    /// not the owner. Automation does not answer it.
+    pub fn may_go_far(request: &Request, rules: &Rules) -> bool {
+        !rules.asleep
+            && !rules.bubbles
+            && Kind::of(&request.tool) == Kind::Tool
+            && clawd_core::permission::route(request, false, true) == Route::Ask
+    }
+
+    /// Waits for a channel's answer, with no bubble.
+    pub fn wait_far(&mut self, Asked { id, request, reply }: Asked) {
+        self.far.push((id, request, reply));
+    }
+
     /// Sends the owner's choice and closes the bubble. Returns the session whose terminal the
     /// owner asked to go to.
     pub fn choose(&mut self, id: u64, picked: Picked) -> Option<String> {
+        if let Some(at) = self.far.iter().position(|(far, ..)| *far == id) {
+            let (_, request, reply) = self.far.remove(at);
+            match picked {
+                Picked::Remote(channels::remote::Outcome::Choose(choice)) => {
+                    answer(reply, &request, &choice);
+                }
+                _ => reply.leave(),
+            }
+            return None;
+        }
         let at = self.waiting.iter().position(|waiting| waiting.id == id)?;
         let mut waiting = self.waiting.remove(at);
         waiting.bubble.close();
@@ -250,9 +306,10 @@ impl Permissions {
 
     /// The agent stopped waiting: the bubble goes away. Returns whether it was there.
     pub fn withdraw(&mut self, id: u64) -> bool {
-        let before = self.waiting.len();
+        let before = self.waiting.len() + self.far.len();
         self.waiting.retain(|waiting| waiting.id != id);
-        before != self.waiting.len()
+        self.far.retain(|(far, ..)| *far != id);
+        before != self.waiting.len() + self.far.len()
     }
 
     /// Tool bubbles that waited this long, and how long until the next one has. Questions and
@@ -278,8 +335,12 @@ impl Permissions {
     pub fn leave_agent(&mut self, agent: &str) -> Vec<u64> {
         let own =
             |waiting: &Waiting| waiting.request.agent.as_deref().unwrap_or("claude-code") == agent;
+        let far = (self.far.iter())
+            .filter(|(_, request, _)| request.agent.as_deref().unwrap_or("claude-code") == agent)
+            .map(|(id, ..)| *id);
         let ids: Vec<u64> = (self.waiting.iter().filter(|waiting| own(waiting)))
             .map(|waiting| waiting.id)
+            .chain(far)
             .collect();
         for id in &ids {
             self.leave(*id);
@@ -289,6 +350,9 @@ impl Permissions {
 
     /// Closes the bubble without an answer: the terminal asks.
     pub fn leave(&mut self, id: u64) {
+        if let Some(at) = self.far.iter().position(|(far, ..)| *far == id) {
+            self.far.remove(at).2.leave();
+        }
         if let Some(at) = self.waiting.iter().position(|waiting| waiting.id == id) {
             let mut waiting = self.waiting.remove(at);
             waiting.bubble.close();
@@ -298,13 +362,19 @@ impl Permissions {
         }
     }
 
-    /// Every request goes back to the terminal, unanswered.
-    pub fn leave_all(&mut self) {
+    /// Every request goes back to the terminal, unanswered. Returns which.
+    pub fn leave_all(&mut self) -> Vec<u64> {
+        let mut ids: Vec<u64> = self.waiting.iter().map(|waiting| waiting.id).collect();
+        for (id, _, reply) in self.far.drain(..) {
+            ids.push(id);
+            reply.leave();
+        }
         for mut waiting in self.waiting.drain(..) {
             if let Some(reply) = waiting.reply.take() {
                 reply.leave();
             }
         }
+        ids
     }
 
     /// Puts the bubbles where the settings say, as the original does. When they do not all
@@ -462,7 +532,10 @@ fn text(request: &Request, rules: &Rules) -> BubbleText {
     let portuguese = rules.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
     BubbleText {
-        caption: pick("Permission Request", "Pedido de permissão"),
+        caption: caption(
+            pick("Permission Request", "Pedido de permissão"),
+            &rules.from,
+        ),
         title: mcp_label(&request.tool).unwrap_or_else(|| request.tool.clone()),
         summary: summary(&request.tool, &request.input),
         detail: detail(&request.tool, &request.input),
@@ -486,7 +559,8 @@ fn button(title: String, action: FormAction, needs: FormNeeds, default: bool) ->
 
 /// One page per question, as the original asks them: one at a time, with Other, and the
 /// terminal always a click away.
-fn question_pages(asked: &[Question], portuguese: bool) -> Vec<FormPage> {
+fn question_pages(asked: &[Question], rules: &Rules) -> Vec<FormPage> {
+    let portuguese = rules.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
     let count = asked.len();
     let terminal = || {
@@ -500,7 +574,7 @@ fn question_pages(asked: &[Question], portuguese: bool) -> Vec<FormPage> {
     };
     (asked.iter().enumerate())
         .map(|(at, question)| {
-            let mut caption = pick("Needs Input", "Precisa de resposta");
+            let mut caption = caption(pick("Needs Input", "Precisa de resposta"), &rules.from);
             if count > 1 {
                 caption = format!("{caption} · {} / {count}", at + 1);
             }
@@ -556,9 +630,10 @@ fn question_pages(asked: &[Question], portuguese: bool) -> Vec<FormPage> {
 }
 
 /// The plan with Approve, and a second page to say what should change.
-fn plan_pages(request: &Request, portuguese: bool) -> Vec<FormPage> {
+fn plan_pages(request: &Request, rules: &Rules) -> Vec<FormPage> {
+    let portuguese = rules.portuguese;
     let pick = |english: &str, other: &str| if portuguese { other } else { english }.to_string();
-    let caption = pick("Plan Review", "Revisão do plano");
+    let caption = caption(pick("Plan Review", "Revisão do plano"), &rules.from);
     let terminal = pick("Go to Terminal", "Ir para o terminal");
     let review = FormPage {
         items: vec![
@@ -660,4 +735,70 @@ fn queue_pages(count: usize, portuguese: bool) -> Vec<FormPage> {
 
 fn queue_form(mtm: MainThreadMarker, count: usize, portuguese: bool) -> Form {
     Form::new(mtm, &queue_pages(count, portuguese), |_| {})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules(automation: Mode, reminder: bool, from: String) -> Rules {
+        Rules {
+            asleep: false,
+            bubbles: true,
+            portuguese: false,
+            automation,
+            reminder,
+            from,
+        }
+    }
+
+    #[test]
+    fn the_bubble_says_who_asks_and_where() {
+        assert_eq!(from(None, None), "");
+        assert_eq!(from(Some("codex"), None), "Codex CLI");
+        let far = from(None, Some("Work"));
+        assert_eq!(far, "Claude Code · Work");
+        let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+        let request = Request::parse(body).unwrap();
+        let shown = text(&request, &rules(Mode::Off, false, far));
+        assert_eq!(shown.caption, "Permission Request · Claude Code · Work");
+        let shown = text(&request, &rules(Mode::Off, false, String::new()));
+        assert_eq!(shown.caption, "Permission Request");
+    }
+
+    #[test]
+    fn the_cards_say_why_an_action_is_held() {
+        let body =
+            br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"git push --force"}}"#;
+        let request = Request::parse(body).unwrap();
+        let reason = |rules| held(&request, &rules).map(|held| (held.paused, held.reason));
+        assert_eq!(
+            reason(rules(Mode::Off, true, String::new())),
+            Some((false, "force push".into()))
+        );
+        assert!(
+            !text(&request, &rules(Mode::Off, true, String::new()))
+                .warning
+                .is_empty()
+        );
+        let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+        let request = Request::parse(body).unwrap();
+        assert!(held(&request, &rules(Mode::Off, true, String::new())).is_none());
+    }
+
+    #[test]
+    fn with_bubbles_off_only_a_channel_answers() {
+        let body = br#"{"session_id":"s","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+        let request = Request::parse(body).unwrap();
+        let mut off = rules(Mode::Off, false, String::new());
+        assert!(!Permissions::may_go_far(&request, &off), "it gets a bubble");
+        off.bubbles = false;
+        assert!(Permissions::may_go_far(&request, &off));
+        off.asleep = true;
+        assert!(!Permissions::may_go_far(&request, &off), "Do Not Disturb");
+        off.asleep = false;
+        let body = br#"{"session_id":"s","tool_name":"ExitPlanMode","tool_input":{"plan":"x"}}"#;
+        let plan = Request::parse(body).unwrap();
+        assert!(!Permissions::may_go_far(&plan, &off), "it gets its form");
+    }
 }

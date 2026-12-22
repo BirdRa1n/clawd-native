@@ -147,8 +147,7 @@ MiniMax Code, KiroCrew and OpenClaw got their installers on 2026-12-21, tested i
 - **Copilot CLI**'s permission hook is not registered: it asks in its terminal.
 - **Kiro CLI**: our agent file is `clawd-native.json`; the user may have to pick that agent in Kiro.
 - The **Codex log reader** does not follow subagent threads, request_user_input questions, plan progress, quotas or titles; history before the app started is not replayed, as in the original.
-- The permission bubble does not yet say which agent asks (the request carries it).
-- **Doctor** covers the settings file, the local address, each agent's connection, Codex's feature and its trust in our hooks (`/hooks` review), and the permission bubbles. Not ported: theme health, hook activity, Feishu, remote SSH, WSL. Its report opens in an alert; there is no Doctor tab yet.
+- **Doctor** covers the settings file, the local address, each agent's connection, Codex's feature and its trust in our hooks (`/hooks` review), and the permission bubbles. Since 2026-12-22 it also covers the theme and the SSH computers, and has its own Settings tab with *Repair* buttons; the details are in English only. Not ported: hook activity, Feishu, WSL.
 - `autoStartWithCodex`, `codexHookHealthNotify*`, `codexWorkingStaleMs`, the Codex ephemeral HUD keys, `customToolDiscoveryPaths` and the install/cleanup hints stay in `not_shown()`.
 - Custom applications are followed when registered in the settings file; there is no picker to register one yet (`agents::custom::identify` is ready for it).
 

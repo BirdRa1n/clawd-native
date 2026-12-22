@@ -132,7 +132,8 @@ To do with the owner's own accounts, which this session could not create. Until 
 ## Notes and gaps
 
 - The Settings window (stage 5, task 3) is still missing, so the new tabs are descriptions only; the hub's save, bind and test calls wait for it.
-- Not wired in the app: approval with bubbles hidden or in Do Not Disturb (requests still go to the agent, not to the channels alone), Telegram's replies to completion notifications, Feishu's approver lookup by email, restarting channels when `settings.json` changes while the app runs, and the destructive-action reminder's reason on remote cards.
+- Since 2026-12-22, with bubbles off a tool's permission goes to Telegram and Feishu alone, as in the original; in Do Not Disturb it stays with the agent, also as in the original. The cards say why an action is held. Not tested with a real account.
+- Not wired in the app: Telegram's replies to completion notifications, Feishu's approver lookup by email, and restarting channels when `settings.json` is changed by another program while the app runs.
 - Feishu's long connection, Telegram, Slack and ntfy were checked only against fakes on loopback (see the owner's checks).
 - The phone has no old shared token and no service worker or lock-screen notifications (plain `http` on the LAN has none); its page is this version's own.
 - Discord has no built-in application and no hosted art: the owner brings both.

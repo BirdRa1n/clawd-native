@@ -182,6 +182,8 @@ pub fn doctor_report(
     settings: &Map<String, Value>,
     port: Option<u16>,
     do_not_disturb: bool,
+    theme_problem: Option<String>,
+    computers: Vec<(String, String, bool)>,
 ) -> doctor::Report {
     let runtime = std::fs::read_to_string(home.join(".clawd-native/runtime.json"))
         .ok()
@@ -206,5 +208,7 @@ pub fn doctor_report(
         },
         node: find_node(home),
         do_not_disturb,
+        theme_problem,
+        computers,
     })
 }

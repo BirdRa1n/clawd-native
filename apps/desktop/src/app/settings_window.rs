@@ -29,6 +29,8 @@ pub(super) enum Target {
     Revoke(String),
     /// A row about a computer followed through SSH.
     Host(super::hosts::HostRow),
+    /// A button of the Doctor tab.
+    Doctor(super::doctor_tab::DoctorRow),
     /// A row of the Theme tab or of *Animation & sound*.
     Theme(super::theme_tabs::ThemeRow),
     Nothing,
@@ -134,6 +136,7 @@ impl App {
         let tab = tab.and_then(|id| ui::tabs().iter().position(|tab| tab.id == id));
         self.settings_tab
             .set(tab.unwrap_or(self.settings_tab.get()));
+        self.doctor.forget();
         self.open_settings();
     }
 
@@ -192,6 +195,7 @@ impl App {
         let lang = self.lang();
         match tab.id {
             "theme" => return self.theme_page(lang),
+            "doctor" => return self.doctor_page(lang),
             "remoteSsh" => return self.hosts_page(lang),
             "animOverrides" => return self.animations_page(lang),
             _ => {}
@@ -458,6 +462,8 @@ impl App {
         match event {
             SettingsEvent::Tab(tab) => {
                 self.settings_tab.set(tab);
+                // It checks again each time it is opened.
+                self.doctor.forget();
                 self.refresh_settings();
             }
             SettingsEvent::Closed(Rect { x, y, w, h }) => {
@@ -485,6 +491,7 @@ impl App {
                     Revoke(String),
                     Theme(super::theme_tabs::ThemeRow),
                     Host(super::hosts::HostRow),
+                    Doctor(super::doctor_tab::DoctorRow),
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
                     Some(Target::Control(control)) => Todo::Control(control),
@@ -496,12 +503,14 @@ impl App {
                     }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
                     Some(Target::Theme(row)) => Todo::Theme(*row),
+                    Some(Target::Doctor(row)) => Todo::Doctor(row.clone()),
                     Some(Target::Host(row)) => Todo::Host(row.clone()),
                     _ => return,
                 };
                 match todo {
                     Todo::Control(control) => self.control_changed(control, change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
+                    Todo::Doctor(row) => self.doctor_row_pressed(row),
                     Todo::Host(row) => self.host_row_changed(row, change),
                     Todo::Revoke(id) => {
                         let revoked = self.channels.phone(|phone| phone.revoke(&id));
@@ -710,7 +719,7 @@ impl App {
             Effect::HideBubbles => self.hide_bubbles(flag),
             Effect::AskWithBubbles => {
                 if !flag {
-                    self.permissions.borrow_mut().leave_all();
+                    self.leave_requests();
                     self.update_hud();
                 }
                 self.place_bubbles();

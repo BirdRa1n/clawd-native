@@ -445,6 +445,7 @@ static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
         shortcuts(),
         crate::recap::tab(),
         crate::hosts::tab(),
+        crate::doctor::tab(),
         about(),
     ]
 });

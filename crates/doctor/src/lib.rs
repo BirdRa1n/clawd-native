@@ -116,6 +116,10 @@ pub struct Input<'a> {
     /// The Node.js the hooks run with.
     pub node: Option<PathBuf>,
     pub do_not_disturb: bool,
+    /// Why the chosen theme is not the one shown, if so.
+    pub theme_problem: Option<String>,
+    /// The computers followed through SSH: name, state, and whether it is a problem.
+    pub computers: Vec<(String, String, bool)>,
 }
 
 pub struct Report {
@@ -158,8 +162,38 @@ pub fn run(input: &Input) -> Report {
             server(&input.server),
             agents(input),
             permission_bubbles(input.settings, input.do_not_disturb),
-        ],
+            theme(input.theme_problem.as_deref()),
+        ]
+        .into_iter()
+        .chain(computers(&input.computers))
+        .collect(),
     }
+}
+
+fn theme(problem: Option<&str>) -> Check {
+    match problem {
+        Some(problem) => Check::new("theme-health", Level::Warning, problem)
+            .hint("Open Settings → Theme and pick another theme."),
+        None => Check::new("theme-health", Level::Pass, "The chosen theme is shown"),
+    }
+}
+
+/// Nothing when no computer is followed.
+fn computers(computers: &[(String, String, bool)]) -> Option<Check> {
+    if computers.is_empty() {
+        return None;
+    }
+    let bad = computers.iter().any(|(.., bad)| *bad);
+    let lines: Vec<_> = (computers.iter())
+        .map(|(name, state, _)| format!("{name}: {state}"))
+        .collect();
+    let level = if bad { Level::Warning } else { Level::Pass };
+    let check = Check::new("remote-ssh", level, lines.join("\n"));
+    Some(if bad {
+        check.hint("Open Settings → SSH computers.")
+    } else {
+        check
+    })
 }
 
 fn settings(unreadable: bool) -> Check {

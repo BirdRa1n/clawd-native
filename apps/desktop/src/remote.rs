@@ -3,7 +3,7 @@
 
 use channels::Lang;
 use channels::hub::{Channel, Hub, Note, Places, Session};
-use channels::remote::{Entry, Verdict};
+use channels::remote::{Entry, Held, Verdict};
 use channels::secrets::Keychain;
 use clawd_core::SessionView;
 use clawd_core::hud::Badge;
@@ -85,7 +85,14 @@ impl Channels {
     }
 
     /// A request with a bubble on screen goes to the channels too.
-    pub fn asked(&self, id: u64, request: &Request, view: Option<&SessionView>) {
+    pub fn asked(
+        &self,
+        id: u64,
+        request: &Request,
+        view: Option<&SessionView>,
+        reminder: Option<Held>,
+        remote_only: bool,
+    ) {
         let agent = (request.agent.as_deref())
             .or(view.map(|v| v.agent.as_str()))
             .unwrap_or("claude-code");
@@ -96,9 +103,13 @@ impl Channels {
             input: &request.input,
             suggestions: &request.suggestions,
             cwd,
-            reminder: None,
+            reminder,
         };
-        self.hub.borrow_mut().ask(id, &entry, request, false);
+        self.hub.borrow_mut().ask(id, &entry, request, remote_only);
+    }
+
+    pub fn can_decide(&self) -> bool {
+        self.hub.borrow().can_decide()
     }
 
     /// Decided at the desk, or withdrawn by the agent.

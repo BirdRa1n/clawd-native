@@ -13,6 +13,7 @@ use crate::tools;
 use ::channels::remote::Verdict;
 
 mod dashboard;
+mod doctor_tab;
 mod guide;
 mod hosts;
 mod settings_window;
@@ -122,6 +123,7 @@ pub struct App {
     /// Telegram, Feishu, Slack, the phone and Discord.
     channels: Channels,
     hosts: hosts::Hosts,
+    doctor: doctor_tab::Doctor,
     huds: RefCell<Huds>,
     /// The limits last read, by machine.
     quota: RefCell<Vec<serde_json::Value>>,
@@ -267,6 +269,7 @@ impl App {
                 this: this.clone(),
                 channels,
                 hosts: hosts::Hosts::default(),
+                doctor: doctor_tab::Doctor::default(),
                 places: places.clone(),
                 wanted: RefCell::new(pet.theme()),
                 pet,
@@ -457,12 +460,20 @@ impl App {
         Ok(app)
     }
 
+    /// Every waiting request goes back to its terminal, and its cards elsewhere close.
+    fn leave_requests(&self) {
+        let left = self.permissions.borrow_mut().leave_all();
+        for id in left {
+            self.channels.finish(id, false);
+        }
+    }
+
     /// Do Not Disturb.
     pub fn set_asleep(&self, asleep: bool) {
         self.asleep.set(asleep);
         if asleep {
             // Do Not Disturb: the terminal asks instead.
-            self.permissions.borrow_mut().leave_all();
+            self.leave_requests();
             self.update_hud();
         }
         self.sync_permission_hotkeys();
@@ -643,7 +654,7 @@ impl App {
     fn hide_bubbles(&self, hidden: bool) {
         report(self.settings.borrow_mut().set_bubbles_hidden(hidden));
         if hidden {
-            self.permissions.borrow_mut().leave_all();
+            self.leave_requests();
             self.update_hud();
         }
         self.place_bubbles();
@@ -1055,7 +1066,7 @@ impl App {
                 Some(Action::Connect(agent)) => app.connect_tool(agent),
                 Some(Action::Disconnect(agent)) => app.disconnect_tool(&agent),
                 Some(Action::ExplainTool(agent)) => app.explain_tool(&agent),
-                Some(Action::Doctor) => app.doctor(),
+                Some(Action::Doctor) => app.open_settings_at(Some("doctor")),
                 Some(Action::OpenDashboard) => app.open_dashboard(),
                 Some(Action::OpenSettings) => app.open_settings(),
                 Some(Action::Quit) => app.quit(),
@@ -1424,13 +1435,29 @@ impl App {
                     portuguese: self.portuguese(),
                     automation: self.automation.get(),
                     reminder: self.settings.borrow().destructive_reminder(),
+                    from: crate::permissions::from(
+                        asked.request.agent.as_deref(),
+                        self.host_of(&asked.request.session).as_deref(),
+                    ),
                 };
                 let (id, request) = (asked.id, asked.request.clone());
-                let route = (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice);
+                let far = Permissions::may_go_far(&request, &rules) && self.channels.can_decide();
+                let route = if far {
+                    self.permissions.borrow_mut().wait_far(asked);
+                    Route::Ask
+                } else {
+                    (self.permissions.borrow_mut()).ask(self.mtm, asked, &rules, on_choice)
+                };
                 if route == Route::Ask {
                     let snapshot = self.sessions_named();
                     let view = snapshot.sessions.iter().find(|s| s.id == request.session);
-                    self.channels.asked(id, &request, view);
+                    self.channels.asked(
+                        id,
+                        &request,
+                        view,
+                        crate::permissions::held(&request, &rules),
+                        far,
+                    );
                 }
                 self.close_overdue_bubbles();
             }
@@ -1465,8 +1492,13 @@ impl App {
         if matches!(note, Note::Status { .. }) {
             self.refresh_settings();
         }
-        if let Some((id, Verdict::Apply(outcome))) = self.channels.note(note) {
-            self.permission_chosen(id, Picked::Remote(outcome));
+        match self.channels.note(note) {
+            Some((id, Verdict::Apply(outcome))) => {
+                self.permission_chosen(id, Picked::Remote(outcome));
+            }
+            // Only the channels had it, and none decided: the terminal asks.
+            Some((id, Verdict::Leave)) => self.permissions.borrow_mut().leave(id),
+            _ => {}
         }
     }
 

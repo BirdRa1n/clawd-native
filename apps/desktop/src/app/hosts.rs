@@ -274,6 +274,7 @@ impl App {
                     "ownRemove",
                     move |app| {
                         app.hosts.followed.borrow_mut().remove(&id);
+                        app.forget_host_sessions(&id);
                         let mut hosts = app.host_list();
                         hosts.retain(|host| host.id != id);
                         app.save_hosts(&hosts);
@@ -298,6 +299,8 @@ impl App {
         self.hosts.followed.borrow_mut().remove(id);
         if on {
             self.follow(host);
+        } else {
+            self.forget_host_sessions(id);
         }
     }
 
@@ -356,13 +359,47 @@ impl App {
         }
     }
 
+    /// The computer a session runs on, when it is not this one.
+    pub(super) fn host_of(&self, session: &str) -> Option<String> {
+        let id = session.strip_prefix("ssh:")?.split(':').next()?;
+        let host = self.host_list().into_iter().find(|host| host.id == id);
+        Some(host.map_or_else(|| id.to_owned(), |host| host.label))
+    }
+
+    /// Nobody knows any more what happens there.
+    fn forget_host_sessions(&self, id: &str) {
+        let start = format!("ssh:{id}:");
+        let sessions = self.machine.borrow().snapshot().sessions;
+        for session in sessions.iter().filter(|it| it.id.starts_with(&start)) {
+            self.update(|machine, now| machine.forget_session(&session.id, now));
+        }
+    }
+
+    /// Each followed computer, what its connection says and whether that is a problem.
+    pub(super) fn host_states(&self) -> Vec<(String, String, bool)> {
+        let followed = self.hosts.followed.borrow();
+        (self.host_list().into_iter())
+            .filter(|host| host.connect_at_start)
+            .map(|host| match followed.get(&host.id) {
+                Some(it) => {
+                    let bad = matches!(it.state, State::Failed(_) | State::Waiting(..));
+                    (host.label, state_words(self.lang(), it.state), bad)
+                }
+                None => (host.label, say(self.lang(), "ownHostNoHooks"), true),
+            })
+            .collect()
+    }
+
     fn host_state(&self, id: &str, number: u64, state: State) {
-        if let Some(host) = self.hosts.followed.borrow_mut().get_mut(id)
-            && host.number == number
-        {
-            host.state = state;
-        } else {
-            return;
+        let before = match self.hosts.followed.borrow_mut().get_mut(id) {
+            Some(host) if host.number == number => std::mem::replace(&mut host.state, state),
+            _ => return,
+        };
+        // A connection that comes back at once keeps them.
+        let lost = matches!(state, State::Failed(_))
+            || (matches!(state, State::Waiting(..)) && before == State::Connecting);
+        if lost {
+            self.forget_host_sessions(id);
         }
         self.refresh_settings();
     }

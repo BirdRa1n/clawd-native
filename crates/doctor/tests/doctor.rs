@@ -143,6 +143,8 @@ fn input<'a>(home: &'a Home, settings: &'a Map<String, Value>, node: Option<Path
         },
         node,
         do_not_disturb: false,
+        theme_problem: None,
+        computers: Vec::new(),
     }
 }
 
@@ -246,4 +248,26 @@ fn the_address_and_the_bubbles() {
     let report = doctor::run(&input(&home, &settings, None));
     assert_eq!(report.checks[3].level, Level::Warning);
     assert_eq!(report.checks[3].fixes, [Fix::TurnOnPermissionBubbles]);
+}
+
+#[test]
+fn the_theme_and_the_computers_are_checked() {
+    let home = Home::new();
+    let settings = Map::new();
+    let mut input = input(&home, &settings, None);
+    let level = |input: &Input, id: &str| {
+        let report = doctor::run(input);
+        let found = report.checks.into_iter().find(|check| check.id == id);
+        found.map(|check| check.level)
+    };
+    assert_eq!(level(&input, "theme-health"), Some(Level::Pass));
+    assert_eq!(level(&input, "remote-ssh"), None);
+    input.theme_problem = Some("gone".into());
+    input.computers = vec![("Work".into(), "Connected".into(), false)];
+    assert_eq!(level(&input, "theme-health"), Some(Level::Warning));
+    assert_eq!(level(&input, "remote-ssh"), Some(Level::Pass));
+    input
+        .computers
+        .push(("Lab".into(), "No answer".into(), true));
+    assert_eq!(level(&input, "remote-ssh"), Some(Level::Warning));
 }

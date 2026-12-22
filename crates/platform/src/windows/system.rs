@@ -2,15 +2,16 @@
 
 use super::main_loop::{Listener, MainThreadMarker, Timer, Told, hub_window, listen};
 use super::window::{Window, wide};
-use super::{cursor_position, registry};
+use super::{cursor_position, displays, registry};
+use crate::Rect;
 use std::cell::{Cell, OnceCell};
 use std::ptr::null_mut;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
-use windows_sys::Win32::Foundation::{GlobalFree, HWND, RECT};
+use windows_sys::Win32::Foundation::{GlobalFree, HWND, POINT, RECT};
 use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows_sys::Win32::Graphics::Gdi::{
-    GetDC, GetDeviceCaps, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    GetDC, GetDeviceCaps, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
     MonitorFromWindow, ReleaseDC, VREFRESH,
 };
 use windows_sys::Win32::System::DataExchange::{
@@ -136,6 +137,13 @@ pub fn command_is_held() -> bool {
     is_down(VK_CONTROL)
 }
 
+/// Whether a button of the mouse is down now.
+pub fn mouse_is_pressed() -> bool {
+    [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON]
+        .into_iter()
+        .any(is_down)
+}
+
 /// While the mouse moves it is looked at this often.
 const LOOK_EVERY: Duration = Duration::from_millis(30);
 
@@ -172,12 +180,7 @@ impl Watch {
         if let Some(timer) = self.timer.get() {
             timer.set(Some(LOOK_EVERY));
         }
-        (self.on_move)(
-            cursor,
-            [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON]
-                .iter()
-                .any(|key| is_down(*key)),
-        );
+        (self.on_move)(cursor, mouse_is_pressed());
     }
 }
 
@@ -233,20 +236,31 @@ pub(super) fn class_of(window: HWND) -> String {
     String::from_utf16_lossy(&name[..length.max(0) as usize])
 }
 
-/// A fullscreen app, game or presentation is in front.
-pub fn fullscreen_in_front() -> bool {
+/// A fullscreen app, game or presentation is in front, on the display with this place.
+pub fn fullscreen_on(place: Rect) -> bool {
     let mut state = 0;
     // SAFETY: a place for the result.
     let known = unsafe { SHQueryUserNotificationState(&mut state) } == 0;
-    if known && (state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE) {
-        return true;
-    }
+    let says_so =
+        known && (state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE);
+    let [x, y, w, h] = displays::place(place).pixels;
+    let middle = POINT {
+        x: x + w / 2,
+        y: y + h / 2,
+    };
     // SAFETY: questions about a window, which only fail when it is gone, and structures with
     // their size.
     unsafe {
         let window = GetForegroundWindow();
         if window.is_null() || IsWindowVisible(window) == 0 {
+            return says_so;
+        }
+        let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
+        if monitor != MonitorFromPoint(middle, MONITOR_DEFAULTTONEAREST) {
             return false;
+        }
+        if says_so {
+            return true;
         }
         let mut owner = 0;
         GetWindowThreadProcessId(window, &mut owner);
@@ -272,7 +286,6 @@ pub fn fullscreen_in_front() -> bool {
         let mut frame = RECT::default();
         let mut info: MONITORINFO = std::mem::zeroed();
         info.cbSize = size_of::<MONITORINFO>() as u32;
-        let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
         if GetWindowRect(window, &mut frame) == 0 || GetMonitorInfoW(monitor, &mut info) == 0 {
             return false;
         }

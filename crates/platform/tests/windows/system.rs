@@ -199,7 +199,7 @@ pub fn awake(mtm: MainThreadMarker) {
         on_ac_power(),
         low_power_mode(),
         system_is_dark(),
-        fullscreen_in_front(),
+        fullscreen_on(screens(mtm)[0].0),
     );
     let _ = (reduce_motion(), command_is_held(), prefers_portuguese());
     let _ = PowerMonitor::new(mtm, || {}).unwrap();

@@ -18,8 +18,9 @@ pub use variants::{Variant, apply_variant, list_variants};
 pub use visual::Facing;
 
 pub use cache::{
-    Listed, WINDOW, cached, convert_all, convert_look, convert_only, dark_assets, drawings,
-    find_sound, list, open, prepare, prepare_more, read, read_look, read_variant,
+    Listed, WINDOW, adopt, cached, convert_all, convert_drawing, convert_look, convert_only,
+    dark_assets, drawings, find_sound, list, open, prepare, prepare_more, read, read_look,
+    read_variant,
 };
 pub use pictures::{Picture, convert_picture};
 pub use schema::{

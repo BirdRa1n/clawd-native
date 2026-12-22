@@ -48,7 +48,7 @@ pub use bundle::{
 };
 pub use choose_file::{choose_file, choose_program, choose_where_to_save, move_to_trash};
 pub use clipboard::copy_text;
-pub use cursor::{CursorMonitor, command_is_held, cursor_position};
+pub use cursor::{CursorMonitor, command_is_held, cursor_position, mouse_is_pressed, move_cursor};
 pub use dashboard::{
     Board, Card, CardAction, CardButton, CardWords, Dashboard, DashboardEvent, Picker,
 };
@@ -58,7 +58,7 @@ pub use displays::{DisplayMonitor, refresh_rate, screens, work_areas};
 pub use edit_menu::edit_menu;
 pub use focus::{all_processes, cmux_panel, focus, superset_homes, tmux_clients, tmux_program};
 pub use form::{Form, FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult};
-pub use fullscreen::{SpaceMonitor, fullscreen_in_front};
+pub use fullscreen::{SpaceMonitor, fullscreen_on};
 pub use hit_panel::HitPanel;
 pub use hot_keys::{HotKeys, key_code};
 pub use hud::{AttentionBadge, Hud, HudClick};

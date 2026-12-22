@@ -7,6 +7,7 @@
 //! The window never keeps a change by itself: after each event the caller gives the page
 //! again, with what is really saved, and a refused change goes back.
 
+use super::app::come_forward;
 use super::bubble::label;
 use super::garden::{
     Landscape, Look, PetView, Pill, SPROUT, Sprout, Weight, draw_pill, pill_size, plate, rounded,
@@ -1747,8 +1748,10 @@ impl SettingsWindow {
         if self.window.isMiniaturized() {
             self.window.deminiaturize(None);
         }
-        NSApplication::sharedApplication(self.window.mtm()).activate();
+        come_forward(self.window.mtm());
         let comes = !self.window.isVisible();
+        // Even if the system keeps another app active.
+        self.window.orderFrontRegardless();
         self.window.makeKeyAndOrderFront(None);
         if comes {
             self.root.enter();

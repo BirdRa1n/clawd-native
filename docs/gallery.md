@@ -119,7 +119,7 @@ One pet, many sessions: it shows the most important thing going on.
 
 ## Pebble, the pet that is always there
 
-Pebble was drawn for this project and comes with the app. It takes over when Clawd Alive cannot be downloaded.
+Pebble was drawn for this project and comes with the app. It takes over when Clawd Alive is not there.
 
 <table>
 <tr>

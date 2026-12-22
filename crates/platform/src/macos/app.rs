@@ -27,6 +27,15 @@ fn prefer_orange() {
     unsafe { defaults.setVolatileDomain_forName(&said, domain) };
 }
 
+/// In front of the other apps, before opening a window. Without an icon in the Dock the system may
+/// refuse the polite way, which waits for the app in front to give up its place.
+pub(super) fn come_forward(mtm: MainThreadMarker) {
+    let application = NSApplication::sharedApplication(mtm);
+    application.activate();
+    #[allow(deprecated)]
+    application.activateIgnoringOtherApps(true);
+}
+
 /// Runs until [`quit`].
 pub fn run(mtm: MainThreadMarker) {
     NSApplication::sharedApplication(mtm).run();

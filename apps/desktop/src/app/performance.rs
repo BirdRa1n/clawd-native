@@ -29,6 +29,8 @@ pub(super) enum PerformanceRow {
     Eyes,
     /// Stands still after a while with nothing to do.
     Rests,
+    /// Runs off with the cursor when teased; no profile picks it.
+    Tantrums,
 }
 
 /// What a profile picks.
@@ -304,6 +306,11 @@ impl App {
         for (what, key, on) in [
             (PerformanceRow::Eyes, "rowEyeTracking", picks.eyes),
             (PerformanceRow::Rests, "ownRests", picks.rests),
+            (
+                PerformanceRow::Tantrums,
+                "ownTantrums",
+                self.settings.borrow().tantrums(),
+            ),
         ] {
             rows.push(row(
                 Target::Performance(what),
@@ -343,6 +350,11 @@ impl App {
             }
             (PerformanceRow::Eyes, Change::Flag(on)) => picks.eyes = on,
             (PerformanceRow::Rests, Change::Flag(on)) => picks.rests = on,
+            (PerformanceRow::Tantrums, Change::Flag(on)) => {
+                let saved = self.settings.borrow_mut().set_tantrums(on);
+                self.explain_unsaved(saved);
+                return;
+            }
             _ => return,
         }
         let before = self.picks();

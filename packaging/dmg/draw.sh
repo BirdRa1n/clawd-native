@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes background.tiff and DS_Store again, after background.svg or the places below change. It
+# Makes DS_Store again, after the places below change. It
 # opens a window of the Finder for some seconds, and macOS may ask to allow that.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,32 +15,13 @@ work=$(mktemp -d /private/tmp/clawd-dmg.XXXXXX)
 disk=""
 trap '[ -z "$disk" ] || hdiutil detach -quiet -force "$disk"; rm -rf "$work"' EXIT
 
-cat > "$work/draw.swift" <<'SWIFT'
-import AppKit
-let words = CommandLine.arguments
-let picture = NSImage(contentsOfFile: words[1])!
-for scale in [1, 2] {
-    let map = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 660 * scale, pixelsHigh: 420 * scale,
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    map.size = NSSize(width: 660, height: 420)
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: map)
-    picture.draw(in: NSRect(x: 0, y: 0, width: 660, height: 420))
-    let title = NSAttributedString(string: "Clawd Native", attributes: [
-        .font: NSFont(descriptor: NSFont.systemFont(ofSize: 38, weight: .heavy).fontDescriptor.withDesign(.rounded)!, size: 38)!,
-        .foregroundColor: NSColor(deviceRed: 0.239, green: 0.11, blue: 0.094, alpha: 1)])
-    title.draw(at: NSPoint(x: (660 - title.size().width) / 2, y: 336))
-    NSGraphicsContext.current!.flushGraphics()
-    try! map.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(words[2])/\(scale).png"))
-}
-SWIFT
-swift "$work/draw.swift" background.svg "$work"
-tiffutil -cathidpicheck "$work/1.png" "$work/2.png" -out "$work/large.tiff"
-tiffutil -lzw "$work/large.tiff" -out background.tiff
+# Without the pet, which packaging/macos.sh adds to the picture of each package.
+swift background.swift background.svg "$work"
+tiffutil -cathidpicheck "$work/1.png" "$work/2.png" -out "$work/background.tiff"
 
 # A volume with the names of the real one; the app in it is only a folder.
 mkdir -p "$work/window/.background" "$work/window/$name.app/Contents"
-cp background.tiff "$work/window/.background/"
+cp "$work/background.tiff" "$work/window/.background/"
 ln -s /Applications "$work/window/Applications"
 hdiutil create -quiet -volname "Install $name" -srcfolder "$work/window" -fs HFS+ -format UDRW "$work/window.dmg"
 disk=$(hdiutil attach -readwrite -noautoopen "$work/window.dmg" | awk '/^\/dev/ {print $1; exit}')

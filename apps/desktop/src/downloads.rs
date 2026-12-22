@@ -2,6 +2,7 @@
 //! and the Codex pets of a link. Only `https`, with a limit of size and time, following no
 //! redirect that was not checked first.
 
+use crate::themes;
 use extras::catalog::{self, Fetched, Fetcher, MAX_REDIRECTS};
 use extras::codex_pet::{self, Parcel, Remote};
 use std::io::Read;
@@ -59,6 +60,22 @@ impl Curl {
         (self.program, self.first) = (program, first);
         self
     }
+}
+
+/// For `packaging/`: downloads the pet the packages bring, checked against the catalogue that
+/// comes with the app, and leaves in `out` what [`themes::Themes::install_bundled`] takes.
+pub fn bundle_pet(out: &Path) -> Result<(), String> {
+    let entry = themes::preferred_entry().ok_or("the catalogue has no such theme")?;
+    let mut curl = Curl::new(Duration::from_secs(5 * 60));
+    let archive = catalog::download(&mut curl, &entry, out)?;
+    let result = themes::bundle(&archive, out, &now_iso());
+    let _ = std::fs::remove_file(&archive);
+    result
+}
+
+pub fn now_iso() -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    extras::recap_time::iso(now.map_or(0, |now| now.as_millis() as i64))
 }
 
 impl Fetcher for Curl {

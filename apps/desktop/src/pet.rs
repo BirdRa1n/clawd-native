@@ -85,6 +85,8 @@ pub enum Touch {
     Drag(Option<Side>),
     /// With the speed of a throw, in points per second, when the button was let go of fast.
     DragEnd(Option<[f64; 2]>),
+    /// A throw hit the side of the display.
+    Wall,
     RightClick,
 }
 
@@ -100,6 +102,10 @@ pub struct Pet {
     on_screen: RefCell<OnScreen>,
     frame: Cell<Rect>,
     drag_from: Cell<Rect>,
+    /// The mouse does nothing to it, and what a press did before that is over.
+    deaf: Cell<bool>,
+    /// A drag began and was not let go of.
+    dragged_now: Cell<bool>,
     /// How far the drag went sideways, and the direction of its last step.
     dragged: Cell<(f64, Option<Side>)>,
     looking: Cell<[f64; 2]>,
@@ -171,6 +177,8 @@ impl Pet {
             on_screen: RefCell::new(on_screen.clone()),
             frame: Cell::new(frame),
             drag_from: Cell::new(frame),
+            deaf: Cell::new(false),
+            dragged_now: Cell::new(false),
             dragged: Cell::default(),
             looking: Cell::default(),
             drawn: Cell::new(Instant::now()),
@@ -247,6 +255,17 @@ impl Pet {
     /// Where the body is on screen: the part that answers the mouse.
     pub fn body_on_screen(&self) -> Rect {
         self.click_area()
+    }
+
+    /// The body as it stands, the same for every drawing: what stays on the display.
+    pub fn standing_body(&self) -> Rect {
+        let frame = self.frame.get();
+        let body = body(&self.skin.borrow(), frame.w);
+        Rect {
+            x: frame.x + body.x,
+            y: frame.y + body.y,
+            ..body
+        }
     }
 
     /// What the HUD goes under and what the badge goes beside; the same for every drawing.
@@ -493,7 +512,11 @@ impl Pet {
             input,
             PetInput::DragStart | PetInput::DragMove(_) | PetInput::DragEnd { .. }
         );
-        if is_drag && self.mini_edge.get().is_some() {
+        if self.deaf.get() || (is_drag && self.mini_edge.get().is_some()) {
+            return;
+        }
+        // One that began while it was deaf has nowhere to go on from.
+        if is_drag && input != PetInput::DragStart && !self.dragged_now.get() {
             return;
         }
         match input {
@@ -507,6 +530,7 @@ impl Pet {
                 self.touched(Touch::Click(side));
             }
             PetInput::DragStart => {
+                self.dragged_now.set(true);
                 // Catches a falling pet, and ends the squash of a landing.
                 self.stop_moving();
                 self.panel.end_squash();
@@ -537,6 +561,7 @@ impl Pet {
                 }
             }
             PetInput::DragEnd { let_go } => {
+                self.dragged_now.set(false);
                 let samples = self.samples.take();
                 let throw = let_go
                     .then(|| samples.release(cursor_position(self.mtm), self.ms()))
@@ -572,6 +597,12 @@ impl Pet {
     /// The walk on screen is not the one set.
     pub fn walk_changed(&self) -> bool {
         self.on_screen.borrow().walk != self.walk.get()
+    }
+
+    /// Whether the mouse does nothing to it.
+    pub fn set_deaf(&self, deaf: bool) {
+        self.deaf.set(deaf);
+        self.dragged_now.set(false);
     }
 
     /// Whether the window follows a path.
@@ -657,7 +688,15 @@ impl Pet {
     }
 
     fn fall_frame(&self, now: f64) {
-        let step = self.fall.borrow_mut().as_mut().map(|fall| fall.step(now));
+        let (step, hit) = {
+            let mut fall = self.fall.borrow_mut();
+            let before = fall.as_ref().map_or(0, Fall::wall_hits);
+            let step = fall.as_mut().map(|fall| fall.step(now));
+            (step, fall.as_ref().map_or(0, Fall::wall_hits) > before)
+        };
+        if hit {
+            self.touched(Touch::Wall);
+        }
         let (at, rotation, landed) = match step {
             None | Some(FallStep::Hold) => return,
             Some(FallStep::Move { at, rotation }) => (at, rotation, None),

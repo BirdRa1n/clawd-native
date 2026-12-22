@@ -10,7 +10,7 @@
 
 | Pet | |
 |---|---|
-| **Clawd Alive** | The default. Downloaded from the catalogue on the first run. [Every animation](../gallery.md) |
+| **Clawd Alive** | The default. It comes with the app, and is renewed from the catalogue when the guide ends. [Every animation](../gallery.md) |
 | **Pebble** | Made for this project and always there, without a connection |
 | **Pebble Dots** | A smaller set, also included |
 

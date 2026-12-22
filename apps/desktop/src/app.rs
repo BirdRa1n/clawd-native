@@ -1,3 +1,4 @@
+use crate::downloads::now_iso;
 use crate::hooks::Places;
 use crate::hud::{Clicked, Huds, Scene};
 use crate::menu::{Action, Menu, Moving, Status};
@@ -8,7 +9,7 @@ use crate::report;
 use crate::roam_area::AreaFile;
 use crate::settings::Settings;
 use crate::sounds::{Cue, Sounds};
-use crate::themes::{Look, Skin, Themes};
+use crate::themes::{Look, Skin, Themes, bundled};
 use crate::tools;
 use ::channels::remote::Verdict;
 
@@ -23,6 +24,7 @@ mod quota_rows;
 mod recap_tab;
 mod replies;
 mod settings_window;
+mod tantrum;
 mod theme_downloads;
 mod theme_tabs;
 mod told;
@@ -37,15 +39,15 @@ use clawd_core::permission::{Request, Route};
 use clawd_core::review;
 use clawd_core::shortcuts::{Action as Shortcut, Shortcuts};
 use clawd_core::{
-    Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules, MiniState,
-    Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown, Spin,
-    State, Way, fits_area, roam_target, selection_to_area,
+    Annoyance, Area, Fall, Fence, FenceStatus, FullscreenHide, Hold, Machine, Mini, MiniRules,
+    MiniState, Path, PeekMove, ROAM_POINTS_PER_S, Reactions, Roam, SHORTEST_WALK_MS, Screen, Shown,
+    Spin, State, Way, selection_to_area, walk_to,
 };
 use platform::native::{
     AppearanceMonitor, AreaPicker, BubbleChoice, Confirm, CursorMonitor, ExitMonitor, HotKeys,
     KeepAwake, MainThreadBound, MainThreadMarker, PickerText, PowerMonitor, ReopenMonitor, Review,
     SettingsWindow, SpaceMonitor, StatusItem, Timer, WakeMonitor, all_processes, choose_file,
-    command_is_held, confirm, cursor_position, fullscreen_in_front, low_power_mode, offset_minutes,
+    command_is_held, confirm, cursor_position, fullscreen_on, low_power_mode, offset_minutes,
     on_ac_power, on_main, prefers_portuguese, read_process, reduce_motion, screens, set_text_scale,
     show_alert, show_in_dock, system_is_dark, tmux_clients, tmux_program,
 };
@@ -71,6 +73,7 @@ pub struct App {
     wanted: RefCell<String>,
     machine: RefCell<Machine>,
     reactions: RefCell<Reactions>,
+    tantrum: tantrum::Tantrum,
     spin: RefCell<Spin>,
     sounds: Sounds,
     started: Instant,
@@ -217,6 +220,13 @@ impl App {
         crate::extras::start(&own, settings.extras_choices());
         let active = settings.theme().map(str::to_owned);
         crate::extras::sync_codex_pets(&home, own.join("themes"), active);
+        if settings.theme().is_none()
+            && let Some(bundled) = bundled()
+            && let Err(problem) = themes.install_bundled(&bundled, &now_iso())
+        {
+            // The guide downloads it instead.
+            eprintln!("clawd-native: the pet of the package: {problem}");
+        }
         let chosen = themes.first(settings.theme());
         let ready = (chosen.as_deref()).and_then(|id| themes.ready(id, &look_for(&settings, id)));
         // Waits for the conversion with the built-in theme.
@@ -310,6 +320,12 @@ impl App {
                     app.updates_due();
                 }
             };
+            let weak = this.clone();
+            let on_tantrum = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.tantrum_due();
+                }
+            };
             let notes: Remote = Arc::new(MainThreadBound::new(this.clone(), mtm));
             let channels = Channels::new(&own, move |note| {
                 with_app(notes.clone(), move |app| app.channel_note(note));
@@ -332,6 +348,7 @@ impl App {
                 machine: RefCell::new(Machine::new(rules, 0)),
                 reactions: RefCell::new(reactions),
                 spin: RefCell::default(),
+                tantrum: tantrum::Tantrum::new(Timer::new(mtm, on_tantrum)),
                 sounds: Sounds::new(&own),
                 started: Instant::now(),
                 timer: Timer::new(mtm, on_fire),
@@ -417,8 +434,7 @@ impl App {
         let weak = app.this.clone();
         let spaces = SpaceMonitor::new(mtm, move || {
             if let Some(app) = weak.upgrade() {
-                let change = app.update_fullscreen(|hide| hide.space_changed(fullscreen_in_front));
-                app.fullscreen_changed(change);
+                app.look_for_fullscreen();
             }
         });
         app.spaces.get_or_init(|| spaces);
@@ -527,6 +543,8 @@ impl App {
         app.configure_channels();
         app.follow_hosts();
         app.companions_changed();
+        // The app may have closed with the pet in the air.
+        app.start_fall(None);
 
         if let Some(id) = later {
             app.use_theme(id, false);
@@ -833,12 +851,13 @@ impl App {
         match touch {
             Touch::Drag(_) => self.dragging.set(true),
             Touch::DragEnd(_) => self.dragging.set(false),
+            Touch::Wall => return self.annoyed(Annoyance::Wall),
             Touch::Click(_) | Touch::RightClick => {}
         }
         match touch {
             Touch::Drag(_) => self.end_walk(Hold::Held, now),
             Touch::Click(_) => self.end_walk(Hold::Blocked, now),
-            Touch::DragEnd(_) | Touch::RightClick => {}
+            Touch::DragEnd(_) | Touch::RightClick | Touch::Wall => {}
         }
         if self.mini.borrow().is_on() {
             // A click brings the pet back; it cannot be dragged there.
@@ -851,6 +870,7 @@ impl App {
             return self.open_dashboard();
         }
         if matches!(touch, Touch::Click(_)) {
+            self.annoyed(Annoyance::Click);
             self.huds.borrow_mut().open(now);
             self.update_hud();
         }
@@ -860,7 +880,7 @@ impl App {
                 Touch::Click(side) => reactions.click(side, now),
                 Touch::Drag(side) => reactions.drag(side, now),
                 // Below, once it is known whether the pet falls.
-                Touch::DragEnd(_) => {}
+                Touch::DragEnd(_) | Touch::Wall => {}
                 Touch::RightClick => reactions.forget_clicks(),
             }
         }
@@ -876,6 +896,7 @@ impl App {
             } else {
                 self.reactions.borrow_mut().drag_end(now);
             }
+            self.look_for_fullscreen();
         }
         self.refresh(None, now);
     }
@@ -1253,6 +1274,8 @@ impl App {
         match shown {
             Ok((rules, reactions)) => {
                 self.theme_changed_mini();
+                // Another skin ends a fall, and its feet may be higher.
+                self.start_fall(None);
                 self.apply_tint();
                 self.update_hud();
                 let now = self.now();
@@ -1508,8 +1531,11 @@ impl App {
     }
 
     fn start_walk(&self, now: u64) {
-        let window = self.pet.window();
-        let [x, ..] = window;
+        // Whatever left it in the air, a pet with gravity falls instead of walking there.
+        if self.start_fall(None) {
+            return self.roam.borrow_mut().start(None, now);
+        }
+        let [x, y] = self.pet.window_at();
         // Read before each walk: another program may change the file.
         self.read_area();
         let area = self.fence.borrow().status().walk_area();
@@ -1523,23 +1549,11 @@ impl App {
                     (_, true) => Way::OneAxis,
                     _ => Way::Free,
                 };
-                let size = window_size(window);
-                roam_target(window, work, way, area, random).and_then(|to| {
-                    let [mut to_x, mut to_y] = self.pet.on_screen_place(to);
-                    if way == Way::OneAxis {
-                        // The walk stays on its line.
-                        if to[0] == window[0] {
-                            to_x = to[0];
-                        }
-                        if to[1] == window[1] {
-                            to_y = to[1];
-                        }
-                    }
-                    let place = [to_x, to_y];
-                    // Keeping it on the display may have moved it out of the area.
-                    let fits = |area| place == to || fits_area(place, size, work, area);
-                    area.is_none_or(fits).then_some(place)
-                })
+                // The body, not the window: that one has empty space around it.
+                let body = self.pet.standing_body();
+                walk_to(self::area(body), work, way, area, random)
+                    // What does not change stays exactly as it is, so the walk keeps its line.
+                    .map(|[to_x, to_y]| [x + (to_x - body.x), y + (to_y - body.y)])
             }
             // Before the area is known, no walk.
             _ => None,
@@ -1927,22 +1941,29 @@ impl App {
         self.pet.set_on_top(on_top);
         self.huds.borrow().set_on_top(on_top);
         self.sync_companions();
-        let change =
-            self.update_fullscreen(|hide| hide.set_options(hides, on_top, fullscreen_in_front));
+        let change = self.update_fullscreen(|hide, probe| hide.set_options(hides, on_top, probe));
+        self.fullscreen_changed(change);
+    }
+
+    /// Something went fullscreen or left it, or the pet is on another display.
+    fn look_for_fullscreen(&self) {
+        let change = self.update_fullscreen(|hide, probe| hide.space_changed(probe));
         self.fullscreen_changed(change);
     }
 
     fn update_fullscreen(
         &self,
-        change: impl FnOnce(&mut FullscreenHide) -> Option<bool>,
+        change: impl FnOnce(&mut FullscreenHide, &dyn Fn() -> bool) -> Option<bool>,
     ) -> Option<bool> {
         let mut hide = self.fullscreen.get();
-        let changed = change(&mut hide);
+        // Only on the pet's own display: a video on another one is no reason to hide.
+        let probe = || fullscreen_on(rect(self.pet.window()));
+        let changed = change(&mut hide, &probe);
         self.fullscreen.set(hide);
         changed
     }
 
-    /// Hides the pet while a fullscreen app is in front, and shows it after.
+    /// Hides the pet while a fullscreen app is on its display, and shows it after.
     fn fullscreen_changed(&self, hidden: Option<bool>) {
         if hidden.is_some() {
             self.shown_over_fullscreen.set(false);
@@ -1995,6 +2016,7 @@ impl App {
         self.pet.place_at(platform::centered(work, self.pet.side()));
         self.pet.save_place();
         self.start_fall(None);
+        self.look_for_fullscreen();
         self.refresh(None, self.now());
     }
 
@@ -2011,6 +2033,9 @@ impl App {
         if changed && self.mini.borrow().is_on() {
             // Back to the edge, at the new size.
             self.displays_changed();
+        } else if changed {
+            // A fall ends when the size changes, and the feet may be higher.
+            self.start_fall(None);
         }
         self.refresh(None, self.now());
     }
@@ -2240,6 +2265,8 @@ impl App {
         self.fit_side();
         self.pet.save_place();
         self.save_mini();
+        // It jumped out at the height it was, which may be in the air.
+        self.start_fall(None);
         self.update(|machine, _| Some(machine.shown()));
     }
 
@@ -2263,6 +2290,7 @@ impl App {
             self.fit_side();
             // A fall the change stopped, or a pet the change moved, drops to the new floor.
             self.start_fall(None);
+            self.look_for_fullscreen();
         } else if leaving {
             self.left_mini();
         } else {

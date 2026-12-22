@@ -1,7 +1,8 @@
+use super::app::come_forward;
 pub use crate::Confirm;
 use block2::RcBlock;
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSApplication, NSControlStateValueOn};
+use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSControlStateValueOn};
 use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes, NSString, NSTimer};
 use std::cell::Cell;
 use std::ptr::NonNull;
@@ -26,7 +27,7 @@ fn run_alert(mtm: MainThreadMarker, title: &str, text: &str) {
     alert.setMessageText(&NSString::from_str(title));
     alert.setInformativeText(&NSString::from_str(text));
     // Otherwise it opens behind the app in front.
-    NSApplication::sharedApplication(mtm).activate();
+    come_forward(mtm);
     alert.runModal();
 }
 
@@ -53,7 +54,7 @@ pub fn confirm(
         if let Some(checkbox) = &checkbox {
             checkbox.setTitle(&NSString::from_str(&question.checkbox));
         }
-        NSApplication::sharedApplication(mtm).activate();
+        come_forward(mtm);
         let confirmed = alert.runModal() == NSAlertFirstButtonReturn;
         let ticked = checkbox.is_some_and(|checkbox| checkbox.state() == NSControlStateValueOn);
         on_answer(confirmed, ticked);

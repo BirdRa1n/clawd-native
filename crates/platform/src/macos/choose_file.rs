@@ -1,6 +1,7 @@
+use super::app::come_forward;
 use block2::RcBlock;
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSApplication, NSModalResponseOK, NSOpenPanel, NSSavePanel};
+use objc2_app_kit::{NSModalResponseOK, NSOpenPanel, NSSavePanel};
 use objc2_foundation::{
     NSArray, NSFileManager, NSRunLoop, NSRunLoopCommonModes, NSString, NSTimer, NSURL,
 };
@@ -40,7 +41,7 @@ pub fn choose_where_to_save(
         let panel = NSSavePanel::savePanel(mtm);
         panel.setMessage(Some(&NSString::from_str(&title)));
         panel.setNameFieldStringValue(&NSString::from_str(&name));
-        NSApplication::sharedApplication(mtm).activate();
+        come_forward(mtm);
         if panel.runModal() != NSModalResponseOK {
             return None;
         }
@@ -90,7 +91,7 @@ fn run_panel(mtm: MainThreadMarker, title: &str, extensions: Option<&[&str]>) ->
         panel.setAllowedFileTypes(Some(&types));
     }
     // Otherwise it opens behind the app in front.
-    NSApplication::sharedApplication(mtm).activate();
+    come_forward(mtm);
     if panel.runModal() != NSModalResponseOK {
         return None;
     }

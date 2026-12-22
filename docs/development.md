@@ -79,10 +79,10 @@ A build with all the tests takes about 3 GB. `target/` keeps what older versions
 
 | | |
 |---|---|
-| macOS | `packaging/macos.sh` makes the app and the DMG in `dist/`. `ARCHS="arm64 x86_64"` makes them for Apple silicon and for Intel, apart. [`packaging/dmg`](../packaging/dmg) has the window of the DMG; `draw.sh` makes it again |
+| macOS | `packaging/macos.sh` makes the app and the DMG in `dist/`. `ARCHS="arm64 x86_64"` makes them for Apple silicon and for Intel, apart. [`packaging/dmg`](../packaging/dmg) has the window of the DMG |
 | Windows | `packaging\windows.ps1` makes the installer, and the zip that installed apps update from |
 
-Nothing is published or installed. To publish a version, see [Releasing](releasing.md).
+Both download Clawd Alive, whose art is not in the repository, and check it against the catalogue ([why](06-licensing-and-art.md#the-pet-of-the-first-run)). Nothing is published or installed. To publish a version, see [Releasing](releasing.md).
 
 ## Where things are
 

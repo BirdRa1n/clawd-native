@@ -134,6 +134,15 @@ impl Settings {
         self.set_extra("performance", Some(value))
     }
 
+    /// Whether a teased Clawd Alive may run off with the cursor. On until turned off.
+    pub fn tantrums(&self) -> bool {
+        self.store.extra("tantrums") != Some(&Value::Bool(false))
+    }
+
+    pub fn set_tantrums(&mut self, on: bool) -> io::Result<()> {
+        self.set_extra("tantrums", (!on).then_some(Value::Bool(false)))
+    }
+
     pub fn flag(&self, key: &str) -> bool {
         self.store.flag(key)
     }

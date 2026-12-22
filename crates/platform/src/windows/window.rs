@@ -350,6 +350,17 @@ pub(super) fn set_level(hwnd: HWND, on_top: bool) {
     }
 }
 
+/// Over the other programs' windows, for a window the owner asked for. Windows may refuse to make
+/// it the active one, and then would leave it behind them.
+pub(super) fn raise(hwnd: HWND) {
+    // SAFETY: our own window.
+    unsafe {
+        let how = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, how);
+        SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, how);
+    }
+}
+
 /// Another program's window above every window can cover it: it goes above again when the window
 /// in front changes.
 pub(super) fn stay_above(

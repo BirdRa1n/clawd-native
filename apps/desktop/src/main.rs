@@ -97,6 +97,14 @@ fn main() -> std::io::Result<()> {
         return Ok(());
     }
 
+    if std::env::args().nth(1).as_deref() == Some("bundle-pet") {
+        let out = std::env::args_os().nth(2);
+        let out = out.ok_or_else(|| std::io::Error::other("usage: bundle-pet <folder>"))?;
+        downloads::bundle_pet(out.as_ref()).map_err(std::io::Error::other)?;
+        println!("{}", out.display());
+        return Ok(());
+    }
+
     let mtm = MainThreadMarker::new().expect("main thread");
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();

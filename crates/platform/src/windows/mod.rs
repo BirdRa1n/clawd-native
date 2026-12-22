@@ -60,7 +60,7 @@ pub use dialogs::{
     choose_file, choose_folder, choose_program, choose_where_to_save, confirm, move_to_trash,
     show_alert,
 };
-pub use displays::{DisplayMonitor, cursor_position, screens, work_areas};
+pub use displays::{DisplayMonitor, cursor_position, move_cursor, screens, work_areas};
 pub use focus::{focus, superset_homes, tmux_clients, tmux_program};
 pub use form::Form;
 pub use hit_panel::HitPanel;
@@ -90,7 +90,7 @@ pub use status_item::StatusItem;
 pub(crate) use system::total_memory;
 pub use system::{
     AppearanceMonitor, CursorMonitor, SpaceMonitor, command_is_held, copy_text, edit_menu,
-    fullscreen_in_front, prefers_portuguese, refresh_rate, system_is_dark,
+    fullscreen_on, mouse_is_pressed, prefers_portuguese, refresh_rate, system_is_dark,
 };
 pub use window::is_topmost;
 

@@ -743,6 +743,7 @@ impl Screen {
                 ShowWindow(self.window(), SW_SHOW);
             }
         }
+        super::window::raise(self.window());
         bring_forward(self.window() as isize);
     }
 

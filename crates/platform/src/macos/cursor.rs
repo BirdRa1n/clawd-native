@@ -4,6 +4,8 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSEvent, NSEventMask, NSEventType};
+use objc2_core_foundation::CGPoint;
+use objc2_core_graphics::{CGAssociateMouseAndMouseCursorPosition, CGWarpMouseCursorPosition};
 use std::ptr::NonNull;
 use std::rc::Rc;
 
@@ -56,6 +58,18 @@ impl Drop for CursorMonitor {
 /// Whether Command is down now.
 pub fn command_is_held() -> bool {
     NSEvent::modifierFlags_class().contains(objc2_app_kit::NSEventModifierFlags::Command)
+}
+
+/// Whether a button of the mouse is down now.
+pub fn mouse_is_pressed() -> bool {
+    NSEvent::pressedMouseButtons() != 0
+}
+
+/// Puts the cursor there, from the top left of the primary display. Needs no permission.
+pub fn move_cursor([x, y]: [f64; 2]) {
+    CGWarpMouseCursorPosition(CGPoint::new(x, y));
+    // Otherwise the mouse does nothing for a quarter of a second.
+    CGAssociateMouseAndMouseCursorPosition(true);
 }
 
 pub fn cursor_position(mtm: MainThreadMarker) -> [f64; 2] {

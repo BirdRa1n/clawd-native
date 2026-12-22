@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" shape-rendering="crispEdges">
+  <!-- What a pet says when it loses its temper: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    #bubble { transform-origin: 20px 18px; animation: shake 400ms linear infinite; }
+    .word { animation: hop 600ms ease-in-out infinite; }
+    #w1 { animation-delay: -120ms; } #w2 { animation-delay: -240ms; }
+    #w3 { animation-delay: -360ms; } #w4 { animation-delay: -480ms; }
+    @keyframes shake { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    @keyframes hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-1px); } }
+  </style>
+  <g id="bubble">
+    <path fill="#3d1c18" d="M4 2h32v1h1v1h1v9h-1v1h-1v1H23v1h-1v1h-1v1h-1v-3H4v-1H3v-1H2V4h1V3h1z"/>
+    <path fill="#fff6ee" d="M4 3h32v1h1v9h-1v1H22v1h-1v-1H4v-1H3V4h1z"/>
+    <path id="w0" class="word" fill="#d43f2a" d="M6 6h1v1h-1zM8 6h1v1h-1zM5 7h5v1h-5zM6 8h1v1h-1zM8 8h1v1h-1zM5 9h5v1h-5zM6 10h1v1h-1zM8 10h1v1h-1z"/>
+    <path id="w1" class="word" fill="#3d1c18" d="M12 6h4v1h-4zM12 7h1v1h-1zM16 7h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM12 9h1v1h-1zM14 9h3v1h-3zM12 10h1v1h-1z"/>
+    <path id="w2" class="word" fill="#e08a00" d="M20 6h2v1h-2zM19 7h2v1h-2zM18 8h4v1h-4zM20 9h1v1h-1zM19 10h1v1h-1z"/>
+    <path id="w3" class="word" fill="#3d1c18" d="M25 6h3v1h-3zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM24 8h5v1h-5zM25 9h3v1h-3zM25 10h1v1h-1zM27 10h1v1h-1z"/>
+    <path id="w4" class="word" fill="#d43f2a" d="M31 6h2v1h-2zM31 7h2v1h-2zM31 8h2v1h-2zM31 10h2v1h-2z"/>
+  </g>
+</svg>

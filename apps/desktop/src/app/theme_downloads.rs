@@ -1,12 +1,13 @@
 //! The official themes of the Theme tab (`src/official-theme-*.js` of clawd-on-desk) and the
 //! Codex pets: the ones of a `clawd://import-pet` link, of a `.zip`, and of `~/.codex/pets`.
-//! Nothing is downloaded before the owner asks for it, except the preferred pet on the first run,
-//! which the guide shows and can stop; the list of themes, a small file on
-//! GitHub, is asked for once, when the tab is opened.
+//! Nothing is downloaded before the owner asks for it, except the preferred pet: on the first run
+//! of a copy that did not bring it, which the guide shows and can stop, and a newer version of it
+//! when the guide ends. The list of themes, a small file on GitHub, is asked for once, when the
+//! tab is opened, and at the end of the guide.
 
 use super::settings_window::say;
 use super::{App, show_alert, with_app};
-use crate::downloads::{Curl, STOPPED, fetch_catalog, fetch_pet};
+use crate::downloads::{Curl, STOPPED, fetch_catalog, fetch_pet, now_iso};
 use crate::themes::PREFERRED;
 use extras::catalog::{self, Installed};
 use extras::codex_pet::{self, Parcel};
@@ -65,11 +66,6 @@ pub(super) struct OfficialRow {
     pub button: Option<String>,
 }
 
-fn now_iso() -> String {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
-    extras::recap_time::iso(now.map_or(0, |now| now.as_millis() as i64))
-}
-
 fn text_of(value: &Value) -> &str {
     (value.as_str().or_else(|| value["en"].as_str())).unwrap_or_default()
 }
@@ -121,6 +117,16 @@ fn offer(
             }
             None => (String::new(), Offer::Download),
         },
+    }
+}
+
+/// Whether the guide's end gets this theme again: a newer version, or one that the network failed
+/// to bring. One the owner stopped or took away stays so.
+fn is_worth_getting(entry: &Value, mine: Option<&Installed>, taken: bool, failed: bool) -> bool {
+    match catalog::state(Some(entry), mine, FOLLOWED)["state"].as_str() {
+        Some("update-available" | "repair-required") => true,
+        Some("available") => failed && !taken,
+        _ => false,
     }
 }
 
@@ -226,14 +232,12 @@ impl App {
         themes.iter().find(|entry| entry["id"] == *id).cloned()
     }
 
-    /// A theme of the list as a row of the guide; `None` once it is here.
+    /// A theme of the list as a row of the guide: once it is here, only whose it is.
     pub(super) fn pet_offer(&self, lang: Lang, id: &str) -> Option<OfficialRow> {
         let entry = self.entry_of(id)?;
         let official = self.official.borrow();
         let job = official.jobs.get(id).map(|job| job.stage);
-        if job.is_none() && self.has_theme(id) {
-            return None;
-        }
+        let here = job.is_none() && self.has_theme(id);
         let failed = official.failed.get(id).map(String::as_str);
         let author = catalog::attribution(&entry)
             .ok()
@@ -242,6 +246,13 @@ impl App {
         let from = say(lang, "ownGuidePetFrom")
             .replace("{author}", &author.unwrap_or_default())
             .replace("{license}", license);
+        if here {
+            return Some(OfficialRow {
+                name: say(lang, "ownGuidePet"),
+                description: from,
+                button: None,
+            });
+        }
         let status = offer(lang, &entry, None, false, job, failed).0;
         let row = row_of(lang, &entry, None, false, job, failed);
         Some(OfficialRow {
@@ -277,6 +288,39 @@ impl App {
         if std::mem::replace(&mut official.asked, true) {
             return;
         }
+        drop(official);
+        self.fetch_the_list(|_| ());
+    }
+
+    /// At the end of the guide: a newer version of the preferred pet takes the place of the one
+    /// that came with the app.
+    pub(super) fn look_for_newer_pet(&self) {
+        self.read_the_list();
+        self.fetch_the_list(|app| app.renew_pet(PREFERRED));
+    }
+
+    fn renew_pet(&self, id: &str) {
+        let installed = catalog::installed(&self.themes.folder);
+        let mine = installed.iter().find(|(own, _)| own == id);
+        let (busy, failed) = {
+            let official = self.official.borrow();
+            (
+                official.jobs.contains_key(id),
+                official.failed.contains_key(id),
+            )
+        };
+        let entry = self.entry_of(id).filter(catalog::may_be_used_here);
+        let Some(entry) = entry.filter(|_| !busy) else {
+            return;
+        };
+        if is_worth_getting(&entry, mine.map(|(_, it)| it), self.has_theme(id), failed) {
+            self.download_official(id.to_owned(), entry);
+        }
+    }
+
+    /// Asks GitHub for the list. `then` runs after an answer, or without one.
+    fn fetch_the_list(&self, then: impl FnOnce(&App) + Send + 'static) {
+        let official = self.official.borrow();
         let known = official.list.as_ref();
         let known = known.and_then(|list| list["catalogVersion"].as_i64());
         let (own, remote) = (self.places.own(), self.remote());
@@ -293,6 +337,7 @@ impl App {
                     }
                 }
                 app.refresh_settings();
+                then(app);
             });
         });
     }
@@ -390,8 +435,12 @@ impl App {
                     }
                 }
                 let none_chosen = app.settings.borrow().theme().is_none();
+                let in_use = *app.wanted.borrow() == id;
                 if result.is_ok() && id == PREFERRED && none_chosen {
                     app.use_theme(id, true);
+                } else if result.is_ok() && in_use {
+                    // A newer version of the pet that is on the screen.
+                    app.use_theme(id, false);
                 }
                 app.refresh_settings();
             });
@@ -612,6 +661,20 @@ mod tests {
             ask(Some(&have("1.2.0", true)), true, None, None).1,
             Offer::Uninstall
         );
+    }
+
+    #[test]
+    fn the_end_of_the_guide_gets_what_is_newer_or_failed() {
+        let entry = entry();
+        let get =
+            |mine: Option<&Installed>, taken, failed| is_worth_getting(&entry, mine, taken, failed);
+        assert!(get(Some(&have("1.0.0", false)), true, false));
+        assert!(get(Some(&have("1.2.0", true)), true, false));
+        assert!(!get(Some(&have("1.2.0", false)), true, false));
+        assert!(!get(Some(&have("1.3.0", false)), true, false));
+        // Stopped or taken away by the owner; a folder of theirs with the name.
+        assert!(!get(None, false, false) && !get(None, true, true));
+        assert!(get(None, false, true));
     }
 
     #[test]

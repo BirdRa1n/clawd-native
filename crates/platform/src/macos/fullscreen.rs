@@ -1,12 +1,14 @@
-//! Whether a fullscreen app is in front, as the original finds out: through SkyLight, the private
+//! Whether a fullscreen app is on a display, as the original finds out: through SkyLight, the private
 //! framework behind window spaces. It is loaded once, on first use, and any failure means "not
 //! fullscreen".
 
+use crate::Rect;
 use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2_app_kit::{NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification};
+use objc2_core_foundation::{CFRetained, CFString, CGPoint, CGRect, CGSize};
 use objc2_foundation::NSNotification;
 use std::ffi::{CStr, c_void};
 use std::ptr::NonNull;
@@ -20,6 +22,9 @@ struct SkyLight {
     main_connection: unsafe extern "C" fn() -> i32,
     active_space: unsafe extern "C" fn(i32) -> u64,
     space_type: unsafe extern "C" fn(i32, u64) -> i32,
+    /// The display that holds this place, by name; the caller releases it.
+    display_of: unsafe extern "C" fn(i32, CGRect) -> *mut CFString,
+    space_of_display: unsafe extern "C" fn(i32, *const CFString) -> u64,
 }
 
 static SKY_LIGHT: OnceLock<Option<SkyLight>> = OnceLock::new();
@@ -46,19 +51,39 @@ fn load() -> Option<SkyLight> {
             space_type: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(i32, u64) -> i32>(
                 symbol(c"SLSSpaceGetType")?,
             ),
+            display_of: std::mem::transmute::<
+                *mut c_void,
+                unsafe extern "C" fn(i32, CGRect) -> *mut CFString,
+            >(symbol(c"SLSCopyBestManagedDisplayForRect")?),
+            space_of_display: std::mem::transmute::<
+                *mut c_void,
+                unsafe extern "C" fn(i32, *const CFString) -> u64,
+            >(symbol(c"SLSManagedDisplayGetCurrentSpace")?),
         })
     }
 }
 
-/// The active space belongs to a fullscreen window.
-pub fn fullscreen_in_front() -> bool {
+/// The space shown on the display with this place, from the top left of the primary one, belongs
+/// to a fullscreen window. Each display has a space of its own, and the active one is only that
+/// of the display in use.
+pub fn fullscreen_on(place: Rect) -> bool {
     let Some(api) = SKY_LIGHT.get_or_init(load) else {
         return false;
     };
     // SAFETY: the functions were found in SkyLight with these signatures.
     unsafe {
         let connection = (api.main_connection)();
-        let space = (api.active_space)(connection);
+        let place = CGRect::new(
+            CGPoint::new(place.x, place.y),
+            CGSize::new(place.w, place.h),
+        );
+        let display = NonNull::new((api.display_of)(connection, place));
+        // Released at the end, as the function gives a copy.
+        let display = display.map(|name| CFRetained::from_raw(name));
+        let space = match display {
+            Some(name) => (api.space_of_display)(connection, &*name),
+            None => (api.active_space)(connection),
+        };
         space != 0 && (api.space_type)(connection, space) == FULLSCREEN_SPACE
     }
 }

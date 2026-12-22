@@ -83,9 +83,19 @@ fn go_on_from_a_copy(quiet: bool) -> io::Result<()> {
     // It must not exist, so nobody else prepared it.
     std::fs::create_dir(&copy)?;
     let program = copy.join(format!("{COPY}.exe"));
-    let pet = Path::new("resources/themes").join(themes::DEFAULT);
+    // `resources/themes` too, by which a copy knows its own resources.
+    let pets = [
+        Path::new("resources/themes").join(themes::DEFAULT),
+        Path::new("resources/bundled").join(themes::PREFERRED),
+    ];
+    let copy_pets = || -> io::Result<()> {
+        for pet in pets.iter().filter(|pet| folder.join(pet).is_dir()) {
+            copy_folder(&folder.join(pet), &copy.join(pet))?;
+        }
+        Ok(())
+    };
     let started = std::fs::copy(std::env::current_exe()?, &program)
-        .and_then(|_| copy_folder(&folder.join(&pet), &copy.join(&pet)))
+        .and_then(|_| copy_pets())
         .and_then(|()| {
             let mut command = Command::new(&program);
             command.arg(UNINSTALL).args(quiet.then_some(QUIET));
@@ -349,7 +359,7 @@ impl Flow {
     }
 
     fn page(&self) -> SetupPage {
-        let skin = themes::Skin::fallback();
+        let skin = themes::Skin::of_package();
         let mut page = SetupPage {
             step: 0,
             title: String::new(),

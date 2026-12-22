@@ -1,6 +1,7 @@
 //! Where themes come from: the app itself and `~/.clawd-native/themes/`.
 
 use clawd_core::State;
+use extras::catalog;
 use platform::Portrait;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -11,8 +12,8 @@ use theme::{
 };
 
 pub const DEFAULT: &str = "pebble";
-/// The pet of who has not chosen one, once it is here. It is downloaded, as its art cannot come
-/// with the app; [`DEFAULT`] shows until then.
+/// The pet of who has not chosen one. The packages bring it ([`bundled`]); its art is not in the
+/// repository, so a build without it downloads it, and [`DEFAULT`] shows until then.
 pub const PREFERRED: &str = "clawd-alive";
 pub const CONVERSION_LIMIT: Duration = Duration::from_secs(30);
 const BUILT_IN: [(&str, &str); 2] = [
@@ -36,6 +37,54 @@ pub fn drawings_folder() -> &'static Path {
         Path::new(env!("OUT_DIR")).join("themes")
     });
     &FOLDER
+}
+
+/// The folder of a drawing that is of no theme, from `assets/effects`.
+#[cfg(any(windows, target_os = "macos"))]
+pub fn effect(name: &str) -> PathBuf {
+    drawings_folder().join("effects").join(name)
+}
+
+/// What the packages bring of [`PREFERRED`], put there by `clawd-native bundle-pet`: its archive
+/// as its catalogue publishes it, and a folder with its drawings converted and its `theme.json`.
+pub fn bundled() -> Option<PathBuf> {
+    #[cfg(any(windows, target_os = "macos"))]
+    if let Some(folder) = platform::native::bundle_resources() {
+        return Some(folder.join("bundled")).filter(|folder| folder.is_dir());
+    }
+    None
+}
+
+/// [`PREFERRED`] in the catalogue that comes with the app, which has the hash of its archive.
+pub fn preferred_entry() -> Option<Value> {
+    let list = catalog::snapshot()?;
+    let mut themes = list["themes"].as_array()?.iter();
+    themes.find(|entry| entry["id"] == PREFERRED).cloned()
+}
+
+fn archive_of(bundled: &Path) -> PathBuf {
+    bundled.join(format!("{PREFERRED}.zip"))
+}
+
+/// Fills a package's `bundled` folder from the archive.
+pub fn bundle(archive: &Path, out: &Path, now_iso: &str) -> Result<(), String> {
+    let failed = |error: std::io::Error| error.to_string();
+    let entry = preferred_entry().ok_or("the catalogue has no such theme")?;
+    let clips = out.join(PREFERRED);
+    std::fs::create_dir_all(&clips).map_err(failed)?;
+    let work = out.join("work");
+    catalog::install(archive, &entry, &work, now_iso)?;
+    let theme = work.join(PREFERRED);
+    for lost in theme::convert_all(&theme, &clips)? {
+        eprintln!("{lost}");
+    }
+    // The licence goes with the art.
+    for file in ["theme.json", "LICENSE", "README.md"] {
+        std::fs::copy(theme.join(file), clips.join(file)).map_err(|e| format!("{file}: {e}"))?;
+    }
+    std::fs::remove_dir_all(&work).map_err(failed)?;
+    std::fs::copy(archive, archive_of(out)).map_err(failed)?;
+    Ok(())
 }
 
 fn built_in_json(id: &str) -> Option<&'static str> {
@@ -75,6 +124,25 @@ impl Skin {
 
     pub fn fallback() -> Self {
         Self::built_in(DEFAULT).expect("it is in the list")
+    }
+
+    /// [`PREFERRED`] straight from the package, for a screen without the owner's themes.
+    #[cfg(any(windows, test))]
+    pub fn of_package() -> Self {
+        bundled()
+            .and_then(|folder| Self::in_bundle(&folder))
+            .unwrap_or_else(Self::fallback)
+    }
+
+    #[cfg(any(windows, test))]
+    fn in_bundle(bundled: &Path) -> Option<Self> {
+        let clips = bundled.join(PREFERRED);
+        let json = std::fs::read_to_string(clips.join("theme.json")).ok()?;
+        Some(Self {
+            theme: parse(PREFERRED, &json).ok()?,
+            clips,
+            folder: None,
+        })
     }
 
     /// The drawing of this state, for a screen to show.
@@ -126,6 +194,18 @@ impl Themes {
             cache: own.join("theme-cache"),
             dark_cache: own.join("theme-cache-dark"),
         }
+    }
+
+    /// Puts [`PREFERRED`] among the owner's themes from the package, ready to show and without the
+    /// network. One that is already there stays.
+    pub fn install_bundled(&self, bundled: &Path, now_iso: &str) -> Result<(), String> {
+        let theme = self.folder.join(PREFERRED);
+        if theme.exists() {
+            return Ok(());
+        }
+        let entry = preferred_entry().ok_or("the catalogue has no such theme")?;
+        catalog::install(&archive_of(bundled), &entry, &self.folder, now_iso)?;
+        theme::adopt(&theme, &self.cache, &bundled.join(PREFERRED)).map(drop)
     }
 
     /// The theme to open with: the one chosen, or else the preferred one when it is here.
@@ -389,6 +469,14 @@ mod tests {
             assert_eq!(portrait.body.map(f64::round), [80.0, 132.0, 80.0, 96.0]);
             assert!(portrait.canvas[2] > 0.0 && portrait.canvas[3] > 0.0);
         }
+    }
+
+    #[test]
+    fn a_package_without_the_preferred_pet_shows_the_built_in_one() {
+        assert_eq!(Skin::of_package().theme.id, DEFAULT);
+        assert!(Skin::in_bundle(Path::new("/nonexistent/clawd")).is_none());
+        // The hash the packages are checked against is in the catalogue that comes with the app.
+        assert!(preferred_entry().unwrap()["archive"]["sha256"].is_string());
     }
 
     #[test]

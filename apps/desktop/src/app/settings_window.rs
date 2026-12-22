@@ -829,6 +829,8 @@ impl App {
             Effect::Edges => {
                 self.pet.set_pins(flag);
                 self.pin_companions(flag);
+                // The floor is another one.
+                self.start_fall(None);
                 self.update_hud();
                 self.place_bubbles();
             }

@@ -1,4 +1,4 @@
-use clawd_core::{Hold, Roam, Way, roam_target};
+use clawd_core::{Area, Hold, Roam, Way, roam_target, walk_to};
 
 const WORK: [f64; 4] = [0.0, 25.0, 1440.0, 875.0];
 const PET: f64 = 240.0;
@@ -141,4 +141,50 @@ fn sideways_with_gravity() {
     )
     .unwrap();
     assert_eq!(to, [216.0, 700.0]);
+}
+
+const WHOLE: Area = Area {
+    left: 0.0,
+    top: 0.0,
+    right: 1.0,
+    bottom: 1.0,
+};
+/// The body, smaller than the window around it.
+const BODY: [f64; 4] = [600.0, 300.0, 120.0, 100.0];
+
+#[test]
+fn walks_reach_every_edge_of_the_display() {
+    for area in [None, Some(WHOLE)] {
+        let first = walk_to(BODY, WORK, Way::Free, area, numbers(&[0.0])).unwrap();
+        assert_eq!(first, [0.0, 25.0], "{area:?}");
+        let last = walk_to(BODY, WORK, Way::Free, area, numbers(&[0.9999])).unwrap();
+        assert!(last[0] >= 1318.0 && last[1] >= 798.0, "{area:?} {last:?}");
+        assert!(last[0] <= 1320.0 && last[1] <= 800.0, "{area:?} {last:?}");
+        let across = walk_to(BODY, WORK, Way::OneAxis, area, numbers(&[0.0])).unwrap();
+        assert_eq!(across, [0.0, 300.0], "{area:?}");
+    }
+}
+
+#[test]
+fn walks_stay_inside_a_smaller_area() {
+    let right = Area { left: 0.5, ..WHOLE };
+    let body = [900.0, 300.0, 120.0, 100.0];
+    let to = walk_to(body, WORK, Way::Free, Some(right), numbers(&[0.0])).unwrap();
+    assert_eq!(to, [720.0, 25.0]);
+}
+
+#[test]
+fn on_the_floor_only_the_sides_of_the_area_count() {
+    // The floor is below the area, and with the feet over the Dock below the work area too.
+    let top = Area {
+        bottom: 0.5,
+        ..WHOLE
+    };
+    for y in [800.0, 830.0] {
+        let body = [600.0, y, 120.0, 100.0];
+        for area in [None, Some(WHOLE), Some(top)] {
+            let to = walk_to(body, WORK, Way::Floor, area, numbers(&[0.0]));
+            assert_eq!(to, Some([0.0, y]), "{area:?}");
+        }
+    }
 }

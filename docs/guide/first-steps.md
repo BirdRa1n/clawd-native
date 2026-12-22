@@ -14,7 +14,7 @@ A guide opens on the first run. It has five steps, takes about a minute, and a s
 | **More** | See what else is there to turn on |
 | **Done** | Start |
 
-While you read, the app downloads **Clawd Alive**, its default pet, and shows who made it and under which licence. If there is no connection, **Pebble** takes its place: it comes with the app.
+**Clawd Alive**, the default pet, comes with the app, and the guide shows who made it and under which licence. When you close the guide, the app looks for a newer version of the pet in the official catalogue and puts it in place.
 
 ## See it react
 

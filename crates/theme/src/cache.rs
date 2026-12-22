@@ -209,6 +209,26 @@ pub fn convert_only(folder: &Path, out: &Path, dark: bool, only: &[String]) -> R
     convert_files(folder, &drawings, &files, out).map(drop)
 }
 
+/// Converts a drawing of the app that is of no theme to `out`, and returns what gets lost.
+pub fn convert_drawing(
+    svg: &Path,
+    out: &Path,
+    pixels_per_unit: f64,
+) -> Result<Vec<String>, String> {
+    let text = fs::read_to_string(svg).map_err(|error| error.to_string())?;
+    let drawing = convert_at(&text, |_| pixels_per_unit, None, &Limits::default())
+        .map_err(|error| error.to_string())?;
+    let write = || -> io::Result<()> {
+        fs::create_dir_all(out)?;
+        for (name, png) in &drawing.images {
+            fs::write(out.join(name), png)?;
+        }
+        fs::write(out.join("clip.json"), serde_json::to_vec(&drawing.clip)?)
+    };
+    write().map_err(|error| error.to_string())?;
+    Ok(drawing.warnings)
+}
+
 fn convert_files(
     folder: &Path,
     drawings: &str,
@@ -349,6 +369,36 @@ pub fn prepare(
     limit: Duration,
     converter: impl FnOnce(&Path, &Path) -> Command,
 ) -> Result<PathBuf, String> {
+    fill(theme, cache, |unfinished| {
+        wait_for(converter(theme, unfinished), limit)
+    })
+}
+
+/// Puts drawings that were converted before, each in its own folder of `clips`, in the cache of
+/// this theme. They must be of the same version of the theme, which cannot be checked here.
+pub fn adopt(theme: &Path, cache: &Path, clips: &Path) -> Result<PathBuf, String> {
+    fill(theme, cache, |unfinished| {
+        let copy = || -> io::Result<()> {
+            for file in plain_files(clips) {
+                let target = unfinished.join(&file);
+                if let Some(folder) = target.parent() {
+                    fs::create_dir_all(folder)?;
+                }
+                fs::copy(clips.join(&file), target)?;
+            }
+            Ok(())
+        };
+        copy().map_err(|error| error.to_string())
+    })
+}
+
+/// The theme's folder in the cache, with what `make` writes in the folder it is given if the
+/// theme is not there yet.
+fn fill(
+    theme: &Path,
+    cache: &Path,
+    make: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<PathBuf, String> {
     if let Some(folder) = cached(theme, cache) {
         return Ok(folder);
     }
@@ -367,7 +417,7 @@ pub fn prepare(
         let failed = |error: io::Error| error.to_string();
         remove(&unfinished).map_err(failed)?;
         fs::create_dir_all(&unfinished).map_err(failed)?;
-        wait_for(converter(theme, &unfinished), limit)?;
+        make(&unfinished)?;
         let converted = |file: &&str| unfinished.join(file).join("clip.json").is_file();
         if !files.files().iter().all(converted) {
             return Err("the result of the conversion is incomplete".into());

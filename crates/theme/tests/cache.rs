@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use theme::{convert_all, list, open, read};
+use theme::{adopt, cached, convert_all, list, open, read};
 
 const IDLE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="12" y="10" width="40" height="48" fill="#f00"/></svg>"##;
 const THEME: &str = r#"{
@@ -284,4 +284,20 @@ fn converts_the_dark_look_from_its_folder() {
     // A theme without a dark look has nothing to convert for it.
     let plain = home.theme("plain", THEME);
     assert!(theme::convert_look(&plain, &home.0.join("none"), true).is_err());
+}
+
+#[test]
+fn drawings_converted_before_are_used_as_the_cache() {
+    let home = Temporary::new("adopt");
+    let (theme, cache) = (home.theme("blob", THEME), home.0.join("cache"));
+    let clips = home.0.join("clips");
+    // Not whole: nothing is left behind.
+    fs::create_dir_all(&clips).unwrap();
+    assert!(adopt(&theme, &cache, &clips).is_err());
+    assert_eq!(cached(&theme, &cache), None);
+    convert_all(&theme, &clips).unwrap();
+    let folder = adopt(&theme, &cache, &clips).unwrap();
+    assert!(folder.join("idle.svg/clip.json").is_file());
+    assert_eq!(cached(&theme, &cache), Some(folder));
+    assert_eq!(fs::read_dir(&cache).unwrap().count(), 1);
 }

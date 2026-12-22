@@ -16,7 +16,20 @@ use theme::Theme;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const PACKAGE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/package.zip"));
-const PET: &str = include_str!("../../../assets/themes/pebble/theme.json");
+/// Shown if the package came without Clawd Alive.
+const PEBBLE: &str = include_str!("../../../assets/themes/pebble/theme.json");
+
+/// The pet of the pages and the folder with its drawings: Clawd Alive, as the app opens with, or
+/// else Pebble.
+fn pet_of(app: &Path) -> Option<(Theme, PathBuf)> {
+    let resources = app.join("resources");
+    let folder = resources.join("bundled").join("clawd-alive");
+    let json = std::fs::read_to_string(folder.join("theme.json")).ok();
+    let theirs = json.and_then(|json| theme::parse("clawd-alive", &json).ok());
+    let ours = || theme::parse("pebble", PEBBLE).ok();
+    (theirs.map(|theme| (theme, folder)))
+        .or_else(|| Some((ours()?, resources.join("themes").join("pebble"))))
+}
 
 /// Everything the installer needs to know before the first page.
 struct Source {
@@ -200,7 +213,7 @@ struct Flow {
     portuguese: bool,
     /// Why there is nothing to install, when so.
     source: Result<std::sync::Arc<Source>, String>,
-    pet: Option<Theme>,
+    pet: Option<(Theme, PathBuf)>,
     window: OnceCell<SetupWindow>,
     now: RefCell<Now>,
 }
@@ -238,7 +251,7 @@ impl Flow {
         let flow = Rc::new(Self {
             mtm,
             portuguese: own.map_or_else(prefers_portuguese, |own| is_portuguese(&own)),
-            pet: theme::parse("pebble", PET).ok(),
+            pet: source.as_ref().ok().and_then(|it| pet_of(&it.app)),
             window: OnceCell::new(),
             now: RefCell::new(Now {
                 at: if source.is_ok() {
@@ -282,10 +295,10 @@ impl Flow {
     }
 
     fn portrait(&self, state: State) -> Option<Portrait> {
-        let (theme, source) = (self.pet.as_ref()?, self.source.as_ref().ok()?);
+        let (theme, folder) = self.pet.as_ref()?;
         let file = theme.files_for(state.into()).first()?;
         Some(Portrait {
-            dir: source.app.join(r"resources\themes\pebble").join(file),
+            dir: folder.join(file),
             canvas: theme.canvas_rect(state, file, theme::WINDOW),
             body: theme.standing(theme::WINDOW).1,
         })

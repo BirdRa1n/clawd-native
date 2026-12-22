@@ -33,6 +33,11 @@ Copy-Item $program $app
 $drawings = & $program drawings-folder | Out-String
 Copy-Item $drawings.Trim() "$app\resources\themes" -Recurse
 Copy-Item LICENSE, NOTICE.md "$app\resources"
+# The pet of the first run, which the installer shows too. Its art is not in this repository
+# (docs/06-licensing-and-art.md): it is downloaded and checked against the hash of the catalogue
+# that comes with the app.
+& $program bundle-pet "$app\resources\bundled" | Out-String | Out-Null
+if (-not (Test-Path "$app\resources\bundled\clawd-alive\theme.json")) { throw 'Clawd Alive did not come.' }
 
 # The name that tools/sign-release.cjs and the installed apps look for.
 $kind = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }

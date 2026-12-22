@@ -294,6 +294,12 @@ impl Reactions {
         }
     }
 
+    /// Before its time.
+    pub fn end_preview(&mut self, now_ms: u64) {
+        self.tick(now_ms);
+        self.playing.take_if(|playing| playing.kind == Kind::Click);
+    }
+
     pub fn drag_end(&mut self, now_ms: u64) {
         self.tick(now_ms);
         self.playing.take_if(|playing| playing.kind == Kind::Drag);

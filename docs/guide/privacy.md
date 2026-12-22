@@ -33,7 +33,8 @@ Footprints can be turned off and cleared in *Settings › Footprints*.
 | When | To | What |
 |---|---|---|
 | The app opens, and every 12 hours | GitHub | A look for a new version |
-| The first run, or you choose a theme | The theme's page on GitHub | A download |
+| You close the guide | The theme catalogue on GitHub | A look for a newer Clawd Alive, and its download if there is one |
+| You open *Settings › Theme*, or choose a theme there | The theme catalogue on GitHub | The list, and a download |
 | You turn on Telegram, Feishu, Slack or Discord | That service | What [its section](channels.md) says |
 | You turn on quotas that need it | The provider of that quota | A question about your limits |
 

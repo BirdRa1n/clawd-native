@@ -56,7 +56,11 @@ On Windows step 3 also writes the new version in *Installed apps*. An installati
 
 The universal zip can go when nobody has 0.1.1 any more: those apps would then say that there is nothing for their computer.
 
-The window of the DMG is in `packaging/dmg`: `background.svg`, and what `draw.sh` makes from it. `DS_Store` has the places of the icons, and finds the background by the name of the volume, *Install Clawd Native*. To change any of them, run `draw.sh` on a Mac again.
+The window of the DMG is in `packaging/dmg`. `macos.sh` draws its background each time, from `background.svg` and the pet it downloaded, with `background.swift`. `DS_Store` has the places of the icons, and finds the background by the name of the volume, *Install Clawd Native*. To change the places, run `draw.sh` on a Mac again.
+
+## The pet in the packages
+
+Both packaging scripts run `clawd-native bundle-pet`, which needs the network and takes the version of Clawd Alive in `crates/extras/src/catalog_snapshot.json`. If GitHub no longer has that file, or it is another one, the packaging stops.
 
 ## Trying an update without publishing
 

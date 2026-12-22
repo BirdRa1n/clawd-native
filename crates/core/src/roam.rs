@@ -13,7 +13,7 @@ pub const POINTS_PER_S: f64 = 80.0;
 /// A walk lasts at least this long.
 pub const SHORTEST_WALK_MS: f64 = 1_000.0;
 const SHORTEST: f64 = 100.0;
-/// Of the work area, kept free on each side.
+/// Of the work area, kept free on each side by the original.
 const MARGIN: f64 = 0.15;
 const ATTEMPTS: usize = 8;
 
@@ -128,14 +128,49 @@ pub enum Way {
     Floor,
 }
 
-/// A place for the window, `[x, y, width, height]`, inside `work` and the roam area, or `None`
-/// when there is none far enough. `random` gives
+/// Where the pet's body, `[x, y, width, height]`, walks to: anywhere in `work`, or in the roam
+/// area. Unlike the original, which keeps 15% of the display free on each side and measures the
+/// window with the empty space around the pet, it reaches every edge.
+///
+/// On the floor only the sides of the area count: gravity decides the height.
+pub fn walk_to(
+    body: [f64; 4],
+    work: [f64; 4],
+    way: Way,
+    area: Option<Area>,
+    random: impl FnMut() -> f64,
+) -> Option<[f64; 2]> {
+    if way != Way::Floor {
+        return target(body, work, way, area, 0.0, random);
+    }
+    let flat = [body[0], work[1], body[2], 0.0];
+    let sides = area.map(|area| Area {
+        top: 0.0,
+        bottom: 1.0,
+        ..area
+    });
+    target(flat, work, way, sides, 0.0, random).map(|[x, _]| [x, body[1]])
+}
+
+/// A place for the window, `[x, y, width, height]`, inside `work` and the roam area as the
+/// original picks it, or `None` when there is none far enough. `random` gives
 /// numbers from 0 to 1, without 1. A window outside the area is brought back.
 pub fn roam_target(
     window: [f64; 4],
     work: [f64; 4],
     way: Way,
     area: Option<Area>,
+    random: impl FnMut() -> f64,
+) -> Option<[f64; 2]> {
+    target(window, work, way, area, MARGIN, random)
+}
+
+fn target(
+    window: [f64; 4],
+    work: [f64; 4],
+    way: Way,
+    area: Option<Area>,
+    margin: f64,
     mut random: impl FnMut() -> f64,
 ) -> Option<[f64; 2]> {
     let finite = |n: &f64| n.is_finite();
@@ -148,7 +183,7 @@ pub fn roam_target(
         y: [y_min, y_max],
         altered,
         inside,
-    } = limits(window, work, MARGIN, area);
+    } = limits(window, work, margin, area);
     let start_inside = inside[0] && inside[1];
     let shortest = if !start_inside {
         1.0

@@ -8,7 +8,9 @@ use windows_sys::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
 };
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, MONITORINFOF_PRIMARY};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetCursorPos, MONITORINFOF_PRIMARY, SetCursorPos,
+};
 use windows_sys::core::BOOL;
 
 fn edges(rect: RECT) -> [i32; 4] {
@@ -133,6 +135,18 @@ pub(super) fn cursor_pixels() -> [i32; 2] {
 
 pub fn cursor_position(_mtm: MainThreadMarker) -> [f64; 2] {
     point(cursor_pixels())
+}
+
+/// Puts the cursor there, as if the mouse had moved it.
+pub fn move_cursor([x, y]: [f64; 2]) {
+    let [x, y, ..] = place(Rect {
+        x,
+        y,
+        ..Rect::default()
+    })
+    .pixels;
+    // SAFETY: a plain call. It fails while another desktop is shown.
+    unsafe { SetCursorPos(x, y) };
 }
 
 /// Reports displays being added, removed or rearranged until dropped.

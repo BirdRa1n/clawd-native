@@ -18,6 +18,10 @@
 
 Change any switch by itself and the profile says *Custom*.
 
+## Tantrums
+
+Tease **Clawd Alive** too much, with a dozen quick clicks or four hits against the sides of the screen, and it swears and runs off with your mouse for 4 seconds. Then it rests for a minute. It never does so while an agent waits for your answer, in mini mode, asleep, or while you hold a mouse button. *Tantrums*, in this same tab, turns it off. The hits need *Gravity*: without it a throw does not fly.
+
 ## What to expect
 
 | | Memory | The app's processor use |

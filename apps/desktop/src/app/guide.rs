@@ -393,6 +393,7 @@ impl App {
                 if closed {
                     self.guide.window.take();
                     self.guide.rows.take();
+                    self.look_for_newer_pet();
                 }
                 return;
             }

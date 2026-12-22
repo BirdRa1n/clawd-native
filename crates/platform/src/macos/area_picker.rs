@@ -1,5 +1,6 @@
 //! A screen over the work area where the owner draws the rectangle free roam may use.
 
+use super::app::come_forward;
 use super::to_appkit;
 pub use crate::PickerText;
 use crate::Rect;
@@ -10,7 +11,7 @@ use objc2::{
     AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSBezierPath, NSButton, NSColor, NSCursor, NSEvent, NSFont,
+    NSBackingStoreType, NSBezierPath, NSButton, NSColor, NSCursor, NSEvent, NSFont,
     NSScreenSaverWindowLevel, NSTextAlignment, NSTextField, NSTrackingArea, NSTrackingAreaOptions,
     NSView, NSWindingRule, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
@@ -385,7 +386,7 @@ impl AreaPicker {
         let view = PickerView::new(mtm, bounds, state);
         window.setContentView(Some(&view));
         window.setAcceptsMouseMovedEvents(true);
-        NSApplication::sharedApplication(mtm).activate();
+        come_forward(mtm);
         window.makeKeyAndOrderFront(None);
         window.makeFirstResponder(Some(&view));
         Self { window, view }

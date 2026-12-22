@@ -244,6 +244,7 @@ pub struct Fall {
     rotation: f64,
     shown: f64,
     over: bool,
+    wall_hits: u32,
 }
 
 impl Fall {
@@ -287,6 +288,7 @@ impl Fall {
             rotation: 0.0,
             shown: 0.0,
             over: false,
+            wall_hits: 0,
         };
         if walls.is_some() {
             let turn_ms =
@@ -330,6 +332,11 @@ impl Fall {
             self.shown = rounded;
             rounded
         })
+    }
+
+    /// How many times it hit the side of the display.
+    pub fn wall_hits(&self) -> u32 {
+        self.wall_hits
     }
 
     pub fn is_over(&self) -> bool {
@@ -403,6 +410,7 @@ impl Fall {
             self.righting = true;
             self.rotation = if wall == Wall::Left { -90.0 } else { 90.0 };
             self.wall_until = Some(now_ms + WALL_IMPACT_MS);
+            self.wall_hits += 1;
         } else if let Some(spin) = self.spin {
             let progress = flying / spin.turn_ms;
             self.rotation = if progress >= 1.0 {

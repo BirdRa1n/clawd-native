@@ -14,8 +14,9 @@
 #   NOTARY_PROFILE=name              also notarizes, with a profile the owner saved with
 #                                    `xcrun notarytool store-credentials`
 #
-# Needs Xcode 26 or later, not only its command line tools, for the icon. packaging/dmg has how the
-# window of the DMG looks; packaging/dmg/draw.sh makes it again.
+# Needs Xcode 26 or later, not only its command line tools, for the icon, and the network for
+# Clawd Alive: its art is not in this repository (docs/06-licensing-and-art.md). packaging/dmg has
+# how the window of the DMG looks.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target/dev}"
@@ -66,6 +67,14 @@ base="$work/base/$name.app"
 mkdir -p "$base/Contents/MacOS" "$base/Contents/Resources" dist
 cp -R "$("$here" drawings-folder)" "$base/Contents/Resources/themes"
 cp LICENSE NOTICE.md "$base/Contents/Resources/"
+# The pet of the first run, checked against the hash of the catalogue that comes with the app.
+"$here" bundle-pet "$base/Contents/Resources/bundled"
+mkdir "$work/pet"
+unzip -q "$base/Contents/Resources/bundled/clawd-alive.zip" -d "$work/pet"
+swift packaging/dmg/background.swift packaging/dmg/background.svg "$work/pet" \
+  "$work/pet/clawd-alive/assets/clawd-idle-follow.svg"
+tiffutil -cathidpicheck "$work/pet/1.png" "$work/pet/2.png" -out "$work/pet/large.tiff"
+tiffutil -lzw "$work/pet/large.tiff" -out "$work/background.tiff"
 
 # Assets.car has the layers, which macOS 26 and later draw as light, dark, clear or tinted, and
 # flat images for macOS 14 and 15. AppIcon.icns is for whatever reads neither.
@@ -148,7 +157,7 @@ make_dmg() {
   mkdir -p "$window/.background"
   cp -R "$app" "$window/"
   ln -s /Applications "$window/Applications"
-  cp packaging/dmg/background.tiff "$window/.background/"
+  cp "$work/background.tiff" "$window/.background/"
   cp packaging/dmg/DS_Store "$window/.DS_Store"
   hdiutil create -quiet -ov -volname "Install $name" -srcfolder "$window" -fs HFS+ -format UDZO "$dmg"
   if [ -n "${NOTARY_PROFILE:-}" ]; then

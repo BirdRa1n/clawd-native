@@ -2,7 +2,7 @@
 
 use crate::Lang;
 
-const WORDS: [(&str, &str, &str); 11] = [
+const WORDS: [(&str, &str, &str); 12] = [
     (
         "notificationTestDescMac",
         "If nothing shows up, allow Clawd in Windows Settings → System → Notifications.",
@@ -57,6 +57,11 @@ const WORDS: [(&str, &str, &str); 11] = [
         "ownFoundTools",
         "Found on this computer",
         "Encontradas neste computador",
+    ),
+    (
+        "ownUpdateReadOnly",
+        "This account may not change the app's folder. Move the app to a folder of yours, or run Install.cmd again.",
+        "Esta conta não pode alterar a pasta do app. Mova o app para uma pasta sua ou rode o Install.cmd de novo.",
     ),
 ];
 

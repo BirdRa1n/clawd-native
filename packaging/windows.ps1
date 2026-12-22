@@ -11,7 +11,8 @@ Set-Location (Split-Path $PSScriptRoot)
 
 $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.*)"').Groups[1].Value
 if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = 'target\dev' }
-cargo build --release -p desktop --features "$Features"
+$more = if ($Features) { @('--features', $Features) } else { @() }
+cargo build --release -p desktop @more
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 $program = Join-Path $env:CARGO_TARGET_DIR 'release\clawd-native.exe'
 

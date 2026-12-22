@@ -166,8 +166,10 @@ pub fn download(
     fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     let file = folder.join(&package.name);
     let url = format!("{DOWNLOADS}v{}/{}", release.version, package.name);
-    let result = follow(fetcher, &url, package.bytes, &file)
-        .and_then(|()| catalog::verify(&file, package.bytes, &package.sha256));
+    let result = follow(fetcher, &url, package.bytes, &file).and_then(|()| {
+        catalog::verify(&file, package.bytes, &package.sha256)
+            .map_err(|_| "the download is not the signed package".to_owned())
+    });
     match result {
         Ok(()) => Ok(file),
         Err(problem) => {

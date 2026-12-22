@@ -194,7 +194,7 @@ Checked in the app with a temporary home and made-up limits: the window opened b
 ### Gaps
 
 - **Multiple pet windows (task 7, step 3).** The catalog, its operations, the state each pet shows and the hit margins are done; opening a window per pet, giving it its theme and size and routing each agent's events to it is not. It touches the pet window and needs its own measurements with two and three pets.
-- **The Footprints summary on screen (task 5, step 3).** `Recap::summary` gives today, this week, this month and this year per agent with `—` for what an agent cannot measure; the Settings window that would draw it does not exist yet, and neither does the clear button's confirmation (`Command::ClearRecap`, `Recap::clear`).
+- **The Footprints activity grid.** The tab now lists turns, tool calls and activity signals per agent for today, this week, this month and this year; the original's grid of hours and days, with its highlights, is not drawn.
 - **The official catalog in the app.** No `curl` fetcher, no download of the catalog at start, no theme list to install from: these come with the Theme tab.
 - **`clawd://import-pet` links.** The checks are done; the app does not register the URL scheme, which needs the app bundle (stage 12). Zips can be installed with `codex_pet::install_zip`, but nothing in the app calls it yet.
 - **The providers list of the Sessions tab** (`quotaRingShownProviders`, `quotaRingHiddenProviders`) is not shown; the ring obeys both keys.

@@ -256,6 +256,12 @@ impl App {
             });
             targets.extend([Target::Nothing, Target::Nothing]);
         }
+        if tab.id == "recap" {
+            let summary = recap_sections(lang, targets.len(), crate::extras::recap_rows);
+            let lines = summary.iter().map(|section| section.rows.len()).sum();
+            targets.extend(std::iter::repeat_with(|| Target::Nothing).take(lines));
+            sections.splice(0..0, summary);
+        }
         self.settings_rows.replace(targets);
         Page {
             title: say(lang, tab.title),
@@ -908,6 +914,55 @@ impl App {
     }
 }
 
+/// A line per agent for each period with something recorded. The first line has the id `first`.
+fn recap_sections(
+    lang: Lang,
+    first: usize,
+    rows_of: impl Fn(&str) -> Option<Vec<extras::recap::Row>>,
+) -> Vec<PageSection> {
+    let mut id = first;
+    let mut line = |label: String, description: String| {
+        id += 1;
+        PageRow {
+            id: id - 1,
+            label,
+            description,
+            input: Input::Note(String::new()),
+            enabled: true,
+        }
+    };
+    let mut sections = Vec::new();
+    let mut is_on = false;
+    for (period, title) in ui::PERIODS {
+        let Some(agents) = rows_of(period) else {
+            continue;
+        };
+        is_on = true;
+        if agents.is_empty() {
+            continue;
+        }
+        let rows = agents.iter().map(|row| {
+            let name = agents::registry::find(&row.agent).map_or(&row.agent, |it| &it.name);
+            let counts = [row.turns_completed, row.tool_calls, Some(row.activity)];
+            let said: Vec<String> = (ui::METRICS.iter().zip(counts))
+                .map(|(key, count)| format!("{}: {}", say(lang, key), extras::recap::shown(count)))
+                .collect();
+            line(name.to_string(), said.join(" · "))
+        });
+        sections.push(PageSection {
+            title: say(lang, title),
+            rows: rows.collect(),
+        });
+    }
+    if is_on && sections.is_empty() {
+        sections.push(PageSection {
+            title: String::new(),
+            rows: vec![line(say(lang, ui::NOTHING_YET), String::new())],
+        });
+    }
+    sections
+}
+
 /// What a setting changes at once in the running app.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Effect {
@@ -1068,5 +1123,54 @@ mod tests {
         let tab = ui::tabs().iter().find(|tab| tab.id == "agents").unwrap();
         let cards = tab.sections[1..].iter().map(|card| card.title.unwrap());
         assert!(cards.eq(other_agents().map(|agent| agent.name.as_str())));
+    }
+
+    #[test]
+    fn footprints_has_a_line_for_each_agent_and_period() {
+        use clawd_core::State;
+        let nothing = recap_sections(Lang::English, 5, |_| Some(Vec::new()));
+        assert_eq!((nothing.len(), nothing[0].rows[0].id), (1, 5));
+        assert!(recap_sections(Lang::English, 5, |_| None).is_empty());
+
+        let root = std::env::temp_dir().join(format!("clawd-recap-tab-{}", std::process::id()));
+        crate::extras::start(
+            &root,
+            crate::extras::Choices {
+                recap: true,
+                claude_quota: false,
+                alerts: extras::alerts::Config {
+                    enabled: false,
+                    thresholds: serde_json::json!([]),
+                    recovery: false,
+                    suppressed: false,
+                },
+                portuguese: false,
+            },
+        );
+        for (name, state) in [
+            ("UserPromptSubmit", State::Thinking),
+            ("PreToolUse", State::Working),
+            ("Stop", State::Attention),
+        ] {
+            let event = clawd_core::Event::new("claude-code", "s", name, state);
+            crate::extras::record(&event);
+        }
+        let page = recap_sections(Lang::English, 2, crate::extras::recap_rows);
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!(page.len(), 4, "today, week, month and year");
+        let ids: Vec<usize> = page
+            .iter()
+            .flat_map(|it| &it.rows)
+            .map(|row| row.id)
+            .collect();
+        assert_eq!(ids, [2, 3, 4, 5]);
+        let row = &page[0].rows[0];
+        assert_eq!(row.label, "Claude Code");
+        assert!(
+            row.description
+                .starts_with("Turns completed: 1 · Tool calls: 1 · "),
+            "{}",
+            row.description
+        );
     }
 }

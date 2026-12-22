@@ -133,6 +133,15 @@ pub fn set_choices(choices: Choices) {
     extras.choices = choices;
 }
 
+/// What each agent did in a period, the most active first. `None` when Footprints is off.
+pub fn recap_rows(period: &str) -> Option<Vec<extras::recap::Row>> {
+    let guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());
+    let recap = guard.as_ref()?.recap.as_ref()?;
+    let mut rows = recap.summary(period, now_ms() as i64, &SystemZone)?.agents;
+    rows.sort_by(|a, b| (b.activity.cmp(&a.activity)).then_with(|| a.agent.cmp(&b.agent)));
+    Some(rows)
+}
+
 /// Deletes what Footprints recorded; it goes on recording if it was.
 pub fn clear_recap() -> std::io::Result<()> {
     let mut guard = EXTRAS.lock().unwrap_or_else(|poison| poison.into_inner());

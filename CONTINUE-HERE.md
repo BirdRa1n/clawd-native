@@ -18,7 +18,7 @@
 - [ ] Stage 9 on macOS (SSH): built and merged into `main` ([notes and gaps](docs/stages/stage-09.md)); not tried with a real computer
 - [x] Windows base: everything without windows builds and is tested on Windows ([notes](docs/stages/windows-base.md)); not run on a Mac since
 - [ ] **Stage 6: Windows** ([notes and gaps](docs/stages/stage-06.md); built on branch `stage-06`, not merged; the owner's tests and a run of the whole suite on a Mac remain)
-- [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS on branch `feat/garden-ui`, not merged; Windows not compiled since
+- [ ] **Garden UI** ([design and gaps](docs/stages/garden-ui.md)): built for macOS and merged into `main` on 2026-12-22 as the owner asked; Windows was edited and not compiled since, so build it there first
 - [ ] Stage 11 (Linux): not started
 
 **Next action:** the owner tries the Windows program (`dist\Clawd Native\clawd-native.exe`, made by `packaging\windows.ps1`). Then the whole suite runs on a Mac, as the macOS files changed without being compiled, before `stage-06` is merged.

@@ -67,6 +67,6 @@ Not checked:
 - The motion of the question and plan forms, the Dashboard's opening, the HUD and Reduce Motion.
 
 - **Windows was not compiled.** It got the same colours, the guide as a list of steps and no pet on
-  its screens. It must be built and tried there before a merge.
+  its screens. It was merged on 2026-12-22 as the owner asked, and must still be built and tried there.
 - The first run without a connection, the buttons that stop and retry the download, and VoiceOver.
 - The new buttons were driven by the tests, not by hand with a mouse.

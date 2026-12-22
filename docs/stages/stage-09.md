@@ -19,6 +19,8 @@
 
 - **The other computer is not trusted.** Its other users can reach the remote end of the tunnel, so the ingress refuses anything without the profile's secret (32 hex digits, compared in constant time). It takes only `/state` and `/permission/<secret>`: no quota, process ids, folders or tmux names, which would act on this Mac.
 - A remote session's id is `ssh:<profile>:<id>`, so that it can never pass for a local one. Its host is shown.
+- The secret is in the address that Claude Code's settings there call, as in the original, so that file is closed to other users (mode 0600) when we write it.
+- `remote.json` wins over `runtime.json`: a computer followed through SSH is not followed by a pet of its own as well. Two Macs cannot follow the same account at once; the last one that installs does.
 - A failure, a closed tunnel or a doubt never answers a permission: the agent asks in its own terminal.
 - `ssh` runs with `BatchMode=yes` (it never asks for a password), `ExitOnForwardFailure=yes`, keepalives and no agent, X11 or connection sharing. Host keys are never accepted by the app: the owner does that in a terminal.
 - A host that begins with `-`, or has anything but letters, digits, `.`, `_`, `-` and one `@`, is refused. Nothing from a profile is ever put in a shell command here.
@@ -31,7 +33,7 @@
 - [x] **2. The `ssh` command** (`crates/remote/src/ssh.rs`): arguments, reading its errors, waits; recorded from `remote-ssh-runtime.js`.
 - [x] **3. Ingress** (`crates/server`): a second listener with a secret, for one profile.
 - [x] **4. Tunnel** (`crates/remote/src/tunnel.rs`): run, watch, try again, stop; tested with a made-up `ssh` program.
-- [ ] **5. Hook scripts**: `remote.json` instead of `runtime.json` when it exists.
-- [ ] **6. Install and remove** (`crates/remote/src/deploy.rs`): probe, fetch, change, write back; tested with a made-up `ssh` that runs `sh` in a temporary home.
+- [x] **5. Hook scripts**: `remote.json` instead of `runtime.json` when it exists.
+- [x] **6. Install and remove** (`crates/remote/src/deploy.rs`): probe, fetch, change, write back; tested with a made-up `ssh` that runs `sh` in a temporary home.
 - [ ] **7. Settings tab and wiring**: list, add, remove, connect, install; connect at start when asked; the host in the HUD and Dashboard.
 - [ ] **8. Acceptance**: a real host (the owner's), a dropped network, sleep and wake, memory with a tunnel open.

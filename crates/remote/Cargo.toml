@@ -10,4 +10,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+agents = { path = "../agents" }
 serde_json = "=1.0.157"

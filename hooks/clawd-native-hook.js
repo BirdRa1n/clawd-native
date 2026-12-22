@@ -239,6 +239,20 @@ function hasText(value) {
   return typeof value === "string" && value.trim() !== "";
 }
 
+/**
+ * On a computer that the app reaches through SSH, `{ port, secret }` of the tunnel's end here.
+ * Only the owner can read the file.
+ */
+function readRemote(home = os.homedir()) {
+  try {
+    const { app, port, secret } = JSON.parse(fs.readFileSync(path.join(home, ".clawd-native", "remote.json"), "utf8"));
+    const fine = app === APP && Number.isInteger(port) && port > 0 && port <= 65535 && /^[0-9a-f]{32}$/.test(secret);
+    return fine ? { port, secret } : null;
+  } catch {
+    return null;
+  }
+}
+
 function readPort() {
   try {
     const file = path.join(os.homedir(), ".clawd-native", "runtime.json");
@@ -266,12 +280,13 @@ function main() {
     const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     // So does Cursor.
     if (payload.cursor_version) done();
-    const port = readPort();
+    const remote = readRemote();
+    const port = remote ? remote.port : readPort();
     const body = port && buildBody(event, payload, process.env);
     if (!body) done();
     setTimeout(done, event === "Stop" ? STOP_TIMEOUT_MS : POST_TIMEOUT_MS);
     const request = http.request(
-      { host: "127.0.0.1", port, path: "/state", method: "POST", headers: { "Content-Type": "application/json" } },
+      { host: "127.0.0.1", port, path: remote ? `/state/${remote.secret}` : "/state", method: "POST", headers: { "Content-Type": "application/json" } },
       done,
     );
     request.on("error", done);

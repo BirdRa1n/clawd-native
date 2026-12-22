@@ -380,7 +380,24 @@ function stdoutFor(agentId, raw) {
   return (agent.outs && agent.outs[raw]) || agent.out;
 }
 
+/**
+ * On a computer that the app reaches through SSH, `{ port, secret }` of the tunnel's end here.
+ * Only the owner can read the file.
+ */
+function readRemote(home = os.homedir()) {
+  try {
+    const { app, port, secret } = JSON.parse(fs.readFileSync(path.join(home, ".clawd-native", "remote.json"), "utf8"));
+    const fine = app === APP && Number.isInteger(port) && port > 0 && port <= 65535 && /^[0-9a-f]{32}$/.test(secret);
+    return fine ? { port, secret } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A port, or what `readRemote` gives. */
 function readPort(home = os.homedir()) {
+  const remote = readRemote(home);
+  if (remote) return remote;
   try {
     const file = path.join(home, ".clawd-native", "runtime.json");
     const { app, port, ownerPid } = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -393,7 +410,9 @@ function readPort(home = os.homedir()) {
   }
 }
 
-function post(port, route, body, timeoutMs, done) {
+function post(target, route, body, timeoutMs, done) {
+  const port = target.port || target;
+  const address = target.secret ? `${route}/${target.secret}` : route;
   let finished = false;
   const finish = (answer) => {
     if (finished) return;
@@ -405,7 +424,7 @@ function post(port, route, body, timeoutMs, done) {
     finish(null);
   }, timeoutMs);
   const request = http.request(
-    { host: "127.0.0.1", port, path: route, method: "POST", headers: { "Content-Type": "application/json" } },
+    { host: "127.0.0.1", port, path: address, method: "POST", headers: { "Content-Type": "application/json" } },
     (response) => {
       let text = "";
       response.on("data", (chunk) => {

@@ -86,6 +86,11 @@ fn tabs_and_ids_are_unique() {
             "sessions",
             "permissions",
             "agents",
+            "telegram",
+            "feishu",
+            "slack",
+            "phone",
+            "discord",
             "shortcuts",
             "about"
         ]
@@ -104,7 +109,13 @@ fn each_value_round_trips_through_settings() {
         };
         let shown = read(&values);
         let Some(shown) = shown else {
-            assert!(matches!(control, Control::Button { .. }), "{control:?}");
+            assert!(
+                matches!(
+                    control,
+                    Control::Button { .. } | Control::Secret { .. } | Control::Panel(_)
+                ),
+                "{control:?}"
+            );
             continue;
         };
         let get = |key: &str| values.get(key).cloned().unwrap_or(Value::Null);
@@ -117,6 +128,18 @@ fn each_value_round_trips_through_settings() {
             (Shown::Pick(at), Control::Choice { options, .. }) => {
                 Shown::Pick((at + 1) % options.len())
             }
+            (
+                Shown::Pick(at),
+                Control::Field {
+                    kind: ui::Field::Choice(options),
+                    ..
+                },
+            ) => Shown::Pick((at + 1) % options.len()),
+            // Digits pass every text field: a user id, a channel, an approver, an application.
+            (Shown::Text(_), Control::Field { field, .. }) if *field == "channelId" => {
+                Shown::Text("C0123ABCDEF".into())
+            }
+            (Shown::Text(_), _) => Shown::Text("12345678901234567".into()),
             (Shown::Amount(_), Control::Slider { max, .. } | Control::Number { max, .. }) => {
                 Shown::Amount(*max)
             }
@@ -270,4 +293,53 @@ fn each_agent_has_a_card() {
             json!({ "codex": { "enabled": true }, "pi": { "notificationHookEnabled": false } })
         )]
     );
+}
+
+#[test]
+fn channel_fields_change_one_field_and_secrets_stay_out_of_the_settings() {
+    let field = |key: &str, name: &str| {
+        controls()
+            .into_iter()
+            .find(|c| matches!(c, Control::Field { key: k, field, .. } if *k == key && *field == name))
+            .unwrap()
+    };
+    let mut saved = settings::defaults()["tgApproval"].clone();
+    saved["notifyOnComplete"] = json!(true);
+    let get = |_: &str| saved.clone();
+    let recipient = field("tgApproval", "allowedTgUserId");
+    assert_eq!(recipient.shown(&get), Some(Shown::Text(String::new())));
+    let changes = recipient.changes(&Shown::Text(" 123456789 ".into()), &get);
+    let mut expected = saved.clone();
+    expected["allowedTgUserId"] = json!("123456789");
+    expected["targetSessionKey"] = json!("123456789");
+    assert_eq!(changes, [("tgApproval", expected)]);
+    let enabled = field("tgApproval", "enabled");
+    assert_eq!(enabled.shown(&get), Some(Shown::Flag(false)));
+    let on = enabled.changes(&Shown::Flag(true), &get);
+    assert_eq!(on[0].1["enabled"], true);
+    assert_eq!(
+        on[0].1["notifyOnComplete"], true,
+        "the other fields are kept"
+    );
+
+    let secrets: Vec<&str> = (controls().into_iter())
+        .filter_map(|c| match c {
+            Control::Secret { account, .. } => Some(*account),
+            _ => None,
+        })
+        .collect();
+    let mut sorted = secrets.clone();
+    sorted.sort_unstable();
+    let mut all = ui::SECRETS.to_vec();
+    all.sort_unstable();
+    assert_eq!(sorted, all, "{secrets:?}");
+    let schema = serde_json::to_string(&settings::defaults()).unwrap();
+    for account in ui::SECRETS {
+        assert!(!schema.contains(account));
+    }
+    for control in controls() {
+        if let Control::Secret { .. } = control {
+            assert!(control.keys().is_empty(), "a secret writes no setting");
+        }
+    }
 }

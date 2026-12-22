@@ -1,0 +1,5203 @@
+{
+ "settings": {
+  "defaults": {
+   "enabled": false,
+   "applicationId": "",
+   "privacyShowProject": false,
+   "mirrorPetAnimation": false
+  },
+  "cases": [
+   {
+    "input": null,
+    "absent": true,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": null,
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": [],
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": "x",
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {},
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false,
+     "extra": 1
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": null,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": true,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": true,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 0,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 1,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": " ",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "x",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "off",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "full",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "tail",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": " FULL ",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "12345",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "1234",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "123456789",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": " 123456789 ",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "0123456",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "123456789012345678901",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "telegram:123456789",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "123456789:42",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "-1001234567890",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "telegram:-100123:1:2",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "C0123ABC",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "C01\n23",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "feishu",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "lark",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "Lark",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "open_id",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "user_id",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "union_id",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "email",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "none",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "lookup",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "manual",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "unknown",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 5,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 10,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 15,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 30,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 60,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": 7,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "15",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "cli_a1b2c3d4e5f6a7b8",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "12345678901234567",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "123456789012345678",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": "1234567890123456789012",
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": [],
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": {},
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": null,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": true,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": false,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 0,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 1,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": " ",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "x",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "off",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "full",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "tail",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": " FULL ",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "12345",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "12345",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "1234",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "1234",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "123456789",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "123456789",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": " 123456789 ",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "123456789",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "0123456",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "0123456",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "123456789012345678901",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "123456789012345678901",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "telegram:123456789",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "123456789",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "123456789:42",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "12345678942",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "-1001234567890",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "1001234567890",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "telegram:-100123:1:2",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "10012312",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "C0123ABC",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "0123",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "C01\n23",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "0123",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "feishu",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "lark",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "Lark",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "open_id",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "user_id",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "union_id",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "email",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "none",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "lookup",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "manual",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "unknown",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 5,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 10,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 15,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 30,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 60,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": 7,
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "15",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "15",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "cli_a1b2c3d4e5f6a7b8",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "12345678",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "12345678901234567",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "12345678901234567",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "123456789012345678",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "123456789012345678",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "1234567890123456789012",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "1234567890123456789012",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": false
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": [],
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": {},
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": null,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": true,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": true,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 0,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 1,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": " ",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "x",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "off",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "full",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "tail",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": " FULL ",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "12345",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "1234",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "123456789",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": " 123456789 ",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "0123456",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "123456789012345678901",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "telegram:123456789",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "123456789:42",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "-1001234567890",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "telegram:-100123:1:2",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "C0123ABC",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "C01\n23",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "feishu",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "lark",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "Lark",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "open_id",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "user_id",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "union_id",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "email",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "none",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "lookup",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "manual",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "unknown",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 5,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 10,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 15,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 30,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 60,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": 7,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "15",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "cli_a1b2c3d4e5f6a7b8",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "12345678901234567",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "123456789012345678",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": "1234567890123456789012",
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": [],
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": {},
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": null
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": true
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": true
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 0
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 1
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": ""
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": " "
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "x"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "off"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "full"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "tail"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": " FULL "
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "12345"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "1234"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "123456789"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": " 123456789 "
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "0123456"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "123456789012345678901"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "telegram:123456789"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "123456789:42"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "-1001234567890"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "telegram:-100123:1:2"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "C0123ABC"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "C01\n23"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "feishu"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "lark"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "Lark"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "open_id"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "user_id"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "union_id"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "email"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "none"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "lookup"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "manual"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "unknown"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 5
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 10
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 15
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 30
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 60
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": 7
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "15"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "cli_a1b2c3d4e5f6a7b8"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "12345678901234567"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "123456789012345678"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": "1234567890123456789012"
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": []
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   },
+   {
+    "input": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": {}
+    },
+    "absent": false,
+    "normalized": {
+     "enabled": false,
+     "applicationId": "",
+     "privacyShowProject": false,
+     "mirrorPetAnimation": false
+    },
+    "valid": true
+   }
+  ],
+  "ids": [
+   [
+    "",
+    "",
+    true
+   ],
+   [
+    "123",
+    "123",
+    false
+   ],
+   [
+    "12345678901234567",
+    "12345678901234567",
+    true
+   ],
+   [
+    "123456789012345678901",
+    "123456789012345678901",
+    false
+   ],
+   [
+    " 1234-5678-9012-3456-7 ",
+    "12345678901234567",
+    true
+   ],
+   [
+    "abc12345678901234567890",
+    "12345678901234567890",
+    true
+   ]
+  ],
+  "ready": [
+   [
+    null,
+    false,
+    "disabled",
+    null
+   ],
+   [
+    {
+     "enabled": true
+    },
+    false,
+    "no-app-id",
+    null
+   ],
+   [
+    {
+     "enabled": true,
+     "applicationId": "12345678901234567"
+    },
+    true,
+    null,
+    "12345678901234567"
+   ],
+   [
+    {
+     "enabled": false,
+     "applicationId": "12345678901234567"
+    },
+    false,
+    "disabled",
+    null
+   ]
+  ]
+ },
+ "activities": [
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Thinking",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Thinking · clawd",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Thinking",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Thinking · clawd",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Thinking",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Thinking · clawd",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Thinking",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Thinking · clawd",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "executing",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "juggling",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "juggling"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "carrying",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "sweeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "notification",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "attention",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Waiting for input",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "error",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Waiting for input · clawd",
+   "coarse": "waiting",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "sleeping"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "sleeping"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "sleeping",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-working",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · clawd",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "mini-idle",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "roam",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "yawning",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "idle"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "done"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "badge": "interrupted"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "error"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Idle",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "",
+    "agentId": "claude-code",
+    "cwd": "/Users/me/projects/clawd",
+    "requiresCompletionAck": true
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Idle · clawd",
+   "coarse": "idle",
+   "image": "attention"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "codex",
+    "cwd": "C:\\Users\\me\\repo"
+   },
+   "showProject": false,
+   "details": "Codex CLI",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "codex",
+    "cwd": "C:\\Users\\me\\repo"
+   },
+   "showProject": true,
+   "details": "Codex CLI",
+   "state": "Working · repo",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "custom-app:foo",
+    "agentName": "Foo",
+    "cwd": "/x/"
+   },
+   "showProject": false,
+   "details": "Custom agent",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "custom-app:foo",
+    "agentName": "Foo",
+    "cwd": "/x/"
+   },
+   "showProject": true,
+   "details": "Custom agent",
+   "state": "Working · x",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentName": "Named",
+    "displayFolder": "",
+    "cwd": "/secret"
+   },
+   "showProject": false,
+   "details": "Named",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentName": "Named",
+    "displayFolder": "",
+    "cwd": "/secret"
+   },
+   "showProject": true,
+   "details": "Named",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "displayFolder": "/a/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   },
+   "showProject": false,
+   "details": "Claude Code",
+   "state": "Working",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "working",
+    "agentId": "claude-code",
+    "displayFolder": "/a/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   },
+   "showProject": true,
+   "details": "Claude Code",
+   "state": "Working · éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "coarse": "working",
+   "image": "working"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "unknown-agent",
+    "cwd": "/p/q"
+   },
+   "showProject": false,
+   "details": "Clawd",
+   "state": "Thinking",
+   "coarse": "thinking",
+   "image": "thinking"
+  },
+  {
+   "session": {
+    "state": "thinking",
+    "agentId": "unknown-agent",
+    "cwd": "/p/q"
+   },
+   "showProject": true,
+   "details": "Clawd",
+   "state": "Thinking · q",
+   "coarse": "thinking",
+   "image": "thinking"
+  }
+ ],
+ "picks": [
+  [
+   [],
+   null
+  ],
+  [
+   [
+    {
+     "state": "idle"
+    },
+    {
+     "state": "working"
+    }
+   ],
+   1
+  ],
+  [
+   [
+    {
+     "state": "working",
+     "headless": true
+    },
+    {
+     "state": "thinking"
+    }
+   ],
+   1
+  ],
+  [
+   [
+    {
+     "state": "sleeping"
+    }
+   ],
+   null
+  ],
+  [
+   [
+    {
+     "state": "error",
+     "hiddenFromHud": true
+    },
+    {
+     "state": "idle"
+    }
+   ],
+   1
+  ],
+  [
+   [
+    {
+     "state": "juggling"
+    },
+    {
+     "state": "carrying"
+    }
+   ],
+   0
+  ],
+  [
+   [
+    {
+     "state": "attention"
+    },
+    {
+     "state": "notification"
+    }
+   ],
+   1
+  ],
+  [
+   [
+    {
+     "state": "executing"
+    },
+    {
+     "state": "working"
+    }
+   ],
+   0
+  ]
+ ],
+ "frame": "01000000220000007b22636d64223a225345545f4143544956495459222c226e6f6e6365223a226e227d"
+}

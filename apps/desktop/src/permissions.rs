@@ -38,6 +38,8 @@ pub enum Picked {
     Form(FormResult),
     /// A global shortcut: allow, or deny.
     Hotkey(bool),
+    /// The first decision of a remote channel.
+    Remote(channels::remote::Outcome),
 }
 
 /// A tool's bubble, or the pages of a question or a plan.
@@ -212,7 +214,8 @@ impl Permissions {
         let at = self.waiting.iter().position(|waiting| waiting.id == id)?;
         let mut waiting = self.waiting.remove(at);
         waiting.bubble.close();
-        let to_terminal = matches!(&picked, Picked::Form(result) if result.code == code::TERMINAL);
+        let to_terminal = matches!(&picked, Picked::Form(result) if result.code == code::TERMINAL)
+            || matches!(&picked, Picked::Remote(channels::remote::Outcome::Terminal));
         let session = to_terminal.then(|| waiting.request.session.clone());
         let Some(reply) = waiting.reply.take() else {
             return session;
@@ -232,6 +235,8 @@ impl Permissions {
                 code::FEEDBACK => Some(Choice::Feedback(result.text)),
                 _ => None,
             },
+            Picked::Remote(channels::remote::Outcome::Choose(choice)) => Some(choice),
+            Picked::Remote(channels::remote::Outcome::Terminal) => None,
         };
         match choice {
             Some(choice) => answer(reply, &waiting.request, &choice),

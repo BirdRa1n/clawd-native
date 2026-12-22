@@ -427,6 +427,11 @@ static TABS: LazyLock<Vec<Tab>> = LazyLock::new(|| {
         sessions(),
         permissions(),
         agents(),
+        crate::channels::telegram(),
+        crate::channels::feishu(),
+        crate::channels::slack(),
+        crate::channels::phone(),
+        crate::channels::discord(),
         shortcuts(),
         about(),
     ]
@@ -440,7 +445,7 @@ const LATER_THEME: &str = "the Theme and Animation tabs (stage 5, task 5)";
 const KEPT: &str = "kept by the app as it runs, not a choice";
 const CODEX: &str = "Codex, Kimi and the other agents come in the agents stage";
 const QUOTA: &str = "quotas come with the agents that report them (agents stage)";
-const REMOTE: &str = "remote approval and channels come in the remote stage";
+const REMOTE: &str = "the original moving off its old bridges; this version starts on the new ones";
 const NOT_YET: &str = "not built in this version yet; the original's default applies";
 
 /// Every key of the schema with no control, and why.
@@ -516,17 +521,8 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
         ("quotaMergeSources", QUOTA),
         ("telegramMigrationLastNotified", REMOTE),
         ("feishuApprovalMigrationLastNotified", REMOTE),
-        ("tgApproval", REMOTE),
-        ("feishuApproval", REMOTE),
-        ("slackNotify", REMOTE),
         ("tgMigration", REMOTE),
         ("remoteSsh", "SSH hosts come in the remote stage"),
-        ("discordPresence", "Discord Presence comes later"),
-        ("mobilePreviewEnabled", "the phone page comes later"),
-        (
-            "mobilePermissionPreviewEnabled",
-            "the phone page comes later",
-        ),
         ("autoUpdateCheck", "updates come with signed releases"),
         ("pendingUpdateVersion", "updates come with signed releases"),
         (

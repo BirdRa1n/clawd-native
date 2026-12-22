@@ -3,9 +3,13 @@
 //! (`platform` on macOS) draws it; `apps/desktop` connects the two.
 
 mod agents;
+mod channels;
 mod tabs;
 
 pub use tabs::{not_shown, tabs};
+
+/// Keychain accounts the channel tabs save into, as `channels::secrets` names them.
+pub use channels::SECRETS;
 
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -80,7 +84,7 @@ static RECORDED: LazyLock<HashMap<String, Words>> = LazyLock::new(|| {
 
 /// The words for `key`, or `None` when there are none.
 pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
-    if let Some((_, en, pt)) = OWN.iter().find(|(own, ..)| *own == key) {
+    if let Some((_, en, pt)) = (OWN.iter().chain(channels::OWN)).find(|(own, ..)| *own == key) {
         return Some(if lang == Lang::Portuguese { pt } else { en });
     }
     if let Some(found) = RECORDED[lang.id()].get(key) {
@@ -94,7 +98,7 @@ pub fn text(lang: Lang, key: &str) -> Option<&'static str> {
 
 /// The key itself, when it has words; lets a description name `…Desc` only when it exists.
 fn word(key: &str) -> Option<&'static str> {
-    if let Some((own, ..)) = OWN.iter().find(|(own, ..)| *own == key) {
+    if let Some((own, ..)) = (OWN.iter().chain(channels::OWN)).find(|(own, ..)| *own == key) {
         return Some(own);
     }
     RECORDED["en"]
@@ -212,6 +216,36 @@ pub enum Command {
     Connect(&'static str),
     /// Removes them.
     Disconnect(&'static str),
+    /// Channels (`channels.rs`): each sends its test, the phone renews its code or forgets
+    /// every device.
+    TestTelegram,
+    TestFeishu,
+    TestSlack,
+    RefreshPairingCode,
+    ResetPhoneAccess,
+}
+
+/// One field of an object setting, as `enabled` of `tgApproval`.
+#[derive(Debug)]
+pub enum Field {
+    Flag,
+    /// `mirror` gets the same text, as the Telegram recipient's session key.
+    Text {
+        placeholder: Option<&'static str>,
+        mirror: Option<&'static str>,
+    },
+    Choice(Vec<(Value, &'static str)>),
+}
+
+/// What the app draws itself, from its own state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Panel {
+    /// A channel's state line: running, missing a secret, failed.
+    Status(&'static str),
+    /// The phone's link, code and QR code.
+    Pairing,
+    /// The paired phones, each with *Revoke*.
+    Devices,
 }
 
 #[derive(Debug)]
@@ -243,7 +277,9 @@ pub enum Control {
         zero: Option<&'static str>,
     },
     /// One entry of `shortcuts`.
-    Shortcut { action: &'static str },
+    Shortcut {
+        action: &'static str,
+    },
     /// A flag of an agent's entry in `agents`; a missing flag is on, as the original.
     AgentSwitch {
         agent: &'static str,
@@ -253,6 +289,18 @@ pub enum Control {
         command: Command,
         label: &'static str,
     },
+    /// One field of an object setting; the others are kept.
+    Field {
+        key: &'static str,
+        field: &'static str,
+        kind: Field,
+    },
+    /// A secret kept in the Keychain under `account`, never in the settings; the app saves it.
+    Secret {
+        account: &'static str,
+        placeholder: &'static str,
+    },
+    Panel(Panel),
 }
 
 /// What a control shows.
@@ -264,6 +312,7 @@ pub enum Shown {
     Amount(f64),
     /// An accelerator as the original writes it; empty is none.
     Keys(String),
+    Text(String),
 }
 
 impl Control {
@@ -276,7 +325,8 @@ impl Control {
             | Self::Number { key, .. } => vec![key],
             Self::Shortcut { .. } => vec!["shortcuts"],
             Self::AgentSwitch { .. } => vec!["agents"],
-            Self::Button { .. } => vec![],
+            Self::Field { key, .. } => vec![key],
+            Self::Button { .. } | Self::Secret { .. } | Self::Panel(_) => vec![],
         }
     }
 
@@ -287,7 +337,22 @@ impl Control {
             Self::Slider { unit, .. } => unit.iter().copied().collect(),
             Self::Number { unit, zero, .. } => [Some(*unit), *zero].into_iter().flatten().collect(),
             Self::Button { label, .. } => vec![label],
-            Self::Switch { .. } | Self::Shortcut { .. } | Self::AgentSwitch { .. } => vec![],
+            Self::Field {
+                kind: Field::Choice(options),
+                ..
+            } => options.iter().map(|(_, label)| *label).collect(),
+            Self::Field {
+                kind: Field::Text { placeholder, .. },
+                ..
+            } => placeholder.iter().copied().collect(),
+            Self::Secret { placeholder, .. } => vec![placeholder],
+            Self::Switch { .. }
+            | Self::Shortcut { .. }
+            | Self::AgentSwitch { .. }
+            | Self::Field { .. }
+            | Self::Panel(_) => {
+                vec![]
+            }
         }
     }
 
@@ -309,7 +374,17 @@ impl Control {
             Self::AgentSwitch { agent, flag } => {
                 Shown::Flag(get("agents")[*agent][*flag].as_bool() != Some(false))
             }
-            Self::Button { .. } => return None,
+            Self::Field { key, field, kind } => {
+                let value = get(key).get(field).cloned().unwrap_or(Value::Null);
+                match kind {
+                    Field::Flag => Shown::Flag(value == Value::Bool(true)),
+                    Field::Text { .. } => Shown::Text(value.as_str().unwrap_or_default().into()),
+                    Field::Choice(options) => {
+                        Shown::Pick(options.iter().position(|(v, _)| *v == value).unwrap_or(0))
+                    }
+                }
+            }
+            Self::Button { .. } | Self::Secret { .. } | Self::Panel(_) => return None,
         })
     }
 
@@ -373,6 +448,25 @@ impl Control {
                 }
                 entry[*flag] = (*on).into();
                 vec![("agents", Value::Object(saved))]
+            }
+            (Self::Field { key, field, kind }, shown) => {
+                let mut saved = get(key).as_object().cloned().unwrap_or_else(Map::new);
+                let value = match (kind, shown) {
+                    (Field::Flag, Shown::Flag(on)) => Value::Bool(*on),
+                    (Field::Text { mirror, .. }, Shown::Text(text)) => {
+                        if let Some(mirror) = mirror {
+                            saved.insert((*mirror).into(), text.trim().into());
+                        }
+                        text.trim().into()
+                    }
+                    (Field::Choice(options), Shown::Pick(at)) => match options.get(*at) {
+                        Some((value, _)) => value.clone(),
+                        None => return vec![],
+                    },
+                    _ => return vec![],
+                };
+                saved.insert((*field).into(), value);
+                vec![(*key, Value::Object(saved))]
             }
             _ => vec![],
         }

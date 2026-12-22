@@ -1,0 +1,6341 @@
+{
+ "defaults": {
+  "enabled": false,
+  "allowedTgUserId": "",
+  "targetSessionKey": "",
+  "notifyOnComplete": false,
+  "completionOutputMode": "off",
+  "r3DirectSendEnabled": false
+ },
+ "cases": [
+  {
+   "input": null,
+   "absent": true,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": null,
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": [],
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": "x",
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {},
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false,
+    "extra": 1
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": null,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": true,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": true,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": 0,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 1,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": " ",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "x",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "off",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "full",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "tail",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": " FULL ",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "12345",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "1234",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": " 123456789 ",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "0123456",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789012345678901",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "telegram:123456789",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789:42",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "-1001234567890",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "telegram:-100123:1:2",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "C0123ABC",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "C01\n23",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "feishu",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "lark",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "Lark",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "open_id",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "user_id",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "union_id",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "email",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "none",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "lookup",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "manual",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "unknown",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 5,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 10,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 15,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 30,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 60,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": 7,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "15",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "cli_a1b2c3d4e5f6a7b8",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "12345678901234567",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "123456789012345678",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": "1234567890123456789012",
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": [],
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": {},
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": null,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": true,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": false,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 0,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 1,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": " ",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "x",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "off",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "full",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "tail",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": " FULL ",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "12345",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "12345",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "1234",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "123456789",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "123456789",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": " 123456789 ",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "123456789",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "0123456",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "123456789012345678901",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "telegram:123456789",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "123456789:42",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "-1001234567890",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "telegram:-100123:1:2",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "C0123ABC",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "C01\n23",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "feishu",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "lark",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "Lark",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "open_id",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "user_id",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "union_id",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "email",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "none",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "lookup",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "manual",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "unknown",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 5,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 10,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 15,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 30,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 60,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": 7,
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "15",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "cli_a1b2c3d4e5f6a7b8",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "12345678901234567",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "12345678901234567",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "123456789012345678",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "123456789012345678",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "1234567890123456789012",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": [],
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": {},
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": null,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": true,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": false,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 0,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 1,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": " ",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "x",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "off",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "full",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "tail",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": " FULL ",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "12345",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:12345",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "1234",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "123456789",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:123456789",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": " 123456789 ",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:123456789",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "0123456",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "123456789012345678901",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:123456789",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:123456789",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "123456789:42",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:123456789:42",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "-1001234567890",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:-1001234567890",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:-100123:1:2",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:-100123:1:2",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "C0123ABC",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "C01\n23",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "feishu",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "lark",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "Lark",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "open_id",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "user_id",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "union_id",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "email",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "none",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "lookup",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "manual",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "unknown",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 5,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 10,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 15,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 30,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 60,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": 7,
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "15",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "cli_a1b2c3d4e5f6a7b8",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "12345678901234567",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:12345678901234567",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "123456789012345678",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "telegram:123456789012345678",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "1234567890123456789012",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": [],
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": {},
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": null,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": true,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": true,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 0,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 1,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": " ",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "x",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "off",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "full",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "tail",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": " FULL ",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "12345",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "1234",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "123456789",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": " 123456789 ",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "0123456",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "123456789012345678901",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "telegram:123456789",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "123456789:42",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "-1001234567890",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "telegram:-100123:1:2",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "C0123ABC",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "C01\n23",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "feishu",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "lark",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "Lark",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "open_id",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "user_id",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "union_id",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "email",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "none",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "lookup",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "manual",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "unknown",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 5,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 10,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 15,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 30,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 60,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": 7,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "15",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "cli_a1b2c3d4e5f6a7b8",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "12345678901234567",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "123456789012345678",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": "1234567890123456789012",
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": [],
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": {},
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": null,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": true,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": false,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 0,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 1,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": " ",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "x",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "full",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "full",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "tail",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "full",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": " FULL ",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "full",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "12345",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "1234",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "123456789",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": " 123456789 ",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "0123456",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "123456789012345678901",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "telegram:123456789",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "123456789:42",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "-1001234567890",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "telegram:-100123:1:2",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "C0123ABC",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "C01\n23",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "feishu",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "lark",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "Lark",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "open_id",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "user_id",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "union_id",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "email",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "none",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "lookup",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "manual",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "unknown",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 5,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 10,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 15,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 30,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 60,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": 7,
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "15",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "cli_a1b2c3d4e5f6a7b8",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "12345678901234567",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "123456789012345678",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "1234567890123456789012",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": [],
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": {},
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": null
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": true
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": true
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": true
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 0
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 1
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": ""
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": " "
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "x"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "off"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "full"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "tail"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": " FULL "
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "12345"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "1234"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "123456789"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": " 123456789 "
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "0123456"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "123456789012345678901"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "telegram:123456789"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "123456789:42"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "-1001234567890"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "telegram:-100123:1:2"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "C0123ABC"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "C01\n23"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "feishu"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "lark"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "Lark"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "open_id"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "user_id"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "union_id"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "email"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "none"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "lookup"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "manual"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "unknown"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 5
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 10
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 15
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 30
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 60
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": 7
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "15"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "cli_a1b2c3d4e5f6a7b8"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "12345678901234567"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "123456789012345678"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": "1234567890123456789012"
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": []
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  },
+  {
+   "input": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": {}
+   },
+   "absent": false,
+   "normalized": {
+    "enabled": false,
+    "allowedTgUserId": "",
+    "targetSessionKey": "",
+    "notifyOnComplete": false,
+    "completionOutputMode": "off",
+    "r3DirectSendEnabled": false
+   },
+   "valid": false
+  }
+ ],
+ "tokens": [
+  [
+   "",
+   false,
+   ""
+  ],
+  [
+   " ",
+   false,
+   ""
+  ],
+  [
+   "123:abc",
+   false,
+   "••••"
+  ],
+  [
+   "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcd",
+   true,
+   "ABCD……abcd"
+  ],
+  [
+   "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef",
+   true,
+   "ABCD……cdef"
+  ],
+  [
+   " 123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef ",
+   true,
+   "ABCD……cdef"
+  ],
+  [
+   "abc:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef",
+   false,
+   "ABCD……cdef"
+  ],
+  [
+   "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabc!ef",
+   false,
+   "ABCD……c!ef"
+  ],
+  [
+   "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ_-cdef",
+   true,
+   "ABCD……cdef"
+  ]
+ ],
+ "keys": [
+  [
+   "",
+   "",
+   false
+  ],
+  [
+   " ",
+   "",
+   false
+  ],
+  [
+   "x",
+   "",
+   false
+  ],
+  [
+   "off",
+   "",
+   false
+  ],
+  [
+   "full",
+   "",
+   false
+  ],
+  [
+   "tail",
+   "",
+   false
+  ],
+  [
+   " FULL ",
+   "",
+   false
+  ],
+  [
+   "12345",
+   "telegram:12345",
+   true
+  ],
+  [
+   "1234",
+   "",
+   false
+  ],
+  [
+   "123456789",
+   "telegram:123456789",
+   true
+  ],
+  [
+   " 123456789 ",
+   "telegram:123456789",
+   true
+  ],
+  [
+   "0123456",
+   "",
+   false
+  ],
+  [
+   "123456789012345678901",
+   "",
+   false
+  ],
+  [
+   "telegram:123456789",
+   "telegram:123456789",
+   false
+  ],
+  [
+   "123456789:42",
+   "telegram:123456789:42",
+   false
+  ],
+  [
+   "-1001234567890",
+   "telegram:-1001234567890",
+   false
+  ],
+  [
+   "telegram:-100123:1:2",
+   "telegram:-100123:1:2",
+   false
+  ],
+  [
+   "C0123ABC",
+   "",
+   false
+  ],
+  [
+   "C01\n23",
+   "",
+   false
+  ],
+  [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "",
+   false
+  ],
+  [
+   "feishu",
+   "",
+   false
+  ],
+  [
+   "lark",
+   "",
+   false
+  ],
+  [
+   "Lark",
+   "",
+   false
+  ],
+  [
+   "open_id",
+   "",
+   false
+  ],
+  [
+   "user_id",
+   "",
+   false
+  ],
+  [
+   "union_id",
+   "",
+   false
+  ],
+  [
+   "email",
+   "",
+   false
+  ],
+  [
+   "none",
+   "",
+   false
+  ],
+  [
+   "lookup",
+   "",
+   false
+  ],
+  [
+   "manual",
+   "",
+   false
+  ],
+  [
+   "unknown",
+   "",
+   false
+  ],
+  [
+   "15",
+   "",
+   false
+  ],
+  [
+   "cli_a1b2c3d4e5f6a7b8",
+   "",
+   false
+  ],
+  [
+   "12345678901234567",
+   "telegram:12345678901234567",
+   true
+  ],
+  [
+   "123456789012345678",
+   "telegram:123456789012345678",
+   true
+  ],
+  [
+   "1234567890123456789012",
+   "",
+   false
+  ]
+ ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Clawd",
+  "short_name": "Clawd",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
+  "display": "standalone",
+  "background_color": "#f7f5f2",
+  "theme_color": "#d9774b",
+  "icons": [{ "src": "/mobile/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

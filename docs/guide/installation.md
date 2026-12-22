@@ -8,14 +8,23 @@ To follow coding tools it also needs **[Node.js](https://nodejs.org)**, because 
 
 ## macOS
 
-1. Download `…-macos-universal.dmg` and open it.
-2. Drag **Clawd Native** to *Applications* and open it from there.
+1. Look at *Apple menu › About This Mac*, and download the file for your Mac:
+
+   | It says | File |
+   |---|---|
+   | **Chip**: Apple M1 or later | `…-macos-apple-silicon.dmg` |
+   | **Processor**: Intel | `…-macos-intel.dmg` |
+
+   Version 0.1.1 has one file for both, `…-macos-universal.dmg`.
+2. Open it and drag **Clawd Native** to *Applications*. Open the app from there.
 3. macOS says that it cannot check the app. Open *System Settings › Privacy & Security*, go down to the message about Clawd Native and choose **Open Anyway**.
+
+<p align="center"><img src="../media/screens/dmg.png" width="520" alt="The window of the DMG: the app on the left, an arrow over the pet Pebble, and the Applications folder on the right"></p>
 
 You do step 3 once. The app is not notarized by Apple yet.
 
 > [!NOTE]
-> The package is made for Apple silicon and Intel, but it was not tried on an Intel Mac.
+> The Intel version was not tried on an Intel Mac. A Mac with an Apple chip needs Rosetta to run it, and uses more energy: take the other one. The Apple silicon version does not open on an Intel Mac.
 
 ## Windows
 
@@ -43,7 +52,7 @@ The app looks for a new version when it opens and every 12 hours, and shows the 
 Each update is signed with this project's key. The app checks the signature, the size and the SHA-256 of the package before it touches anything. If the new version does not start within 90 seconds, the old one comes back and tells you why.
 
 > [!NOTE]
-> Updating was tried on Windows. On a Mac it is built but was not tried.
+> Updating was tried with test versions, on Windows and on a Mac with an Apple chip. No published version has updated another on a Mac yet.
 
 ## Removing it
 

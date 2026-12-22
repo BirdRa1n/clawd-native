@@ -23,6 +23,6 @@ Checked: the packaged app copied to another folder, with a temporary home, used 
 
 ## Not done
 
-Intel Macs. `ARCHS="arm64 x86_64" packaging/macos.sh` makes one app for both kinds, but was never run to its end: Rust's `x86_64-apple-darwin` target is not installed here. Without it the script stops and says so.
+Intel Macs. `ARCHS="arm64 x86_64" packaging/macos.sh` makes a DMG for each kind since 2026-12-22. Rust's `x86_64-apple-darwin` target is not installed on the owner's Mac, so only the *Release* workflow makes the Intel one, and nobody tried it on an Intel Mac.
 
 The parity audit is in [its own file](../parity-audit.md).

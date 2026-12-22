@@ -8,7 +8,7 @@ Installed apps read `update.json` of the latest published release. They install 
 2. Write the notes: `releases/<version>.en.md` and `releases/<version>.pt-BR.md`. Plain text and `- ` lists, up to 900 letters and 14 lines, as the notice does not scroll.
 3. Merge into `main`, then tag that commit: `git tag v<version>` and `git push origin v<version>`.
 4. The *Release* workflow makes the packages, signs them and writes a **draft** of the release. Nobody sees it yet.
-5. Install the packages of the draft on Windows (`…-setup.exe`) and on a Mac, and open them.
+5. Install the packages of the draft on Windows (`…-setup.exe`) and on a Mac (`…-apple-silicon.dmg`, and `…-intel.dmg` where there is one), and open them.
 6. Publish the draft as an ordinary release, **not** as a pre-release: GitHub leaves those out of *latest*, and no app would hear of it. Betas are `0.x` versions.
 
 A version is never offered to an app that has the same or a newer one. To take one back, publish a newer one.
@@ -46,6 +46,24 @@ On Windows step 3 also writes the new version in *Installed apps*. An installati
 - The installer asks an open app to close; versions before 0.1.2 do not know the question and are stopped.
 - *Installed apps* counts on `clawd-native.exe uninstall [--quiet]`.
 
+## The packages for the Mac
+
+| File | For |
+|---|---|
+| `…-macos-apple-silicon.dmg`, `…-macos-intel.dmg` | People: each kind of Mac has its own |
+| `…-macos-apple-silicon.zip`, `…-macos-intel.zip` | Updates: an installed app asks for its own kind |
+| `…-macos-universal.zip` | Updates of 0.1.1 and before, which ask only for this one. It has both programs, and its next update is the one of the Mac's kind |
+
+The universal zip can go when nobody has 0.1.1 any more: those apps would then say that there is nothing for their computer.
+
+The window of the DMG is in `packaging/dmg`: `background.svg`, and what `draw.sh` makes from it. `DS_Store` has the places of the icons, and finds the background by the name of the volume, *Install Clawd Native*. To change any of them, run `draw.sh` on a Mac again.
+
 ## Trying an update without publishing
 
 Build two versions with `packaging\windows.ps1 -Features test-updates`, and start the older one with `CLAWD_TEST_RELEASE` as a folder that has `public` (the public key of a test pair), the newer packages and the `update.json` that `tools/sign-release.cjs` wrote for them. Use another `USERPROFILE`, and `CLAWD_TEST_PLACES` as an empty folder: the shortcuts go there and the registry entries in `HKCU\Software\Clawd Native Tests\<its name>`, not where Windows looks. The installer of such a build does the same. Never publish a build with this feature.
+
+On a Mac, build with `FEATURES=test-updates packaging/macos.sh`. macOS opens the new version by itself, so the variables of the terminal do not reach it. Change the `Info.plist` of both versions and sign them again with `codesign`, without `--options runtime`:
+
+- another `CFBundleIdentifier`, or macOS brings an installed app to the front instead;
+- `CLAWD_TEST_RELEASE` in `LSEnvironment`;
+- another home. **`HOME` in `LSEnvironment` does not work:** macOS puts the real one back, and the test runs on your own settings. What works is a small library that sets it when the program starts, named there as `DYLD_INSERT_LIBRARIES`. Look for `running.lock` in the temporary home before going on.

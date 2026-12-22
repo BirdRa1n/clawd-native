@@ -4,6 +4,7 @@
 |---|---|---|
 | `pet/` | Recordings of **Clawd Alive** in the app | See below |
 | `screens/` | Pictures of the app, with invented sessions, on the landscape of its own screens. Clawd Alive shows up in them | The app is AGPL-3.0; the pet, see below |
+| `screens/dmg.png` | The window of the DMG for the Mac, with Pebble, the pet of this project | AGPL-3.0 |
 | `art/hero-*.png` | The front page: our landscape with recordings of Clawd Alive | The same |
 | `art/*.svg` | Diagrams and chart, made by [`tools/docs-art.js`](../../tools/docs-art.js) | AGPL-3.0 |
 

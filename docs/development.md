@@ -75,7 +75,7 @@ Always in a release build, and say on which computer. [Earlier results](measurem
 
 | | |
 |---|---|
-| macOS | `packaging/macos.sh` makes the app and the DMG in `dist/`. `ARCHS="arm64 x86_64"` makes one for both kinds of Mac |
+| macOS | `packaging/macos.sh` makes the app and the DMG in `dist/`. `ARCHS="arm64 x86_64"` makes them for Apple silicon and for Intel, apart. [`packaging/dmg`](../packaging/dmg) has the window of the DMG; `draw.sh` makes it again |
 | Windows | `packaging\windows.ps1` makes the installer, and the zip that installed apps update from |
 
 Nothing is published or installed. To publish a version, see [Releasing](releasing.md).

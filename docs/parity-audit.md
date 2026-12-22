@@ -47,7 +47,7 @@ It rests on the notes of each stage, on the recordings of the original's code th
 | CPET | Done | The import of old `profiles.json` files is not here |
 | OTHEME | Partly | No preview pictures; `hash-sage` is not offered, by its licence |
 | PKG | Partly | The app and DMG are made and checked for Apple silicon. `ARCHS="arm64 x86_64"` makes one for both, not tried: Rust's Intel target is not installed. Not signed for other Macs |
-| UPD: updates | Done | Signed releases of this repository, with notes and the owner's OK ([releasing](releasing.md)). Not tried on a Mac |
+| UPD: updates | Done | Signed releases of this repository, with notes and the owner's OK ([releasing](releasing.md)). Tried with test versions on Windows and macOS |
 
 ## What stays open
 

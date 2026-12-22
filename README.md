@@ -71,7 +71,7 @@ With settings close to the original's it used 14 to 19 MB. The app takes 15 MB o
 
 **🍎 macOS 14 or later**
 
-1. Get `…-macos-universal.dmg` from [Releases](https://github.com/BirdRa1n/clawd-native/releases).
+1. Get `…-macos-apple-silicon.dmg` (M1 or later) or `…-macos-intel.dmg` from [Releases](https://github.com/BirdRa1n/clawd-native/releases). For 0.1.1, one `…-macos-universal.dmg` is for both.
 2. Drag the app to *Applications* and open it.
 3. The first time, allow it in *System Settings › Privacy & Security › Open Anyway*.
 

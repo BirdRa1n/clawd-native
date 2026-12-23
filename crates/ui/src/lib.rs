@@ -61,6 +61,23 @@ impl Lang {
 
 /// Words of this version that the original does not have: (key, English, Portuguese).
 const OWN: &[(&str, &str, &str)] = &[
+    ("ownTantrums", "Tantrums", "Birra"),
+    ("ownPatience", "Patience", "Paciência"),
+    (
+        "ownPatienceDesc",
+        "Clawd Alive only: teased past it, with quick clicks or thrown against the sides of the \
+         screen, it swears and runs off with the mouse for 4 seconds.",
+        "Só no Clawd Alive: se você passar do limite, com cliques rápidos ou jogando ele contra \
+         as laterais da tela, ele xinga e foge com o mouse por 4 segundos.",
+    ),
+    ("ownPatienceNone", "Never loses it", "Nunca se irrita"),
+    ("ownPatienceLong", "Long (24 clicks)", "Muita (24 cliques)"),
+    (
+        "ownPatienceUsual",
+        "Usual (12 clicks)",
+        "Normal (12 cliques)",
+    ),
+    ("ownPatienceShort", "Short (6 clicks)", "Pouca (6 cliques)"),
     (
         "ownBubbleAutoClose",
         "Close stuck bubbles after",

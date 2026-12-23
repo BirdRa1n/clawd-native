@@ -14,6 +14,7 @@ mod dialogs;
 mod displays;
 mod focus;
 mod form;
+mod gallery;
 mod hit_panel;
 mod hot_keys;
 mod hud;

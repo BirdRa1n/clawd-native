@@ -110,6 +110,7 @@ pub struct App {
     accounts: quota_rows::Accounts,
     /// The themes the Theme tab lists, and what *Animation & sound* shows.
     theme_choices: RefCell<Vec<String>>,
+    previews: theme_tabs::Previews,
     anim_slot: RefCell<Option<theme::Slot>>,
     anim_files: RefCell<Vec<String>>,
     /// Until the next tool bubble closes unanswered, when the owner asked for that.
@@ -369,6 +370,7 @@ impl App {
                 recap_view: RefCell::default(),
                 accounts: quota_rows::Accounts::new(mtm, on_balance),
                 theme_choices: RefCell::default(),
+                previews: theme_tabs::Previews::default(),
                 anim_slot: RefCell::default(),
                 anim_files: RefCell::default(),
                 bubble_timer: Timer::new(mtm, on_overdue),

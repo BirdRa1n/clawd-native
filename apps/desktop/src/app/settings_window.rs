@@ -38,6 +38,8 @@ pub(super) enum Target {
     RecapAgent,
     /// A row about what shows beside the pet, or about an account with a key.
     Quota(super::quota_rows::QuotaRow),
+    /// How much teasing the pet takes.
+    Patience,
     /// A row about what moves.
     Performance(super::performance::PerformanceRow),
     /// A button of the Doctor tab.
@@ -323,6 +325,9 @@ impl App {
             });
             targets.push(Target::Nothing);
         }
+        if tab.id == "pet" {
+            sections.push(self.patience_section(lang, &mut targets));
+        }
         if tab.id == "sessions" {
             let more = self.quota_sections(lang, &mut targets);
             let after = 2.min(sections.len());
@@ -561,6 +566,7 @@ impl App {
                     Pet(super::companions::PetRow),
                     Program(super::programs::ProgramRow),
                     Performance(super::performance::PerformanceRow),
+                    Patience,
                     Update,
                 }
                 let todo = match self.settings_rows.borrow().get(row) {
@@ -581,6 +587,7 @@ impl App {
                         return self.refresh_settings();
                     }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
+                    Some(Target::Patience) => Todo::Patience,
                     Some(Target::Theme(row)) => Todo::Theme(*row),
                     Some(Target::Pet(row)) => Todo::Pet(row.clone()),
                     Some(Target::Performance(row)) => Todo::Performance(*row),
@@ -593,6 +600,7 @@ impl App {
                 };
                 match todo {
                     Todo::Control(control) => self.control_changed(control, change),
+                    Todo::Patience => self.patience_changed(change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
                     Todo::Pet(row) => self.pet_row_changed(row, change),
                     Todo::Performance(row) => self.performance_changed(row, change),

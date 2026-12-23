@@ -130,14 +130,6 @@ pub(crate) const OWN: &[(&str, &str, &str)] = &[
         "They breathe when a limit is close.",
         "Eles pulsam quando um limite está perto.",
     ),
-    ("ownTantrums", "Tantrums", "Birra"),
-    (
-        "ownTantrumsDesc",
-        "Clawd Alive only: teased too much, with clicks or thrown against the sides of the \
-         screen, it swears and runs off with the mouse for 4 seconds.",
-        "Só no Clawd Alive: irritado demais, com cliques ou jogado contra as laterais da tela, \
-         ele xinga e foge com o mouse por 4 segundos.",
-    ),
     ("ownRests", "Rest when idle", "Descansar quando ocioso"),
     (
         "ownRestsDesc",

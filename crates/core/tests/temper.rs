@@ -1,12 +1,12 @@
 //! How much of the owner's teasing the pet puts up with.
 
-use clawd_core::{Annoyance, Fall, Temper, Walls};
+use clawd_core::{Annoyance, Fall, Patience, Temper, Walls};
 
 #[test]
 fn many_clicks_in_a_row_are_too_much() {
     let mut temper = Temper::default();
     let lost: Vec<u64> = (0..12)
-        .filter(|at| temper.annoy(Annoyance::Click, at * 500))
+        .filter(|at| temper.annoy(Annoyance::Click, Patience::Usual, at * 500))
         .collect();
     assert_eq!(lost, [11]);
 }
@@ -14,25 +14,35 @@ fn many_clicks_in_a_row_are_too_much() {
 #[test]
 fn walls_hurt_more_than_clicks() {
     let mut temper = Temper::default();
-    let hits = [0, 4_000, 8_000, 12_000].map(|at| temper.annoy(Annoyance::Wall, at));
+    let hits =
+        [0, 4_000, 8_000, 12_000].map(|at| temper.annoy(Annoyance::Wall, Patience::Usual, at));
     assert_eq!(hits, [false, false, false, true]);
 }
 
 #[test]
 fn it_forgets_with_time() {
     let mut temper = Temper::default();
-    assert!((0..100).all(|at| !temper.annoy(Annoyance::Click, at * 2_000)));
+    assert!((0..100).all(|at| !temper.annoy(Annoyance::Click, Patience::Usual, at * 2_000)));
 }
 
 #[test]
-fn it_rests_after_losing_it() {
+fn it_loses_it_again_as_easily_as_the_first_time() {
     let mut temper = Temper::default();
-    let mut lose = |from: u64| (0..4).any(|at| temper.annoy(Annoyance::Wall, from + at * 100));
-    assert!(lose(0));
-    assert!(!lose(10_000));
-    assert!(!lose(59_000));
-    // Nothing of the rest counts.
-    assert!(lose(61_000));
+    let lost: Vec<u64> = (0..36)
+        .filter(|at| temper.annoy(Annoyance::Click, Patience::Usual, at * 500))
+        .collect();
+    assert_eq!(lost, [11, 23, 35]);
+}
+
+#[test]
+fn patience_says_how_much_it_takes() {
+    let clicks = |patience| {
+        let mut temper = Temper::default();
+        (1..100).find(|at| temper.annoy(Annoyance::Click, patience, at * 500))
+    };
+    assert_eq!(clicks(Patience::Short), Some(6));
+    assert_eq!(clicks(Patience::Usual), Some(12));
+    assert_eq!(clicks(Patience::Long), Some(24));
 }
 
 #[test]

@@ -4,7 +4,7 @@
 
 ## Choosing a pet
 
-*Settings › Theme* changes the pet at once.
+*Settings › Theme* shows every pet you have, moving, in a row that scrolls sideways. Click one and the pet changes at once. A theme never used before shows "…" until its drawings are ready.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../media/screens/settings-theme-dark.png"><img src="../media/screens/settings-theme-light.png" width="100%" alt="The Theme tab, with the theme, its colour and the ways to add one"></picture>
 
@@ -45,6 +45,19 @@ Themes never run code. A drawing that carries a script becomes a still picture, 
 | **Keep size across displays** | It does not change size when it moves to another display |
 
 Free roam and idle activities do not go together: turning on one turns off the other.
+
+### Tantrums
+
+Tease **Clawd Alive** too much, with quick clicks or by throwing it against the sides of the screen, and it swears and runs off with your mouse for 4 seconds. Tease it again and it does it again. *Settings › Pet › Patience* says how much it takes:
+
+| Patience | Clicks | Within |
+|---|---|---|
+| **Short** | 6 | 15 seconds |
+| **Usual** | 12 | 15 seconds |
+| **Long** | 24 | 30 seconds |
+| **Never loses it** | | |
+
+A hit against the side counts as three clicks. The hits need *Gravity*: without it a throw does not fly. It never does so while an agent waits for your answer, in mini mode, asleep, or while you hold a mouse button.
 
 ### Mini mode
 

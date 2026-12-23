@@ -5,12 +5,14 @@ use super::settings_window::{Target, say};
 use super::{App, look_for, report, show_alert, with_app};
 use crate::settings::{Settings, export_overrides, import_overrides};
 use crate::sounds::{Cue, KINDS, keep_picked};
-use crate::themes::Skin;
+use crate::themes::{Look, Skin};
 use clawd_core::{Rules, State};
+use platform::Thumb;
 use platform::native::{
     Change, Input, Page, PageRow, PageSection, choose_file, choose_where_to_save, move_to_trash,
 };
 use serde_json::{Value, json};
+use std::cell::RefCell;
 use std::path::Path;
 use theme::overrides::{self, CAN_BE_OFF, TIMES};
 use theme::{Appearance, Card, Section, Slot, Theme, Tint};
@@ -236,7 +238,95 @@ pub(super) fn rules_for(settings: &Settings, theme: &Theme) -> Rules {
     }
 }
 
+/// The themes made ready only to be seen in the list, each as it was asked for.
+#[derive(Default)]
+pub(super) struct Previews {
+    asked: RefCell<Vec<Asked>>,
+}
+
+struct Asked {
+    id: String,
+    look: Look,
+    done: bool,
+}
+
+impl Previews {
+    /// Tries again those that could not be made.
+    fn forget_done(&self) {
+        self.asked.borrow_mut().retain(|asked| !asked.done);
+    }
+
+    /// Whether it is still being made, and whether it has to be asked for.
+    fn ask(&self, id: &str, look: &Look) -> (bool, bool) {
+        let mut asked = self.asked.borrow_mut();
+        if let Some(known) = asked.iter().find(|it| it.id == id && it.look == *look) {
+            return (!known.done, false);
+        }
+        // Only its last look matters.
+        asked.retain(|it| it.id != id);
+        asked.push(Asked {
+            id: id.to_owned(),
+            look: look.clone(),
+            done: false,
+        });
+        (true, true)
+    }
+
+    fn finish(&self, id: &str, look: &Look) {
+        let mut asked = self.asked.borrow_mut();
+        if let Some(it) = asked.iter_mut().find(|it| it.id == id && it.look == *look) {
+            it.done = true;
+        }
+    }
+}
+
 impl App {
+    /// Each theme with its pet at rest. One that was never used is converted first, one after
+    /// the other off the main thread, and appears when it is ready.
+    fn thumbs(&self, listed: &[theme::Listed]) -> Vec<Thumb> {
+        let mut wanted = Vec::new();
+        let thumbs = listed.iter().map(|theme| {
+            if theme.problem.is_some() {
+                return Thumb {
+                    name: format!("{} ⚠", theme.name),
+                    ..Thumb::default()
+                };
+            }
+            let look = look_for(&self.settings.borrow(), &theme.id);
+            let skin = self.themes.ready(&theme.id, &look);
+            let pet = skin.and_then(|skin| skin.portrait(State::Idle));
+            let mut waits = false;
+            if pet.is_none() {
+                let (is_made, is_new) = self.previews.ask(&theme.id, &look);
+                waits = is_made;
+                if is_new {
+                    wanted.push((theme.id.clone(), look));
+                }
+            }
+            Thumb {
+                name: theme.name.clone(),
+                pet,
+                waits,
+            }
+        });
+        let thumbs = thumbs.collect();
+        if !wanted.is_empty() {
+            let (themes, remote) = (self.themes.clone(), self.remote());
+            std::thread::spawn(move || {
+                for (id, look) in wanted {
+                    if let Err(problem) = themes.prepare(&id, &look) {
+                        eprintln!("the preview of theme {id}: {problem}");
+                    }
+                    with_app(remote.clone(), move |app| {
+                        app.previews.finish(&id, &look);
+                        app.refresh_settings();
+                    });
+                }
+            });
+        }
+        thumbs
+    }
+
     pub(super) fn theme_page(&self, lang: Lang) -> Page {
         let mut targets = Vec::new();
         let skin = self.pet.skin();
@@ -248,16 +338,12 @@ impl App {
         // What was asked for, while it is made ready.
         let wanted = self.wanted.borrow();
         let picked = listed.iter().position(|theme| theme.id == *wanted);
-        let name = |theme: &theme::Listed| match theme.problem {
-            Some(_) => format!("{} ⚠", theme.name),
-            None => theme.name.clone(),
-        };
         pick.add(
             ThemeRow::Pick,
             "sidebarTheme",
             say(lang, "ownThemePickDesc"),
-            Input::Choice {
-                options: listed.iter().map(name).collect(),
+            Input::Gallery {
+                options: self.thumbs(&listed),
                 picked: picked.unwrap_or(0),
             },
         );
@@ -624,7 +710,10 @@ impl App {
             }
             (ThemeRow::Import, Change::Press) => self.import_theme(),
             (ThemeRow::OpenFolder, Change::Press) => self.open_themes_folder(),
-            (ThemeRow::Refresh, Change::Press) => self.use_theme(id, false),
+            (ThemeRow::Refresh, Change::Press) => {
+                self.previews.forget_done();
+                self.use_theme(id, false);
+            }
             (ThemeRow::ImportPet, Change::Press) => self.import_pet_zip(),
             (ThemeRow::OpenPets, Change::Press) => self.open_pets_folder(),
             (ThemeRow::SyncPets, Change::Press) => self.sync_pets(),
@@ -933,6 +1022,26 @@ mod tests {
     fn cards() -> Vec<Card> {
         let theme = Skin::fallback().theme;
         theme::slots(&theme, &theme)
+    }
+
+    #[test]
+    fn a_preview_is_asked_for_once_for_each_look() {
+        let (previews, plain) = (Previews::default(), Look::default());
+        let dark = Look {
+            dark: true,
+            ..Look::default()
+        };
+        assert_eq!(previews.ask("a", &plain), (true, true));
+        assert_eq!(previews.ask("a", &plain), (true, false));
+        previews.finish("a", &plain);
+        assert_eq!(previews.ask("a", &plain), (false, false), "it failed");
+        assert_eq!(previews.ask("a", &dark), (true, true));
+        // The look before ends too late.
+        previews.finish("a", &plain);
+        assert_eq!(previews.ask("a", &dark), (true, false));
+        previews.finish("a", &dark);
+        previews.forget_done();
+        assert_eq!(previews.ask("a", &dark), (true, true));
     }
 
     #[test]

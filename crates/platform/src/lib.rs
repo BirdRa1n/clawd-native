@@ -34,7 +34,7 @@ pub use screens::{
     Board, BubbleChoice, BubbleText, Card, CardAction, CardButton, CardWords, Change, Confirm,
     DashboardEvent, Fade, FormAction, FormButton, FormItem, FormNeeds, FormPage, FormResult,
     HudClick, Input, Page, PageRow, PageSection, Picker, PickerText, Portrait, RingArc, RingCoin,
-    RingPaint, Scene, SettingsEvent, Square, Squares, Steps,
+    RingPaint, Scene, SettingsEvent, Square, Squares, Steps, Thumb,
 };
 pub use tint::{ColorMatrix, tint_rgba};
 

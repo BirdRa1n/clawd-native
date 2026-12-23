@@ -53,4 +53,4 @@ pub use roam::{
 };
 pub use sessions::{Limits, Plan};
 pub use state::{Shown, State};
-pub use temper::{Annoyance, Temper};
+pub use temper::{Annoyance, Patience, Temper};

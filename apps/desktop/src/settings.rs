@@ -1,7 +1,7 @@
 //! `~/.clawd-native/settings.json`, through the `settings` crate: the original's keys and
 //! rules, read and written in one place.
 
-use clawd_core::{Edge, MiniSaved};
+use clawd_core::{Edge, MiniSaved, Patience};
 use serde_json::{Value, json};
 use settings::{Refused, Store};
 use std::io;
@@ -134,13 +134,25 @@ impl Settings {
         self.set_extra("performance", Some(value))
     }
 
-    /// Whether a teased Clawd Alive may run off with the cursor. On until turned off.
-    pub fn tantrums(&self) -> bool {
-        self.store.extra("tantrums") != Some(&Value::Bool(false))
+    /// How much teasing Clawd Alive takes before it runs off with the cursor; `None` when it
+    /// never does. The file says `false` for that, as when this was only a switch.
+    pub fn patience(&self) -> Option<Patience> {
+        match self.store.extra("tantrums") {
+            Some(Value::Bool(false)) => None,
+            Some(Value::String(name)) if name == "short" => Some(Patience::Short),
+            Some(Value::String(name)) if name == "long" => Some(Patience::Long),
+            _ => Some(Patience::Usual),
+        }
     }
 
-    pub fn set_tantrums(&mut self, on: bool) -> io::Result<()> {
-        self.set_extra("tantrums", (!on).then_some(Value::Bool(false)))
+    pub fn set_patience(&mut self, patience: Option<Patience>) -> io::Result<()> {
+        let value = match patience {
+            None => Some(Value::Bool(false)),
+            Some(Patience::Short) => Some("short".into()),
+            Some(Patience::Usual) => None,
+            Some(Patience::Long) => Some("long".into()),
+        };
+        self.set_extra("tantrums", value)
     }
 
     pub fn flag(&self, key: &str) -> bool {
@@ -604,6 +616,33 @@ mod tests {
         let muted = Settings::load(path).is_muted();
         fs::remove_dir_all(&folder).unwrap();
         assert!(muted);
+    }
+
+    #[test]
+    fn remembers_the_patience() {
+        let folder = folder("settings-patience");
+        let path = folder.join("settings.json");
+        assert_eq!(
+            Settings::load(path.clone()).patience(),
+            Some(Patience::Usual)
+        );
+        let all = [
+            None,
+            Some(Patience::Long),
+            Some(Patience::Usual),
+            Some(Patience::Short),
+        ];
+        let read = all.map(|patience| {
+            let mut settings = Settings::load(path.clone());
+            settings.set_patience(patience).unwrap();
+            Settings::load(path.clone()).patience()
+        });
+        // As 0.1.3 wrote it, turned off.
+        fs::write(&path, r#"{"tantrums": false}"#).unwrap();
+        let before = Settings::load(path).patience();
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(read, all);
+        assert_eq!(before, None);
     }
 
     #[test]

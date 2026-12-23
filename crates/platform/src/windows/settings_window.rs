@@ -2,6 +2,7 @@
 //! description of the page.
 
 use super::canvas::Canvas;
+use super::gallery::GalleryView;
 use super::kit::{self, ABOUT, Back, Control, Event, Ink, Kind, Side, Sign, Words, is_down, words};
 use super::main_loop::MainThreadMarker;
 use super::motion::Arrival;
@@ -66,6 +67,7 @@ enum Widget {
     Choice(Control, Cell<usize>),
     /// The same with all of them in sight.
     Segments(Vec<Control>, Cell<usize>),
+    Gallery(GalleryView),
     Slider(Control, Control),
     Number(Control, Control),
     Shortcut(Control, RefCell<String>),
@@ -220,7 +222,7 @@ impl RowView {
         };
         let wide = matches!(
             self.widget,
-            Widget::Note(_) | Widget::Squares(_) | Widget::Picture(..)
+            Widget::Note(_) | Widget::Squares(_) | Widget::Picture(..) | Widget::Gallery(_)
         );
         // Words go under the label, controls beside it.
         let beside = !wide && across + 160.0 <= width;
@@ -233,6 +235,17 @@ impl RowView {
             (Widget::Note(control), Input::Note(text)) => {
                 let height = fit.height(NOTE, text, width - 4.0) + 4.0;
                 fit.put(control, x, y + PADDING + text_height + 6.0, width, height);
+                height
+            }
+            (Widget::Gallery(gallery), _) => {
+                let height = gallery.height_in(width);
+                let area = Rect {
+                    x,
+                    y: y + PADDING + text_height + 6.0,
+                    w: width,
+                    h: height,
+                };
+                gallery.place(area, fit.scale);
                 height
             }
             (Widget::Squares(view), _) => {
@@ -290,6 +303,10 @@ impl RowView {
                 picked.set(*at);
                 show_segments(all, &row.label, options, *at);
             }
+            (Widget::Gallery(gallery), Input::Gallery { options, picked }) => {
+                gallery.pick(*picked);
+                gallery.update(options);
+            }
             (Widget::Slider(slider, words), Input::Slider { value, unit, .. }) => {
                 slider.set_value(*value);
                 words.set_text(&amount(*value, unit));
@@ -337,6 +354,11 @@ impl RowView {
                 let rest = all.iter().filter(|it| Some(*it) != first);
                 first.into_iter().chain(rest).collect()
             }
+            Widget::Gallery(gallery) => {
+                let first = gallery.controls().nth(gallery.picked());
+                let rest = gallery.controls().filter(|it| Some(*it) != first);
+                first.into_iter().chain(rest).collect()
+            }
             Widget::Secret(it, remove) => std::iter::once(it).chain(remove).collect(),
             Widget::Note(_) | Widget::Squares(_) | Widget::Picture(..) => Vec::new(),
         }
@@ -367,6 +389,10 @@ impl RowView {
             ) => Input::Choice {
                 options: options.clone(),
                 picked: picked.get(),
+            },
+            (Widget::Gallery(gallery), Input::Gallery { options, .. }) => Input::Gallery {
+                options: options.clone(),
+                picked: gallery.picked(),
             },
             (
                 Widget::Slider(slider, _),
@@ -475,10 +501,18 @@ impl Shared {
             let Some(row) = built.rows.get(at) else {
                 return;
             };
-            let Input::Choice { options, .. } = &row.row.input else {
-                return;
+            if let Widget::Gallery(gallery) = &row.widget {
+                if gallery.picked() == option {
+                    return;
+                }
+                gallery.pick(option);
+            }
+            let options = match &row.row.input {
+                Input::Choice { options, .. } => options.as_slice(),
+                _ => &[],
             };
             match &row.widget {
+                Widget::Gallery(_) => {}
                 Widget::Choice(choice, picked) => {
                     picked.set(option);
                     show_choice(choice, &row.row.label, options, option);
@@ -646,6 +680,16 @@ impl Shared {
             (Some(Kind::Segment { .. }), VK_LEFT | VK_RIGHT) => {
                 let at = self.focused_place();
                 at.inspect(|at| self.pick_beside(*at, key == VK_RIGHT));
+                true
+            }
+            // Those of a gallery.
+            (Some(Kind::Radio), VK_LEFT | VK_RIGHT) => {
+                if let Some(at) = self.focused_place()
+                    && let Some(Widget::Gallery(gallery)) =
+                        self.built.borrow().rows.get(at).map(|row| &row.widget)
+                {
+                    gallery.focus_beside(key == VK_RIGHT);
+                }
                 true
             }
             // Without another button to press, the way ahead.
@@ -988,6 +1032,15 @@ fn row_view(
             });
             Widget::Choice(choice, Cell::new(*picked))
         }
+        Input::Gallery { options, .. } => {
+            let mtm = own.upgrade().expect("the window makes its page").mtm;
+            let own = own.clone();
+            Widget::Gallery(GalleryView::new(mtm, page, options, size, move |option| {
+                if let Some(shared) = own.upgrade() {
+                    shared.pick(at, option);
+                }
+            }))
+        }
         Input::Slider {
             min,
             max,
@@ -1260,6 +1313,17 @@ impl SettingsWindow {
         }
         let screen = shared.screen();
         let built = build(&Rc::downgrade(shared), screen, page, scale);
+        if same_tab {
+            let before = shared.built.borrow();
+            for old in &before.rows {
+                let new = built.rows.iter().find(|row| row.row.id == old.row.id);
+                if let (Widget::Gallery(old), Some(Widget::Gallery(new))) =
+                    (&old.widget, new.map(|row| &row.widget))
+                {
+                    new.start_at(old.offset());
+                }
+            }
+        }
         let old = shared.built.replace(built);
         for (line, _) in &old.heading {
             line.remove();
@@ -1457,9 +1521,10 @@ impl SettingsWindow {
                 (Widget::Switch(switch), Change::Flag(on)) => {
                     (switch.is_checked() != *on).then(|| Do::Press(switch.clone()))
                 }
-                (Widget::Choice(..) | Widget::Segments(..), Change::Pick(option)) => {
-                    Some(Do::Pick(at, *option))
-                }
+                (
+                    Widget::Choice(..) | Widget::Segments(..) | Widget::Gallery(_),
+                    Change::Pick(option),
+                ) => Some(Do::Pick(at, *option)),
                 (Widget::Slider(slider, _), Change::Amount(amount)) => {
                     Some(Do::Slide(slider.clone(), *amount))
                 }

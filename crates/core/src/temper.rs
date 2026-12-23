@@ -19,33 +19,44 @@ impl Annoyance {
     }
 }
 
-const LIMIT: u32 = 12;
-const MEMORY_MS: u64 = 15_000;
-/// It does not lose it again before this.
-const REST_MS: u64 = 60_000;
+/// How much it takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Patience {
+    Short,
+    #[default]
+    Usual,
+    Long,
+}
+
+impl Patience {
+    /// What is one too many, and for how long each is remembered.
+    fn limit(self) -> (u32, u64) {
+        match self {
+            Self::Short => (6, 15_000),
+            Self::Usual => (12, 15_000),
+            Self::Long => (24, 30_000),
+        }
+    }
+}
 
 #[derive(Debug, Default)]
 pub struct Temper {
     remembered: VecDeque<(u64, u32)>,
-    rests_until: u64,
 }
 
 impl Temper {
-    /// Whether this was one too many.
-    pub fn annoy(&mut self, what: Annoyance, now_ms: u64) -> bool {
-        if now_ms < self.rests_until {
-            return false;
-        }
-        while (self.remembered.front()).is_some_and(|(at, _)| at + MEMORY_MS <= now_ms) {
+    /// Whether this was one too many. Then all is forgotten, and it takes as much again.
+    pub fn annoy(&mut self, what: Annoyance, patience: Patience, now_ms: u64) -> bool {
+        let (limit, memory_ms) = patience.limit();
+        while (self.remembered.front()).is_some_and(|(at, _)| at + memory_ms <= now_ms) {
             self.remembered.pop_front();
         }
         self.remembered.push_back((now_ms, what.weight()));
         let total: u32 = self.remembered.iter().map(|(_, weight)| weight).sum();
-        if total < LIMIT {
+        if total < limit {
             return false;
         }
         self.remembered.clear();
-        self.rests_until = now_ms + REST_MS;
         true
     }
 }

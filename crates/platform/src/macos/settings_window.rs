@@ -9,6 +9,7 @@
 
 use super::app::come_forward;
 use super::bubble::label;
+use super::gallery::{GalleryView, Tile};
 use super::garden::{
     Landscape, Look, PetView, Pill, SPROUT, Sprout, Weight, draw_pill, pill_size, plate, rounded,
     shade,
@@ -67,6 +68,7 @@ enum Widget {
     Choice(Retained<NSPopUpButton>),
     /// A few short options, all in sight.
     Segments(Retained<NSSegmentedControl>),
+    Gallery(Retained<GalleryView>),
     Slider(Retained<NSSlider>, Retained<NSTextField>),
     Number(Retained<NSTextField>, Retained<NSTextField>),
     Shortcut(Retained<ShortcutButton>),
@@ -206,7 +208,7 @@ impl RowView {
         let control = self.control.frame().size;
         let wide = matches!(
             self.row.input,
-            Input::Note(_) | Input::Picture { .. } | Input::Squares(_)
+            Input::Note(_) | Input::Picture { .. } | Input::Squares(_) | Input::Gallery { .. }
         );
         let Some(label) = &self.label else {
             put(&self.control, x, y + PADDING, control.width, control.height);
@@ -269,6 +271,9 @@ impl RowView {
         if let Some(squares) = self.control.downcast_ref::<SquaresView>() {
             return squares.fit(width);
         }
+        if let Some(gallery) = self.control.downcast_ref::<GalleryView>() {
+            return gallery.fit(width);
+        }
         self.control.frame().size.height
     }
 
@@ -290,6 +295,10 @@ impl RowView {
             (Widget::Segments(choice), Input::Choice { picked, .. }) => {
                 choice.setSelectedSegment(*picked as NSInteger);
                 choice.setEnabled(row.enabled);
+            }
+            (Widget::Gallery(gallery), Input::Gallery { options, picked }) => {
+                gallery.pick(*picked);
+                gallery.update(options, row.enabled);
             }
             (Widget::Slider(slider, words), Input::Slider { value, unit, .. }) => {
                 slider.setDoubleValue(*value);
@@ -346,6 +355,10 @@ impl RowView {
             (Widget::Segments(choice), Input::Choice { options, .. }) => Input::Choice {
                 options: options.clone(),
                 picked: usize::try_from(choice.selectedSegment()).unwrap_or(0),
+            },
+            (Widget::Gallery(gallery), Input::Gallery { options, .. }) => Input::Gallery {
+                options: options.clone(),
+                picked: gallery.picked(),
             },
             (
                 Widget::Slider(slider, _),
@@ -921,6 +934,24 @@ define_class!(
             self.changed(sender.tag(), Change::Pick(picked));
         }
 
+        #[unsafe(method(thumb:))]
+        fn thumb(&self, sender: &Tile) {
+            let picked = {
+                let built = self.ivars().column.ivars().built.borrow();
+                let row = usize::try_from(sender.tag()).ok();
+                let row = row.and_then(|at| built.rows.get(at));
+                let Some(Widget::Gallery(gallery)) = row.map(|row| &row.widget) else {
+                    return;
+                };
+                let before = gallery.picked();
+                gallery.pick(sender.at());
+                before != sender.at()
+            };
+            if picked {
+                self.changed(sender.tag(), Change::Pick(sender.at()));
+            }
+        }
+
         #[unsafe(method(step:))]
         fn step(&self, sender: &NSButton) {
             let step = usize::try_from(sender.tag()).unwrap_or(0);
@@ -1272,6 +1303,12 @@ impl Controller {
                 choice.setFrameSize(NSSize::new(size.width.min(300.0 * scale), size.height));
                 self.wire(&choice, sel!(pick:), at);
                 (as_view(&choice), Widget::Choice(choice))
+            }
+            Input::Gallery { options, .. } => {
+                let gallery = GalleryView::new(mtm, options, scale, |tile| {
+                    self.wire(tile, sel!(thumb:), at);
+                });
+                (as_view(&gallery), Widget::Gallery(gallery))
             }
             Input::Slider { min, max, .. } => {
                 let slider = NSSlider::new(mtm);
@@ -1637,6 +1674,12 @@ impl SettingsWindow {
             return;
         }
         let focused = same_tab.then(|| self.focused_row()).flatten();
+        let scrolled: Vec<(usize, f64)> = (column.ivars().built.borrow().rows.iter())
+            .filter_map(|row| match &row.widget {
+                Widget::Gallery(gallery) if same_tab => Some((row.row.id, gallery.offset())),
+                _ => None,
+            })
+            .collect();
         let built = self.controller.build(page, scale);
         // Ending an edit reports it, which reads the old page: before it goes.
         let table = self.table.as_deref().map(|table| table as &NSResponder);
@@ -1679,6 +1722,13 @@ impl SettingsWindow {
         column.ivars().laid_out_for.set(-1.0);
         let width = self.scroll.contentSize().width;
         column.setFrameSize(NSSize::new(width, 0.0));
+        for (id, offset) in scrolled {
+            self.with_row(id, |row| {
+                if let Widget::Gallery(gallery) = &row.widget {
+                    gallery.scroll_to(offset);
+                }
+            });
+        }
         if !same_tab {
             let insets = self.scroll.contentInsets();
             let clip = self.scroll.contentView();
@@ -1809,6 +1859,36 @@ impl SettingsWindow {
         })
     }
 
+    /// How many drawings the row's gallery holds, for tests.
+    pub fn pets_loaded(&self, id: usize) -> usize {
+        let loaded = self.with_row(id, |row| match &row.widget {
+            Widget::Gallery(gallery) => gallery.loaded(),
+            _ => 0,
+        });
+        loaded.unwrap_or(0)
+    }
+
+    /// As if the owner's wheel turned over the row's gallery, for tests. AppKit may scroll
+    /// only when the main loop runs next.
+    pub fn scroll_over(&self, id: usize, event: &NSEvent) {
+        self.with_row(id, |row| {
+            if let Widget::Gallery(gallery) = &row.widget {
+                gallery.scrollWheel(event);
+            }
+        });
+    }
+
+    /// How far the page and the row's gallery are scrolled, for tests.
+    pub fn scrolled(&self, id: usize) -> Option<(f64, f64)> {
+        self.with_row(id, |row| match &row.widget {
+            Widget::Gallery(gallery) => {
+                let page = self.scroll.contentView().bounds().origin.y;
+                Some((page, gallery.contentView().bounds().origin.x))
+            }
+            _ => None,
+        })?
+    }
+
     /// How tall the page is, for tests.
     pub fn page_height(&self) -> f64 {
         self.controller.ivars().column.ivars().height.get()
@@ -1837,6 +1917,9 @@ impl SettingsWindow {
                 (Widget::Segments(choice), Change::Pick(at)) => {
                     choice.setSelectedSegment(*at as NSInteger);
                     Some(Do::Send(control(choice)))
+                }
+                (Widget::Gallery(gallery), Change::Pick(at)) => {
+                    gallery.tile(*at).map(|tile| Do::Click(control(tile)))
                 }
                 (Widget::Slider(slider, _), Change::Amount(amount)) => {
                     slider.setDoubleValue(*amount);
@@ -1889,6 +1972,10 @@ impl RowView {
             Widget::Switch(view) => as_view(view),
             Widget::Choice(view) => as_view(view),
             Widget::Segments(view) => as_view(view),
+            Widget::Gallery(view) => match view.tile(view.picked()) {
+                Some(tile) => as_view(tile),
+                None => as_view(view),
+            },
             Widget::Slider(view, _) => as_view(view),
             Widget::Number(view, _) | Widget::Text(view) => as_view(view),
             Widget::Shortcut(view) => as_view(view),

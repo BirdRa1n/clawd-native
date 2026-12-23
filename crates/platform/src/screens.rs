@@ -35,6 +35,33 @@ pub struct Portrait {
     pub body: [f64; 4],
 }
 
+impl Portrait {
+    /// How tall the body may be to fit in this width and height.
+    pub(crate) fn body_in(&self, [w, h]: [f64; 2]) -> f64 {
+        let [_, _, wide, tall] = self.body;
+        h.min(w * tall.max(1.0) / wide.max(1.0))
+    }
+}
+
+/// One of the pets of a [`Input::Gallery`].
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Thumb {
+    pub name: String,
+    /// `None` when there is nothing to show, now or ever.
+    pub pet: Option<Portrait>,
+    /// The drawing is being made ready.
+    pub waits: bool,
+}
+
+/// A pet of a gallery, without the line of its name, and the space to the next one.
+pub(crate) const TILE: [f64; 2] = [116.0, 90.0];
+pub(crate) const TILE_GAP: f64 = 8.0;
+/// The height of the line of its name.
+pub(crate) const TILE_NAME: f64 = 20.0;
+/// How far down it stands, and the room its body has.
+pub(crate) const TILE_FEET: f64 = 80.0;
+pub(crate) const TILE_BODY: [f64; 2] = [80.0, 56.0];
+
 /// The words in a bubble.
 #[derive(Clone, Debug, Default)]
 pub struct BubbleText {
@@ -393,6 +420,11 @@ pub enum Input {
         options: Vec<String>,
         picked: usize,
     },
+    /// Pets side by side, one of them picked, which scroll when they do not fit.
+    Gallery {
+        options: Vec<Thumb>,
+        picked: usize,
+    },
     Slider {
         value: f64,
         min: f64,
@@ -470,6 +502,12 @@ pub(crate) fn page_shape(page: &Page) -> Page {
         match &mut row.input {
             Input::Switch(on) => *on = false,
             Input::Choice { picked, .. } => *picked = 0,
+            Input::Gallery { options, picked } => {
+                *picked = 0;
+                for thumb in options {
+                    (thumb.pet, thumb.waits) = (None, false);
+                }
+            }
             Input::Slider { value, .. } | Input::Number { value, .. } => *value = 0.0,
             Input::Shortcut { text, .. } | Input::Text { value: text, .. } => text.clear(),
             Input::Secret { .. }
@@ -495,6 +533,42 @@ pub(crate) fn read_number(text: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wide_body_is_shorter() {
+        let body = |w, h| Portrait {
+            body: [0.0, 0.0, w, h],
+            ..Portrait::default()
+        };
+        assert_eq!(body(50.0, 100.0).body_in([80.0, 56.0]), 56.0);
+        assert_eq!(body(200.0, 50.0).body_in([80.0, 56.0]), 20.0);
+    }
+
+    #[test]
+    fn a_pet_that_gets_ready_leaves_the_page_as_it_is() {
+        let page = |pet: Option<Portrait>, picked| Page {
+            sections: vec![PageSection {
+                title: String::new(),
+                rows: vec![PageRow {
+                    id: 0,
+                    label: String::new(),
+                    description: String::new(),
+                    input: Input::Gallery {
+                        options: vec![Thumb {
+                            name: "Clawd".into(),
+                            waits: pet.is_none(),
+                            pet,
+                        }],
+                        picked,
+                    },
+                    enabled: true,
+                }],
+            }],
+            ..Page::default()
+        };
+        let ready = page(Some(Portrait::default()), 1);
+        assert!(page_shape(&page(None, 0)) == page_shape(&ready));
+    }
 
     #[test]
     fn the_steps_of_a_guide_are_rows_too() {

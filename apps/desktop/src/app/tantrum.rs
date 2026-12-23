@@ -6,14 +6,19 @@
 //! or stops the mouse is the owner's again at once.
 
 use super::App;
+use super::settings_window::{Target, say};
 use crate::report;
 use crate::themes::{PREFERRED, effect};
-use clawd_core::{Annoyance, Hold, Temper};
+use clawd_core::{Annoyance, Hold, Patience, Temper};
 use platform::Rect;
-use platform::native::{Fade, PetPanel, Timer, mouse_is_pressed, move_cursor, reduce_motion};
+use platform::native::{
+    Change, Fade, Input, PageRow, PageSection, PetPanel, Timer, mouse_is_pressed, move_cursor,
+    reduce_motion,
+};
 use std::cell::{Cell, RefCell};
 use std::f64::consts::{PI, TAU};
 use std::time::{Duration, Instant};
+use ui::Lang;
 
 const LASTS: Duration = Duration::from_millis(4_000);
 /// How long it waits for its chance: to land, or for the owner to let go of the mouse.
@@ -24,6 +29,14 @@ const LOOK_EVERY: Duration = Duration::from_millis(100);
 const RUNS: f64 = 6.0;
 /// Of the bubble, in the units of its drawing.
 const BUBBLE: [f64; 2] = [40.0, 20.0];
+
+/// The choices of the Pet tab.
+const PATIENCE: [(Option<Patience>, &str); 4] = [
+    (None, "ownPatienceNone"),
+    (Some(Patience::Long), "ownPatienceLong"),
+    (Some(Patience::Usual), "ownPatienceUsual"),
+    (Some(Patience::Short), "ownPatienceShort"),
+];
 
 #[derive(Clone, Copy, Debug)]
 enum Mood {
@@ -97,16 +110,50 @@ impl Tantrum {
 }
 
 impl App {
-    fn has_a_temper(&self) -> bool {
-        self.pet.theme() == PREFERRED && self.settings.borrow().tantrums()
+    /// `None` for a pet that puts up with everything.
+    fn patience(&self) -> Option<Patience> {
+        let patience = self.settings.borrow().patience();
+        patience.filter(|_| self.pet.theme() == PREFERRED)
+    }
+
+    pub(super) fn patience_section(&self, lang: Lang, targets: &mut Vec<Target>) -> PageSection {
+        let now = self.settings.borrow().patience();
+        let row = PageRow {
+            id: targets.len(),
+            label: say(lang, "ownPatience"),
+            description: say(lang, "ownPatienceDesc"),
+            input: Input::Choice {
+                options: PATIENCE.map(|(_, words)| say(lang, words)).into(),
+                picked: PATIENCE.iter().position(|(it, _)| *it == now).unwrap_or(0),
+            },
+            enabled: true,
+        };
+        targets.push(Target::Patience);
+        PageSection {
+            title: say(lang, "ownTantrums"),
+            rows: vec![row],
+        }
+    }
+
+    pub(super) fn patience_changed(&self, change: Change) {
+        let Change::Pick(at) = change else { return };
+        let Some((patience, _)) = PATIENCE.get(at) else {
+            return;
+        };
+        let saved = self.settings.borrow_mut().set_patience(*patience);
+        self.explain_unsaved(saved);
     }
 
     pub(super) fn annoyed(&self, what: Annoyance) {
-        if !self.has_a_temper() || !matches!(self.tantrum.mood.get(), Mood::Calm) {
+        let Some(patience) = self.patience() else {
+            return;
+        };
+        if !matches!(self.tantrum.mood.get(), Mood::Calm) {
             return;
         }
         let now = self.now();
-        if self.tantrum.temper.borrow_mut().annoy(what, now) {
+        let mut temper = self.tantrum.temper.borrow_mut();
+        if temper.annoy(what, patience, now) {
             self.tantrum.mood.set(Mood::Boiling(Instant::now()));
             self.tantrum.timer.set(Some(LOOK_EVERY));
         }
@@ -114,7 +161,7 @@ impl App {
 
     /// Never over a question of an agent, which may be about to be answered.
     fn may_rage(&self) -> bool {
-        self.has_a_temper()
+        self.patience().is_some()
             && !self.asleep.get()
             && !self.mini.borrow().is_on()
             && !self.pet.is_hidden()

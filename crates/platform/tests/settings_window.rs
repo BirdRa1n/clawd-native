@@ -10,12 +10,13 @@ fn main() {
     use objc2_app_kit::{
         NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventModifierFlags, NSEventType,
     };
-    use objc2_foundation::{NSPoint, NSString};
+    use objc2_core_graphics::{CGEvent, CGScrollEventUnit};
+    use objc2_foundation::{NSDate, NSPoint, NSRunLoop, NSString};
     use platform::Rect;
     use platform::macos::{
         Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow, work_areas,
     };
-    use platform::{Portrait, Scene, Steps};
+    use platform::{Portrait, Scene, Steps, Thumb};
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -267,6 +268,97 @@ fn main() {
     let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(far), |_| {});
     assert!(window.frame().x < 80_000.0);
     drop(window);
+
+    // A gallery: each pet has its name, and only those in sight are loaded.
+    let folder = std::env::temp_dir().join(format!("clawd-gallery-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let clip = anim::Clip {
+        version: 1,
+        view_box: [0.0, 0.0, 10.0, 10.0],
+        duration_ms: 0.0,
+        root: anim::Layer {
+            id: None,
+            image: None,
+            origin: [0.0; 2],
+            base: anim::Pose::IDENTITY,
+            tracks: vec![],
+            children: vec![],
+        },
+    };
+    std::fs::write(folder.join("clip.json"), serde_json::to_vec(&clip).unwrap()).unwrap();
+    let pet = Portrait {
+        dir: folder.clone(),
+        canvas: [0.0, 0.0, 10.0, 10.0],
+        body: [2.0, 2.0, 6.0, 6.0],
+    };
+    let pets = |ready: usize, picked: usize| Page {
+        title: "Theme".into(),
+        sections: vec![PageSection {
+            title: String::new(),
+            rows: vec![row(
+                30,
+                "Theme",
+                Input::Gallery {
+                    options: (0..20)
+                        .map(|at| Thumb {
+                            name: format!("Pet {at}"),
+                            pet: (at < ready).then(|| pet.clone()),
+                            waits: at >= ready,
+                        })
+                        .collect(),
+                    picked,
+                },
+            )],
+        }],
+        ..Page::default()
+    };
+    let log = seen.clone();
+    let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(place), move |event| {
+        log.borrow_mut().push(event);
+    });
+    window.show_page(0, &pets(0, 0), 1.0);
+    window.open();
+    assert_eq!(window.pets_loaded(30), 0, "none is ready");
+    window.show_page(0, &pets(20, 0), 1.0);
+    let loaded = window.pets_loaded(30);
+    assert!((2..10).contains(&loaded), "{loaded} loaded");
+    assert_eq!(window.read_aloud(30), Some(("Pet 0".into(), true)));
+    assert!(window.act(30, &Change::Pick(3)));
+    assert_eq!(seen.take(), [changed(30, Change::Pick(3))]);
+    assert!(window.act(30, &Change::Pick(3)));
+    assert!(seen.take().is_empty(), "it is the one picked");
+    // Refused, it goes back; one far away comes in sight on another tab's return.
+    window.show_page(0, &pets(20, 0), 1.0);
+    assert!(matches!(
+        window.shown(30),
+        Some(Input::Gallery { picked: 0, .. })
+    ));
+    window.show_page(1, &pets(20, 19), 1.0);
+    assert_eq!(window.read_aloud(30), Some(("Pet 19".into(), true)));
+    assert!((2..10).contains(&window.pets_loaded(30)));
+    // Over the gallery, up and down moves the page and sideways moves the pets.
+    let mut tall = pets(20, 0);
+    let below = (40..60).map(|id| row(id, "More", Input::Switch(true)));
+    tall.sections[0].rows.extend(below);
+    window.show_page(0, &tall, 1.0);
+    let wheel = |down: i32, right: i32| {
+        let unit = CGScrollEventUnit::Pixel;
+        let event = CGEvent::new_scroll_wheel_event2(None, unit, 2, -down, -right, 0).unwrap();
+        let event = NSEvent::eventWithCGEvent(&event).unwrap();
+        window.scroll_over(30, &event);
+        let soon = NSDate::dateWithTimeIntervalSinceNow(0.1);
+        NSRunLoop::mainRunLoop().runUntilDate(&soon);
+        window.scrolled(30).unwrap()
+    };
+    let start = wheel(0, 0);
+    let down = wheel(40, 0);
+    assert!(down.0 > start.0 && down.1 == start.1, "{start:?} {down:?}");
+    let right = wheel(0, 40);
+    assert!(right.0 == down.0 && right.1 > down.1, "{down:?} {right:?}");
+    window.close();
+    drop(window);
+    seen.take();
+    std::fs::remove_dir_all(&folder).unwrap();
 
     // The guide: the same rows, with its steps in a landscape and its own buttons under them.
     let heard = seen.clone();

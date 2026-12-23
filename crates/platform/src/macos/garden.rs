@@ -170,9 +170,10 @@ fn pill_shape(area: NSRect) -> Retained<NSBezierPath> {
     NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(area, radius, radius)
 }
 
-type Attributes = Retained<NSDictionary<NSAttributedStringKey, objc2::runtime::AnyObject>>;
+pub(super) type Attributes =
+    Retained<NSDictionary<NSAttributedStringKey, objc2::runtime::AnyObject>>;
 
-fn words_with(font: Option<&NSFont>, colour: &NSColor, underlined: bool) -> Attributes {
+pub(super) fn words_with(font: Option<&NSFont>, colour: &NSColor, underlined: bool) -> Attributes {
     let fallback = NSFont::systemFontOfSize(13.0);
     let line = NSNumber::new_isize(if underlined {
         NSUnderlineStyle::Single.0
@@ -192,7 +193,7 @@ fn words_with(font: Option<&NSFont>, colour: &NSColor, underlined: bool) -> Attr
 }
 
 /// One line in the middle of `area`, cut with "…" when it does not fit.
-fn write(text: &NSString, attributes: &Attributes, area: NSRect) {
+pub(super) fn write(text: &NSString, attributes: &Attributes, area: NSRect) {
     // SAFETY: the attributes have the types their names ask for.
     unsafe {
         let size = text.sizeWithAttributes(Some(attributes));

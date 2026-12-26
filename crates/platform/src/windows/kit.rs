@@ -3,8 +3,9 @@
 //! alike in light and dark, and work in a window that never takes the keyboard.
 
 use super::canvas::{Canvas, Colour, Drawn, circle, line, paint_window, round, round_line};
-use super::main_loop::MainThreadMarker;
+use super::main_loop::{FrameClock, MainThreadMarker};
 use super::menu::popup_menu_at;
+use super::motion::{Slide, enters, frame_time, now};
 use super::palette::Palette;
 use super::text::{
     self, BOLD, DT_CENTER, DT_RIGHT, DT_VCENTER, Face, Font, HEAVY, ONE_LINE, REGULAR, SEMIBOLD,
@@ -213,6 +214,9 @@ struct Inner {
     sign: RefCell<Sign>,
     value: Cell<f64>,
     checked: Cell<bool>,
+    /// The knob of a switch on its way, and what draws it until it is there.
+    slide: Cell<Option<Slide>>,
+    clock: RefCell<Option<FrameClock>>,
     /// Words are being put in by the program.
     quiet: Cell<bool>,
     /// The frame drawn around a field, in the pixels of its parent.
@@ -313,6 +317,8 @@ impl Control {
             sign: RefCell::default(),
             value: Cell::new(0.0),
             checked: Cell::new(false),
+            slide: Cell::new(None),
+            clock: RefCell::default(),
             quiet: Cell::new(false),
             around: Cell::new([0; 4]),
         });
@@ -507,11 +513,25 @@ impl Control {
 
     pub fn set_checked(&self, on: bool) {
         if let Some(inner) = self.inner.upgrade()
-            && inner.checked.replace(on) != on
+            && inner.checked.get() != on
         {
+            let from = inner.knob();
+            inner.checked.set(on);
+            inner.slide_from(self.window, from);
             let state = if on { BST_CHECKED } else { BST_UNCHECKED };
             self.send(BM_SETCHECK, state as usize, 0);
             self.redraw();
+        }
+    }
+
+    /// Takes the place of a switch that goes, with its knob where that one had it.
+    pub fn goes_on_from(&self, old: &Self) {
+        let (Some(inner), Some(old)) = (self.inner.upgrade(), old.inner.upgrade()) else {
+            return;
+        };
+        match old.slide.get() {
+            Some(slide) if slide.to == inner.side() => inner.run(self.window, slide),
+            _ => inner.slide_from(self.window, old.knob()),
         }
     }
 
@@ -701,6 +721,48 @@ impl Inner {
         let knob = KNOB * self.scale.get();
         let share = (f64::from(x) - knob) / (f64::from(inside.right) - 2.0 * knob).max(1.0);
         self.slide_to(window, least + (most - least) * share.clamp(0.0, 1.0));
+    }
+
+    /// Where the knob of a switch belongs: 0 at the left, 1 at the right.
+    fn side(&self) -> f64 {
+        f64::from(u8::from(self.checked.get()))
+    }
+
+    /// Where it is now.
+    fn knob(&self) -> f64 {
+        (self.slide.get()).map_or_else(|| self.side(), |slide| slide.at(now()))
+    }
+
+    /// Brings the knob to its side from here, at once where nothing moves or nobody sees it.
+    fn slide_from(&self, window: HWND, from: f64) {
+        // SAFETY: a question about our own window.
+        let seen = unsafe { IsWindowVisible(window) != 0 };
+        if self.kind.get() == Kind::Switch && from != self.side() && seen && enters() {
+            self.run(window, Slide::new(from, self.side()));
+        } else {
+            self.slide.set(None);
+            self.clock.take();
+        }
+    }
+
+    fn run(&self, window: HWND, slide: Slide) {
+        self.slide.set(Some(slide));
+        let clock = FrameClock::new(frame_time(), move || {
+            if let Some(it) = inner(window) {
+                it.step(window);
+            }
+        });
+        clock.start();
+        self.clock.replace(Some(clock));
+    }
+
+    fn step(&self, window: HWND) {
+        self.slide
+            .set(self.slide.get().and_then(|it| it.next(now())));
+        if self.slide.get().is_none() {
+            self.clock.take();
+        }
+        redraw(window);
     }
 
     /// Takes a message, or leaves it to the system's own control.
@@ -1153,18 +1215,18 @@ impl Inner {
                 }
             }
             Kind::Switch => {
-                let on = self.checked.get();
+                let at = self.knob();
                 let inset = 2.0 * scale;
                 let track = [x0 + inset, y0 + inset, w - 2.0 * inset, h - 2.0 * inset];
                 let [tx, ty, tw, th] = track;
                 let radius = th / 2.0;
-                let fill = if on { palette.accent } else { palette.off };
+                let fill = palette.accent.alpha(at).over(palette.off);
                 let behind = self.back.get().colour(palette);
                 let strong = if enabled { 1.0 } else { 0.45 };
                 canvas.fill_round(track, radius, fill.alpha(strong).over(behind));
                 let gap = 3.0 * scale;
                 let [wide, tall] = [tw * 0.58, th - 2.0 * gap];
-                let x = if on { tx + tw - gap - wide } else { tx + gap };
+                let x = tx + gap + (tw - 2.0 * gap - wide) * at;
                 let below = [x, ty + gap + scale, wide, tall];
                 canvas.fill_round(below, tall / 2.0, Colour::BLACK.alpha(0.16 * strong));
                 let knob = Colour::WHITE.alpha(if enabled { 1.0 } else { 0.7 });

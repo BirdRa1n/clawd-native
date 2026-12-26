@@ -55,6 +55,9 @@ for: the buttons of the window are at the top right.
 - **A bubble is two windows**: a layered one with the round card and its shadow, and one with the
   system's controls over it. The pet on top is a third, and lets clicks through.
 - **Moves** (`motion.rs`, `Coming` in `screen.rs`) follow the same switches of the Performance tab.
+- **A switch** slides its knob and turns its colour in 0.25 s, the time and curve Core Animation uses
+  by default, as the program draws it (`Slide` in `motion.rs`). It stands still with *Screens coming in*
+  off or with the system's animations off. The time was not compared with a real `NSSwitch`.
 - The page has a scroll bar of ours. A choice of two or three short words shows side by side.
 - Letters are Segoe UI, as no font is added. The pictures use a rounder one.
 - Debug builds take `CLAWD_LOOK=light` or `dark`, to look at both without changing the system.

@@ -63,6 +63,47 @@ pub(super) fn grown(now: f64, start: f64) -> f64 {
     1.0 - (-FADES * t).exp() * ((TURNS * t).cos() + FADES / TURNS * (TURNS * t).sin())
 }
 
+/// Something small that goes from one place to another once, as a switch's knob does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Slide {
+    from: f64,
+    pub to: f64,
+    /// When its first picture was due. Until then it waits, so that what the change set off
+    /// takes nothing from it.
+    since: Option<f64>,
+}
+
+impl Slide {
+    /// How long and how Core Animation moves what says nothing else.
+    const LASTS: f64 = 250.0;
+    const EASE: Easing = Easing::CubicBezier([0.25, 0.1, 0.25, 1.0]);
+
+    pub fn new(from: f64, to: f64) -> Self {
+        Self {
+            from,
+            to,
+            since: None,
+        }
+    }
+
+    pub fn at(self, now: f64) -> f64 {
+        let gone = self.since.map_or(0.0, |since| (now - since) / Self::LASTS);
+        if gone >= 1.0 {
+            return self.to;
+        }
+        self.from + (self.to - self.from) * Self::EASE.apply(gone.max(0.0))
+    }
+
+    /// The same one a picture later; `None` once it is there.
+    pub fn next(self, now: f64) -> Option<Self> {
+        let since = self.since.unwrap_or(now);
+        (now - since < Self::LASTS).then_some(Self {
+            since: Some(since),
+            ..self
+        })
+    }
+}
+
 /// There and back, on and on, each way in this many seconds.
 pub(super) fn sway(now: f64, [from, to]: [f64; 2], seconds: f64) -> f64 {
     let at = (now / 1000.0 / seconds).rem_euclid(2.0);
@@ -222,6 +263,21 @@ mod tests {
         assert_eq!(to_go(600.0, 100.0, 500.0), 0.0);
         let half = to_go(350.0, 100.0, 500.0);
         assert!(half > 0.0 && half < 0.1, "fast first: {half}");
+    }
+
+    #[test]
+    fn a_slide_waits_for_its_first_picture_and_ends_in_its_place() {
+        let waiting = Slide::new(1.0, 0.0);
+        assert!((waiting.at(5000.0) - 1.0).abs() < 1e-9);
+        let slide = waiting.next(5000.0).unwrap();
+        assert!((slide.at(5000.0) - 1.0).abs() < 1e-9);
+        let places: Vec<f64> = (0..=25)
+            .map(|at| slide.at(5000.0 + f64::from(at) * 10.0))
+            .collect();
+        assert!(places.is_sorted_by(|a, b| a > b), "never back: {places:?}");
+        assert_eq!(slide.at(5250.0), 0.0);
+        assert_eq!(slide.next(5100.0), Some(slide), "the same start");
+        assert_eq!(slide.next(5250.0), None);
     }
 
     #[test]

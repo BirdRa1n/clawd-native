@@ -3,8 +3,9 @@
 //! alike in light and dark, and work in a window that never takes the keyboard.
 
 use super::canvas::{Canvas, Colour, Drawn, circle, line, paint_window, round, round_line};
-use super::main_loop::MainThreadMarker;
+use super::main_loop::{FrameClock, MainThreadMarker};
 use super::menu::popup_menu_at;
+use super::motion::{Slide, enters, frame_time, now};
 use super::palette::Palette;
 use super::text::{
     self, BOLD, DT_CENTER, DT_RIGHT, DT_VCENTER, Face, Font, HEAVY, ONE_LINE, REGULAR, SEMIBOLD,
@@ -213,6 +214,14 @@ struct Inner {
     sign: RefCell<Sign>,
     value: Cell<f64>,
     checked: Cell<bool>,
+    /// Its window in the pixels of its parent.
+    frame: Cell<[i32; 4]>,
+    /// The knob on its way, and what draws it until it is there. For a switch, where it is; for a
+    /// slider, how far from its value.
+    slide: Cell<Option<Slide>>,
+    clock: RefCell<Option<FrameClock>>,
+    /// While what is behind the picked one of a few goes from one to another.
+    group: RefCell<Option<Rc<Group>>>,
     /// Words are being put in by the program.
     quiet: Cell<bool>,
     /// The frame drawn around a field, in the pixels of its parent.
@@ -313,6 +322,10 @@ impl Control {
             sign: RefCell::default(),
             value: Cell::new(0.0),
             checked: Cell::new(false),
+            frame: Cell::new([0; 4]),
+            slide: Cell::new(None),
+            clock: RefCell::default(),
+            group: RefCell::default(),
             quiet: Cell::new(false),
             around: Cell::new([0; 4]),
         });
@@ -389,6 +402,7 @@ impl Control {
             self.send(WM_SETFONT, handle(inner.font()) as usize, 0);
             self.send(EM_SETMARGINS, (EC_LEFTMARGIN | EC_RIGHTMARGIN) as usize, 0);
         }
+        inner.frame.set(frame);
         let [x, y, w, h] = frame;
         // SAFETY: our own window.
         unsafe {
@@ -507,11 +521,34 @@ impl Control {
 
     pub fn set_checked(&self, on: bool) {
         if let Some(inner) = self.inner.upgrade()
-            && inner.checked.replace(on) != on
+            && inner.checked.get() != on
         {
+            let from = inner.knob();
+            inner.checked.set(on);
+            if inner.kind.get() == Kind::Switch {
+                inner.slide(self.window, from, inner.side());
+            }
             let state = if on { BST_CHECKED } else { BST_UNCHECKED };
             self.send(BM_SETCHECK, state as usize, 0);
             self.redraw();
+        }
+    }
+
+    /// Takes the place of a switch or a slider that goes, with its knob where that one had it.
+    pub fn goes_on_from(&self, old: &Self) {
+        let (Some(inner), Some(old)) = (self.inner.upgrade(), old.inner.upgrade()) else {
+            return;
+        };
+        let slider = matches!(inner.kind.get(), Kind::Slider(_));
+        let same = if slider {
+            old.value.get() == inner.value.get()
+        } else {
+            old.checked.get() == inner.checked.get()
+        };
+        match old.slide.get() {
+            Some(slide) if same => inner.run(self.window, slide),
+            _ if slider => inner.slide(self.window, old.shown() - inner.value.get(), 0.0),
+            _ => inner.slide(self.window, old.knob(), inner.side()),
         }
     }
 
@@ -521,8 +558,11 @@ impl Control {
 
     pub fn set_value(&self, value: f64) {
         if let Some(inner) = self.inner.upgrade()
-            && inner.value.replace(value) != value
+            && inner.value.get() != value
         {
+            let from = inner.shown();
+            inner.value.set(value);
+            inner.slide(self.window, from - value, 0.0);
             inner.tell_value(self.window);
             self.redraw();
         }
@@ -611,7 +651,7 @@ impl Control {
     /// As if the owner moved the slider there.
     pub fn slide(&self, value: f64) {
         if let Some(inner) = self.inner.upgrade() {
-            inner.slide_to(self.window, value);
+            inner.slide_to(self.window, value, false);
             inner.tell(Event::Settled);
         }
     }
@@ -678,20 +718,26 @@ impl Inner {
         }
     }
 
-    fn slide_to(&self, window: HWND, value: f64) {
+    /// `held` is under the mouse already, and stays there.
+    fn slide_to(&self, window: HWND, value: f64, held: bool) {
         let Kind::Slider([least, most, step]) = self.kind.get() else {
             return;
         };
         let value = least + ((value - least) / step).round() * step;
         let value = value.clamp(least, most);
-        if self.value.replace(value) != value {
+        if self.value.get() != value {
+            let from = self.shown();
+            self.value.set(value);
+            if !held {
+                self.slide(window, from - value, 0.0);
+            }
             self.tell_value(window);
             redraw(window);
             self.tell(Event::Changed);
         }
     }
 
-    fn slide_by_mouse(&self, window: HWND, x: i32) {
+    fn slide_by_mouse(&self, window: HWND, x: i32, held: bool) {
         let Kind::Slider([least, most, _]) = self.kind.get() else {
             return;
         };
@@ -700,7 +746,80 @@ impl Inner {
         unsafe { GetClientRect(window, &mut inside) };
         let knob = KNOB * self.scale.get();
         let share = (f64::from(x) - knob) / (f64::from(inside.right) - 2.0 * knob).max(1.0);
-        self.slide_to(window, least + (most - least) * share.clamp(0.0, 1.0));
+        let value = least + (most - least) * share.clamp(0.0, 1.0);
+        self.slide_to(window, value, held);
+    }
+
+    /// Where the knob of a switch belongs: 0 at the left, 1 at the right.
+    fn side(&self) -> f64 {
+        f64::from(u8::from(self.checked.get()))
+    }
+
+    /// Where it is now.
+    fn knob(&self) -> f64 {
+        (self.slide.get()).map_or_else(|| self.side(), |slide| slide.at(now()))
+    }
+
+    /// The value where the knob of a slider is now.
+    fn shown(&self) -> f64 {
+        self.value.get() + self.slide.get().map_or(0.0, |slide| slide.at(now()))
+    }
+
+    /// Brings the knob from here to there, at once where nothing moves or nobody sees it.
+    fn slide(&self, window: HWND, from: f64, to: f64) {
+        if from != to && moves(window) {
+            self.run(window, Slide::new(from, to));
+        } else {
+            self.slide.set(None);
+            self.clock.take();
+        }
+    }
+
+    fn run(&self, window: HWND, slide: Slide) {
+        self.slide.set(Some(slide));
+        let clock = FrameClock::new(frame_time(), move || {
+            if let Some(it) = inner(window) {
+                it.step(window);
+            }
+        });
+        clock.start();
+        self.clock.replace(Some(clock));
+    }
+
+    fn step(&self, window: HWND) {
+        self.slide
+            .set(self.slide.get().and_then(|it| it.next(now())));
+        if self.slide.get().is_none() {
+            self.clock.take();
+        }
+        redraw(window);
+    }
+
+    /// What is behind this one of a few when it is the one picked, in pixels.
+    fn bed(&self, [w, h]: [f64; 2]) -> [f64; 4] {
+        let scale = self.scale.get();
+        let Kind::Segment { first, last } = self.kind.get() else {
+            return [0.0, 0.0, w, h - (TAB_GAP * scale).round().max(1.0)];
+        };
+        let inset = 3.0 * scale;
+        let left = if first { inset } else { inset / 2.0 };
+        let right = if last { inset } else { inset / 2.0 };
+        // Those between two others share the room between them.
+        [left, inset, w - left - right, h - 2.0 * inset]
+    }
+
+    /// The part of it that shows here now, and how much of this one it covers.
+    fn mark(&self, window: HWND, size: [f64; 2]) -> ([f64; 4], f64) {
+        let bed = self.bed(size);
+        let group = self.group.borrow();
+        let Some(mark) = group.as_ref().and_then(|it| it.mark(window)) else {
+            return (bed, self.side());
+        };
+        let over = |at: usize| {
+            let end = (bed[at] + bed[at + 2]).min(mark[at] + mark[at + 2]);
+            ((end - bed[at].max(mark[at])) / bed[at + 2].max(1.0)).clamp(0.0, 1.0)
+        };
+        (mark, over(0) * over(1))
     }
 
     /// Takes a message, or leaves it to the system's own control.
@@ -757,7 +876,7 @@ impl Inner {
                     redraw(window);
                 }
                 if self.down.get() && matches!(kind, Kind::Slider(_)) {
-                    self.slide_by_mouse(window, point_of(l)[0]);
+                    self.slide_by_mouse(window, point_of(l)[0], true);
                 }
             }
             WM_MOUSELEAVE => {
@@ -798,7 +917,7 @@ impl Inner {
                     }
                 }
                 if slider {
-                    self.slide_by_mouse(window, point_of(l)[0]);
+                    self.slide_by_mouse(window, point_of(l)[0], false);
                 }
                 redraw(window);
                 Some(0)
@@ -847,7 +966,7 @@ impl Inner {
                     VK_END => most,
                     _ => return None,
                 };
-                self.slide_to(window, to);
+                self.slide_to(window, to, false);
                 self.tell(Event::Settled);
                 Some(0)
             }
@@ -1023,25 +1142,24 @@ impl Inner {
                 let right = if last { 0.0 } else { 2.0 * radius };
                 let track = [x0 - left, y0, w + left + right, h];
                 canvas.fill_round(track, radius, palette.line);
-                let inset = 3.0 * scale;
-                let inside = [
-                    x0 + if first { inset } else { inset / 2.0 },
-                    y0 + inset,
-                    w - inset / 2.0 * if first && last { 4.0 } else { 3.0 }
-                        + if first || last { 0.0 } else { inset / 2.0 },
-                    h - 2.0 * inset,
-                ];
-                let on = self.checked.get();
-                let near = radius - inset * 0.7;
-                if on {
-                    let [x, y, w, h] = inside;
-                    let below = [x, y + scale, w, h];
-                    canvas.fill_round(below, near, Colour::BLACK.alpha(0.12));
-                    canvas.fill_round(inside, near, palette.picked);
-                } else if over || down {
+                let here = |[x, y, w, h]: [f64; 4]| [x0 + x, y0 + y, w, h];
+                let inside = here(self.bed(size));
+                let (mark, share) = self.mark(window, size);
+                let near = radius - 3.0 * scale * 0.7;
+                if !self.checked.get() && (over || down) {
                     canvas.fill_round(inside, near, button_colour(palette, over, down));
                 }
-                let ink = if on || !enabled { ink } else { palette.muted };
+                if share > 0.0 {
+                    let [x, y, w, h] = here(mark);
+                    let below = [x, y + scale, w, h];
+                    canvas.fill_round(below, near, Colour::BLACK.alpha(0.12));
+                    canvas.fill_round([x, y, w, h], near, palette.picked);
+                }
+                let ink = if enabled {
+                    ink.alpha(share).over(palette.muted)
+                } else {
+                    ink
+                };
                 text::draw(canvas, &text, font, whole, ONE_LINE | DT_CENTER, ink);
                 if ring {
                     self.ring(canvas, inside, near, palette);
@@ -1065,31 +1183,44 @@ impl Inner {
                 }
             }
             Kind::Tab => {
-                let on = self.checked.get();
+                let here = |[x, y, w, h]: [f64; 4]| [x0 + x, y0 + y, w, h];
+                let whole = here(self.bed(size));
+                let h = whole[3];
+                let (mark, share) = self.mark(window, size);
                 let radius = 10.0 * scale;
-                let ink = if on {
-                    canvas.fill_round(whole, radius, palette.accent);
-                    palette.on_accent
-                } else {
-                    if over || down {
-                        let shade = palette.text.alpha(if down { 0.12 } else { 0.07 });
-                        canvas.fill_round(whole, radius, shade);
-                    }
-                    palette.muted
-                };
+                if !self.checked.get() && (over || down) {
+                    let shade = palette.text.alpha(if down { 0.12 } else { 0.07 });
+                    canvas.fill_round(whole, radius, shade);
+                }
                 let sign = *self.sign.borrow();
                 let left = if sign == Sign::None { 14.0 } else { 36.0 } * scale;
                 let place = [x0 + 10.0 * scale, y0 + scale, 17.0 * scale, h];
-                match sign {
-                    Sign::None => {}
-                    Sign::Letter(sign) => {
-                        let signs = Font::signs(15.0 * scale);
-                        text::draw(canvas, sign, signs, place, ONE_LINE | DT_CENTER, ink);
-                    }
-                    Sign::Pet => little_pet(canvas, place, scale, ink),
-                }
                 let room = [x0 + left, y0, w - left - 6.0 * scale, h];
-                text::draw(canvas, &text, font, room, ONE_LINE, ink);
+                let write = |canvas: &mut Canvas, ink: Colour| {
+                    match sign {
+                        Sign::None => {}
+                        Sign::Letter(sign) => {
+                            let signs = Font::signs(15.0 * scale);
+                            text::draw(canvas, sign, signs, place, ONE_LINE | DT_CENTER, ink);
+                        }
+                        Sign::Pet => little_pet(canvas, place, scale, ink),
+                    }
+                    text::draw(canvas, &text, font, room, ONE_LINE, ink);
+                };
+                let mark = here(mark);
+                if share < 1.0 {
+                    write(canvas, palette.muted);
+                }
+                // Also where it only passes the room between two tabs.
+                if share > 0.0 || self.group.borrow().is_some() {
+                    canvas.fill_round(mark, radius, palette.accent);
+                }
+                // Each part of the words is read against what is behind it.
+                if share > 0.0 {
+                    canvas.within([mark[1], mark[1] + mark[3]], |canvas| {
+                        write(canvas, palette.on_accent);
+                    });
+                }
                 if ring {
                     self.ring(canvas, whole, radius, palette);
                 }
@@ -1153,18 +1284,18 @@ impl Inner {
                 }
             }
             Kind::Switch => {
-                let on = self.checked.get();
+                let at = self.knob();
                 let inset = 2.0 * scale;
                 let track = [x0 + inset, y0 + inset, w - 2.0 * inset, h - 2.0 * inset];
                 let [tx, ty, tw, th] = track;
                 let radius = th / 2.0;
-                let fill = if on { palette.accent } else { palette.off };
+                let fill = palette.accent.alpha(at).over(palette.off);
                 let behind = self.back.get().colour(palette);
                 let strong = if enabled { 1.0 } else { 0.45 };
                 canvas.fill_round(track, radius, fill.alpha(strong).over(behind));
                 let gap = 3.0 * scale;
                 let [wide, tall] = [tw * 0.58, th - 2.0 * gap];
-                let x = if on { tx + tw - gap - wide } else { tx + gap };
+                let x = tx + gap + (tw - 2.0 * gap - wide) * at;
                 let below = [x, ty + gap + scale, wide, tall];
                 canvas.fill_round(below, tall / 2.0, Colour::BLACK.alpha(0.16 * strong));
                 let knob = Colour::WHITE.alpha(if enabled { 1.0 } else { 0.7 });
@@ -1188,7 +1319,7 @@ impl Inner {
             }
             Kind::Slider([least, most, _]) => {
                 let knob = KNOB * scale;
-                let share = (self.value.get() - least) / (most - least).max(1e-9);
+                let share = (self.shown() - least) / (most - least).max(1e-9);
                 let (left, room) = (x0 + knob, w - 2.0 * knob);
                 let middle = y0 + h / 2.0;
                 let thick = 4.0 * scale;
@@ -1224,6 +1355,138 @@ impl Inner {
     }
 }
 
+/// A few controls side by side of which one is picked, while what is behind it slides from one to
+/// another. Each draws the part that passes it, all from the same place.
+struct Group {
+    all: Vec<Control>,
+    /// Counted in controls: 1.5 is half way from the second to the third.
+    slide: Cell<Slide>,
+    at: Cell<f64>,
+    clock: RefCell<Option<FrameClock>>,
+}
+
+impl Group {
+    fn start(all: &[Control], slide: Slide) {
+        if !all.first().is_some_and(|it| moves(it.window)) {
+            return;
+        }
+        let group = Rc::new(Self {
+            all: all.to_vec(),
+            slide: Cell::new(slide),
+            at: Cell::new(slide.at(now())),
+            clock: RefCell::default(),
+        });
+        let own = Rc::downgrade(&group);
+        let clock = FrameClock::new(frame_time(), move || {
+            if let Some(group) = own.upgrade() {
+                group.step();
+            }
+        });
+        clock.start();
+        group.clock.replace(Some(clock));
+        for inner in all.iter().filter_map(|it| it.inner.upgrade()) {
+            inner.group.replace(Some(group.clone()));
+        }
+        group.redraw(group.at.get());
+    }
+
+    fn step(&self) {
+        let now = now();
+        let before = self.at.get();
+        if let Some(slide) = self.slide.get().next(now) {
+            self.slide.set(slide);
+            self.at.set(slide.at(now));
+        } else {
+            self.at.set(self.slide.get().to);
+            self.clock.take();
+            leave(&self.all);
+        }
+        self.redraw(before);
+        self.redraw(self.at.get());
+    }
+
+    /// Those it touches when it is here.
+    fn redraw(&self, at: f64) {
+        let [first, last] = [at.floor(), at.ceil()].map(|n| n as usize);
+        let touched = self.all.iter().take(last + 1).skip(first);
+        touched.for_each(Control::redraw);
+    }
+
+    /// Where it is now, in the pixels of the parent.
+    fn place(&self) -> Option<[f64; 4]> {
+        let of = |at: f64| {
+            let inner = self.all.get(at as usize)?.inner.upgrade()?;
+            let [x, y, w, h] = inner.frame.get().map(f64::from);
+            let [left, top, wide, tall] = inner.bed([w, h]);
+            Some([x + left, y + top, wide, tall])
+        };
+        let at = self.at.get();
+        let (from, to) = (of(at.floor())?, of(at.ceil())?);
+        Some([0, 1, 2, 3].map(|n| from[n] + (to[n] - from[n]) * at.fract()))
+    }
+
+    /// The same, seen from the corner of one of them.
+    fn mark(&self, window: HWND) -> Option<[f64; 4]> {
+        let one = self.all.iter().find(|it| it.window == window)?;
+        let [left, top, ..] = one.inner.upgrade()?.frame.get().map(f64::from);
+        let [x, y, w, h] = self.place()?;
+        Some([x - left, y - top, w, h])
+    }
+}
+
+/// None of these is on the way any more.
+fn leave(all: &[Control]) {
+    for inner in all.iter().filter_map(|it| it.inner.upgrade()) {
+        inner.group.take();
+    }
+}
+
+/// Where what is behind the picked one of these is, and its way if it is on one.
+fn picked_at(all: &[Control]) -> Option<(f64, Option<Slide>)> {
+    let first = all.first()?.inner.upgrade()?;
+    if let Some(group) = &*first.group.borrow() {
+        return Some((group.at.get(), Some(group.slide.get())));
+    }
+    let picked = all.iter().position(Control::is_checked)?;
+    Some((picked as f64, None))
+}
+
+/// Picks one of these, or none. What is behind it slides there from the one before.
+pub(super) fn pick(all: &[Control], picked: Option<usize>) {
+    if all.iter().position(Control::is_checked) == picked {
+        return;
+    }
+    let from = picked_at(all);
+    for (at, one) in all.iter().enumerate() {
+        one.set_checked(picked == Some(at));
+    }
+    leave(all);
+    if let (Some((from, _)), Some(to)) = (from, picked) {
+        Group::start(all, Slide::new(from, to as f64));
+    }
+}
+
+/// These take the place of others that go, with what is behind the picked one where it was.
+pub(super) fn go_on_from(all: &[Control], old: &[Control]) {
+    let to = all.iter().position(Control::is_checked);
+    let (Some(to), Some((from, slide))) = (to.map(|to| to as f64), picked_at(old)) else {
+        return;
+    };
+    match slide {
+        Some(slide) if slide.to == to => Group::start(all, slide),
+        _ if from != to => Group::start(all, Slide::new(from, to)),
+        _ => {}
+    }
+}
+
+/// Whether what changes in this window goes there bit by bit.
+fn moves(window: HWND) -> bool {
+    // SAFETY: a question about our own window.
+    enters() && unsafe { IsWindowVisible(window) != 0 }
+}
+
+/// Between two tabs, in points. It belongs to the one above.
+const TAB_GAP: f64 = 1.0;
 /// Half the width of a slider's knob.
 const KNOB: f64 = 9.0;
 /// Around the words of a choice: at the left with its mark, at the right, above and below.

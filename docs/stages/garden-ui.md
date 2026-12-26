@@ -55,6 +55,13 @@ for: the buttons of the window are at the top right.
 - **A bubble is two windows**: a layered one with the round card and its shadow, and one with the
   system's controls over it. The pet on top is a third, and lets clicks through.
 - **Moves** (`motion.rs`, `Coming` in `screen.rs`) follow the same switches of the Performance tab.
+- **Controls that slide** take 0.25 s, the time and curve Core Animation uses by default, as the
+  program draws them (`Slide` in `motion.rs`): the knob of a switch with its colour, what is behind
+  the picked tab or side by side choice (`Group` in `kit.rs`), and the knob of a slider that is
+  clicked or moved by the keyboard. A slider that is dragged stays under the mouse. They stand still
+  with *Screens coming in* off or with the system's animations off. The times were not compared with
+  a real Mac. A move costs 5 to 7 ms of processor, a change of tab 28 with its page, and nothing at
+  rest.
 - The page has a scroll bar of ours. A choice of two or three short words shows side by side.
 - Letters are Segoe UI, as no font is added. The pictures use a rounder one.
 - Debug builds take `CLAWD_LOOK=light` or `dark`, to look at both without changing the system.

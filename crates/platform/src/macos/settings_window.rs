@@ -18,7 +18,7 @@ use super::hot_keys::accelerator_of;
 use super::motion::{layer_of, rise, slide};
 use super::squares::SquaresView;
 use super::{from_appkit, to_appkit};
-use crate::screens::{page_shape as shape, read_number, written};
+use crate::screens::{FOLD_INDENT, Fold, page_shape as shape, read_number, written};
 pub use crate::{Change, Input, Page, PageRow, PageSection, SettingsEvent};
 use crate::{Motion, Portrait, Rect, Scene, motion};
 use objc2::rc::{Retained, Weak};
@@ -82,6 +82,8 @@ struct RowView {
     row: PageRow,
     label: Option<Retained<NSTextField>>,
     description: Option<Retained<NSTextField>>,
+    /// The arrow that opens and closes the rows that are part of it.
+    fold: Option<Retained<NSButton>>,
     /// The control, or what holds its parts.
     control: Retained<NSView>,
     widget: Widget,
@@ -193,7 +195,14 @@ impl Column {
                 if let Some(line) = at.checked_sub(1).and_then(|at| section.lines.get(at)) {
                     put(line, left + PADDING, y, inner - 2.0 * PADDING, 1.0);
                 }
-                y += row.lay_out(left + PADDING, y, inner - 2.0 * PADDING);
+                let inside = built.page.is_part(&row.row) || row.fold.is_some();
+                let indent = if inside { FOLD_INDENT } else { 0.0 };
+                let (x, wide) = (left + PADDING + indent, inner - 2.0 * PADDING - indent);
+                let height = row.lay_out(x, y, wide);
+                if let Some(fold) = &row.fold {
+                    put(fold, left + PADDING - 4.0, y, 24.0, height);
+                }
+                y += height;
             }
             put(&section.card, left, top, inner, y - top);
             y += GAP * 1.25;
@@ -886,6 +895,9 @@ impl Root {
                 for words in [&row.label, &row.description].into_iter().flatten() {
                     rise(words, far, late);
                 }
+                if let Some(fold) = &row.fold {
+                    rise(fold, far, late);
+                }
                 rise(&row.control, far, late);
             }
         }
@@ -920,6 +932,19 @@ define_class!(
         fn flip(&self, sender: &NSSwitch) {
             let on = sender.state() == NSControlStateValueOn;
             self.changed(sender.tag(), Change::Flag(on));
+        }
+
+        #[unsafe(method(fold:))]
+        fn fold(&self, sender: &NSButton) {
+            let open = {
+                let built = self.ivars().column.ivars().built.borrow();
+                let row = usize::try_from(sender.tag()).ok();
+                let row = row.and_then(|at| built.rows.get(at));
+                row.and_then(|row| built.page.fold(&row.row)).map(|fold| fold.open)
+            };
+            if let Some(open) = open {
+                self.changed(sender.tag(), Change::Fold(!open));
+            }
         }
 
         #[unsafe(method(pick:))]
@@ -1245,6 +1270,30 @@ impl Controller {
         holder
     }
 
+    /// The arrow before a row's words.
+    fn arrow(&self, fold: &Fold, at: usize) -> Retained<NSButton> {
+        let button = NSButton::new(self.mtm());
+        let sign = if fold.open {
+            "chevron.down"
+        } else {
+            "chevron.right"
+        };
+        let sign = NSString::from_str(sign);
+        let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(&sign, None);
+        button.setTitle(&NSString::new());
+        button.setImage(image.as_deref());
+        button.setBordered(false);
+        let colour = if fold.open {
+            shade(|g| g.accent)
+        } else {
+            shade(|g| g.muted)
+        };
+        button.setContentTintColor(Some(&colour));
+        button.setAccessibilityLabel(Some(&NSString::from_str(&fold.name)));
+        self.wire(&button, sel!(fold:), at);
+        button
+    }
+
     fn row_view(&self, row: &PageRow, at: usize, look: Look, scale: f64) -> RowView {
         let mtm = self.mtm();
         let font = NSFont::systemFontOfSize(13.0 * scale);
@@ -1430,6 +1479,7 @@ impl Controller {
             row: row.clone(),
             label: title,
             description,
+            fold: None,
             control,
             widget,
         };
@@ -1478,7 +1528,9 @@ impl Controller {
             });
             for row in &section.rows {
                 let at = built.rows.len();
-                built.rows.push(self.row_view(row, at, Look::Plain, scale));
+                let mut view = self.row_view(row, at, Look::Plain, scale);
+                view.fold = page.fold(row).map(|fold| self.arrow(fold, at));
+                built.rows.push(view);
             }
         }
         let steps = &page.steps;
@@ -1710,6 +1762,9 @@ impl SettingsWindow {
             if let Some(description) = &row.description {
                 column.addSubview(description);
             }
+            if let Some(fold) = &row.fold {
+                column.addSubview(fold);
+            }
             let is_step = page.steps.rows().any(|step| step.id == row.row.id);
             if is_step {
                 self.root.addSubview(&row.control);
@@ -1833,7 +1888,10 @@ impl SettingsWindow {
         let view = responder.downcast::<NSView>().ok()?;
         let built = self.controller.ivars().column.ivars().built.borrow();
         (built.rows.iter())
-            .find(|row| view.isDescendantOf(&row.control))
+            .find(|row| {
+                let on_fold = (row.fold.as_ref()).is_some_and(|it| view.isDescendantOf(it));
+                on_fold || view.isDescendantOf(&row.control)
+            })
             .map(|row| row.row.id)
     }
 
@@ -1901,10 +1959,13 @@ impl SettingsWindow {
             Send(Retained<NSControl>),
         }
         let todo = self.with_row(id, |row| {
+            let control = |view: &NSControl| view.retain();
+            if let (Some(fold), Change::Fold(_)) = (&row.fold, change) {
+                return Some(Do::Click(control(fold)));
+            }
             if !row.row.enabled {
                 return None;
             }
-            let control = |view: &NSControl| view.retain();
             match (&row.widget, change) {
                 (Widget::Switch(switch), Change::Flag(on)) => {
                     let is_on = switch.state() == NSControlStateValueOn;

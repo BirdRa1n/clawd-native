@@ -128,6 +128,8 @@ pub struct App {
     dragging: Cell<bool>,
     /// A pet let go of in the air falls.
     gravity: Cell<bool>,
+    /// In Settings, what is part of gravity shows.
+    gravity_open: Cell<bool>,
     sizing: Cell<Sizing>,
     on_top: Cell<bool>,
     fullscreen: Cell<FullscreenHide>,
@@ -383,6 +385,7 @@ impl App {
                 picker: RefCell::default(),
                 dragging: Cell::new(false),
                 gravity: Cell::new(false),
+                gravity_open: Cell::new(false),
                 sizing: Cell::new(sizing),
                 on_top: Cell::new(true),
                 fullscreen: Cell::new(FullscreenHide::new(false, true)),
@@ -887,7 +890,10 @@ impl App {
             }
         }
         if let Touch::DragEnd(throw) = touch {
-            self.drop_into_mini();
+            // Thrown at the display beside, it goes there instead of hiding at the edge.
+            if !self.leaves_display(throw) {
+                self.drop_into_mini();
+            }
             if !self.mini.borrow().is_on() {
                 // It may have been dragged onto a display of another size.
                 self.fit_side();
@@ -1121,6 +1127,7 @@ impl App {
                 mini: (app.mini_allowed()).map(|_| app.mini.borrow().is_on()),
                 roams: app.roam.borrow().is_on(),
                 gravity: app.gravity.get(),
+                throws_across: app.settings.borrow().throws_across(),
                 size: app.sizing.get().share(),
                 keep_size: app.sizing.get().keeps(),
                 displays: bounds.iter().map(|b| [b.w, b.h]).collect(),
@@ -1178,6 +1185,7 @@ impl App {
                 Some(Action::Roam(on)) => app.set_roams(on),
                 Some(Action::ChooseArea) => app.choose_area(),
                 Some(Action::Gravity(on)) => app.set_gravity(on),
+                Some(Action::ThrowAcross(on)) => report(app.set_throws_across(on)),
                 Some(Action::Size(percent)) => {
                     app.change_size(|sizing, work| sizing.set_share(f64::from(percent), work));
                 }
@@ -2049,10 +2057,35 @@ impl App {
             // A pet left in the air drops at once.
             self.start_fall(None);
         } else if self.pet.is_falling() {
-            // It stays where it is.
+            // It stays where it is, but not between two displays.
             self.pet.stop_moving();
+            self.pet.keep_on_screen();
         }
         self.refresh(None, self.now());
+    }
+
+    /// For the next throw; one in the air ends as it began.
+    fn set_throws_across(&self, on: bool) -> io::Result<()> {
+        self.settings.borrow_mut().set_throws_across(on)
+    }
+
+    /// Whether this throw goes on into other displays.
+    fn crosses(&self, throw: Option<[f64; 2]>) -> bool {
+        throw.is_some() && self.gravity.get() && self.settings.borrow().throws_across()
+    }
+
+    /// It crosses, and a display touches the side it is thrown at.
+    fn leaves_display(&self, throw: Option<[f64; 2]>) -> bool {
+        let (Some([vx, _]), Some(here)) = (throw, self.pet_screen()) else {
+            return false;
+        };
+        let [x, _, w, _] = here.bounds;
+        self.crosses(throw)
+            && self.screens().iter().any(|screen| {
+                let [sx, _, sw, _] = screen.bounds;
+                let gap = if vx > 0.0 { sx - (x + w) } else { sx + sw - x };
+                gap.abs() <= 1.0
+            })
     }
 
     /// With gravity on, drops the pet to the floor below it, or throws it with this speed.
@@ -2075,10 +2108,14 @@ impl App {
         }
         let turns = !self.asleep.get();
         let weak = self.this.clone();
+        let across = (self.crosses(throw)).then(|| self.pet.throw_rooms());
         self.pet.fall(
-            |at, now| match throw {
-                Some(speed) => Fall::throw(at, speed, floor, Some(walls), now),
-                None => Fall::drop(at, floor, now),
+            |at, now| match (throw, across) {
+                (Some(speed), Some((rooms, body))) => {
+                    Fall::throw_across(at, speed, rooms, body, now)
+                }
+                (Some(speed), None) => Fall::throw(at, speed, floor, Some(walls), now),
+                (None, _) => Fall::drop(at, floor, now),
             },
             turns,
             move |landed| {
@@ -2096,6 +2133,12 @@ impl App {
             self.reactions.borrow_mut().drag_end(now);
         }
         if let Some(intensity) = landed {
+            // It may have landed on a display of another size.
+            // Then it has the size for it, and the feet may be higher.
+            if self.fit_side() && self.start_fall(None) {
+                return self.refresh(None, now);
+            }
+            self.look_for_fullscreen();
             if !self.asleep.get() {
                 self.pet.squash(intensity);
             }

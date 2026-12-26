@@ -40,7 +40,8 @@ Themes never run code. A drawing that carries a script becomes a still picture, 
 | Option | What it does |
 |---|---|
 | **Free roam** | The pet walks by itself when idle. *Choose Roam Area…* limits where |
-| **Gravity** | Dropped in mid-air, it falls to the floor of the display |
+| **Gravity** | Dropped in mid-air, it falls to the floor of the display. Let go of while moving fast, it is thrown |
+| **Throw across displays** | Inside *Gravity*, which must be on: click its row to open it. Off at first. A thrown pet goes on into the next display, as your system arranges them, instead of hitting the side. Aimed down, it also goes to the display below |
 | **Idle activities** | Now and then it plays another animation while nothing is running |
 | **Keep size across displays** | It does not change size when it moves to another display |
 

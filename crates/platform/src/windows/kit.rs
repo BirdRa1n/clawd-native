@@ -57,6 +57,10 @@ pub(super) enum Kind {
     Switch,
     /// Opens a menu of choices.
     Choice,
+    /// An arrow at the left of the room it takes, which goes behind the words of a row.
+    Fold {
+        open: bool,
+    },
     /// From the first to the second, in steps.
     Slider([f64; 3]),
     /// One line to type in, or many.
@@ -248,9 +252,12 @@ impl Control {
     pub fn new(parent: HWND, kind: Kind, back: Back, text: &str) -> Self {
         let (class, style) = match kind {
             Kind::Label(_) | Kind::Plate(_) | Kind::Drawing => ("STATIC", SS_NOPREFIX | SS_NOTIFY),
-            Kind::Button { .. } | Kind::Bare | Kind::Quiet | Kind::Link | Kind::Choice => {
-                ("BUTTON", BS_PUSHBUTTON as u32 | WS_TABSTOP)
-            }
+            Kind::Button { .. }
+            | Kind::Bare
+            | Kind::Quiet
+            | Kind::Link
+            | Kind::Choice
+            | Kind::Fold { .. } => ("BUTTON", BS_PUSHBUTTON as u32 | WS_TABSTOP),
             Kind::Check | Kind::Switch => ("BUTTON", BS_CHECKBOX as u32 | WS_TABSTOP),
             Kind::Radio | Kind::Tab | Kind::Clear | Kind::Segment { .. } => {
                 ("BUTTON", BS_RADIOBUTTON as u32 | WS_TABSTOP)
@@ -1062,6 +1069,28 @@ impl Inner {
                 text::draw(canvas, &text, font, whole, ONE_LINE | DT_CENTER, ink);
                 if ring {
                     self.ring(canvas, whole, 6.0 * scale, palette);
+                }
+            }
+            Kind::Fold { open } => {
+                let ink = match (open, over) {
+                    (true, _) => palette.accent,
+                    (false, true) => palette.text,
+                    (false, false) => palette.muted,
+                };
+                let sign = if open { "\u{E70D}" } else { "\u{E76C}" };
+                let times = scale * self.size.get();
+                let arrow = [x0 + 14.0 * scale, y0, 16.0 * scale, h];
+                let font = Font::signs(11.0 * times);
+                text::draw(canvas, sign, font, arrow, ONE_LINE | DT_CENTER, ink);
+                if ring {
+                    let around = [arrow[0] - 4.0 * scale, y0 + h / 2.0 - 12.0 * scale];
+                    let side = 24.0 * scale;
+                    self.ring(
+                        canvas,
+                        [around[0], around[1], side, side],
+                        6.0 * scale,
+                        palette,
+                    );
                 }
             }
             Kind::Tab => {

@@ -76,7 +76,7 @@ pub(crate) use process::system_value;
 pub use process::{ExitMonitor, read_process};
 pub use quota_ring::{QuotaRing, RingArc, RingCoin, RingPaint};
 pub use settings_window::{
-    Change, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
+    Change, Fold, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
 };
 pub use squares::{Square, Squares};
 pub use status_item::StatusItem;

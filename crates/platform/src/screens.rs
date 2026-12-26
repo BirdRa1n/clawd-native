@@ -360,6 +360,10 @@ pub struct Page {
     pub title: String,
     pub subtitle: String,
     pub sections: Vec<PageSection>,
+    /// Rows that open and close, to show or hide those that are part of them.
+    pub folds: Vec<Fold>,
+    /// The rows, by id, that are part of an open one above them. They are further in.
+    pub parts: Vec<usize>,
     /// Over the page of a guide.
     pub scene: Option<Scene>,
     /// Under the page of a guide.
@@ -388,7 +392,29 @@ impl Steps {
     }
 }
 
+/// A row with an arrow before its words, which reports [`Change::Fold`]. Whoever made the page
+/// leaves the parts out while it is closed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fold {
+    /// The row's id.
+    pub row: usize,
+    pub open: bool,
+    /// What a screen reader says of the arrow.
+    pub name: String,
+}
+
+/// How much further in the words of a [`Fold`] and of its parts are.
+pub(crate) const FOLD_INDENT: f64 = 28.0;
+
 impl Page {
+    pub(crate) fn is_part(&self, row: &PageRow) -> bool {
+        self.parts.contains(&row.id)
+    }
+
+    pub(crate) fn fold(&self, row: &PageRow) -> Option<&Fold> {
+        self.folds.iter().find(|fold| fold.row == row.id)
+    }
+
     /// Every row, those of the steps last.
     pub fn rows(&self) -> impl Iterator<Item = &PageRow> {
         (self.sections.iter().flat_map(|section| &section.rows)).chain(self.steps.rows())
@@ -477,6 +503,8 @@ pub enum Change {
     /// Typed; for a secret, empty removes it.
     Text(String),
     Press,
+    /// The arrow of a [`Fold`]: open it, or close it.
+    Fold(bool),
 }
 
 #[derive(Clone, Debug, PartialEq)]

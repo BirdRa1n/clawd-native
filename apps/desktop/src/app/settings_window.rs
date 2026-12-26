@@ -13,7 +13,7 @@ use ::channels::hub::Channel;
 use agents::claude::{self, StatusLine};
 use platform::Rect;
 use platform::native::{
-    Change, Confirm, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
+    Change, Confirm, Fold, Input, Page, PageRow, PageSection, SettingsEvent, SettingsWindow,
     bundle_resources, edit_menu, opens_at_login, set_opens_at_login, show_in_dock,
 };
 use serde_json::{Map, Value, json};
@@ -38,6 +38,8 @@ pub(super) enum Target {
     RecapAgent,
     /// A row about what shows beside the pet, or about an account with a key.
     Quota(super::quota_rows::QuotaRow),
+    /// Whether a throw goes on into the next display.
+    ThrowAcross,
     /// How much teasing the pet takes.
     Patience,
     /// A row about what moves.
@@ -263,6 +265,7 @@ impl App {
         let get = |key: &str| self.setting(key);
         let mut targets = Vec::new();
         let mut sections = Vec::new();
+        let (mut folds, mut parts) = (Vec::new(), Vec::new());
         let agents = tab.id == "agents";
         let shown_agent = self.shown_agent();
         for (at, section) in tab.sections.iter().enumerate() {
@@ -294,6 +297,38 @@ impl App {
                     enabled: works && row.enabled(&get),
                 });
                 targets.push(Target::Control(&row.control));
+                // Part of gravity, and not one of the original's settings.
+                if row.label == "rowGravity" {
+                    let open = self.gravity_open.get();
+                    let name = if open {
+                        "ownGravityClose"
+                    } else {
+                        "ownGravityOpen"
+                    };
+                    folds.push(Fold {
+                        row: targets.len() - 1,
+                        open,
+                        name: say(lang, name),
+                    });
+                    if !open {
+                        continue;
+                    }
+                    let falls = self.gravity.get();
+                    let about = if falls {
+                        "ownThrowAcrossDesc"
+                    } else {
+                        "ownThrowAcrossOff"
+                    };
+                    parts.push(targets.len());
+                    rows.push(PageRow {
+                        id: targets.len(),
+                        label: say(lang, "ownThrowAcross"),
+                        description: say(lang, about),
+                        input: Input::Switch(self.settings.borrow().throws_across()),
+                        enabled: falls,
+                    });
+                    targets.push(Target::ThrowAcross);
+                }
             }
             if !rows.is_empty() {
                 sections.push(PageSection {
@@ -342,6 +377,8 @@ impl App {
             title: say(lang, tab.title),
             subtitle: tab.subtitle.map_or(String::new(), |key| say(lang, key)),
             sections,
+            folds,
+            parts,
             ..Page::default()
         }
     }
@@ -556,6 +593,11 @@ impl App {
                 });
             }
             SettingsEvent::Changed { row, change } => {
+                // Gravity is the only row that opens.
+                if let Change::Fold(open) = change {
+                    self.gravity_open.set(open);
+                    return self.refresh_settings();
+                }
                 enum Todo {
                     Control(&'static Control),
                     Revoke(String),
@@ -566,6 +608,7 @@ impl App {
                     Pet(super::companions::PetRow),
                     Program(super::programs::ProgramRow),
                     Performance(super::performance::PerformanceRow),
+                    ThrowAcross,
                     Patience,
                     Update,
                 }
@@ -587,6 +630,7 @@ impl App {
                         return self.refresh_settings();
                     }
                     Some(Target::Revoke(id)) => Todo::Revoke(id.clone()),
+                    Some(Target::ThrowAcross) => Todo::ThrowAcross,
                     Some(Target::Patience) => Todo::Patience,
                     Some(Target::Theme(row)) => Todo::Theme(*row),
                     Some(Target::Pet(row)) => Todo::Pet(row.clone()),
@@ -600,6 +644,11 @@ impl App {
                 };
                 match todo {
                     Todo::Control(control) => self.control_changed(control, change),
+                    Todo::ThrowAcross => {
+                        if let Change::Flag(on) = change {
+                            self.explain_unsaved(self.set_throws_across(on));
+                        }
+                    }
                     Todo::Patience => self.patience_changed(change),
                     Todo::Theme(row) => self.theme_row_changed(row, change),
                     Todo::Pet(row) => self.pet_row_changed(row, change),
@@ -637,7 +686,7 @@ impl App {
             (_, Change::Amount(amount)) => Shown::Amount(amount),
             (_, Change::Keys(keys)) => Shown::Keys(keys),
             (_, Change::Text(text)) => Shown::Text(text),
-            (_, Change::Press | Change::Listening(_)) => return,
+            (_, Change::Press | Change::Listening(_) | Change::Fold(_)) => return,
         };
         for (key, value) in control.changes(&shown, &|key| self.setting(key)) {
             self.change_setting(key, value);

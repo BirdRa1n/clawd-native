@@ -455,6 +455,34 @@ pub fn settings(mtm: MainThreadMarker) {
         [changed(14, Change::Keys(String::new()))]
     );
 
+    // A row that opens says so, also when its own control is off, and keeps that control.
+    let mut folded = page.clone();
+    folded.sections[0].rows[0].enabled = false;
+    let height = |open: bool| {
+        let mut page = folded.clone();
+        page.folds = vec![Fold {
+            row: 10,
+            open,
+            name: "Options of Sound".into(),
+        }];
+        if open {
+            let part = PageRow {
+                id: 19,
+                ..page.sections[0].rows[0].clone()
+            };
+            page.sections[0].rows.insert(1, part);
+            page.parts = vec![19];
+        }
+        window.show_page(0, &page, 1.0);
+        assert_eq!(window.read_aloud(10), Some(("Sound".into(), false)));
+        assert!(window.act(10, &Change::Fold(!open)));
+        assert_eq!(seen.take(), [changed(10, Change::Fold(!open))]);
+        window.page_height()
+    };
+    assert!(height(true) > height(false) + 20.0);
+    window.show_page(0, &page, 1.0);
+    assert!(!window.act(10, &Change::Fold(true)), "nothing to open");
+
     // Rows come and go, and what cannot be changed is not.
     let mut other = page.clone();
     other.sections[0].rows.remove(1);
@@ -523,6 +551,8 @@ pub fn guide(mtm: MainThreadMarker) {
     let page = |step: usize| Page {
         title: steps[step].clone(),
         subtitle: "What this step is for".into(),
+        folds: vec![],
+        parts: vec![],
         sections: vec![PageSection {
             title: String::new(),
             rows: vec![PageRow {

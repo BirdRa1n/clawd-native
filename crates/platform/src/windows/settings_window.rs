@@ -11,7 +11,7 @@ use super::screen::{BAR, Mark, Said, Screen, put};
 use super::squares::SquaresView;
 use super::text::{BOLD, HEAVY, REGULAR, SEMIBOLD};
 use super::{accelerator_of, work_areas};
-use crate::screens::{page_shape, read_number, written};
+use crate::screens::{FOLD_INDENT, Fold, page_shape, read_number, written};
 use crate::{Change, Input, Page, PageRow, Portrait, Rect, Scene, SettingsEvent};
 use resvg::{tiny_skia, usvg};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -83,6 +83,8 @@ struct RowView {
     row: PageRow,
     label: Option<Control>,
     description: Option<Control>,
+    /// Opens and closes the rows that are part of it. Behind its words.
+    fold: Option<Control>,
     widget: Widget,
 }
 
@@ -368,6 +370,7 @@ impl RowView {
         let mut all = self.controls();
         all.extend(&self.label);
         all.extend(&self.description);
+        all.extend(&self.fold);
         match &self.widget {
             Widget::Slider(_, words) | Widget::Number(_, words) | Widget::Note(words) => {
                 all.push(words);
@@ -464,6 +467,12 @@ impl Shared {
 
     fn input(&self, at: usize) -> Option<Input> {
         Some(self.built.borrow().rows.get(at)?.row.input.clone())
+    }
+
+    fn fold(&self, at: usize, event: Event, open: bool) {
+        if event == Event::Press {
+            self.changed(at, Change::Fold(open));
+        }
     }
 
     fn flip(&self, at: usize) {
@@ -743,7 +752,10 @@ impl Shared {
     /// The place of the row whose control has the keyboard.
     fn focused_place(&self) -> Option<usize> {
         let built = self.built.borrow();
-        let has = |row: &RowView| row.controls().into_iter().any(Control::has_focus);
+        let has = |row: &RowView| {
+            let all = row.controls().into_iter().chain(&row.fold);
+            all.into_iter().any(Control::has_focus)
+        };
         built.rows.iter().position(has)
     }
 
@@ -899,6 +911,7 @@ impl Built {
             let (top, first) = (y, marks.len());
             for at in 0..section.rows {
                 let Some(row) = rows.next() else { break };
+                let part = self.page.is_part(&row.row);
                 if at > 0 {
                     marks.push(Mark::Line(Rect {
                         x: left,
@@ -907,7 +920,17 @@ impl Built {
                         h: 1.0,
                     }));
                 }
-                y += row.lay_out(fit, left + ACROSS, y, inner - 2.0 * ACROSS);
+                let inside = part || row.fold.is_some();
+                let indent = if inside { FOLD_INDENT } else { 0.0 };
+                let (x, wide) = (left + ACROSS + indent, inner - 2.0 * ACROSS - indent);
+                let height = row.lay_out(fit, x, y, wide);
+                if let Some(fold) = &row.fold {
+                    // All of the row but its own control.
+                    let beside: f64 = row.parts(fit).iter().map(|(_, [w, _])| w).sum();
+                    let room = inner - ACROSS - beside - GAP / 2.0;
+                    fit.put(fold, left, y + 1.0, room, height - 1.0);
+                }
+                y += height;
             }
             let card = Rect {
                 x: left,
@@ -952,6 +975,7 @@ fn row_view(
     at: usize,
     size: f64,
     step: Option<Kind>,
+    fold: Option<&Fold>,
 ) -> RowView {
     // A button that says what its row says needs no label.
     let bare = step.is_some() || matches!(&row.input, Input::Button(title) if *title == row.label);
@@ -968,6 +992,17 @@ fn row_view(
             }
         })
     };
+    // Made after the words, so it is behind them: a click on those is one on it.
+    let fold = fold.map(|fold| {
+        let react = if fold.open {
+            |shared: &Shared, at, event| shared.fold(at, event, false)
+        } else {
+            |shared: &Shared, at, event| shared.fold(at, event, true)
+        };
+        let arrow = control(Kind::Fold { open: fold.open }, "", react);
+        arrow.set_name(&fold.name);
+        arrow
+    });
     let named = |control: Control| {
         control.set_name(&row.label);
         control
@@ -1120,6 +1155,7 @@ fn row_view(
         row: row.clone(),
         label: title,
         description,
+        fold,
         widget,
     };
     view.update(row);
@@ -1149,7 +1185,7 @@ fn build(own: &Weak<Shared>, screen: &Screen, page: &Page, size: f64) -> Built {
         let title = (!section.title.is_empty()).then(|| label(SECTION, &section.title));
         for row in &section.rows {
             let at = built.rows.len();
-            (built.rows).push(row_view(own, window, row, at, size, None));
+            (built.rows).push(row_view(own, window, row, at, size, None, page.fold(row)));
         }
         built.sections.push(SectionView {
             title,
@@ -1165,7 +1201,7 @@ fn build(own: &Weak<Shared>, screen: &Screen, page: &Page, size: f64) -> Built {
     for (row, look) in looks {
         if let Some(row) = row {
             let at = built.rows.len();
-            let view = row_view(own, screen.window(), row, at, size, Some(look));
+            let view = row_view(own, screen.window(), row, at, size, Some(look), None);
             built.rows.push(view);
         }
     }
@@ -1300,6 +1336,10 @@ impl SettingsWindow {
             return;
         }
         let focused = if same_tab { self.focused_row() } else { None };
+        let on_fold = focused.is_some_and(|id| {
+            let has = |row: &RowView| row.fold.as_ref().is_some_and(Control::has_focus);
+            self.with_row(id, has) == Some(true)
+        });
         // Ending an edit reports it, which reads the old page: before it goes.
         shared.listen(None);
         if shared
@@ -1351,7 +1391,8 @@ impl SettingsWindow {
         }
         if let Some(id) = focused {
             self.with_row(id, |row| {
-                if let Some(control) = row.controls().first() {
+                let fold = row.fold.as_ref().filter(|_| on_fold);
+                if let Some(control) = fold.or(row.controls().first().copied()) {
                     control.focus();
                 }
             });
@@ -1514,6 +1555,9 @@ impl SettingsWindow {
         };
         let Some(at) = at else { return false };
         let todo = self.with_row(id, |row| {
+            if let (Some(fold), Change::Fold(_)) = (&row.fold, change) {
+                return Some(Do::Press(fold.clone()));
+            }
             if !row.row.enabled {
                 return None;
             }

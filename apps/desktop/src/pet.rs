@@ -2,7 +2,8 @@ use crate::report;
 use crate::themes::Skin;
 use anim::{Clip, body_offset, eye_offset, rest_after_of, shadow};
 use clawd_core::{
-    DragSamples, Edge, Fall, FallStep, Mini, MiniState, Mover, Path, Shown, Side, State, Walls,
+    DragSamples, Edge, Fall, FallStep, Mini, MiniState, Mover, Path, Room, Shown, Side, State,
+    Walls,
 };
 use platform::native::MainThreadMarker;
 use platform::native::{
@@ -617,8 +618,12 @@ impl Pet {
     /// Where the pet lands on the display it is closest to, and the walls and the top a throw
     /// bounces off, in whole points.
     pub fn fall_room(&self) -> Option<(f64, Walls)> {
+        self.room_in(&self.areas())
+    }
+
+    fn room_in(&self, areas: &[Rect]) -> Option<(f64, Walls)> {
         let body = self.held_body(self.side());
-        let [min_x, max_x, min_y, max_y] = rest_range(self.window_at(), body, &self.areas())?;
+        let [min_x, max_x, min_y, max_y] = rest_range(self.window_at(), body, areas)?;
         let round = |n: f64| (n + 0.5).floor();
         let walls = Walls {
             min_x: round(min_x),
@@ -626,6 +631,23 @@ impl Pet {
             min_y: round(min_y),
         };
         Some((round(max_y), walls))
+    }
+
+    /// The same for every display, for a throw that goes from one to another, and the body in
+    /// the window.
+    pub fn throw_rooms(&self) -> (Vec<Room>, [f64; 4]) {
+        let each = screens(self.mtm).into_iter().zip(self.areas());
+        let rooms = each.filter_map(|((bounds, _), area)| {
+            let (floor_y, walls) = self.room_in(&[area])?;
+            let Rect { x, y, w, h } = bounds;
+            Some(Room {
+                bounds: [x, y, w, h],
+                walls,
+                floor_y,
+            })
+        });
+        let Rect { x, y, w, h } = self.held_body(self.side());
+        (rooms.collect(), [x, y, w, h])
     }
 
     /// Lets the pet fall from where it is: `fall` gets that place and the time. `turns` lets the

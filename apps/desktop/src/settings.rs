@@ -353,6 +353,16 @@ impl Settings {
         self.set("gravity", on.into())
     }
 
+    /// Whether a throw goes on into the next display, in this app's own `gravityAcrossDisplays`.
+    /// Off until chosen: the original stops at the sides.
+    pub fn throws_across(&self) -> bool {
+        self.store.extra("gravityAcrossDisplays") == Some(&Value::Bool(true))
+    }
+
+    pub fn set_throws_across(&mut self, on: bool) -> io::Result<()> {
+        self.set_extra("gravityAcrossDisplays", on.then_some(Value::Bool(true)))
+    }
+
     /// Above every window, fullscreen apps included. On until chosen.
     pub fn on_top(&self) -> bool {
         self.flag("petAlwaysOnTop")
@@ -858,6 +868,21 @@ mod tests {
         let falls = Settings::load(path).gravity();
         fs::remove_dir_all(&folder).unwrap();
         assert!(falls);
+    }
+
+    #[test]
+    fn remembers_throws_across_displays() {
+        let folder = folder("settings-across");
+        let path = folder.join("settings.json");
+        let read = [None, Some(true), Some(false)].map(|chosen| {
+            if let Some(on) = chosen {
+                let mut settings = Settings::load(path.clone());
+                settings.set_throws_across(on).unwrap();
+            }
+            Settings::load(path.clone()).throws_across()
+        });
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(read, [false, true, false]);
     }
 
     #[test]

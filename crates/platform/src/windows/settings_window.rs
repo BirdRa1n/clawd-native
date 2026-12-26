@@ -435,8 +435,8 @@ fn show_choice(choice: &Control, label: &str, options: &[String], at: usize) {
 }
 
 fn show_segments(all: &[Control], label: &str, options: &[String], picked: usize) {
+    kit::pick(all, Some(picked));
     for (at, (segment, option)) in all.iter().zip(options).enumerate() {
-        segment.set_checked(at == picked);
         // The arrows go from one to the next.
         segment.set_tab_stop(at == picked);
         segment.set_name(&format!("{label}, {option}"));
@@ -754,11 +754,11 @@ impl Shared {
     }
 
     fn show_tab(&self) {
-        for (at, tab) in self.tabs.borrow().iter().enumerate() {
-            let on = self.tab.get() == Some(at);
-            tab.set_checked(on);
+        let tabs = self.tabs.borrow();
+        kit::pick(&tabs, self.tab.get());
+        for (at, tab) in tabs.iter().enumerate() {
             // The arrows go from one to the next.
-            tab.set_tab_stop(on);
+            tab.set_tab_stop(self.tab.get() == Some(at));
         }
     }
 
@@ -796,7 +796,7 @@ impl Shared {
         let each = most.min((height - ABOVE_TABS - hills) / count);
         for (at, tab) in tabs.iter().enumerate() {
             let y = ABOVE_TABS + at as f64 * each;
-            put(tab, 12.0, y, SIDEBAR - 24.0, each - 1.0, scale, 1.0);
+            put(tab, 12.0, y, SIDEBAR - 24.0, each, scale, 1.0);
         }
         if let Some(scenery) = self.scenery.get() {
             let area = Rect {
@@ -1321,7 +1321,13 @@ impl SettingsWindow {
                     (Widget::Gallery(old), Some(Widget::Gallery(new))) => {
                         new.start_at(old.offset());
                     }
-                    (Widget::Switch(old), Some(Widget::Switch(new))) => new.goes_on_from(old),
+                    (Widget::Switch(old), Some(Widget::Switch(new)))
+                    | (Widget::Slider(old, _), Some(Widget::Slider(new, _))) => {
+                        new.goes_on_from(old);
+                    }
+                    (Widget::Segments(old, _), Some(Widget::Segments(new, _))) => {
+                        kit::go_on_from(new, old);
+                    }
                     _ => {}
                 }
             }

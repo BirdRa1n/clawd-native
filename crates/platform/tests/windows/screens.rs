@@ -1,13 +1,14 @@
 //! The Dashboard and Settings: their controls, what they report, and their keys.
 
-use crate::look::{Picture, keep, photo, pixels, place_at, scale, show};
+use crate::look::{Picture, click, keep, mouse, photo, pixels, place_at, scale, show};
 use clawd_core::dashboard::DigitKey;
 use clawd_core::hud::Badge;
 use platform::windows::*;
 use platform::*;
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use windows_sys::Win32::UI::WindowsAndMessaging::{WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE};
 
 const SHIFT: u8 = 0x10;
 const CONTROL: u8 = 0x11;
@@ -503,24 +504,8 @@ pub fn settings(mtm: MainThreadMarker) {
     assert!(window.frame().x < 80_000.0);
 }
 
-/// The knob of a switch slides to the other side, unless the owner wants nothing to move.
-pub fn switch(mtm: MainThreadMarker) {
-    let page = |on: bool, rows: usize| Page {
-        title: "General".into(),
-        sections: vec![PageSection {
-            title: String::new(),
-            rows: (0..rows)
-                .map(|id| PageRow {
-                    id,
-                    label: format!("Sound {id}"),
-                    description: String::new(),
-                    input: Input::Switch(id == 0 && on),
-                    enabled: true,
-                })
-                .collect(),
-        }],
-        ..Page::default()
-    };
+/// A settings window with one row, or a few, for the moves of its controls.
+fn moving(mtm: MainThreadMarker, tabs: &[String], page: &Page) -> SettingsWindow {
     let work = work_areas(mtm)[0];
     let place = Rect {
         x: work.x + 60.0,
@@ -528,83 +513,217 @@ pub fn switch(mtm: MainThreadMarker) {
         w: 760.0,
         h: 520.0,
     };
-    let tabs = ["General".to_string()];
-    let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(place), |_| {});
-    window.show_page(0, &page(false, 1), 1.0);
+    let window = SettingsWindow::new(mtm, "Settings", tabs, Some(place), |_| {});
+    window.show_page(0, page, 1.0);
     window.open();
-    let wait = |ms: u64| run_for(mtm, Duration::from_millis(ms));
-    // Only around the switch, without what the system draws at the edges.
-    let part = |(width, _, all): &Picture| {
-        let [left, top, right, bottom] =
-            [630.0, 90.0, 700.0, 142.0].map(|n| (n * scale(window.window())) as usize);
-        let rows = all.chunks(*width as usize).take(bottom).skip(top);
-        rows.flat_map(|row| row[left..right].iter().map(|[r, g, b, _]| [*r, *g, *b]))
-            .collect::<Vec<_>>()
-    };
-    let seen = || part(&pixels(window.window()));
-    wait(700);
-    let off = seen();
-    let flip = |on: bool| assert!(window.act(0, &Change::Flag(on)));
+    run_for(mtm, Duration::from_millis(700));
+    window
+}
 
-    // Without moves it is there at once.
+fn one_row(input: Input) -> Page {
+    let row = PageRow {
+        id: 0,
+        label: "Sound".into(),
+        description: String::new(),
+        input,
+        enabled: true,
+    };
+    Page {
+        title: "General".into(),
+        sections: vec![PageSection {
+            title: String::new(),
+            rows: vec![row],
+        }],
+        ..Page::default()
+    }
+}
+
+/// The page with a row more, so that it is made again.
+fn longer(mut page: Page) -> Page {
+    let rows = &mut page.sections[0].rows;
+    rows.push(PageRow {
+        id: 1,
+        input: Input::Switch(false),
+        ..rows[0].clone()
+    });
+    page
+}
+
+/// The colours in this part of a picture, from its left and top to its right and bottom in points,
+/// without what the system draws at the edges of the window.
+fn part((width, _, all): &Picture, area: [f64; 4], scale: f64) -> Vec<[u8; 3]> {
+    let [left, top, right, bottom] = area.map(|n| (n * scale) as usize);
+    let rows = all.chunks(*width as usize).take(bottom).skip(top);
+    rows.flat_map(|row| row[left..right].iter().map(|[r, g, b, _]| [*r, *g, *b]))
+        .collect()
+}
+
+/// The first row.
+const ROW: [f64; 4] = [420.0, 97.0, 706.0, 141.0];
+
+/// What `go` changes is there at once without moves, and passes through the places between with
+/// them. It ends as it was without.
+fn slides(
+    mtm: MainThreadMarker,
+    window: &SettingsWindow,
+    area: [f64; 4],
+    name: &str,
+    go: impl Fn(bool),
+) {
+    let wait = |ms: u64| run_for(mtm, Duration::from_millis(ms));
+    let scale = scale(window.window());
+    let seen = || part(&pixels(window.window()), area, scale);
     set_motion(Motion {
         entrances: false,
         ..Motion::default()
     });
-    // The picture is a frame or two late.
-    flip(true);
-    wait(50);
+    let off = seen();
+    // The picture is late, more so on a busy computer, but a slide takes twice this.
+    go(true);
+    wait(120);
     let on = seen();
-    assert!(on != off);
+    assert!(on != off, "{name}");
     wait(400);
-    assert!(seen() == on, "nothing moves");
-    flip(false);
-    wait(50);
-    assert!(seen() == off);
+    assert!(seen() == on, "{name}: nothing moves");
+    go(false);
+    wait(120);
+    assert!(seen() == off, "{name}");
     set_motion(Motion::default());
     if reduce_motion() {
         return;
     }
 
-    flip(true);
-    assert_eq!(window.shown(0), Some(Input::Switch(true)), "true at once");
-    let film: Vec<Picture> = (0..20)
-        .map(|_| {
-            wait(12);
-            pixels(window.window())
-        })
-        .collect();
-    let mut between: Vec<_> = film.iter().map(part).collect();
+    // Each picture with its time, from just before the change.
+    let mut film: Vec<(u128, Picture)> = vec![(0, pixels(window.window()))];
+    let begun = Instant::now();
+    go(true);
+    film.extend((0..20).map(|_| {
+        wait(12);
+        (begun.elapsed().as_millis(), pixels(window.window()))
+    }));
+    for (at, (ms, picture)) in film.iter().enumerate() {
+        keep(picture, &format!("{name}-{at:02}-{ms}"));
+    }
+    let mut between: Vec<_> = film.iter().map(|it| part(&it.1, area, scale)).collect();
     between.dedup();
     between.retain(|it| *it != off && *it != on);
-    assert!(between.len() > 4, "{} places on its way", between.len());
-    for (at, picture) in film.iter().enumerate() {
-        keep(picture, &format!("switch-{at:02}"));
-    }
+    let places = between.len();
+    assert!(places > 4, "{name}: {places} places on its way");
     wait(400);
-    assert!(seen() == on, "at rest where it was without moves");
+    assert!(seen() == on, "{name}: at rest where it was without moves");
 
-    // Pressed again on its way, it turns back.
-    flip(false);
+    // Changed again on its way, it turns back.
+    go(false);
     wait(90);
-    flip(true);
+    go(true);
     wait(50);
     let now = seen();
-    assert!(now != off && now != on, "from where it was");
+    assert!(now != off && now != on, "{name}: from where it was");
     wait(500);
-    assert!(seen() == on);
+    assert!(seen() == on, "{name}");
+}
 
-    // A row that comes with it makes the page again: it goes on.
-    flip(false);
+/// A row that comes with the change makes the page again: the new control goes on from the old.
+fn goes_on(mtm: MainThreadMarker, window: &SettingsWindow, name: &str, change: Change, to: Page) {
+    if reduce_motion() {
+        return;
+    }
+    let wait = |ms: u64| run_for(mtm, Duration::from_millis(ms));
+    let scale = scale(window.window());
+    let seen = || part(&pixels(window.window()), ROW, scale);
+    assert!(window.act(0, &change));
     wait(60);
-    window.show_page(0, &page(false, 2), 1.0);
+    window.show_page(0, &longer(to), 1.0);
     wait(30);
     let now = seen();
     wait(500);
     let rest = seen();
-    assert!(now != rest, "still on its way on the new page");
+    assert!(now != rest, "{name}: still on its way on the new page");
     wait(100);
-    assert!(seen() == rest);
+    assert!(seen() == rest, "{name}");
+}
+
+/// The knob of a switch slides to the other side, unless the owner wants nothing to move.
+pub fn switch(mtm: MainThreadMarker) {
+    let page = |on: bool| one_row(Input::Switch(on));
+    let window = moving(mtm, &["General".into()], &page(false));
+    slides(mtm, &window, ROW, "switch", |on| {
+        assert!(window.act(0, &Change::Flag(on)));
+        assert_eq!(window.shown(0), Some(Input::Switch(on)), "true at once");
+    });
+    goes_on(mtm, &window, "switch", Change::Flag(false), page(false));
+}
+
+/// What is behind the choice picked slides to the next one picked.
+pub fn segments(mtm: MainThreadMarker) {
+    let page = |picked: usize| {
+        one_row(Input::Choice {
+            options: vec!["Small".into(), "Medium".into(), "Large".into()],
+            picked,
+        })
+    };
+    let window = moving(mtm, &["General".into()], &page(0));
+    slides(mtm, &window, ROW, "segments", |on| {
+        assert!(window.act(0, &Change::Pick(if on { 2 } else { 0 })));
+    });
+    goes_on(mtm, &window, "segments", Change::Pick(0), page(0));
+}
+
+/// The same in the list of tabs.
+pub fn tabs(mtm: MainThreadMarker) {
+    let names = ["One", "Two", "Three", "Four", "Five"].map(String::from);
+    let page = one_row(Input::Switch(false));
+    let window = moving(mtm, &names, &page);
+    let list = [20.0, 14.0, 230.0, 180.0];
+    slides(mtm, &window, list, "tabs", |on| {
+        window.show_page(if on { 3 } else { 0 }, &page, 1.0);
+    });
+}
+
+/// The knob of a slider goes where the owner clicks, and stays under the mouse that drags it.
+pub fn slider(mtm: MainThreadMarker) {
+    let page = |value: f64| {
+        one_row(Input::Slider {
+            value,
+            min: 0.0,
+            max: 100.0,
+            step: 1.0,
+            unit: "%".into(),
+        })
+    };
+    let window = moving(mtm, &["General".into()], &page(10.0));
+    slides(mtm, &window, ROW, "slider", |on| {
+        assert!(window.act(0, &Change::Amount(if on { 90.0 } else { 10.0 })));
+    });
+    let wait = |ms: u64| run_for(mtm, Duration::from_millis(ms));
+    let scale = scale(window.window());
+    let seen = || part(&pixels(window.window()), ROW, scale);
+    // Where the slider is: the first place whose click changes it.
+    let value = || match window.shown(0) {
+        Some(Input::Slider { value, .. }) => value,
+        other => panic!("{other:?}"),
+    };
+    let y = 119.0;
+    let x = (420..700)
+        .step_by(10)
+        .map(f64::from)
+        .find(|x| {
+            click(window.window(), [*x, y]);
+            value() < 60.0
+        })
+        .expect("a slider");
+    wait(500);
+    mouse(window.window(), WM_LBUTTONDOWN, [x, y]);
+    wait(400);
+    let before = seen();
+    mouse(window.window(), WM_MOUSEMOVE, [x + 20.0, y]);
+    wait(120);
+    let now = seen();
+    assert!(now != before);
+    wait(400);
+    assert!(seen() == now, "under the mouse at once");
+    mouse(window.window(), WM_LBUTTONUP, [x + 20.0, y]);
+    goes_on(mtm, &window, "slider", Change::Amount(95.0), page(95.0));
 }
 
 /// The steps in the landscape, the buttons under the page, and the top of the window.

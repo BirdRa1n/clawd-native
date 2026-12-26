@@ -143,6 +143,18 @@ impl Canvas {
         self.pixels_mut().fill(one);
     }
 
+    /// What `draw` draws from this row to that one, and nothing of the rest.
+    pub fn within(&mut self, [top, bottom]: [f64; 2], draw: impl FnOnce(&mut Self)) {
+        let [wide, tall] = self.size.map(|n| n as usize);
+        let [top, bottom] = [top, bottom].map(|row| row.round().clamp(0.0, tall as f64) as usize);
+        let before = self.pixels_mut().to_vec();
+        draw(self);
+        let after = self.pixels_mut();
+        let (above, below) = (top * wide, bottom.max(top) * wide);
+        after[..above].copy_from_slice(&before[..above]);
+        after[below..].copy_from_slice(&before[below..]);
+    }
+
     pub fn fill(&mut self, path: &Path, colour: Colour) {
         let [w, h] = self.size.map(|n| n as u32);
         let paint = paint(colour);

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 use updates::{
-    FEED_URL, Lang, Release, Swap, check, contents, download, only_one, read, remove_program,
+    Lang, REPOSITORIES, Release, Swap, check, contents, download, only_one, read, remove_program,
     unpack, wait_for_end,
 };
 
@@ -56,24 +56,34 @@ fn signed(folder: &Folder) -> (Vec<u8>, [u8; 32]) {
         .output()
         .unwrap();
     assert!(made.status.success(), "{made:?}");
-    folder.write("out/Clawd-Native-0.2.0-windows-x64.zip", "for Windows");
+    let feed = signed_as(folder, "0.2.0");
+    let hex = fs::read_to_string(&public).unwrap();
+    let key = std::array::from_fn(|at| u8::from_str_radix(&hex[at * 2..at * 2 + 2], 16).unwrap());
+    (feed, key)
+}
+
+/// The feed of another version, with the key [`signed`] made.
+fn signed_as(folder: &Folder, version: &str) -> Vec<u8> {
+    let (secret, public) = (folder.0.join("secret"), folder.0.join("public"));
+    folder.write(
+        &format!("out/Clawd-Native-{version}-windows-x64.zip"),
+        "for Windows",
+    );
     for mac in MACS {
-        folder.write(&format!("out/Clawd-Native-0.2.0-{mac}.zip"), mac);
+        folder.write(&format!("out/Clawd-Native-{version}-{mac}.zip"), mac);
     }
-    folder.write("notes/0.2.0.en.md", "- Something new\r\n");
-    folder.write("notes/0.2.0.pt-BR.md", "- Uma novidade é boa");
+    folder.write(&format!("notes/{version}.en.md"), "- Something new\r\n");
+    folder.write(&format!("notes/{version}.pt-BR.md"), "- Uma novidade é boa");
     let done = (Command::new("node")
         .arg(tool("sign-release.cjs"))
-        .arg("0.2.0"))
+        .arg(version))
     .args([folder.0.join("out"), folder.0.join("notes")])
     .env("UPDATE_SIGNING_KEY", fs::read_to_string(&secret).unwrap())
     .env("UPDATE_PUBLIC_KEY_FILE", &public)
     .output()
     .unwrap();
     assert!(done.status.success(), "{done:?}");
-    let hex = fs::read_to_string(&public).unwrap();
-    let key = std::array::from_fn(|at| u8::from_str_radix(&hex[at * 2..at * 2 + 2], 16).unwrap());
-    (fs::read(folder.0.join("out/update.json")).unwrap(), key)
+    fs::read(folder.0.join("out/update.json")).unwrap()
 }
 
 fn newer(feed: &[u8], key: &[u8; 32]) -> Release {
@@ -141,6 +151,100 @@ fn a_changed_manifest_or_another_key_is_refused() {
     }
 }
 
+fn feed_url(repository: &str) -> String {
+    format!("{repository}/releases/latest/download/update.json")
+}
+
+/// `repository` with this release as its latest.
+fn publish(web: &mut Web, repository: &str, version: &str, feed: Vec<u8>) {
+    let files = format!("{repository}/releases/download/v{version}/");
+    let feed_file = format!("{files}update.json");
+    let package = format!("{files}Clawd-Native-{version}-windows-x64.zip");
+    web.0.insert(
+        feed_url(repository),
+        Ok(Fetched::Redirect(feed_file.clone())),
+    );
+    web.0.insert(feed_file, Err(feed));
+    web.0.insert(package, Err(b"for Windows".to_vec()));
+}
+
+#[test]
+fn a_release_is_found_at_either_address() {
+    let folder = Folder::new("addresses");
+    let (feed, key) = signed(&folder);
+    let work = folder.0.join("work");
+    let get = |web: &mut Web, current: &str| check(web, &work, &key, current, "windows-x64");
+    assert_eq!(
+        REPOSITORIES,
+        [
+            "https://github.com/BirdRa1n/clawd-native",
+            "https://github.com/BirdRa1n/ClawdNative",
+        ]
+    );
+    for repository in REPOSITORIES {
+        // The other one is not there.
+        let mut web = Web(HashMap::new());
+        publish(&mut web, repository, "0.2.0", feed.clone());
+        let release = get(&mut web, "0.1.0").unwrap().unwrap();
+        let file = download(&mut web, &release, &work).unwrap();
+        assert_eq!(fs::read(file).unwrap(), b"for Windows");
+        assert_eq!(get(&mut web, "0.2.0"), Ok(None));
+    }
+    assert!(get(&mut Web(HashMap::new()), "0.1.0").is_err());
+}
+
+#[test]
+fn the_new_address_counts_while_the_old_one_has_an_older_or_a_bad_release() {
+    let folder = Folder::new("moved");
+    let (feed, key) = signed(&folder);
+    let work = folder.0.join("work");
+    let [old, new] = REPOSITORIES;
+    let mut web = Web(HashMap::new());
+    publish(&mut web, new, "0.2.0", feed);
+    for left in [signed_as(&folder, "0.1.5"), b"<html>".to_vec()] {
+        publish(&mut web, old, "0.1.5", left);
+        for current in ["0.1.4", "0.1.5"] {
+            let release = check(&mut web, &work, &key, current, "windows-x64");
+            let release = release.unwrap().unwrap();
+            assert_eq!(release.version, "0.2.0");
+            download(&mut web, &release, &work).unwrap();
+        }
+    }
+}
+
+#[test]
+fn a_renamed_repository_is_followed_and_no_other_is() {
+    let folder = Folder::new("renamed");
+    let (feed, key) = signed(&folder);
+    let work = folder.0.join("work");
+    let [old, new] = REPOSITORIES;
+    let mut web = Web(HashMap::new());
+    publish(&mut web, new, "0.2.0", feed.clone());
+    // As GitHub does for the old name, and only it answers at first.
+    let latest = web.0.remove(&feed_url(new)).unwrap();
+    let renamed = format!("{new}/releases/latest/download/again.json");
+    web.0.insert(renamed.clone(), latest);
+    web.0.insert(feed_url(old), Ok(Fetched::Redirect(renamed)));
+    let name = "releases/download/v0.2.0/Clawd-Native-0.2.0-windows-x64.zip";
+    web.0.insert(
+        format!("{old}/{name}"),
+        Ok(Fetched::Redirect(format!("{new}/{name}"))),
+    );
+    let release = check(&mut web, &work, &key, "0.1.0", "windows-x64");
+    download(&mut web, &release.unwrap().unwrap(), &work).unwrap();
+
+    for other in [
+        "https://github.com/BirdRa1n/ClawdNative-x",
+        "https://github.com/someone/ClawdNative",
+    ] {
+        let mut web = Web(HashMap::new());
+        publish(&mut web, other, "0.2.0", feed.clone());
+        let to = Ok(Fetched::Redirect(feed_url(other)));
+        web.0.insert(feed_url(old), to);
+        assert!(check(&mut web, &work, &key, "0.1.0", "windows-x64").is_err());
+    }
+}
+
 /// Answers by address.
 struct Web(HashMap<String, Result<Fetched, Vec<u8>>>);
 
@@ -166,7 +270,10 @@ fn a_release_is_found_and_its_package_is_exactly_the_signed_one() {
     let package = format!("{version}Clawd-Native-0.2.0-windows-x64.zip");
     let to = |url: &str| Ok(Fetched::Redirect(url.into()));
     let mut web = Web(HashMap::from([
-        (FEED_URL.into(), to(&format!("{version}update.json"))),
+        (
+            feed_url(REPOSITORIES[0]),
+            to(&format!("{version}update.json")),
+        ),
         (format!("{version}update.json"), to(host)),
         (host.into(), Err(feed)),
         (package.clone(), Err(b"for Windows".to_vec())),
@@ -182,7 +289,7 @@ fn a_release_is_found_and_its_package_is_exactly_the_signed_one() {
     assert!(download(&mut web, &release, &work).is_err());
     assert_eq!(fs::read_dir(&work).unwrap().count(), 0);
     web.0
-        .insert(FEED_URL.into(), to("https://example.com/feed"));
+        .insert(feed_url(REPOSITORIES[0]), to("https://example.com/feed"));
     assert!(check(&mut web, &work, &key, "0.1.0", "windows-x64").is_err());
 }
 

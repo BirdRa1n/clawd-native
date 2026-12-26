@@ -7,10 +7,15 @@ use std::cmp::Ordering;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const DOWNLOADS: &str = "https://github.com/BirdRa1n/clawd-native/releases/download/";
+/// Where releases are: the repository as it is called now, and the name it is going to have.
+/// Whichever has the newest version counts, and one may send on to the other, as GitHub does for
+/// a repository that got another name. The signature is what is trusted, not the address.
+pub const REPOSITORIES: [&str; 2] = [
+    "https://github.com/BirdRa1n/clawd-native",
+    "https://github.com/BirdRa1n/ClawdNative",
+];
 /// Of the latest release that is neither a draft nor a pre-release.
-pub const FEED_URL: &str =
-    "https://github.com/BirdRa1n/clawd-native/releases/latest/download/update.json";
+const FEED: &str = "releases/latest/download/update.json";
 pub const RELEASES_PAGE: &str = "https://github.com/BirdRa1n/clawd-native/releases";
 pub const MAX_FEED_BYTES: u64 = 64 * 1024;
 const MAX_PACKAGE_BYTES: u64 = 256 * 1024 * 1024;
@@ -39,6 +44,8 @@ pub struct Release {
     portuguese: String,
     /// `None` when the release has nothing for this kind of computer.
     pub package: Option<Package>,
+    /// Which of [`REPOSITORIES`] has it.
+    repository: &'static str,
 }
 
 impl Release {
@@ -117,6 +124,7 @@ pub fn read(
         english: notes("en"),
         portuguese: notes("pt-BR"),
         package,
+        repository: REPOSITORIES[0],
     }))
 }
 
@@ -141,7 +149,9 @@ fn package(found: &Value) -> Result<Package, String> {
     })
 }
 
-/// Asks for the latest release. `folder` holds the file only while it is read.
+/// Asks every one of [`REPOSITORIES`] for its latest release and gives the newest. One that has
+/// none, or cannot be read, is a problem only when no other answers. `folder` holds the files only
+/// while they are read.
 pub fn check(
     fetcher: &mut dyn Fetcher,
     folder: &Path,
@@ -150,11 +160,41 @@ pub fn check(
     platform: &str,
 ) -> Result<Option<Release>, String> {
     fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+    let (mut newest, mut answered, mut problem) = (None::<Release>, false, None);
+    for repository in REPOSITORIES {
+        let least = newest.as_ref().map_or(current, |it| &it.version).to_owned();
+        match latest(fetcher, repository, folder, key, &least, platform) {
+            Ok(found) => {
+                answered = true;
+                newest = found.or(newest);
+            }
+            Err(error) => problem = problem.or(Some(error)),
+        }
+    }
+    match problem {
+        Some(problem) if !answered => Err(problem),
+        _ => Ok(newest),
+    }
+}
+
+fn latest(
+    fetcher: &mut dyn Fetcher,
+    repository: &'static str,
+    folder: &Path,
+    key: &[u8; 32],
+    current: &str,
+    platform: &str,
+) -> Result<Option<Release>, String> {
     let file = folder.join(format!("update.{}.part", extras::js::random_hex(4)));
-    let feed = follow(fetcher, FEED_URL, MAX_FEED_BYTES, &file)
+    let url = format!("{repository}/{FEED}");
+    let feed = follow(fetcher, &url, MAX_FEED_BYTES, &file)
         .and_then(|()| fs::read(&file).map_err(|error| error.to_string()));
     let _ = fs::remove_file(&file);
-    read(&feed?, key, current, platform)
+    let release = read(&feed?, key, current, platform)?;
+    Ok(release.map(|release| Release {
+        repository,
+        ..release
+    }))
 }
 
 /// The release's package in `folder`, kept only when it is exactly the signed one.
@@ -166,7 +206,10 @@ pub fn download(
     let package = (release.package.as_ref()).ok_or("nothing for this computer")?;
     fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     let file = folder.join(&package.name);
-    let url = format!("{DOWNLOADS}v{}/{}", release.version, package.name);
+    let url = format!(
+        "{}/releases/download/v{}/{}",
+        release.repository, release.version, package.name
+    );
     let result = follow(fetcher, &url, package.bytes, &file).and_then(|()| {
         catalog::verify(&file, package.bytes, &package.sha256)
             .map_err(|_| "the download is not the signed package".to_owned())
@@ -192,7 +235,11 @@ fn follow(
             Fetched::Body => return Ok(()),
             Fetched::Redirect(next) => {
                 // `latest` leads to a version, and that to GitHub's file hosts.
-                if !next.starts_with(DOWNLOADS) {
+                let own = |it: &&str| {
+                    next.strip_prefix(*it)
+                        .is_some_and(|rest| rest.starts_with("/releases/"))
+                };
+                if !REPOSITORIES.iter().any(own) {
                     catalog::check_redirect(&next)?;
                 }
                 url = next;

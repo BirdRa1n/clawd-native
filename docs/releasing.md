@@ -23,6 +23,17 @@ An Ed25519 pair made with `tools/update-key.cjs`. The public half is in the app 
 
 It is not a code signing certificate: Windows SmartScreen and macOS Gatekeeper still warn on the first installation.
 
+## The two addresses
+
+From 0.1.4 on, an app looks for releases in `BirdRa1n/clawd-native` and in `BirdRa1n/ClawdNative`, and takes the newest (`REPOSITORIES` in `crates/updates/src/release.rs`). It also follows GitHub from one name to the other. Until the second one exists, its 404 is ignored.
+
+Versions up to 0.1.3 know only `clawd-native` and refuse to be sent on. If the repository gets the new name, they stop hearing of updates, and their owners have to install a newer version by hand. To leave nobody behind:
+
+- wait until most people have 0.1.4 before giving it the new name; or
+- make `ClawdNative` a second repository, and leave 0.1.4 as the latest release of `clawd-native`: older apps get that one first and find the rest from there.
+
+After a change of name, never make another repository called `clawd-native`: GitHub would stop sending on from it. The new repository needs the same signing key, in an environment `release` of its own if it is a second one.
+
 ## How an app changes itself
 
 `crates/updates` has the rules and `apps/desktop/src/updating.rs` the steps:

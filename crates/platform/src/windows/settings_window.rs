@@ -1317,10 +1317,12 @@ impl SettingsWindow {
             let before = shared.built.borrow();
             for old in &before.rows {
                 let new = built.rows.iter().find(|row| row.row.id == old.row.id);
-                if let (Widget::Gallery(old), Some(Widget::Gallery(new))) =
-                    (&old.widget, new.map(|row| &row.widget))
-                {
-                    new.start_at(old.offset());
+                match (&old.widget, new.map(|row| &row.widget)) {
+                    (Widget::Gallery(old), Some(Widget::Gallery(new))) => {
+                        new.start_at(old.offset());
+                    }
+                    (Widget::Switch(old), Some(Widget::Switch(new))) => new.goes_on_from(old),
+                    _ => {}
                 }
             }
         }

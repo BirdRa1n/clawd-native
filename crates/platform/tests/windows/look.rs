@@ -50,8 +50,11 @@ pub fn key(window: isize, code: u16) {
     unsafe { SendMessageW(window as HWND, WM_KEYDOWN, usize::from(code), 0) };
 }
 
-/// Fails when a window shows nothing. What it shows is kept as a file in the folder that `CLAWD_PHOTOS` names, if any.
-pub fn photo(window: isize, name: &str) {
+/// A picture: its width, its height and each pixel.
+pub type Picture = (i32, i32, Vec<[u8; 4]>);
+
+/// What a window shows now.
+pub fn pixels(window: isize) -> Picture {
     let hwnd = window as HWND;
     // SAFETY: our own window; what is made here is given back here.
     let (width, height, bytes) = unsafe {
@@ -90,9 +93,19 @@ pub fn photo(window: isize, name: &str) {
         ReleaseDC(std::ptr::null_mut(), screen);
         (width, height, bytes)
     };
-    let pixels: Vec<[u8; 4]> = (bytes.as_chunks::<4>().0.iter())
+    let pixels = (bytes.as_chunks::<4>().0.iter())
         .map(|[b, g, r, a]| [*r, *g, *b, *a])
         .collect();
+    (width, height, pixels)
+}
+
+/// Fails when a window shows nothing. What it shows is kept as a file in the folder that `CLAWD_PHOTOS` names, if any.
+pub fn photo(window: isize, name: &str) {
+    keep(&pixels(window), name);
+}
+
+/// The same for a picture taken before.
+pub fn keep((width, height, pixels): &Picture, name: &str) {
     assert!(
         pixels.iter().any(|one| *one != pixels[0]),
         "{name} is empty"
@@ -100,7 +113,7 @@ pub fn photo(window: isize, name: &str) {
     if let Some(folder) = std::env::var_os("CLAWD_PHOTOS") {
         let file = std::path::Path::new(&folder).join(format!("{name}.png"));
         let file = std::fs::File::create(file).unwrap();
-        let mut png = png::Encoder::new(file, width as u32, height as u32);
+        let mut png = png::Encoder::new(file, *width as u32, *height as u32);
         png.set_color(png::ColorType::Rgb);
         png.set_depth(png::BitDepth::Eight);
         let solid: Vec<u8> = pixels

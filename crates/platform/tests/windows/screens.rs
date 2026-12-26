@@ -1,6 +1,6 @@
 //! The Dashboard and Settings: their controls, what they report, and their keys.
 
-use crate::look::{photo, place_at, show};
+use crate::look::{Picture, keep, photo, pixels, place_at, scale, show};
 use clawd_core::dashboard::DigitKey;
 use clawd_core::hud::Badge;
 use platform::windows::*;
@@ -501,6 +501,110 @@ pub fn settings(mtm: MainThreadMarker) {
     };
     let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(far), |_| {});
     assert!(window.frame().x < 80_000.0);
+}
+
+/// The knob of a switch slides to the other side, unless the owner wants nothing to move.
+pub fn switch(mtm: MainThreadMarker) {
+    let page = |on: bool, rows: usize| Page {
+        title: "General".into(),
+        sections: vec![PageSection {
+            title: String::new(),
+            rows: (0..rows)
+                .map(|id| PageRow {
+                    id,
+                    label: format!("Sound {id}"),
+                    description: String::new(),
+                    input: Input::Switch(id == 0 && on),
+                    enabled: true,
+                })
+                .collect(),
+        }],
+        ..Page::default()
+    };
+    let work = work_areas(mtm)[0];
+    let place = Rect {
+        x: work.x + 60.0,
+        y: work.y + 40.0,
+        w: 760.0,
+        h: 520.0,
+    };
+    let tabs = ["General".to_string()];
+    let window = SettingsWindow::new(mtm, "Settings", &tabs, Some(place), |_| {});
+    window.show_page(0, &page(false, 1), 1.0);
+    window.open();
+    let wait = |ms: u64| run_for(mtm, Duration::from_millis(ms));
+    // Only around the switch, without what the system draws at the edges.
+    let part = |(width, _, all): &Picture| {
+        let [left, top, right, bottom] =
+            [630.0, 90.0, 700.0, 142.0].map(|n| (n * scale(window.window())) as usize);
+        let rows = all.chunks(*width as usize).take(bottom).skip(top);
+        rows.flat_map(|row| row[left..right].iter().map(|[r, g, b, _]| [*r, *g, *b]))
+            .collect::<Vec<_>>()
+    };
+    let seen = || part(&pixels(window.window()));
+    wait(700);
+    let off = seen();
+    let flip = |on: bool| assert!(window.act(0, &Change::Flag(on)));
+
+    // Without moves it is there at once.
+    set_motion(Motion {
+        entrances: false,
+        ..Motion::default()
+    });
+    // The picture is a frame or two late.
+    flip(true);
+    wait(50);
+    let on = seen();
+    assert!(on != off);
+    wait(400);
+    assert!(seen() == on, "nothing moves");
+    flip(false);
+    wait(50);
+    assert!(seen() == off);
+    set_motion(Motion::default());
+    if reduce_motion() {
+        return;
+    }
+
+    flip(true);
+    assert_eq!(window.shown(0), Some(Input::Switch(true)), "true at once");
+    let film: Vec<Picture> = (0..20)
+        .map(|_| {
+            wait(12);
+            pixels(window.window())
+        })
+        .collect();
+    let mut between: Vec<_> = film.iter().map(part).collect();
+    between.dedup();
+    between.retain(|it| *it != off && *it != on);
+    assert!(between.len() > 4, "{} places on its way", between.len());
+    for (at, picture) in film.iter().enumerate() {
+        keep(picture, &format!("switch-{at:02}"));
+    }
+    wait(400);
+    assert!(seen() == on, "at rest where it was without moves");
+
+    // Pressed again on its way, it turns back.
+    flip(false);
+    wait(90);
+    flip(true);
+    wait(50);
+    let now = seen();
+    assert!(now != off && now != on, "from where it was");
+    wait(500);
+    assert!(seen() == on);
+
+    // A row that comes with it makes the page again: it goes on.
+    flip(false);
+    wait(60);
+    window.show_page(0, &page(false, 2), 1.0);
+    wait(30);
+    let now = seen();
+    wait(500);
+    let rest = seen();
+    assert!(now != rest, "still on its way on the new page");
+    wait(100);
+    assert!(seen() == rest);
 }
 
 /// The steps in the landscape, the buttons under the page, and the top of the window.

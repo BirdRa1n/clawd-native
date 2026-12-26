@@ -62,7 +62,8 @@ for: the buttons of the window are at the top right.
   with *Screens coming in* off or with the system's animations off. The times were not compared with
   a real Mac. A move costs 5 to 7 ms of processor, a change of tab 28 with its page, and nothing at
   rest.
-- The page has a scroll bar of ours. A choice of two or three short words shows side by side.
+- The page has a scroll bar of ours. A choice of two or three short words shows side by side,
+  except the language, which is always a menu (`Input::Menu`).
 - Letters are Segoe UI, as no font is added. The pictures use a rounder one.
 - Debug builds take `CLAWD_LOOK=light` or `dark`, to look at both without changing the system.
 

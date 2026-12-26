@@ -163,7 +163,10 @@ impl RowView {
         };
         match (&self.widget, &self.row.input) {
             (Widget::Switch(control), _) => vec![(control, [54.0 * size, 30.0 * size])],
-            (Widget::Choice(control, _), Input::Choice { options, .. }) => {
+            (
+                Widget::Choice(control, _),
+                Input::Choice { options, .. } | Input::Menu { options, .. },
+            ) => {
                 let widest = options.iter().map(|it| fit.width(VALUE, it));
                 let wide = widest.fold(60.0, f64::max) + 46.0;
                 vec![(control, [wide.min(300.0 * size), tall])]
@@ -290,6 +293,10 @@ impl RowView {
                 Input::Choice {
                     picked: at,
                     options,
+                }
+                | Input::Menu {
+                    picked: at,
+                    options,
                 },
             ) => {
                 picked.set(*at);
@@ -393,6 +400,10 @@ impl RowView {
                 options: options.clone(),
                 picked: picked.get(),
             },
+            (Widget::Choice(_, picked), Input::Menu { options, .. }) => Input::Menu {
+                options: options.clone(),
+                picked: picked.get(),
+            },
             (Widget::Gallery(gallery), Input::Gallery { options, .. }) => Input::Gallery {
                 options: options.clone(),
                 picked: gallery.picked(),
@@ -491,9 +502,10 @@ impl Shared {
         let found = {
             let built = self.built.borrow();
             match built.rows.get(at).map(|row| (&row.widget, &row.row.input)) {
-                Some((Widget::Choice(choice, picked), Input::Choice { options, .. })) => {
-                    Some((choice.clone(), options.clone(), picked.get()))
-                }
+                Some((
+                    Widget::Choice(choice, picked),
+                    Input::Choice { options, .. } | Input::Menu { options, .. },
+                )) => Some((choice.clone(), options.clone(), picked.get())),
                 _ => None,
             }
         };
@@ -517,7 +529,7 @@ impl Shared {
                 gallery.pick(option);
             }
             let options = match &row.row.input {
-                Input::Choice { options, .. } => options.as_slice(),
+                Input::Choice { options, .. } | Input::Menu { options, .. } => options.as_slice(),
                 _ => &[],
             };
             match &row.widget {
@@ -1059,7 +1071,7 @@ fn row_view(
             let all = options.iter().enumerate().map(segment).collect();
             Widget::Segments(all, Cell::new(*picked))
         }
-        Input::Choice { picked, .. } => {
+        Input::Choice { picked, .. } | Input::Menu { picked, .. } => {
             let choice = control(Kind::Choice, "", |shared, at, event| {
                 if event == Event::Press {
                     shared.open_choice(at);

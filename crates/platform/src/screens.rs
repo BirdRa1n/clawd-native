@@ -442,7 +442,13 @@ pub struct PageRow {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Input {
     Switch(bool),
+    /// Side by side when they are few and short, and in a menu when not.
     Choice {
+        options: Vec<String>,
+        picked: usize,
+    },
+    /// The same, always in a menu.
+    Menu {
         options: Vec<String>,
         picked: usize,
     },
@@ -529,7 +535,7 @@ pub(crate) fn page_shape(page: &Page) -> Page {
         row.enabled = true;
         match &mut row.input {
             Input::Switch(on) => *on = false,
-            Input::Choice { picked, .. } => *picked = 0,
+            Input::Choice { picked, .. } | Input::Menu { picked, .. } => *picked = 0,
             Input::Gallery { options, picked } => {
                 *picked = 0;
                 for thumb in options {

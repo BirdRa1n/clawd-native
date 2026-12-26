@@ -446,10 +446,7 @@ impl App {
             | Control::Field {
                 kind: Field::Choice(options),
                 ..
-            } => Input::Choice {
-                options: words(options),
-                picked,
-            },
+            } => choice(control, words(options), picked),
             Control::Slider {
                 scale,
                 min,
@@ -1259,9 +1256,37 @@ fn saved_shortcuts(shortcuts: &Shortcuts) -> Value {
     Value::Object(Map::from_iter(all))
 }
 
+/// Languages go in a menu, as more of them may come; the rest shows as it fits.
+fn choice(control: &Control, options: Vec<String>, picked: usize) -> Input {
+    match control {
+        Control::Choice { key: "lang", .. } => Input::Menu { options, picked },
+        _ => Input::Choice { options, picked },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_language_is_picked_from_a_menu() {
+        let options = || vec!["One".to_string(), "Two".to_string()];
+        let control = |key| Control::Choice {
+            key,
+            options: Vec::new(),
+        };
+        assert_eq!(
+            choice(&control("lang"), options(), 1),
+            Input::Menu {
+                options: options(),
+                picked: 1,
+            }
+        );
+        assert!(matches!(
+            choice(&control("another"), options(), 0),
+            Input::Choice { picked: 0, .. }
+        ));
+    }
 
     #[test]
     fn combinations_read_as_each_system_writes_them() {

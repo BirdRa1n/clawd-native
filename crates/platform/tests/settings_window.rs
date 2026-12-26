@@ -98,6 +98,15 @@ fn main() {
                     ),
                     row(17, "Reset", Input::Button("Reset now".into())),
                     row(18, "Status", Input::Note("Running".into())),
+                    // As few and short as those side by side, and still a menu.
+                    row(
+                        20,
+                        "Language",
+                        Input::Menu {
+                            options: vec!["English".into(), "Português".into()],
+                            picked: 1,
+                        },
+                    ),
                 ],
             },
         ],
@@ -154,6 +163,7 @@ fn main() {
         (16, Change::Text("x1".into()), Change::Text("x1".into())),
         (16, Change::Text(String::new()), Change::Text(String::new())),
         (17, Change::Press, Change::Press),
+        (20, Change::Pick(0), Change::Pick(0)),
     ] {
         assert!(window.act(id, &act), "{id} {act:?}");
         assert_eq!(seen.take(), [changed(id, reported)], "{id} {act:?}");

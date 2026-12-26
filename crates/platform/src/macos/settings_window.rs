@@ -297,7 +297,7 @@ impl RowView {
                 });
                 switch.setEnabled(row.enabled);
             }
-            (Widget::Choice(choice), Input::Choice { picked, .. }) => {
+            (Widget::Choice(choice), Input::Choice { picked, .. } | Input::Menu { picked, .. }) => {
                 choice.selectItemAtIndex(*picked as NSInteger);
                 choice.setEnabled(row.enabled);
             }
@@ -358,6 +358,10 @@ impl RowView {
         match (&self.widget, &self.row.input) {
             (Widget::Switch(switch), _) => Input::Switch(switch.state() == NSControlStateValueOn),
             (Widget::Choice(choice), Input::Choice { options, .. }) => Input::Choice {
+                options: options.clone(),
+                picked: usize::try_from(choice.indexOfSelectedItem()).unwrap_or(0),
+            },
+            (Widget::Choice(choice), Input::Menu { options, .. }) => Input::Menu {
                 options: options.clone(),
                 picked: usize::try_from(choice.indexOfSelectedItem()).unwrap_or(0),
             },
@@ -1336,7 +1340,7 @@ impl Controller {
                 self.wire(&choice, sel!(segment:), at);
                 (as_view(&choice), Widget::Segments(choice))
             }
-            Input::Choice { options, .. } => {
+            Input::Choice { options, .. } | Input::Menu { options, .. } => {
                 let choice = NSPopUpButton::new(mtm);
                 for option in options {
                     // Not `addItemWithTitle`, which drops an equal title.

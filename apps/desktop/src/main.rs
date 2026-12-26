@@ -161,6 +161,13 @@ fn main() -> std::io::Result<()> {
             app.close_settings_after(std::time::Duration::from_secs(seconds));
         }
     }
+    // One part of a tantrum: `warning`, `stomp`, `drive`, `steal`, `explode` or `sulk`.
+    #[cfg(debug_assertions)]
+    if let ["tantrum", part] = arguments[..]
+        && !app.play_tantrum(part)
+    {
+        return Err(std::io::Error::other("unknown part of a tantrum"));
+    }
     // The same for the Dashboard.
     if let ["dashboard", seconds @ ..] = &arguments[..] {
         native::pool(|| app.open_dashboard());

@@ -874,6 +874,9 @@ impl App {
         if matches!(touch, Touch::Click(_)) && command_is_held() {
             return self.open_dashboard();
         }
+        if matches!(touch, Touch::Click(_)) && self.sulks() {
+            return;
+        }
         if matches!(touch, Touch::Click(_)) {
             self.annoyed(Annoyance::Click);
             self.huds.borrow_mut().open(now);

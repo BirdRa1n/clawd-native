@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" shape-rendering="crispEdges">
+  <!-- The moment it is all too much: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    #burst { transform-origin: 20px 20px; animation: burst 600ms ease-out infinite; }
+    #core { transform-origin: 20px 20px; animation: core 600ms ease-out infinite; }
+    @keyframes burst { 0% { transform: scale(0.2); opacity: 1; } 45% { transform: scale(1); opacity: 1; } 95%, 100% { transform: scale(1.1); opacity: 0; } }
+    @keyframes core { 0% { transform: scale(0.2); opacity: 1; } 35% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(0.6); opacity: 0; } }
+  </style>
+  <path id="burst" fill="#e08a00" d="M18 2h4v7h-4zM18 31h4v7h-4zM2 18h7v4H2zM31 18h7v4h-7zM7 7h4v2h2v2h2v4h-4v-2H9v-2H7zM29 7h4v4h-2v2h-2v2h-4v-4h2V9h2zM7 29h2v-2h2v-2h4v4h-2v2h-2v2H7zM25 25h4v2h2v2h2v4h-4v-2h-2v-2h-2z"/>
+  <g id="core"><path fill="#d43f2a" d="M15 12h10v2h2v2h1v8h-1v2h-2v2H15v-2h-2v-2h-1v-8h1v-2h2z"/><path fill="#fff6ee" d="M17 16h6v2h1v4h-1v2h-6v-2h-1v-4h1z"/></g>
+</svg>

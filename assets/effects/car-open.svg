@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 36" shape-rendering="crispEdges">
+  <!-- A conjured car with its boot open: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    #lid { transform-origin: 30px 14px; animation: lid 600ms ease-out forwards; }
+    @keyframes lid { 0% { transform: rotate(-80deg); } 60% { transform: rotate(8deg); } 100% { transform: rotate(0deg); } }
+  </style>
+  <path fill="#2b1d2e" d="M32 7h6v9h-6z"/><path fill="#a8432f" d="M33 8h4v8h-4z"/><path fill="#d86a4f" d="M33 8h4v1h-4z"/>
+  <path fill="#2b1d2e" d="M63 13h3v2h-3z"/><path fill="#cfeaff" d="M64 13h1v2h-1z"/><path fill="#2b1d2e" d="M62 11h3v2h-3z"/><path fill="#cfeaff" d="M63 11h1v2h-1z"/><path fill="#2b1d2e" d="M61 9h3v2h-3z"/><path fill="#cfeaff" d="M62 9h1v2h-1z"/><path fill="#2b1d2e" d="M60 7h3v2h-3z"/><path fill="#cfeaff" d="M61 7h1v2h-1z"/><path fill="#2b1d2e" d="M59 5h3v2h-3z"/><path fill="#cfeaff" d="M60 5h1v2h-1z"/>
+  <path fill="#2b1d2e" d="M55 10h2v5h-2z"/><path fill="#2b1d2e" d="M56 12h3v2h-3z"/>
+  <path fill="#2b1d2e" d="M18 14h16v1h-16z"/><path fill="#2b1d2e" d="M17 15h1v1h-1z"/><path fill="#2b1d2e" d="M16 16h1v11h-1z"/><path fill="#2f7fd1" d="M17 16h17v11h-17z"/><path fill="#8cc2f5" d="M18 15h16v1h-16z"/><path fill="#215c9c" d="M17 22h17v5h-17z"/><path fill="#2b1d2e" d="M17 27h17v1h-17z"/>
+  <path fill="#2b1d2e" d="M34 14h24v14h-24z"/><path fill="#2f7fd1" d="M35 16h22v11h-22z"/><path fill="#8cc2f5" d="M35 16h22v1h-22z"/><path fill="#215c9c" d="M35 22h22v5h-22z"/><path fill="#2b1d2e" d="M37 18h4v1h-4z"/><path fill="#f2c14e" d="M47 17h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/>
+  <path fill="#2b1d2e" d="M58 14h15v1h-15z"/><path fill="#2b1d2e" d="M73 15h2v1h-2z"/><path fill="#2b1d2e" d="M75 16h1v11h-1z"/><path fill="#2f7fd1" d="M58 16h17v11h-17z"/><path fill="#8cc2f5" d="M58 15h15v1h-15z"/><path fill="#215c9c" d="M58 22h17v5h-17z"/><path fill="#2b1d2e" d="M58 27h17v1h-17z"/><path fill="#215c9c" d="M66 18h6v1h-6z"/>
+  <path fill="#2b1d2e" d="M73 17h3v4h-3z"/><path fill="#ffe27a" d="M74 18h2v2h-2z"/>
+  <path fill="#e2402f" d="M16 17h2v4h-2z"/>
+  <path fill="#c9ced6" d="M73 24h4v3h-4z"/><path fill="#7f8794" d="M73 26h4v1h-4z"/>
+  <path fill="#c9ced6" d="M14 24h4v3h-4z"/><path fill="#7f8794" d="M14 26h4v1h-4z"/>
+  <path fill="#2b1d2e" d="M18 13h12v3h-12z"/><path fill="#120c14" d="M19 14h10v2h-10z"/>
+  <g id="lid"><path fill="#2b1d2e" d="M29 2h4v13h-4z"/><path fill="#2f7fd1" d="M30 3h2v11h-2z"/><path fill="#8cc2f5" d="M30 3h1v11h-1z"/></g>
+  <path fill="#1f1a24" d="M26 24h4v1h-4zM24 25h8v1h-8zM23 26h10v1h-10zM23 27h10v1h-10zM22 28h12v1h-12zM22 29h12v1h-12zM22 30h12v1h-12zM22 31h12v1h-12zM23 32h10v1h-10zM23 33h10v1h-10zM24 34h8v1h-8zM26 35h4v1h-4z"/><path fill="#c9ced6" d="M25 27h6v6h-6z"/><path fill="#7f8794" d="M27 27h2v6h-2z"/><path fill="#7f8794" d="M25 29h6v2h-6z"/>
+  <path fill="#1f1a24" d="M62 24h4v1h-4zM60 25h8v1h-8zM59 26h10v1h-10zM59 27h10v1h-10zM58 28h12v1h-12zM58 29h12v1h-12zM58 30h12v1h-12zM58 31h12v1h-12zM59 32h10v1h-10zM59 33h10v1h-10zM60 34h8v1h-8zM62 35h4v1h-4z"/><path fill="#c9ced6" d="M61 27h6v6h-6z"/><path fill="#7f8794" d="M63 27h2v6h-2z"/><path fill="#7f8794" d="M61 29h6v2h-6z"/>
+</svg>

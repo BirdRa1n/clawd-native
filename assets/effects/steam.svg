@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" shape-rendering="crispEdges">
+  <!-- Steam from both sides of a head about to boil over: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    .puff { animation: left 900ms ease-out infinite; }
+    .right { animation-name: right; }
+    .late { animation-delay: -450ms; }
+    @keyframes left { 0% { transform: translate(6px, 5px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-3px, -5px); opacity: 0; } }
+    @keyframes right { 0% { transform: translate(-6px, 5px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(3px, -5px); opacity: 0; } }
+  </style>
+  <g class="puff"><path fill="#b9a8a0" d="M6 8h4v1h1v3h-1v1H6v-1H5V9h1z"/><path fill="#fff6ee" d="M6 9h3v2H6z"/></g>
+  <g class="puff late"><path fill="#b9a8a0" d="M9 10h3v1h1v2h-1v1H9v-1H8v-2h1z"/><path fill="#fff6ee" d="M9 11h2v1H9z"/></g>
+  <g class="puff right"><path fill="#b9a8a0" d="M30 8h4v1h1v3h-1v1h-4v-1h-1V9h1z"/><path fill="#fff6ee" d="M30 9h3v2h-3z"/></g>
+  <g class="puff right late"><path fill="#b9a8a0" d="M28 10h3v1h1v2h-1v1h-3v-1h-1v-2h1z"/><path fill="#fff6ee" d="M28 11h2v1h-2z"/></g>
+</svg>

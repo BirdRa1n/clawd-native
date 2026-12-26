@@ -49,7 +49,17 @@ Free roam and idle activities do not go together: turning on one turns off the o
 
 ### Tantrums
 
-Tease **Clawd Alive** too much, with quick clicks or by throwing it against the sides of the screen, and it swears and runs off with your mouse for 4 seconds. Tease it again and it does it again. *Settings › Pet › Patience* says how much it takes:
+Tease **Clawd Alive** too much, with quick clicks or by throwing it against the sides of the screen, and it loses its temper, each time worse:
+
+| | What it does |
+|---|---|
+| **Half way there** | A warning: grumpy, with steam coming out. You can stop here |
+| **First time** | Stamps its feet, raises dust and swears |
+| **Second** | Snatches your mouse, conjures a car with a wand, shuts the mouse in the boot and drives into the side of the screen. The car goes to pieces, your mouse is free again (after under 6 seconds) and it flies out dizzy |
+| **Third** | Swears and runs off with your mouse for 4 seconds |
+| **Fourth** | Trembles, explodes, bounces around with your mouse for 3 seconds and ends up dizzy. Then it sulks under a rain cloud for 10 seconds, and clicks do nothing |
+
+Then, or after 2 minutes in peace, it starts over. With *Reduce Motion* on in your system, it stays where it is and leaves your mouse alone. *Settings › Pet › Patience* says how much each takes:
 
 | Patience | Clicks | Within |
 |---|---|---|

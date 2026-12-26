@@ -1,34 +1,34 @@
 //! Clawd Alive loses its temper: teased too much, with clicks or against the sides of the display,
-//! it swears and runs around with the owner's cursor for some seconds. Ours: the original has
-//! nothing like it.
+//! it warns, stamps its feet, crashes a car with the owner's cursor in its boot, runs off with it
+//! and at last explodes, each time worse, and then sulks. Ours: the original has nothing like it.
 //!
 //! The cursor is only put where the pet is, time after time. Nothing holds it, so if the app ends
 //! or stops the mouse is the owner's again at once.
 
+mod car;
+mod moves;
+
+use self::car::{Shot, Stage};
+use self::moves::{Effect, Face, Part, Room, effect_place};
 use super::App;
 use super::settings_window::{Target, say};
 use crate::report;
 use crate::themes::{PREFERRED, effect};
-use clawd_core::{Annoyance, Hold, Patience, Temper};
+use clawd_core::{Annoyance, Hold, Outburst, Patience, State, Temper};
 use platform::Rect;
 use platform::native::{
     Change, Fade, Input, PageRow, PageSection, PetPanel, Timer, mouse_is_pressed, move_cursor,
     reduce_motion,
 };
 use std::cell::{Cell, RefCell};
-use std::f64::consts::{PI, TAU};
+use std::io;
 use std::time::{Duration, Instant};
 use ui::Lang;
 
-const LASTS: Duration = Duration::from_millis(4_000);
 /// How long it waits for its chance: to land, or for the owner to let go of the mouse.
 const WAITS: Duration = Duration::from_secs(5);
 const FRAME: Duration = Duration::from_millis(16);
 const LOOK_EVERY: Duration = Duration::from_millis(100);
-/// Times it runs to both sides and back.
-const RUNS: f64 = 6.0;
-/// Of the bubble, in the units of its drawing.
-const BUBBLE: [f64; 2] = [40.0, 20.0];
 
 /// The choices of the Pet tab.
 const PATIENCE: [(Option<Patience>, &str); 4] = [
@@ -41,61 +41,32 @@ const PATIENCE: [(Option<Patience>, &str); 4] = [
 #[derive(Clone, Copy, Debug)]
 enum Mood {
     Calm,
-    Boiling(Instant),
-    Raging(Rage),
+    Boiling(Instant, Part),
+    Acting(Act),
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Rage {
+struct Act {
+    part: Part,
     since: Instant,
     from: [f64; 2],
     /// Where it was put last: elsewhere, something else moved it.
     at: [f64; 2],
     room: Room,
-}
-
-/// How far it may go from where it is, in points.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Room {
-    left: f64,
-    right: f64,
-    up: f64,
-}
-
-/// How far it is from where it began, at this part of the tantrum, 0 to 1. Both ends are 0.
-fn dash(part: f64, room: Room) -> [f64; 2] {
-    let part = part.clamp(0.0, 1.0);
-    let strength = (part * 6.0).min((1.0 - part) * 6.0).min(1.0);
-    let side = (TAU * RUNS * part).sin() * strength;
-    let reach = if side < 0.0 { room.left } else { room.right };
-    let hop = (PI * RUNS * 4.0 * part).sin().abs() * strength;
-    [side * reach, -hop * room.up]
-}
-
-/// Over the head, or beside the pet where there is no room.
-fn bubble_place(body: Rect, side: f64, work: Rect) -> Rect {
-    let w = side * 0.75;
-    let h = w * BUBBLE[1] / BUBBLE[0];
-    let mut place = Rect {
-        x: body.x + body.w / 2.0 - w / 2.0,
-        y: body.y - h,
-        w,
-        h,
-    };
-    if place.y < work.y {
-        place.y = body.y;
-        let right = body.x + body.w;
-        let fits = right + w <= work.x + work.w;
-        place.x = if fits { right } else { body.x - w };
-    }
-    place
+    stage: Stage,
+    /// Its body as it began.
+    body: Rect,
+    stomps: u32,
 }
 
 pub(super) struct Tantrum {
     temper: RefCell<Temper>,
     mood: Cell<Mood>,
     timer: Timer,
-    bubble: RefCell<Option<PetPanel>>,
+    /// The drawings that go with the pet now.
+    effects: RefCell<Vec<(Effect, PetPanel)>>,
+    /// The theme's drawings: grumpy, and dizzy.
+    faces: RefCell<[Option<String>; 2]>,
 }
 
 impl Tantrum {
@@ -104,9 +75,17 @@ impl Tantrum {
             temper: RefCell::default(),
             mood: Cell::new(Mood::Calm),
             timer,
-            bubble: RefCell::default(),
+            effects: RefCell::default(),
+            faces: RefCell::default(),
         }
     }
+}
+
+/// Not with Reduce Motion, nor in a debug build with `CLAWD_HANDS_OFF`, to look at a tantrum while
+/// someone works.
+fn takes_the_mouse() -> bool {
+    let hands_off = cfg!(debug_assertions) && std::env::var_os("CLAWD_HANDS_OFF").is_some();
+    !hands_off && !reduce_motion()
 }
 
 impl App {
@@ -148,187 +127,263 @@ impl App {
         let Some(patience) = self.patience() else {
             return;
         };
-        if !matches!(self.tantrum.mood.get(), Mood::Calm) {
+        // A warning does not stop the owner from going on.
+        let warned = match self.tantrum.mood.get() {
+            Mood::Calm => false,
+            Mood::Boiling(_, Part::Warning) => true,
+            Mood::Acting(act) if act.part == Part::Warning => true,
+            _ => return,
+        };
+        let outburst = (self.tantrum.temper.borrow_mut()).annoy(what, patience, self.now());
+        let Some(outburst) = outburst else { return };
+        if warned && outburst == Outburst::Warning {
             return;
         }
-        let now = self.now();
-        let mut temper = self.tantrum.temper.borrow_mut();
-        if temper.annoy(what, patience, now) {
-            self.tantrum.mood.set(Mood::Boiling(Instant::now()));
-            self.tantrum.timer.set(Some(LOOK_EVERY));
+        if let Mood::Acting(act) = self.tantrum.mood.get() {
+            self.calm_down(false, act);
         }
+        let mood = Mood::Boiling(Instant::now(), outburst.into());
+        self.tantrum.mood.set(mood);
+        self.tantrum.timer.set(Some(LOOK_EVERY));
+    }
+
+    /// To look at one part without teasing it that far. Returns whether there is such a part.
+    #[cfg(debug_assertions)]
+    pub fn play_tantrum(&self, name: &str) -> bool {
+        let part = match name {
+            "warning" => Part::Warning,
+            "stomp" => Part::Stomp,
+            "drive" => Part::Drive,
+            "steal" => Part::Steal,
+            "explode" => Part::Explode,
+            "sulk" => Part::Sulk,
+            _ => return false,
+        };
+        self.tantrum.mood.set(Mood::Boiling(Instant::now(), part));
+        self.tantrum.timer.set(Some(LOOK_EVERY));
+        true
+    }
+
+    /// It wants to be left alone: clicks do nothing.
+    pub(super) fn sulks(&self) -> bool {
+        matches!(self.tantrum.mood.get(), Mood::Acting(act) if act.part == Part::Sulk)
     }
 
     /// Never over a question of an agent, which may be about to be answered.
-    fn may_rage(&self) -> bool {
+    fn may_act(&self, part: Part) -> bool {
         self.patience().is_some()
             && !self.asleep.get()
             && !self.mini.borrow().is_on()
             && !self.pet.is_hidden()
-            && !self.pet.is_falling()
-            && !self.dragging.get()
+            && (part.leaves_it_be() || !self.is_carried())
             && self.permissions.borrow().is_empty()
+    }
+
+    /// The owner has it, or it flies from their hand.
+    fn is_carried(&self) -> bool {
+        self.dragging.get() || self.pet.is_falling()
     }
 
     pub(super) fn tantrum_due(&self) {
         match self.tantrum.mood.get() {
             Mood::Calm => {}
             // A button held down may be dragging something, which must not go along.
-            Mood::Boiling(_) if self.may_rage() && !mouse_is_pressed() => self.rage(),
-            Mood::Boiling(since) if since.elapsed() < WAITS => {
+            Mood::Boiling(_, part)
+                if self.may_act(part) && !self.is_carried() && !mouse_is_pressed() =>
+            {
+                self.act(part);
+            }
+            Mood::Boiling(since, _) if since.elapsed() < WAITS => {
                 self.tantrum.timer.set(Some(LOOK_EVERY));
             }
-            Mood::Boiling(_) => self.tantrum.mood.set(Mood::Calm),
-            Mood::Raging(rage) => self.rage_on(rage),
+            Mood::Boiling(..) => self.tantrum.mood.set(Mood::Calm),
+            Mood::Acting(act) => self.act_on(act),
         }
     }
 
-    fn rage(&self) {
-        let now = self.now();
-        self.end_walk(Hold::Blocked, now);
-        self.pet.stop_moving();
-        let from = self.pet.window_at();
-        let far = self.pet.side();
-        let room = match self.pet.fall_room() {
-            Some((_, walls)) if !reduce_motion() => Room {
-                left: (from[0] - walls.min_x).clamp(0.0, far),
-                right: (walls.max_x - from[0]).clamp(0.0, far),
-                up: (from[1] - walls.min_y).clamp(0.0, far * 0.06),
-            },
-            _ => Room::default(),
+    fn act(&self, part: Part) {
+        // A drive that goes nowhere is none.
+        let part = if part == Part::Drive && reduce_motion() {
+            Part::Steal
+        } else {
+            part
         };
-        self.pet.set_deaf(true);
-        self.show_swearing();
-        self.rage_on(Rage {
+        let from = self.pet.window_at();
+        let mut room = Room::default();
+        if !part.leaves_it_be() {
+            self.end_walk(Hold::Blocked, self.now());
+            self.pet.stop_moving();
+            self.pet.set_deaf(true);
+            let [across, up] = part.reach().map(|share| share * self.pet.side());
+            if let Some((_, walls)) = self.pet.fall_room().filter(|_| !reduce_motion()) {
+                room = Room {
+                    left: (from[0] - walls.min_x).clamp(0.0, across),
+                    right: (walls.max_x - from[0]).clamp(0.0, across),
+                    up: (from[1] - walls.min_y).clamp(0.0, up),
+                };
+            }
+        }
+        let grumpy = {
+            let reactions = self.reactions.borrow();
+            let annoyed = reactions.rules().annoyed.as_ref();
+            annoyed.and_then(|reaction| reaction.files.first().cloned())
+        };
+        let skin = self.pet.skin();
+        let dizzy = skin.theme.files_for(State::Dizzy.into()).first().cloned();
+        self.tantrum.faces.replace([grumpy, dizzy]);
+        let body = self.pet.standing_body();
+        self.act_on(Act {
+            part,
             since: Instant::now(),
             from,
             at: from,
             room,
+            stage: Stage::new(body, self.pet.side(), self.pet.work_area().unwrap_or(body)),
+            body,
+            stomps: 0,
         });
     }
 
-    fn show_swearing(&self) {
-        let place = self.swearing_place();
-        let dir = effect("swearing.svg");
-        let shown = std::fs::read(dir.join("clip.json"))
-            .and_then(|clip| Ok(serde_json::from_slice(&clip)?))
-            .and_then(|clip| {
-                let panel = PetPanel::new(self.mtm, place);
-                let whole = Rect {
-                    x: 0.0,
-                    y: 0.0,
-                    ..place
-                };
-                panel.load(&clip, &dir, whole, Fade::default())?;
-                panel.set_on_top(self.on_top.get());
-                panel.show();
-                self.tantrum.bubble.replace(Some(panel));
-                Ok(())
-            });
-        report(shown);
-    }
-
-    fn swearing_place(&self) -> Rect {
-        let body = self.pet.standing_body();
-        let work = self.pet.work_area().unwrap_or(body);
-        bubble_place(body, self.pet.side(), work)
-    }
-
-    fn rage_on(&self, mut rage: Rage) {
-        let elapsed = rage.since.elapsed();
-        let moved = self.pet.window_at() != rage.at;
-        if elapsed >= LASTS || moved || !self.may_rage() {
-            return self.calm_down(elapsed >= LASTS && !moved, rage);
+    fn act_on(&self, mut act: Act) {
+        let elapsed = act.since.elapsed();
+        let over = elapsed >= act.part.lasts();
+        let moved = !act.part.leaves_it_be() && self.pet.window_at() != act.at;
+        if over || moved || !self.may_act(act.part) {
+            self.calm_down(over && !moved, act);
+            if over && !moved && act.part == Part::Explode && self.may_act(Part::Sulk) {
+                self.act(Part::Sulk);
+            }
+            return;
         }
-        let now = self.now();
-        let grumpy = {
-            let reactions = self.reactions.borrow();
-            let annoyed = reactions.rules().annoyed.as_ref();
-            let file = annoyed.and_then(|reaction| reaction.files.first().cloned());
-            file.filter(|file| reactions.file() != Some(file))
+        let shot = self.shot(&act, elapsed);
+        self.show_face(shot.face, act.part.lasts().saturating_sub(elapsed));
+        if !act.part.leaves_it_be() {
+            act.at = [act.from[0] + shot.offset[0], act.from[1] + shot.offset[1]];
+            if self.pet.window_at() != act.at {
+                self.pet.place_at(act.at);
+            }
+            self.pet.set_turn(shot.turn);
+            let stomps = act.part.stomps(elapsed);
+            if act.room.up > 0.0 && stomps > act.stomps {
+                self.pet.squash(0.5);
+            }
+            act.stomps = stomps;
+        }
+        self.show_effects(&shot.effects, act.stage.is_mirrored());
+        if let Some(cursor) = shot.cursor.filter(|_| takes_the_mouse()) {
+            move_cursor(cursor);
+        }
+        self.tantrum.mood.set(Mood::Acting(act));
+        let still = act.part.leaves_it_be() && !self.is_carried() && !self.pet.is_moving();
+        let next = if still { LOOK_EVERY } else { FRAME };
+        self.tantrum.timer.set(Some(next));
+    }
+
+    /// Where everything is at this moment.
+    fn shot(&self, act: &Act, elapsed: Duration) -> Shot {
+        if act.part == Part::Drive {
+            return act.stage.shot(elapsed);
+        }
+        let looks = act.part.looks(elapsed);
+        let offset = act.part.offset(elapsed, act.room);
+        let body = if act.part.leaves_it_be() {
+            // The owner may be carrying it.
+            self.pet.standing_body()
+        } else {
+            Rect {
+                x: act.body.x + offset[0],
+                y: act.body.y + offset[1],
+                ..act.body
+            }
         };
-        if let Some(file) = grumpy {
-            // Again, if a change of the state took it away.
-            let left = LASTS.saturating_sub(elapsed).as_millis() as u64;
-            self.reactions.borrow_mut().preview(file, left, now);
+        let work = self.pet.work_area().unwrap_or(body);
+        let floor = act.body.y + act.body.h;
+        let place = |which| effect_place(which, body, self.pet.side(), floor, work);
+        Shot {
+            offset,
+            turn: 0.0,
+            face: looks.face,
+            cursor: (looks.has_cursor).then_some([body.x + body.w / 2.0, body.y + body.h / 2.0]),
+            effects: looks.effects.iter().map(|it| (*it, place(*it))).collect(),
+        }
+    }
+
+    /// Again, if a change of the state took it away. In the owner's hand it has another.
+    fn show_face(&self, face: Face, left: Duration) {
+        let file = {
+            let [grumpy, dizzy] = &*self.tantrum.faces.borrow();
+            match face {
+                Face::Grumpy => grumpy.clone(),
+                Face::Dizzy => dizzy.clone(),
+            }
+        };
+        let shown = |file: &String| self.reactions.borrow().file() == Some(file);
+        if let Some(file) = file.filter(|file| !self.is_carried() && !shown(file)) {
+            let now = self.now();
+            (self.reactions.borrow_mut()).preview(file, left.as_millis() as u64, now);
             self.refresh(None, now);
         }
-        let [dx, dy] = dash(elapsed.as_secs_f64() / LASTS.as_secs_f64(), rage.room);
-        rage.at = [rage.from[0] + dx, rage.from[1] + dy];
-        if self.pet.window_at() != rage.at {
-            self.pet.place_at(rage.at);
-        }
-        let body = self.pet.standing_body();
-        move_cursor([body.x + body.w / 2.0, body.y + body.h / 2.0]);
-        if let Some(bubble) = &*self.tantrum.bubble.borrow() {
-            bubble.set_frame(self.swearing_place());
-        }
-        self.tantrum.mood.set(Mood::Raging(rage));
-        self.tantrum.timer.set(Some(FRAME));
     }
 
-    fn calm_down(&self, back: bool, rage: Rage) {
+    /// Those of this moment and no others. A new one goes over the ones there are.
+    fn show_effects(&self, wanted: &[(Effect, Rect)], mirrored: bool) {
+        let mut shown = self.tantrum.effects.borrow_mut();
+        for (which, place) in wanted {
+            if let Some((_, panel)) = shown.iter().find(|(it, _)| it == which) {
+                panel.set_frame(*place);
+                continue;
+            }
+            match self.effect_panel(*which, *place, mirrored && which.has_sides()) {
+                Ok(panel) => shown.push((*which, panel)),
+                Err(error) => report(Err(error)),
+            }
+        }
+        // After the new ones are there, so that nothing blinks.
+        shown.retain(|(which, panel)| {
+            let stays = wanted.iter().any(|(it, _)| it == which);
+            if !stays {
+                panel.hide();
+            }
+            stays
+        });
+    }
+
+    fn effect_panel(&self, which: Effect, place: Rect, mirrored: bool) -> io::Result<PetPanel> {
+        let dir = effect(which.file());
+        let clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
+        let panel = PetPanel::new(self.mtm, place);
+        let whole = Rect {
+            x: 0.0,
+            y: 0.0,
+            ..place
+        };
+        panel.set_mirrored(mirrored.then(Vec::new));
+        panel.load(&clip, &dir, whole, Fade::default())?;
+        panel.set_on_top(self.on_top.get());
+        panel.show();
+        Ok(panel)
+    }
+
+    /// `ended` by itself, when nothing else moved it.
+    fn calm_down(&self, ended: bool, act: Act) {
         self.tantrum.mood.set(Mood::Calm);
-        if let Some(bubble) = self.tantrum.bubble.take() {
-            bubble.hide();
+        for (_, panel) in self.tantrum.effects.take() {
+            panel.hide();
         }
-        self.pet.set_deaf(false);
-        if back {
-            self.pet.place_at(rage.from);
-        } else if !self.mini.borrow().is_on() {
-            self.pet.keep_on_screen();
+        if !act.part.leaves_it_be() {
+            self.pet.set_deaf(false);
+            self.pet.set_turn(0.0);
+            if ended {
+                let [dx, dy] = self.shot(&act, act.part.lasts()).offset;
+                self.pet.place_at([act.from[0] + dx, act.from[1] + dy]);
+            } else if !self.mini.borrow().is_on() {
+                self.pet.keep_on_screen();
+            }
+            self.pet.save_place();
+            self.start_fall(None);
         }
-        self.pet.save_place();
-        self.start_fall(None);
         let now = self.now();
         self.reactions.borrow_mut().end_preview(now);
         self.refresh(None, now);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const ROOM: Room = Room {
-        left: 30.0,
-        right: 200.0,
-        up: 12.0,
-    };
-
-    #[test]
-    fn it_runs_within_its_room_and_ends_where_it_began() {
-        let places: Vec<[f64; 2]> = (0..=250)
-            .map(|n| dash(f64::from(n) / 250.0, ROOM))
-            .collect();
-        let near = |[x, y]: [f64; 2]| x.abs() < 1e-6 && y.abs() < 1e-6;
-        assert!(near(places[0]) && near(places[250]) && near(dash(7.0, ROOM)));
-        for [x, y] in &places {
-            assert!((-30.0..=200.0).contains(x) && (-12.0..=0.0).contains(y));
-        }
-        assert!(places.iter().any(|[x, _]| *x < -25.0));
-        assert!(places.iter().any(|[x, _]| *x > 180.0));
-        // With Reduce Motion it stays.
-        assert!((0..=9).all(|n| near(dash(f64::from(n) / 9.0, Room::default()))));
-    }
-
-    #[test]
-    fn the_bubble_stays_on_the_display() {
-        let work = Rect {
-            x: 0.0,
-            y: 25.0,
-            w: 1000.0,
-            h: 700.0,
-        };
-        let body = |x, y| Rect {
-            x,
-            y,
-            w: 90.0,
-            h: 64.0,
-        };
-        let over = bubble_place(body(400.0, 600.0), 240.0, work);
-        assert_eq!([over.x, over.y + over.h], [355.0, 600.0]);
-        assert_eq!(bubble_place(body(400.0, 30.0), 240.0, work).x, 490.0);
-        assert_eq!(bubble_place(body(900.0, 30.0), 240.0, work).x, 720.0);
     }
 }

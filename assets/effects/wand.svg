@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <!-- A wand that conjures: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    #wand { transform-origin: 4px 20px; animation: wave 450ms ease-in-out infinite; }
+    .spark { animation: spark 450ms ease-out infinite; }
+    .b { animation-delay: -150ms; } .c { animation-delay: -300ms; }
+    @keyframes wave { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(24deg); } }
+    @keyframes spark { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(4px, 3px); opacity: 0; } }
+  </style>
+  <g id="wand"><path fill="#f4efe9" d="M3 19h2v2h-2z"/><path fill="#f4efe9" d="M4 18h2v2h-2z"/><path fill="#f4efe9" d="M5 17h2v2h-2z"/><path fill="#5a3a2a" d="M6 16h2v2h-2z"/><path fill="#5a3a2a" d="M7 15h2v2h-2z"/><path fill="#5a3a2a" d="M8 14h2v2h-2z"/><path fill="#5a3a2a" d="M9 13h2v2h-2z"/><path fill="#5a3a2a" d="M10 12h2v2h-2z"/><path fill="#5a3a2a" d="M11 11h2v2h-2z"/><path fill="#5a3a2a" d="M12 10h2v2h-2z"/><path fill="#5a3a2a" d="M13 9h2v2h-2z"/><path fill="#e08a00" d="M15 2h2v3h3v2h-1v1h-1v3h-2v-1h-2v1h-2V8h-1V7h-1V5h5z"/><path fill="#ffe27a" d="M15 4h2v2h1v1h-1v2h-2V8h-2V6h2z"/></g>
+  <g class="spark"><path fill="#ffe27a" d="M18 9h2v2h-2z"/></g>
+  <g class="spark b"><path fill="#c77dff" d="M12 12h1v1h-1z"/><path fill="#c77dff" d="M19 3h1v1h-1z"/></g>
+  <g class="spark c"><path fill="#8cc2f5" d="M15 12h2v2h-2z"/><path fill="#ffe27a" d="M8 6h1v1h-1z"/></g>
+</svg>

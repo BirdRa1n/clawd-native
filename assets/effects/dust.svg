@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 12" shape-rendering="crispEdges">
+  <!-- Dust from under a stomping foot, once per stomp: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    .puff { animation: left 450ms ease-out infinite; }
+    .right { animation-name: right; }
+    @keyframes left { 0% { transform: translate(8px, 0); opacity: 1; } 100% { transform: translate(-6px, -4px); opacity: 0; } }
+    @keyframes right { 0% { transform: translate(-8px, 0); opacity: 1; } 100% { transform: translate(6px, -4px); opacity: 0; } }
+  </style>
+  <g class="puff"><path fill="#c9ae98" d="M9 7h4v1h2v3H7V8h2z"/><path fill="#e6d3c2" d="M10 8h2v1h-2zM17 9h2v2h-2z"/></g>
+  <g class="puff right"><path fill="#c9ae98" d="M47 7h4v1h2v3h-8V8h2z"/><path fill="#e6d3c2" d="M48 8h2v1h-2zM41 9h2v2h-2z"/></g>
+</svg>

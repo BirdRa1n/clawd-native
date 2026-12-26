@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 50" shape-rendering="crispEdges">
+  <!-- Out of nothing: drawn for this project. AGPL-3.0-only. -->
+  <style>
+    .p { animation: grow 600ms ease-out forwards; }
+    @keyframes grow { 0% { transform: scale(0.8); opacity: 1; } 45% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+    #p0 { transform-origin: 19px 35px; }
+    #p1 { transform-origin: 36px 24px; }
+    #p2 { transform-origin: 55px 21px; }
+    #p3 { transform-origin: 70px 28px; }
+    #p4 { transform-origin: 76px 38px; }
+    #p5 { transform-origin: 30px 38px; }
+    #p6 { transform-origin: 52px 38px; }
+    #t0 { animation: t0 600ms ease-out forwards; }
+    @keyframes t0 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(26px, 0px); opacity: 0; } }
+    #t1 { animation: t1 600ms ease-out forwards; }
+    @keyframes t1 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(24px, -5px); opacity: 0; } }
+    #t2 { animation: t2 600ms ease-out forwards; }
+    @keyframes t2 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(18px, -10px); opacity: 0; } }
+    #t3 { animation: t3 600ms ease-out forwards; }
+    @keyframes t3 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(10px, -13px); opacity: 0; } }
+    #t4 { animation: t4 600ms ease-out forwards; }
+    @keyframes t4 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(0px, -14px); opacity: 0; } }
+    #t5 { animation: t5 600ms ease-out forwards; }
+    @keyframes t5 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-10px, -13px); opacity: 0; } }
+    #t6 { animation: t6 600ms ease-out forwards; }
+    @keyframes t6 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-18px, -10px); opacity: 0; } }
+    #t7 { animation: t7 600ms ease-out forwards; }
+    @keyframes t7 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-24px, -5px); opacity: 0; } }
+    #t8 { animation: t8 600ms ease-out forwards; }
+    @keyframes t8 { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-26px, 0px); opacity: 0; } }
+  </style>
+  <g id="p0" class="p"><path fill="#d3bfe8" d="M13 24h12v22h-12z"/><path fill="#d3bfe8" d="M8 29h22v12h-22z"/><path fill="#ffffff" d="M13 29h7v5h-7z"/></g>
+  <g id="p1" class="p"><path fill="#e9ddf5" d="M30 12h12v24h-12z"/><path fill="#e9ddf5" d="M24 18h24v12h-24z"/><path fill="#ffffff" d="M30 18h8v6h-8z"/></g>
+  <g id="p2" class="p"><path fill="#d3bfe8" d="M48 8h14v26h-14z"/><path fill="#d3bfe8" d="M42 14h26v14h-26z"/><path fill="#ffffff" d="M48 14h8v6h-8z"/></g>
+  <g id="p3" class="p"><path fill="#e9ddf5" d="M64 16h12v24h-12z"/><path fill="#e9ddf5" d="M58 22h24v12h-24z"/><path fill="#ffffff" d="M64 22h8v6h-8z"/></g>
+  <g id="p4" class="p"><path fill="#d3bfe8" d="M71 28h10v20h-10z"/><path fill="#d3bfe8" d="M66 33h20v10h-20z"/><path fill="#ffffff" d="M71 33h6v5h-6z"/></g>
+  <g id="p5" class="p"><path fill="#e9ddf5" d="M25 28h10v20h-10z"/><path fill="#e9ddf5" d="M20 33h20v10h-20z"/><path fill="#ffffff" d="M25 33h6v5h-6z"/></g>
+  <g id="p6" class="p"><path fill="#d3bfe8" d="M46 26h12v24h-12z"/><path fill="#d3bfe8" d="M40 32h24v12h-24z"/><path fill="#ffffff" d="M46 32h8v6h-8z"/></g>
+  <g id="t0"><path fill="#ffe27a" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t1"><path fill="#c77dff" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t2"><path fill="#8cc2f5" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t3"><path fill="#ffe27a" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t4"><path fill="#c77dff" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t5"><path fill="#8cc2f5" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t6"><path fill="#ffe27a" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t7"><path fill="#c77dff" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+  <g id="t8"><path fill="#8cc2f5" d="M45 26h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v-1h1z"/></g>
+</svg>

@@ -693,6 +693,11 @@ impl Pet {
         let Some(degrees) = degrees.filter(|_| self.turns.get()) else {
             return;
         };
+        self.set_turn(degrees);
+    }
+
+    /// Clockwise, around the middle of the body.
+    pub fn set_turn(&self, degrees: f64) {
         let body = self.body_in_window();
         let middle = [body.x + body.w / 2.0, body.y + body.h / 2.0];
         self.panel.set_turn(degrees, middle);

@@ -93,9 +93,11 @@ const OWN: &[(&str, &str, &str)] = &[
     (
         "ownPatienceDesc",
         "Clawd Alive only: teased past it, with quick clicks or thrown against the sides of the \
-         screen, it swears and runs off with the mouse for 4 seconds.",
+         screen, it loses its temper, each time worse. It may take the mouse for up to 6 \
+         seconds.",
         "Só no Clawd Alive: se você passar do limite, com cliques rápidos ou jogando ele contra \
-         as laterais da tela, ele xinga e foge com o mouse por 4 segundos.",
+         as laterais da tela, ele se irrita, cada vez mais. Pode pegar o mouse por até 6 \
+         segundos.",
     ),
     ("ownPatienceNone", "Never loses it", "Nunca se irrita"),
     ("ownPatienceLong", "Long (24 clicks)", "Muita (24 cliques)"),

@@ -1,8 +1,8 @@
 //! The cases come from `tools/record-gravity.cjs`: the original must agree with us.
 
 use clawd_core::{
-    DragSamples, Fall, FallStep, Motion, Wall, Walls, advance_throw, measure_release_velocity,
-    spin_rotation, spin_turn_ms, throw_velocity,
+    DragSamples, Fall, FallStep, Motion, Room, Wall, Walls, advance_throw,
+    measure_release_velocity, spin_rotation, spin_turn_ms, throw_velocity,
 };
 use serde_json::{Value, json};
 
@@ -241,4 +241,155 @@ fn walls() -> Walls {
         max_x: 1200.0,
         min_y: 25.0,
     }
+}
+
+/// The body is 100 by 100, in the middle of a window of 200.
+const BODY: [f64; 4] = [50.0, 50.0, 100.0, 100.0];
+
+/// A display with a taskbar of this height.
+fn room(bounds: [f64; 4], taskbar: f64) -> Room {
+    let [x, y, w, h] = bounds;
+    Room {
+        bounds,
+        walls: Walls {
+            min_x: x - 50.0,
+            max_x: x + w - 150.0,
+            min_y: y - 50.0,
+        },
+        floor_y: y + h - taskbar - 150.0,
+    }
+}
+
+struct Flight {
+    places: Vec<[f64; 2]>,
+    hits: u32,
+}
+
+impl Flight {
+    fn end(&self) -> [f64; 2] {
+        *self.places.last().unwrap()
+    }
+
+    /// The farthest it went from one frame to the next.
+    fn longest_step(&self) -> f64 {
+        let steps = self.places.windows(2);
+        steps
+            .map(|p| (p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1]))
+            .fold(0.0, f64::max)
+    }
+}
+
+fn fly(at: [f64; 2], velocity: [f64; 2], rooms: &[Room]) -> Flight {
+    let mut fall = Fall::throw_across(at, velocity, rooms.to_vec(), BODY, 0.0).expect("a throw");
+    let mut places = vec![at];
+    for frame in 1..1000 {
+        match fall.step(f64::from(frame) * 16.0) {
+            FallStep::Hold => {}
+            FallStep::Move { at, .. } => places.push(at),
+            FallStep::Landed { at, .. } => {
+                places.push(at);
+                assert!(rests(at, rooms), "{at:?} is not a place to stay");
+                return Flight {
+                    places,
+                    hits: fall.wall_hits(),
+                };
+            }
+        }
+    }
+    panic!("it never landed");
+}
+
+/// Fully on one display, on its floor.
+fn rests([x, y]: [f64; 2], rooms: &[Room]) -> bool {
+    (rooms.iter()).any(|r| (r.walls.min_x..=r.walls.max_x).contains(&x) && y == r.floor_y)
+}
+
+const LEFT: [f64; 4] = [-1920.0, 0.0, 1920.0, 1080.0];
+const MAIN: [f64; 4] = [0.0, 0.0, 1920.0, 1080.0];
+
+#[test]
+fn a_throw_goes_on_into_the_display_beside() {
+    let rooms = [room(MAIN, 0.0), room(LEFT, 0.0)];
+    let left = fly([200.0, 400.0], [-2000.0, -900.0], &rooms);
+    assert!(left.end()[0] < -600.0, "{:?}", left.end());
+    assert_eq!(left.hits, 0);
+    // The same movement: every frame goes as far sideways as the one before.
+    let sideways = left.places.windows(2).map(|p| p[1][0] - p[0][0]);
+    let all = left.places.len() - 2;
+    assert!(sideways.take(all).all(|dx| (dx + 32.0).abs() <= 1.0));
+
+    let right = fly([-500.0, 400.0], [2000.0, -900.0], &rooms);
+    assert!(right.end()[0] > 0.0 && right.hits == 0);
+    // The far side has no display: a wall as always.
+    let far = fly([1500.0, 400.0], [2500.0, -900.0], &rooms);
+    assert!(far.hits > 0 && far.end()[0] <= 1770.0);
+}
+
+#[test]
+fn without_a_display_beside_it_is_a_plain_throw() {
+    let rooms = [room(MAIN, 0.0), room([5000.0, 0.0, 800.0, 600.0], 0.0)];
+    let throw = |mut fall: Fall| {
+        let mut steps = Vec::new();
+        while !fall.is_over() {
+            steps.push(fall.step(steps.len() as f64 * 16.0 + 16.0));
+        }
+        steps
+    };
+    let (at, speed) = ([1200.0, 400.0], [2400.0, -1500.0]);
+    let plain = Fall::throw(at, speed, rooms[0].floor_y, Some(rooms[0].walls), 0.0).unwrap();
+    let one = Fall::throw_across(at, speed, rooms[..1].to_vec(), BODY, 0.0).unwrap();
+    let apart = Fall::throw_across(at, speed, rooms.to_vec(), BODY, 0.0).unwrap();
+    let plain = throw(plain);
+    assert_eq!(throw(one), plain);
+    assert_eq!(throw(apart).last(), plain.last());
+}
+
+#[test]
+fn the_arrangement_says_where_it_can_pass() {
+    // The display beside begins 700 points lower.
+    let rooms = [room(MAIN, 0.0), room([1920.0, 700.0, 1920.0, 1080.0], 0.0)];
+    let above = fly([1500.0, 100.0], [2500.0, -200.0], &rooms);
+    assert!(above.hits > 0 && above.end()[0] <= 1770.0);
+    let beside = fly([1500.0, 850.0], [2500.0, -200.0], &rooms);
+    assert!(beside.hits == 0 && beside.end()[0] >= 1870.0);
+    assert_eq!(beside.end()[1], 1630.0, "down to the floor there");
+}
+
+#[test]
+fn it_never_rests_between_two_displays() {
+    // Floors of other heights, both ways, from every place near the side.
+    for (here, there) in [(0.0, 0.0), (48.0, 0.0), (0.0, 48.0)] {
+        let rooms = [room(MAIN, here), room(LEFT, there)];
+        for x in (-40..400).step_by(7) {
+            for speed in [660.0, 1100.0, 1900.0] {
+                let start = [f64::from(x), 700.0];
+                let flight = fly(start, [-speed, 0.0], &rooms);
+                assert!(flight.longest_step() < 60.0, "{x} {speed}: a jump");
+            }
+        }
+    }
+}
+
+#[test]
+fn up_and_down_between_displays() {
+    let rooms = [room(MAIN, 48.0), room([0.0, -1080.0, 1920.0, 1080.0], 48.0)];
+    let up = fly([800.0, 300.0], [100.0, -2900.0], &rooms);
+    assert_eq!(up.end()[1], -198.0, "on the floor above");
+    let weak = fly([800.0, 300.0], [100.0, -1300.0], &rooms);
+    assert_eq!(weak.end()[1], 882.0, "too slow to clear the floor above");
+    let down = fly([800.0, -800.0], [100.0, 1500.0], &rooms);
+    assert_eq!(down.end()[1], 882.0, "aimed at the display below");
+    let across = fly([800.0, -800.0], [900.0, 200.0], &rooms);
+    assert_eq!(across.end()[1], -198.0, "a floor for every other throw");
+}
+
+#[test]
+fn it_crosses_several_displays() {
+    let rooms = [
+        room([0.0, 0.0, 600.0, 1080.0], 0.0),
+        room([600.0, 0.0, 600.0, 1080.0], 40.0),
+        room([1200.0, 0.0, 900.0, 1080.0], 0.0),
+    ];
+    let flight = fly([100.0, 500.0], [2600.0, -1200.0], &rooms);
+    assert!(flight.end()[0] >= 1150.0, "{:?}", flight.end());
 }

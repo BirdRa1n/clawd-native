@@ -6,6 +6,7 @@
 pub mod automation;
 pub mod bubble_stack;
 pub mod codex;
+mod crossing;
 pub mod dashboard;
 mod display;
 mod event;
@@ -31,6 +32,7 @@ mod temper;
 pub mod turn_ask;
 mod turns;
 
+pub use crossing::Room;
 pub use display::{Display, Rules};
 pub use event::{ContextUsage, Event, Hint};
 pub use fence::{

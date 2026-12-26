@@ -26,6 +26,8 @@ pub enum Action {
     ChooseArea,
     /// Turn gravity on, or off.
     Gravity(bool),
+    /// Throws go on into the next display, or stop at the sides.
+    ThrowAcross(bool),
     /// This percent of the display's long side.
     Size(u8),
     /// Keep the size in points across displays, or not.
@@ -67,6 +69,7 @@ pub struct Moving {
     pub mini: Option<bool>,
     pub roams: bool,
     pub gravity: bool,
+    pub throws_across: bool,
     /// Percent of the display's long side.
     pub size: f64,
     pub keep_size: bool,
@@ -329,6 +332,14 @@ impl Menu {
         let falls = moving.gravity;
         let title = self.t("Gravity", "Gravidade");
         self.add_checked(title, falls, Action::Gravity(!falls));
+        if falls && moving.displays.len() > 1 {
+            let across = moving.throws_across;
+            let title = self.t(
+                "    ↳ Throw Across Displays",
+                "    ↳ Arremessar entre telas",
+            );
+            self.add_checked(title, across, Action::ThrowAcross(!across));
+        }
         let sizes = self.sizes(moving.size, moving.keep_size);
         self.add_submenu(self.t("Size", "Tamanho"), sizes);
         if let Some(current) = moving.tint {
@@ -827,6 +838,25 @@ mod tests {
         };
         assert!(!item(&gravity(false), &Action::Gravity(true)).1);
         assert!(item(&gravity(true), &Action::Gravity(false)).1);
+    }
+
+    #[test]
+    fn throws_across_only_with_gravity_and_more_displays() {
+        let menu = |gravity, displays: usize, throws_across| {
+            with(Moving {
+                gravity,
+                throws_across,
+                displays: vec![[1920.0, 1080.0]; displays],
+                ..Moving::default()
+            })
+        };
+        assert!(!item(&menu(true, 2, false), &Action::ThrowAcross(true)).1);
+        assert!(item(&menu(true, 2, true), &Action::ThrowAcross(false)).1);
+        for (gravity, displays) in [(false, 2), (true, 1)] {
+            let menu = menu(gravity, displays, true);
+            let offered = |a: &Action| matches!(a, Action::ThrowAcross(_));
+            assert!(!menu.actions.iter().any(offered));
+        }
     }
 
     #[test]

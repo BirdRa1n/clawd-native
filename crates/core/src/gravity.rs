@@ -25,6 +25,7 @@
 //! > DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //! > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+use crate::crossing::{Crossing, Room, Slide};
 use crate::fence::js_round;
 use std::collections::VecDeque;
 use std::f64::consts::FRAC_PI_2;
@@ -91,12 +92,18 @@ pub enum Wall {
 
 /// Falls for that long: speeds up to the fastest fall, then keeps it. The speed at any height
 /// is the one a free fall from rest would have there.
-fn advance_fall(y: f64, vy: f64, elapsed_ms: f64) -> (f64, f64) {
+pub(crate) fn advance_fall(y: f64, vy: f64, elapsed_ms: f64) -> (f64, f64) {
     let duration = elapsed_ms.max(0.0) / 1000.0;
     let accelerating = duration.min(((MAX_FALL_SPEED - vy) / GRAVITY).max(0.0));
     let next = (vy + GRAVITY * accelerating).min(MAX_FALL_SPEED);
     let y = y + (vy + next) / 2.0 * accelerating + MAX_FALL_SPEED * (duration - accelerating);
     (y, next)
+}
+
+/// How far up this speed goes, when it goes up.
+pub(crate) fn rise(vy: f64) -> f64 {
+    let up = (-vy).max(0.0);
+    up * up / (2.0 * GRAVITY)
 }
 
 /// One step in the air: steady sideways, falling down. A side wall ends the step there and is
@@ -245,12 +252,17 @@ pub struct Fall {
     shown: f64,
     over: bool,
     wall_hits: u32,
+    /// For a throw that may go on into other displays. `walls` and `floor_y` are then those of
+    /// the display it is on.
+    crossing: Option<Crossing>,
+    /// It landed between two displays, with this strength, and goes on along the floor.
+    sliding: Option<f64>,
 }
 
 impl Fall {
     /// Straight down to `floor_y`; `None` with less than 2 points to fall.
     pub fn drop(at: [f64; 2], floor_y: f64, now_ms: f64) -> Option<Self> {
-        Self::new(at, [0.0; 2], floor_y, None, now_ms)
+        Self::new(at, [0.0; 2], floor_y, None, Default::default(), now_ms)
     }
 
     /// With the speed of the release. Without `walls`, or without speed, it is a drop.
@@ -262,7 +274,31 @@ impl Fall {
         now_ms: f64,
     ) -> Option<Self> {
         let wants = velocity != [0.0; 2];
-        Self::new(at, velocity, floor_y, walls.filter(|_| wants), now_ms)
+        let walls = walls.filter(|_| wants);
+        Self::new(at, velocity, floor_y, walls, Default::default(), now_ms)
+    }
+
+    /// A throw that goes on into the displays beside, above and below, where they touch. `body`
+    /// is `[x, y, width, height]` in the window. With one display it is a plain throw.
+    pub fn throw_across(
+        at: [f64; 2],
+        velocity: [f64; 2],
+        rooms: Vec<Room>,
+        body: [f64; 4],
+        now_ms: f64,
+    ) -> Option<Self> {
+        // The one it is on replaces the first, when there are more.
+        let Room { walls, floor_y, .. } = *rooms.first()?;
+        let walls = (velocity != [0.0; 2]).then_some(walls);
+        Self::new(at, velocity, floor_y, walls, (rooms, body), now_ms)
+    }
+
+    fn enter_room(&mut self) {
+        if let Some(crossing) = &self.crossing {
+            let room = crossing.room();
+            self.walls = Some(room.walls);
+            self.floor_y = room.floor_y;
+        }
     }
 
     fn new(
@@ -270,6 +306,7 @@ impl Fall {
         velocity: [f64; 2],
         floor_y: f64,
         walls: Option<Walls>,
+        (rooms, body): (Vec<Room>, [f64; 4]),
         now_ms: f64,
     ) -> Option<Self> {
         if walls.is_none() && floor_y - y < MIN_DROP {
@@ -289,8 +326,12 @@ impl Fall {
             shown: 0.0,
             over: false,
             wall_hits: 0,
+            crossing: None,
+            sliding: None,
         };
         if walls.is_some() {
+            fall.crossing = Crossing::new([x, y], velocity, rooms, body);
+            fall.enter_room();
             let turn_ms =
                 spin_turn_ms(velocity).min(fall.predict_flight_ms() / SPIN_DONE_AT_LANDING);
             fall.spin = (turn_ms >= SPIN_MIN_TURN_MS).then_some(Turn {
@@ -303,12 +344,25 @@ impl Fall {
 
     /// Coming down onto the floor; a throw on its way up passes it.
     fn lands(&self, next: &Motion) -> bool {
-        next.vy >= 0.0 && next.y >= self.floor_y
+        let floor = self.crossing.as_ref().is_none_or(Crossing::has_floor);
+        floor && next.vy >= 0.0 && next.y >= self.floor_y
     }
 
     /// Time in the air, in whole frames, without the stops at the walls.
     fn predict_flight_ms(&self) -> f64 {
         let Some(walls) = self.walls else { return 0.0 };
+        if self.crossing.is_some() {
+            let mut flight = self.clone();
+            let mut ms = FRAME_MS;
+            while ms < HARD_STOP_MS {
+                flight.step(self.started_ms + ms);
+                if flight.over || flight.sliding.is_some() {
+                    return ms;
+                }
+                ms += FRAME_MS;
+            }
+            return HARD_STOP_MS;
+        }
         let mut motion = self.motion;
         let mut ms = FRAME_MS;
         while ms < HARD_STOP_MS {
@@ -367,7 +421,8 @@ impl Fall {
                 self.motion.vx = -self.motion.vx * WALL_RESTITUTION;
             }
             // After 4 s it stops drifting and drops.
-            if flying >= THROW_MAX_MS && self.motion.vx != 0.0 {
+            let passing = self.crossing.as_ref().is_some_and(Crossing::is_passing);
+            if flying >= THROW_MAX_MS && self.motion.vx != 0.0 && !passing {
                 self.motion.vx = 0.0;
                 self.motion.vy = self.motion.vy.max(0.0);
             }
@@ -375,9 +430,15 @@ impl Fall {
         let elapsed = (now_ms - self.last_ms).clamp(0.0, MAX_FRAME_MS);
         self.last_ms = now_ms;
         let previous_y = self.motion.y;
-        let (next, wall) = match self.walls {
-            Some(walls) => advance_throw(self.motion, elapsed, walls),
-            None => {
+        if let Some(step) = self.slide(flying, elapsed) {
+            return step;
+        }
+        let stepped = (self.crossing.as_mut()).map(|it| it.advance(self.motion, elapsed));
+        self.enter_room();
+        let (next, wall) = match (stepped, self.walls) {
+            (Some(stepped), _) => stepped,
+            (None, Some(walls)) => advance_throw(self.motion, elapsed, walls),
+            (None, None) => {
                 let (y, vy) = advance_fall(self.motion.y, self.motion.vy, elapsed);
                 let next = Motion {
                     y,
@@ -395,13 +456,24 @@ impl Fall {
                 .max(0.0)
                 .sqrt()
                 .min(MAX_FALL_SPEED);
-            self.over = true;
-            let rotation = self.show(0.0);
-            return FallStep::Landed {
-                at: [js_round(next.x), js_round(self.floor_y)],
-                rotation,
-                intensity: landing_intensity(impact),
-            };
+            let intensity = landing_intensity(impact);
+            let halfway = self.crossing.as_ref().is_some_and(|crossing| {
+                crossing.is_passing() || previous_y >= self.floor_y + MIN_DROP
+            });
+            if halfway && flying < HARD_STOP_MS {
+                // Not fully on a display yet, or below the floor of the next one.
+                self.sliding = Some(intensity);
+                self.spin = None;
+                self.rotation = (self.rotation + 180.0).rem_euclid(360.0) - 180.0;
+                self.righting = self.rotation != 0.0;
+                self.motion = Motion {
+                    y: previous_y.max(self.floor_y),
+                    vy: 0.0,
+                    ..next
+                };
+                return self.moved();
+            }
+            return self.land(next.x, intensity);
         }
         self.motion = next;
         if let Some(wall) = wall {
@@ -421,15 +493,59 @@ impl Fall {
             if progress >= 1.0 {
                 self.spin = None;
             }
-        } else if self.righting {
-            let correction = SELF_RIGHTING_SPEED * elapsed / 1000.0;
-            self.rotation = if self.rotation.abs() <= correction {
-                0.0
-            } else {
-                self.rotation - self.rotation.signum() * correction
-            };
-            self.righting = self.rotation != 0.0;
+        } else {
+            self.right(elapsed);
         }
+        self.moved()
+    }
+
+    /// Along the floor, after landing between two displays. `None` when it is in the air.
+    fn slide(&mut self, flying: f64, elapsed: f64) -> Option<FallStep> {
+        let intensity = self.sliding?;
+        let crossing = self.crossing.as_mut()?;
+        let (next, state) = crossing.slide(self.motion, elapsed);
+        self.motion = next;
+        self.enter_room();
+        if state == Slide::Done || flying >= HARD_STOP_MS {
+            return Some(self.land(next.x, intensity));
+        }
+        if state == Slide::Falls {
+            self.sliding = None;
+        }
+        self.right(elapsed);
+        Some(self.moved())
+    }
+
+    /// On the floor of the display it is on, and over.
+    fn land(&mut self, x: f64, intensity: f64) -> FallStep {
+        self.over = true;
+        let x = match (&self.crossing, self.walls) {
+            // Fully on it, also when the time ran out between two.
+            (Some(_), Some(walls)) => x.min(walls.max_x).max(walls.min_x),
+            _ => x,
+        };
+        FallStep::Landed {
+            at: [js_round(x), js_round(self.floor_y)],
+            rotation: self.show(0.0),
+            intensity,
+        }
+    }
+
+    /// Back to upright, bit by bit.
+    fn right(&mut self, elapsed: f64) {
+        if !self.righting {
+            return;
+        }
+        let correction = SELF_RIGHTING_SPEED * elapsed / 1000.0;
+        self.rotation = if self.rotation.abs() <= correction {
+            0.0
+        } else {
+            self.rotation - self.rotation.signum() * correction
+        };
+        self.righting = self.rotation != 0.0;
+    }
+
+    fn moved(&mut self) -> FallStep {
         let rotation = self.show(self.rotation);
         FallStep::Move {
             at: [js_round(self.motion.x), js_round(self.motion.y)],

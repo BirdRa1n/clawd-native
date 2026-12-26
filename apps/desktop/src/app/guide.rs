@@ -335,6 +335,8 @@ impl App {
         Page {
             title: words(lang, title),
             subtitle: words(lang, subtitle),
+            folds: Vec::new(),
+            parts: Vec::new(),
             sections: page.sections,
             scene: Some(scene),
             steps,

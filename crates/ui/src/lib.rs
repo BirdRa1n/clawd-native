@@ -61,6 +61,33 @@ impl Lang {
 
 /// Words of this version that the original does not have: (key, English, Portuguese).
 const OWN: &[(&str, &str, &str)] = &[
+    (
+        "ownThrowAcross",
+        "Throw across displays",
+        "Arremessar entre telas",
+    ),
+    (
+        "ownThrowAcrossDesc",
+        "A thrown pet goes on into the next display, as the system arranges them, \
+         instead of hitting the side.",
+        "O pet arremessado continua na tela ao lado, conforme a disposição das \
+         telas no sistema, em vez de bater na lateral.",
+    ),
+    (
+        "ownGravityOpen",
+        "Show the options of Gravity",
+        "Mostrar as opções da Gravidade",
+    ),
+    (
+        "ownGravityClose",
+        "Hide the options of Gravity",
+        "Ocultar as opções da Gravidade",
+    ),
+    (
+        "ownThrowAcrossOff",
+        "Turn on Gravity to use this option.",
+        "Ligue a Gravidade para usar esta opção.",
+    ),
     ("ownTantrums", "Tantrums", "Birra"),
     ("ownPatience", "Patience", "Paciência"),
     (

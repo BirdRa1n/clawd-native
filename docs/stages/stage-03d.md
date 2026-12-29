@@ -93,7 +93,7 @@ The recipes were made for the original's orange pet. Upstream swaps Vaporwave an
 **Left out of this part by the owner (2026-12-20).** When it comes back, with our own art: One head slot and one mouth slot, placed by the original's layout rules (`pet-accessory-layout.js`), mirrored with the body and outside the colour filter. The holiday outfits (Halloween, Christmas, New Year) replace the head slot on those dates without changing the saved choice.
 
 - [ ] **Step 1 (as planned; not recorded):** record the layout and the holiday windows; write `layout_matches_the_original`, `holiday_keeps_the_choice`, `accessory_ignores_the_filter`. Run. Expected: failure.
-- [x] **Step 2:** implemented; all tests pass on macOS. Windows was not compiled.
+- [x] **Step 2:** implemented; all tests pass on macOS and on Windows.
 
 ### Task 6: variants, dark look and import
 

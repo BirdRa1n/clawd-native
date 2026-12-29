@@ -520,7 +520,6 @@ pub fn tabs() -> &'static [Tab] {
 }
 
 const BY_THEME: &str = "its rows depend on the theme shown, so the app makes them";
-const ACCESSORY: &str = "accessories were left for later";
 const KEPT: &str = "kept by the app as it runs, not a choice";
 const QUOTA: &str = "a row of Sessions the app makes, beside the state of its key";
 const RING_LIST: &str = "a row of Sessions for each provider that reported, made by the app";
@@ -636,9 +635,9 @@ pub fn not_shown() -> &'static [(&'static str, &'static str)] {
             "fullscreenOverlay",
             "keeps the pet over fullscreen windows of Windows (Windows stage)",
         ),
-        ("holidayAccessoryEnabled", ACCESSORY),
-        ("petAccessory", ACCESSORY),
-        ("petMouthAccessory", ACCESSORY),
+        ("holidayAccessoryEnabled", BY_THEME),
+        ("petAccessory", BY_THEME),
+        ("petMouthAccessory", BY_THEME),
         ("theme", BY_THEME),
         ("petTint", BY_THEME),
         ("themeAppearance", BY_THEME),

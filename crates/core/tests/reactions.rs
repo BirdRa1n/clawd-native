@@ -1,5 +1,6 @@
 use clawd_core::{
     Drag, Event, Machine, Pace, Reaction, ReactionRules, Reactions, Rules, Side, Spin, State,
+    Surprise,
 };
 
 const IDLE_AFTER: u64 = 20_250;
@@ -379,4 +380,45 @@ fn activities_come_back_after_a_drag_and_end_when_turned_off() {
     pet.set_pace(None, 109_500);
     assert_eq!(pet.file(), None);
     assert_eq!(pet.next_wake(), None);
+}
+
+#[test]
+fn a_surprise_comes_first_and_then_rests() {
+    let mut pet = reactions(0.4);
+    let drawing = Reaction {
+        files: vec!["surprise".into()],
+        duration: 1_000,
+    };
+    let after = pet.rules().idle_after;
+    pet.set_surprises(vec![Surprise {
+        drawing,
+        chance: 0.5,
+        rest: 10 * after,
+    }]);
+    pet.tick(after);
+    assert_eq!(pet.file(), Some("surprise"));
+    // The cursor moves: idle again, while the surprise rests.
+    let again = after + 2_000;
+    pet.cursor_moved(again);
+    pet.tick(again + after);
+    assert_eq!(pet.file(), Some("look"));
+    let later = 12 * after;
+    pet.cursor_moved(later);
+    pet.tick(later + after);
+    assert_eq!(pet.file(), Some("surprise"));
+}
+
+#[test]
+fn a_surprise_is_not_certain() {
+    let mut pet = reactions(0.6);
+    pet.set_surprises(vec![Surprise {
+        drawing: Reaction {
+            files: vec!["surprise".into()],
+            duration: 1_000,
+        },
+        chance: 0.5,
+        rest: 0,
+    }]);
+    pet.tick(pet.rules().idle_after);
+    assert_ne!(pet.file(), Some("surprise"));
 }

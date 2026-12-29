@@ -18,7 +18,7 @@ It rests on the notes of each stage, on the recordings of the original's code th
 | AG-BASE: registry, install | Done | |
 | SRV: local server | Done | |
 | STATE | Done | |
-| ACC: accessories, holidays | Exception (*owner*) | Not built |
+| ACC: accessories, holidays | Done, with our own drawings | Eight hats, a cigarette, the holiday hats and the outlaw drawing they bring, on themes that say where they go. The Work outfit is not built: Clawd Alive does not offer it. Extra pets wear nothing. Not compiled or seen on Windows |
 | THEME | Partly | Our own drawings, not the original's characters. The original's scripts that start and check a theme (`create-theme`, `validate-theme`) are not here |
 | MOVE | Done | |
 | ANIM | Done | |

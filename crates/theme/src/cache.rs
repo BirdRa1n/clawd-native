@@ -24,7 +24,7 @@ pub const WINDOW: f64 = 240.0;
 const PIXELS_PER_POINT: f64 = 4.0;
 
 /// Goes up when the same drawing gives another result.
-const CONVERTER: u32 = 4;
+const CONVERTER: u32 = 5;
 const COMPLETE: &str = "complete";
 const DRAWINGS: &str = "assets";
 const MAX_DRAWINGS: usize = 200;
@@ -216,7 +216,7 @@ pub fn convert_drawing(
     pixels_per_unit: f64,
 ) -> Result<Vec<String>, String> {
     let text = fs::read_to_string(svg).map_err(|error| error.to_string())?;
-    let drawing = convert_at(&text, |_| pixels_per_unit, None, &Limits::default())
+    let drawing = convert_at(&text, |_| pixels_per_unit, None, &Limits::default(), &[])
         .map_err(|error| error.to_string())?;
     let write = || -> io::Result<()> {
         fs::create_dir_all(out)?;
@@ -243,13 +243,14 @@ fn convert_files(
         let name = Path::new(drawings).join(file);
         let bytes = read_bytes(folder, &name, MAX_PICTURE_BYTES).map_err(|e| problem(&e))?;
         let scale = |view_box| pixels_per_unit(theme, file, view_box);
+        let targets = theme.targets();
         // The name of a file can be wrong.
         let (clip, images, lost) = if is_picture(&bytes) {
             let picture = convert_picture(&bytes, scale).map_err(|error| problem(&error))?;
             (picture.clip, picture.images, Vec::new())
         } else {
             let svg = utf8(bytes, MAX_SVG_BYTES).map_err(|error| problem(&error))?;
-            let drawing = convert_at(&svg, scale, Some(&assets), &Limits::default())
+            let drawing = convert_at(&svg, scale, Some(&assets), &Limits::default(), &targets)
                 .map_err(|error| problem(&error))?;
             (drawing.clip, drawing.images, drawing.warnings)
         };

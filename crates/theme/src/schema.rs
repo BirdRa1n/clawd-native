@@ -2,7 +2,8 @@
 //! `theme.json` with the original's defaults filled in, as `mergeDefaults` does.
 
 use crate::check::{check, fallback, files, has_mini, is_truthy, sleeps_directly};
-use clawd_core::State;
+use crate::wear::{Attachments, attachments};
+use clawd_core::{Reaction, State, Surprise};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -70,6 +71,15 @@ pub struct Theme {
     /// output the comparison uses.
     #[serde(skip)]
     pub tints: bool,
+    /// Where its drawings hold a hat. `None` when it offers none.
+    #[serde(skip)]
+    pub accessories: Option<Attachments>,
+    /// Where they hold something in the mouth.
+    #[serde(skip)]
+    pub mouth_accessories: Option<Attachments>,
+    /// What the pet does now and then with these on its head and in its mouth.
+    #[serde(skip)]
+    pub idle_surprises: Vec<([String; 2], Surprise)>,
     /// Drawings the original shows as documents, which changes their place without a layout.
     #[serde(skip)]
     pub document_files: Vec<String>,
@@ -271,6 +281,8 @@ impl Theme {
         let reactions = self.reactions.values();
         let reactions = reactions.flat_map(|r| r.files.iter().chain(&r.left).chain(&r.right));
         let idle = self.idle_animations.iter().map(|drawing| &drawing.file);
+        let surprises = self.idle_surprises.iter();
+        let idle = idle.chain(surprises.flat_map(|(_, surprise)| &surprise.drawing.files));
         let hints = self.display_hint_map.values();
         (reactions.chain(idle)).chain(hints.chain(self.completion_visual_map.values()))
     }
@@ -382,11 +394,42 @@ fn fill(id: &str, raw: &Map<String, Value>) -> Result<Theme, Vec<String>> {
         },
         mini_mode: has_mini(raw).then(|| fill_mini(&raw["miniMode"])),
         tints: raw.get("customization").and_then(|c| c.get("petTint")) == Some(&Value::Bool(true)),
+        accessories: attachments(raw.get("customization").and_then(|c| c.get("accessories"))),
+        mouth_accessories: attachments(
+            raw.get("customization")
+                .and_then(|c| c.get("mouthAccessories")),
+        ),
+        idle_surprises: (raw.get("idleEasterEggs").and_then(Value::as_array))
+            .into_iter()
+            .flatten()
+            .filter_map(fill_surprise)
+            .collect(),
         variants: Vec::new(),
         variant: "default".into(),
         document_files: names(rendering.and_then(|r| r.get("objectChannelFiles"))),
         all_documents: rendering.and_then(|r| r.get("svgChannel")?.as_str()) == Some("object"),
     })
+}
+
+fn fill_surprise(raw: &Value) -> Option<([String; 2], Surprise)> {
+    let asks = |slot| {
+        Some(
+            raw.get("requiresAccessories")?
+                .get(slot)?
+                .as_str()?
+                .to_string(),
+        )
+    };
+    let ms = |name| Some(raw.get(name).and_then(time)?.round() as u64);
+    let surprise = Surprise {
+        drawing: Reaction {
+            files: vec![file_name(raw.get("file")?)?],
+            duration: ms("duration").filter(|time| *time > 0)?,
+        },
+        chance: finite(raw.get("chance")?)?.clamp(0.0, 1.0),
+        rest: ms("cooldownMs")?,
+    };
+    Some(([asks("head")?, asks("mouth")?], surprise))
 }
 
 fn fill_reaction(raw: &Value) -> Option<Reacting> {

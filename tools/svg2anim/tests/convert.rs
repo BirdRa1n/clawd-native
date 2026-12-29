@@ -564,3 +564,56 @@ fn the_first_pose_may_show_during_the_delay() {
     assert_eq!(at_zero("backwards"), -9.0);
     assert_eq!(at_zero("none"), 0.0);
 }
+
+fn anchored(body: &str, ids: &[&str]) -> Output {
+    let ids: Vec<String> = ids.iter().map(|id| (*id).to_string()).collect();
+    svg2anim::convert_at(&svg(body), |_| 1.0, None, &Limits::default(), &ids).unwrap()
+}
+
+#[test]
+fn an_anchor_keeps_the_motion_around_a_still_element() {
+    let output = anchored(
+        r#"<style>.sway { transform-origin: 32px 60px; animation: sway 2s infinite; }
+        @keyframes sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(9deg); } }</style>
+        <g transform="translate(5 0)"><g><g class="sway" opacity="0.5">
+        <rect id="torso" x="2" y="6" width="11" height="7"/></g></g></g>"#,
+        &["torso", "missing"],
+    );
+    let chain = &output.clip.anchors["torso"];
+    assert_eq!(chain.len(), 2, "the group that does nothing is left out");
+    assert_eq!(chain[0].base.translate, [5.0, 0.0]);
+    assert_eq!(chain[1].origin, [32.0, 60.0]);
+    assert_eq!(chain[1].tracks.len(), 1);
+    assert_eq!(chain[1].tracks[0].keys[1].pose.rotate_deg, 9.0);
+    // What is worn does not fade with the drawing below it.
+    assert_eq!(chain[1].base.opacity, 1.0);
+    assert!(
+        chain
+            .iter()
+            .all(|l| l.image.is_none() && l.children.is_empty())
+    );
+    assert!(!output.clip.anchors.contains_key("missing"));
+}
+
+#[test]
+fn an_anchor_has_its_own_motion_and_the_layers_the_app_moves() {
+    let output = anchored(
+        r#"<g id="body-js"><g id="other"><rect id="arm" transform="scale(-1 1)" width="2" height="2"/></g></g>"#,
+        &["arm"],
+    );
+    let chain = &output.clip.anchors["arm"];
+    let ids: Vec<_> = chain.iter().map(|layer| layer.id.as_deref()).collect();
+    assert_eq!(ids, [Some("body-js"), None]);
+    assert_eq!(chain[1].base.scale, [-1.0, 1.0]);
+}
+
+#[test]
+fn no_anchor_where_the_motion_cannot_be_followed() {
+    for body in [
+        r#"<g transform="skewX(20)"><rect id="a" width="2" height="2"/></g>"#,
+        r#"<g display="none"><rect id="a" width="2" height="2"/></g>"#,
+        r#"<defs><rect id="a" width="2" height="2"/></defs><rect width="3" height="3"/>"#,
+    ] {
+        assert!(anchored(body, &["a"]).clip.anchors.is_empty(), "{body}");
+    }
+}

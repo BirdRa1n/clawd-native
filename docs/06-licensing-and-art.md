@@ -42,6 +42,10 @@ On 2026-12-22 the owner decided that **the packages bring it**, and that the ins
 
 This is not a permission from the authors, which is still to be asked for.
 
+## Accessories
+
+The hats and the cigarette are this project's own drawings, made by `tools/draw-accessories.py`. Only their ids, sizes and places follow the original.
+
 ## Pictures of the documentation
 
 On 2026-12-22 the owner decided to show Clawd Alive in the pictures and recordings of the documentation, knowing that the art under it is not relicensed and that this publishes it. What was agreed with that decision:

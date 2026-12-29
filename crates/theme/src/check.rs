@@ -1,7 +1,7 @@
 // Adapted from clawd-on-desk, Copyright (C) the clawd-on-desk authors, AGPL-3.0-only.
 //! The checks of the original's `validateTheme`, with its messages.
 //!
-//! Accessories, easter eggs and other parts that are not supported yet are not checked.
+//! Other parts that are not supported yet are not checked.
 
 use serde_json::{Map, Value};
 

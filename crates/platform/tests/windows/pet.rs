@@ -43,6 +43,7 @@ pub fn pet(mtm: MainThreadMarker) {
 
     let clip = |image: Option<&str>| Clip {
         version: 1,
+        anchors: Default::default(),
         view_box: [0.0, 0.0, 10.0, 10.0],
         duration_ms: 0.0,
         root: Layer {

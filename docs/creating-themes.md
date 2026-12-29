@@ -63,6 +63,7 @@ What is missing uses another drawing of yours, so start small.
 | `hitBoxes` | Where a click counts |
 | `layout` | Where the body is in the drawing, and how much of the height it takes |
 | `customization.petTint` | Lets the user change the colour |
+| `customization.accessories`, `mouthAccessories` | Where each drawing holds a hat, or something in the mouth ([below](#hats)) |
 | `sounds` | A sound for a state |
 
 ## The drawings
@@ -80,6 +81,25 @@ For the pet to follow the cursor, give these ids to the groups:
 | `shadow-js` | The shadow |
 
 **Three tips.** Make the first and last frames the same, so that the loop has no jump. Draw with a transparent background. Keep the feet at the same height in every drawing, or the pet hops when it changes state.
+
+### Hats
+
+```json
+"customization": {
+  "accessories": {
+    "default": { "staticFrame": { "cx": 32, "baseY": 20, "width": 30 } },
+    "files": {
+      "jump.svg": {
+        "staticFrame": { "cx": 32, "baseY": 20, "width": 30 },
+        "followTarget": { "id": "head", "frame": { "cx": 32, "baseY": 20, "width": 30 } }
+      },
+      "sleep.svg": { "visibility": "hidden" }
+    }
+  }
+}
+```
+
+The hat stands on `baseY`, with `cx` in its middle. With `followTarget` it moves with the element of that id, and `frame` is in that element's own units. `mini` is the `default` of mini mode, and `mouthAccessories` works the same. One mistake takes them all away.
 
 ## Test it
 

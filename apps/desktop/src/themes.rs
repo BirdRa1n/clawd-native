@@ -45,6 +45,12 @@ pub fn effect(name: &str) -> PathBuf {
     drawings_folder().join("effects").join(name)
 }
 
+/// The folder of what the pet can wear, from `assets/accessories`.
+pub fn accessory(accessory: theme::Accessory) -> PathBuf {
+    let name = format!("{}.svg", accessory.id());
+    drawings_folder().join("accessories").join(name)
+}
+
 /// What the packages bring of [`PREFERRED`], put there by `clawd-native bundle-pet`: its archive
 /// as its catalogue publishes it, and a folder with its drawings converted and its `theme.json`.
 pub fn bundled() -> Option<PathBuf> {
@@ -343,6 +349,15 @@ impl Themes {
 mod tests {
     use super::*;
     use clawd_core::{Rules, Shown};
+
+    #[test]
+    fn every_accessory_has_its_drawing() {
+        for one in theme::Accessory::ALL {
+            let clip = std::fs::read(accessory(one).join("clip.json")).unwrap();
+            let clip: anim::Clip = serde_json::from_slice(&clip).unwrap();
+            assert_eq!(clip.duration_ms > 0.0, !one.is_hat(), "{one:?}");
+        }
+    }
 
     #[test]
     fn every_state_has_a_drawing() {

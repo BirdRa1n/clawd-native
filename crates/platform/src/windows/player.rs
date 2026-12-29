@@ -366,7 +366,7 @@ fn read(source: &Layer, making: &Making, around: f64) -> io::Result<Option<Pictu
     let [_, _, w, h] = image.rect;
     Picture::read(
         &making.dir.join(&image.file),
-        making.tint,
+        if image.is_added() { &[] } else { making.tint },
         [w * most, h * most],
     )
     .map(Some)

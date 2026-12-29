@@ -129,6 +129,23 @@ fn theme_id(id: &str) -> bool {
         && bytes.all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
+/// The entries of themes whose value passes.
+fn per_theme(value: &Value, good: &dyn Fn(&Value) -> bool) -> Value {
+    let entries = value.as_object().into_iter().flatten();
+    let kept = entries.filter(|(theme, value)| theme_id(theme) && good(value));
+    Value::Object(kept.map(|(t, v)| (t.clone(), v.clone())).collect())
+}
+
+const HATS: [&str; 8] = [
+    "cowboy-hat",
+    "western-cowboy-hat",
+    "party-hat",
+    "wizard-hat",
+    "top-hat",
+    "santa-hat",
+    "pumpkin-hat",
+    "halo",
+];
 const TINTS: [&str; 6] = ["none", "midnight", "gold", "vaporwave", "matcha", "mono"];
 
 /// JavaScript's `Math.round`: halves go up.
@@ -186,6 +203,11 @@ fn normalize(key: &str, value: &Value) -> Option<Value> {
                     .collect(),
             ),
         },
+        "petAccessory" => per_theme(value, &|id| {
+            id.as_str().is_some_and(|id| HATS.contains(&id))
+        }),
+        "petMouthAccessory" => per_theme(value, &|id| id == "cigarette"),
+        "holidayAccessoryEnabled" => per_theme(value, &|on| on == &Value::Bool(true)),
         "themeAppearance" => Value::Object(
             entries()
                 .filter(|(theme, look)| {

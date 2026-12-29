@@ -39,6 +39,9 @@ pub enum Action {
     OnTop(bool),
     HideInFullscreen(bool),
     Tint(theme::Tint),
+    /// On the head, or else in the mouth.
+    Wear(bool, Option<theme::Accessory>),
+    HolidayHats(bool),
     RemoveArea,
     UseTheme(String),
     ExplainTheme(String),
@@ -81,6 +84,7 @@ pub struct Moving {
     pub hides_in_fullscreen: bool,
     /// `None` when the theme does not allow colours.
     pub tint: Option<theme::Tint>,
+    pub wardrobe: Wardrobe,
     /// The shown theme's variants, the default first.
     pub variants: Vec<theme::Variant>,
     pub variant: String,
@@ -89,6 +93,17 @@ pub struct Moving {
     /// The pet fits in the work area.
     pub can_choose_area: bool,
     pub has_area: bool,
+}
+
+/// What the pet can wear, and does.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wardrobe {
+    /// Whether the theme has a place for them.
+    pub hats: bool,
+    pub mouth: bool,
+    pub worn: theme::Worn,
+    /// Holidays bring their own hat.
+    pub holidays: bool,
 }
 
 /// How things stand, for the items that change with it.
@@ -350,6 +365,10 @@ impl Menu {
             }
             self.add_submenu(self.t("Color", "Cor"), tints);
         }
+        if moving.wardrobe.hats || moving.wardrobe.mouth {
+            let accessories = self.accessories(moving.wardrobe);
+            self.add_submenu(self.t("Accessories", "Acessórios"), accessories);
+        }
         // Mini mode keeps the pet on its edge.
         if moving.mini != Some(true) {
             if moving.displays.len() > 1 {
@@ -452,6 +471,37 @@ impl Menu {
         self.actions.push(action);
     }
 
+    fn accessories(&self, state: Wardrobe) -> Self {
+        let lang = match self.portuguese {
+            true => ui::Lang::Portuguese,
+            false => ui::Lang::English,
+        };
+        let say = |key| ui::text(lang, key).unwrap_or(key);
+        let mut menu = self.sub();
+        let worn = state.worn;
+        if state.hats {
+            for hat in wardrobe(true) {
+                let name = say(accessory_words(hat));
+                menu.add_checked(name, hat == worn.head, Action::Wear(true, hat));
+            }
+        }
+        if state.mouth {
+            menu.separate();
+            for one in wardrobe(false).into_iter().flatten() {
+                let on = worn.mouth == Some(one);
+                let next = (!on).then_some(one);
+                let name = say(accessory_words(Some(one)));
+                menu.add_checked(name, on, Action::Wear(false, next));
+            }
+        }
+        if state.hats {
+            menu.separate();
+            let on = state.holidays;
+            menu.add_checked(say("rowHolidayAccessory"), on, Action::HolidayHats(!on));
+        }
+        menu
+    }
+
     fn add_submenu(&mut self, title: &str, menu: Self) {
         self.items.push(MenuItem::Submenu {
             title: title.to_string(),
@@ -478,6 +528,29 @@ fn mode_name(mode: Mode, portuguese: bool) -> &'static str {
         (Mode::AutoTools, true) => "Somente perguntas",
         (Mode::Unattended, true) => "Aprovar automaticamente",
     }
+}
+
+pub(crate) fn accessory_words(accessory: Option<theme::Accessory>) -> &'static str {
+    match accessory {
+        None => "accessoryNone",
+        Some(theme::Accessory::CowboyHat) => "accessoryCowboyHat",
+        Some(theme::Accessory::WesternCowboyHat) => "accessoryWesternCowboyHat",
+        Some(theme::Accessory::PartyHat) => "accessoryPartyHat",
+        Some(theme::Accessory::WizardHat) => "accessoryWizardHat",
+        Some(theme::Accessory::TopHat) => "accessoryTopHat",
+        Some(theme::Accessory::SantaHat) => "accessorySantaHat",
+        Some(theme::Accessory::PumpkinHat) => "accessoryPumpkinHat",
+        Some(theme::Accessory::Halo) => "accessoryHalo",
+        Some(theme::Accessory::Cigarette) => "accessoryCigarette",
+    }
+}
+
+/// What can go on the head, or in the mouth; first nothing.
+pub(crate) fn wardrobe(hats: bool) -> Vec<Option<theme::Accessory>> {
+    let own = theme::Accessory::ALL
+        .into_iter()
+        .filter(|one| one.is_hat() == hats);
+    std::iter::once(None).chain(own.map(Some)).collect()
 }
 
 fn tint_name(tint: theme::Tint, portuguese: bool) -> &'static str {
@@ -572,6 +645,11 @@ mod tests {
         let menu = with(Moving {
             mini: Some(false),
             tint: Some(theme::Tint::Gold),
+            wardrobe: Wardrobe {
+                hats: true,
+                mouth: true,
+                ..Wardrobe::default()
+            },
             displays: vec![[1.0, 1.0], [2.0, 2.0]],
             can_choose_area: true,
             has_area: true,
@@ -826,6 +904,47 @@ mod tests {
             ]
         );
         assert!(!top(&with(Moving::default()).items).contains(&"Color"));
+    }
+
+    #[test]
+    fn every_accessory_has_its_words() {
+        for one in [wardrobe(true), wardrobe(false)].concat() {
+            for lang in [ui::Lang::English, ui::Lang::Portuguese] {
+                assert!(ui::text(lang, accessory_words(one)).is_some(), "{one:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn accessories_only_for_themes_with_a_place_for_them() {
+        use theme::{Accessory, Worn};
+        let menu = with(Moving {
+            wardrobe: Wardrobe {
+                hats: true,
+                mouth: true,
+                worn: Worn {
+                    head: Some(Accessory::Halo),
+                    mouth: Some(Accessory::Cigarette),
+                },
+                holidays: true,
+            },
+            ..Moving::default()
+        });
+        let items = flat(submenu(&menu, "Accessories"));
+        assert_eq!(items.len(), 11);
+        assert_eq!(items[0], ("None", false));
+        assert_eq!(
+            items[8..],
+            [
+                ("Halo", true),
+                ("Cigarette", true),
+                ("Holiday auto outfit", true)
+            ]
+        );
+        // Chosen again, it comes off.
+        assert!(item(&menu, &Action::Wear(false, None)).1);
+        assert!(item(&menu, &Action::HolidayHats(false)).1);
+        assert!(!top(&with(Moving::default()).items).contains(&"Accessories"));
     }
 
     #[test]

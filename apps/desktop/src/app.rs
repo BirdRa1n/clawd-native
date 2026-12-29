@@ -1,7 +1,7 @@
 use crate::downloads::now_iso;
 use crate::hooks::Places;
 use crate::hud::{Clicked, Huds, Scene};
-use crate::menu::{Action, Menu, Moving, Status};
+use crate::menu::{Action, Menu, Moving, Status, Wardrobe};
 use crate::permissions::{Permissions, Picked, Placement, Rules};
 use crate::pet::{Pet, Touch, random};
 use crate::remote::{self as channels, Channels};
@@ -181,6 +181,8 @@ pub struct App {
     /// One terminal focus at a time, as the original.
     focus_gate: RefCell<Gate<Target>>,
     focus_timer: Timer,
+    /// Until the date is looked at again, while holidays bring their hat.
+    holiday_timer: Timer,
     tmux: Option<PathBuf>,
     /// Permission automation for this run: *everything* is never saved.
     automation: Cell<clawd_core::automation::Mode>,
@@ -285,6 +287,12 @@ impl App {
             let on_focus = move || {
                 if let Some(app) = weak.upgrade() {
                     app.focus_due();
+                }
+            };
+            let weak = this.clone();
+            let on_holiday = move || {
+                if let Some(app) = weak.upgrade() {
+                    app.apply_worn();
                 }
             };
             let weak = this.clone();
@@ -415,6 +423,7 @@ impl App {
                 awake_of: Cell::new(u64::MAX),
                 focus_gate: RefCell::default(),
                 focus_timer: Timer::new(mtm, on_focus),
+                holiday_timer: Timer::new(mtm, on_holiday),
                 tmux: tmux_program(Some(&home)),
                 automation: Cell::new(automation),
                 appearance: OnceCell::new(),
@@ -456,6 +465,7 @@ impl App {
         };
         app.apply_on_top(on_top, hides);
         app.apply_tint();
+        app.apply_worn();
         let weak = app.this.clone();
         app.pet.on_displays(move || {
             if let Some(app) = weak.upgrade() {
@@ -483,6 +493,7 @@ impl App {
             if let Some(app) = weak.upgrade() {
                 app.hosts.try_now();
                 app.check_meeting();
+                app.apply_worn();
             }
         });
         app.woke.get_or_init(|| woke);
@@ -1141,6 +1152,16 @@ impl App {
                     let tint = app.settings.borrow().tint(&skin.theme.id);
                     skin.theme.tints.then_some(tint)
                 },
+                wardrobe: {
+                    let theme = app.pet.skin().theme;
+                    let settings = app.settings.borrow();
+                    Wardrobe {
+                        hats: theme.accessories.is_some(),
+                        mouth: theme.mouth_accessories.is_some(),
+                        worn: settings.worn(&theme.id),
+                        holidays: settings.wears_for_holidays(&theme.id),
+                    }
+                },
                 variants: app.pet.skin().theme.variants,
                 variant: app.pet.skin().theme.variant,
                 appearance: {
@@ -1212,6 +1233,12 @@ impl App {
                     let id = app.pet.skin().theme.id;
                     report(app.settings.borrow_mut().set_tint(&id, tint));
                     app.apply_tint();
+                }
+                Some(Action::Wear(on_head, accessory)) => app.wear(on_head, accessory),
+                Some(Action::HolidayHats(on)) => {
+                    let id = app.pet.theme();
+                    report(app.settings.borrow_mut().set_wears_for_holidays(&id, on));
+                    app.apply_worn();
                 }
                 Some(Action::HideInFullscreen(hides)) => {
                     report(
@@ -1293,6 +1320,7 @@ impl App {
                 self.update_hud();
                 let now = self.now();
                 self.reactions.borrow_mut().set_rules(reactions, now);
+                self.apply_worn();
                 self.update(|machine, now| {
                     machine.set_rules(rules, now);
                     // The new theme may have a drawing for the kind of work.
@@ -1947,6 +1975,29 @@ impl App {
         self.pet
             .set_tint(&tint.steps(&theme.id, theme.tints, built_in));
         self.dress_companions();
+    }
+
+    /// Puts on the pet what was chosen for the theme shown, or the hat of the holiday.
+    fn apply_worn(&self) {
+        const HOUR: Duration = Duration::from_secs(3600);
+        let now = SystemTime::now().duration_since(UNIX_EPOCH);
+        let now = now.unwrap_or_default().as_millis() as i64;
+        let local = now + i64::from(offset_minutes(now)) * 60_000;
+        let day = 24 * 3600 * 1000;
+        let (_, month, date) = extras::recap_time::civil_from_days(local.div_euclid(day));
+        let skin = self.pet.skin();
+        let (worn, holidays) = {
+            let settings = self.settings.borrow();
+            let id = &skin.theme.id;
+            let holidays = settings.wears_for_holidays(id) && skin.theme.accessories.is_some();
+            (settings.worn_on(id, (month, date)), holidays)
+        };
+        self.pet.set_worn(worn);
+        let surprises = skin.theme.surprises(worn);
+        self.reactions.borrow_mut().set_surprises(surprises);
+        // The clock may be changed, so not only at midnight.
+        let midnight = Duration::from_millis((day - local.rem_euclid(day)) as u64 + 1_000);
+        self.holiday_timer.set(holidays.then(|| midnight.min(HOUR)));
     }
 
     fn apply_on_top(&self, on_top: bool, hides: bool) {

@@ -40,11 +40,15 @@ struct Moving {
     scale: f64,
 }
 
+/// A layer around another, and where that one turns.
+type Wrapped = (Retained<CALayer>, [f64; 2]);
+
 #[derive(Default)]
 struct Tree {
     moving: Vec<Moving>,
     /// Wrappers of the layers with an ID, free for `set_offset`, and where the layers turn.
-    named: HashMap<String, (Retained<CALayer>, [f64; 2])>,
+    /// What is worn repeats those of the layers it follows.
+    named: HashMap<String, Vec<Wrapped>>,
 }
 
 enum Clock {
@@ -388,7 +392,8 @@ impl Player {
         let widths: HashMap<&str, f64> = (self.mirror.iter().flatten())
             .map(|(id, width)| (id.as_str(), *width))
             .collect();
-        for (id, (wrapper, _)) in &self.tree.named {
+        let named = self.tree.named.iter();
+        for (id, (wrapper, _)) in named.flat_map(|(id, all)| all.iter().map(move |one| (id, one))) {
             let turn = match widths.get(id.as_str()) {
                 Some(width) => CATransform3D::new_scale(-1.0, 1.0, 1.0)
                     .concat(CATransform3D::new_translation(*width, 0.0, 0.0)),
@@ -401,14 +406,14 @@ impl Player {
 
     /// Moves a named layer, in viewBox units, on top of whatever it is playing.
     pub fn set_offset(&self, id: &str, dx: f64, dy: f64) {
-        if let Some((wrapper, _)) = self.tree.named.get(id) {
+        for (wrapper, _) in self.tree.named.get(id).into_iter().flatten() {
             glide(wrapper, || wrapper.setPosition(CGPoint::new(dx, dy)));
         }
     }
 
     /// Makes a named layer wider around its pivot and moves it.
     pub fn set_stretch(&self, id: &str, width: f64, dx: f64) {
-        if let Some((wrapper, [pivot, _])) = self.tree.named.get(id) {
+        for (wrapper, [pivot, _]) in self.tree.named.get(id).into_iter().flatten() {
             glide(wrapper, || {
                 wrapper.setTransform(CATransform3D::new_scale(width, 1.0, 1.0));
                 wrapper.setPosition(CGPoint::new(pivot * (1.0 - width) + dx, 0.0));
@@ -688,7 +693,7 @@ fn build(
         picture.setFrame(CGRect::new(CGPoint::new(x, y), CGSize::new(w, h)));
         let png = NSData::with_bytes(&std::fs::read(dir.join(&image.file))?);
         let bitmap = NSBitmapImageRep::imageRepWithData(&png)
-            .inspect(|bitmap| tint_bitmap(bitmap, tint))
+            .inspect(|bitmap| tint_bitmap(bitmap, if image.is_added() { &[] } else { tint }))
             .and_then(|bitmap| bitmap.CGImage())
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, image.file.clone()))?;
         // SAFETY: CGImage is one of the types `contents` accepts.
@@ -714,7 +719,9 @@ fn build(
     let wrapper = pivot_layer([0.0, 0.0]);
     wrapper.addSublayer(&layer);
     tree.named
-        .insert(id.clone(), (wrapper.clone(), source.origin));
+        .entry(id.clone())
+        .or_default()
+        .push((wrapper.clone(), source.origin));
     Ok(wrapper)
 }
 

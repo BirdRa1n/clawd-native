@@ -9,6 +9,8 @@ pub use ticks::{
 };
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::Path;
 
 /// Smallest movement worth a redraw, in physical pixels.
 pub const VISIBLE_PIXELS: f64 = 0.5;
@@ -20,6 +22,9 @@ pub struct Clip {
     pub view_box: [f64; 4],
     pub duration_ms: f64,
     pub root: Layer,
+    /// By the ID of an element: the empty layers, outermost first, that move as it does.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub anchors: BTreeMap<String, Vec<Layer>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -36,9 +41,17 @@ pub struct Layer {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ImageRef {
+    /// In the drawing's folder. A whole path is of something added to the drawing.
     pub file: String,
     /// x, y, width, height in viewBox units.
     pub rect: [f64; 4],
+}
+
+impl ImageRef {
+    /// Whether it was put on the drawing, such as a hat: it keeps its own colours.
+    pub fn is_added(&self) -> bool {
+        Path::new(&self.file).is_absolute()
+    }
 }
 
 /// Applied as translate, then rotate, then scale, around the layer origin.

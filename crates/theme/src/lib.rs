@@ -11,11 +11,13 @@ mod pictures;
 mod schema;
 mod variants;
 mod visual;
+mod wear;
 pub use import::{Imported, ZipFile, import_zip, zip_files, zip_read};
 pub use look::{Appearance, ColorMatrix, CssFilter, Tint, apply_steps, parse_filters};
 pub use overrides::{Card, Change, Section, Slot, apply_overrides, slots};
 pub use variants::{Variant, apply_variant, list_variants};
 pub use visual::Facing;
+pub use wear::{Accessory, Attachments, Worn, holiday};
 
 pub use cache::{
     Listed, WINDOW, adopt, cached, convert_all, convert_drawing, convert_look, convert_only,

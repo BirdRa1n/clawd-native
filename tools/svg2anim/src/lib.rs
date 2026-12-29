@@ -7,10 +7,11 @@ mod dom;
 mod motion;
 mod pictures;
 
-use anim::{Clip, ImageRef, Layer, MAX_STEPS, Pose, TICKS_PER_SECOND, Track};
+use anim::{Clip, ImageRef, Layer, MAX_STEPS, Pose, Property, TICKS_PER_SECOND, Track};
 use css::Stylesheet;
 use dom::{Element, Node};
 use resvg::{tiny_skia, usvg};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Layers the player moves on its own, even when the SVG does not animate them.
@@ -83,7 +84,7 @@ pub fn convert(
     folder: Option<&Path>,
     limits: &Limits,
 ) -> Result<Output, ConvertError> {
-    convert_at(svg, |_| pixels_per_unit, folder, limits)
+    convert_at(svg, |_| pixels_per_unit, folder, limits, &[])
 }
 
 /// Like `convert`, with a resolution that depends on the viewBox of the drawing.
@@ -92,6 +93,7 @@ pub fn convert_at(
     pixels_per_unit: impl FnOnce([f64; 4]) -> f64,
     folder: Option<&Path>,
     limits: &Limits,
+    anchors: &[String],
 ) -> Result<Output, ConvertError> {
     let mut warnings = Vec::new();
     let (root, sheet) = dom::load(svg, folder, limits, &mut warnings).map_err(ConvertError)?;
@@ -142,6 +144,13 @@ pub fn convert_at(
     layer.children = converter
         .children(&root, &inherited, pixels_per_unit)
         .map_err(ConvertError)?;
+    let mut found = BTreeMap::new();
+    for id in anchors {
+        let chain = converter.anchor(&root, id, &mut inherited.to_vec());
+        if let Some(chain) = chain.map_err(ConvertError)?.flatten() {
+            found.insert(id.clone(), chain);
+        }
+    }
 
     let mut warnings = converter.warnings;
     warnings.sort();
@@ -152,6 +161,7 @@ pub fn convert_at(
             view_box,
             duration_ms: longest(&layer),
             root: layer,
+            anchors: found,
         },
         images: converter.images,
         warnings,
@@ -231,6 +241,22 @@ fn wrapper(element: &Element, skip: &[&str]) -> Element {
         }
     }
     group
+}
+
+/// The element as it is drawn before it is placed.
+fn bare(element: &Element) -> Element {
+    let mut bare = element.clone();
+    for name in ["transform", "opacity", "visibility"] {
+        bare.remove(name);
+    }
+    bare.motion.clear();
+    bare
+}
+
+struct Placed {
+    origin: [f64; 2],
+    base: Pose,
+    tracks: Vec<Track>,
 }
 
 struct Converter<'a> {
@@ -343,39 +369,16 @@ impl Converter<'_> {
             nested = false;
         }
 
-        let mut bare = element.clone();
-        for name in ["transform", "opacity", "visibility"] {
-            bare.remove(name);
-        }
-        bare.motion.clear();
-        let reference = self.reference(element, &bare, inherited)?;
-        let origin = motion::parse_origin(
-            element.motion("transform-origin"),
-            reference,
-            is_fill_box(element),
-        )
-        .unwrap_or_else(|reason| {
-            self.warnings.push(reason);
-            [0.0, 0.0]
-        });
-        let placed = element
-            .motion("transform")
-            .or(element.get("transform"))
-            .unwrap_or("none");
-        let mut base = match motion::parse_transform(placed, reference) {
-            Ok(base) => base,
-            Err(reason) => {
-                // Cannot be a layer transform, so draw it in place and keep it still.
-                self.warnings.push(reason);
-                return self.still_layer(&[element], inherited, scale);
-            }
+        let bare = bare(element);
+        let Some(Placed {
+            origin,
+            base,
+            tracks,
+        }) = self.placed(element, &bare, inherited)?
+        else {
+            // Cannot be a layer transform, so draw it in place and keep it still.
+            return self.still_layer(&[element], inherited, scale);
         };
-        base.opacity = opacity(element);
-        if element.get("visibility").is_some_and(|v| v != "visible") {
-            base.opacity = 0.0;
-        }
-
-        let tracks = motion::tracks(element, &self.sheet, &base, reference, &mut self.warnings);
         let side = |[x, y]: [f64; 2]| x.abs().max(y.abs());
         let rest = side(base.scale);
         let largest = tracks
@@ -416,6 +419,102 @@ impl Converter<'_> {
             layer.image = self.draw(vec![bare], inherited, scale)?;
         }
         Ok(Some(layer))
+    }
+
+    /// Where the element is and how it moves. `None` if a layer cannot be placed like that.
+    fn placed(
+        &mut self,
+        element: &Element,
+        bare: &Element,
+        inherited: &[Element],
+    ) -> Result<Option<Placed>, String> {
+        let reference = self.reference(element, bare, inherited)?;
+        let origin = motion::parse_origin(
+            element.motion("transform-origin"),
+            reference,
+            is_fill_box(element),
+        )
+        .unwrap_or_else(|reason| {
+            self.warnings.push(reason);
+            [0.0, 0.0]
+        });
+        let placed = element
+            .motion("transform")
+            .or(element.get("transform"))
+            .unwrap_or("none");
+        let mut base = match motion::parse_transform(placed, reference) {
+            Ok(base) => base,
+            Err(reason) => {
+                self.warnings.push(reason);
+                return Ok(None);
+            }
+        };
+        base.opacity = opacity(element);
+        if element.get("visibility").is_some_and(|v| v != "visible") {
+            base.opacity = 0.0;
+        }
+        let tracks = motion::tracks(element, &self.sheet, &base, reference, &mut self.warnings);
+        Ok(Some(Placed {
+            origin,
+            base,
+            tracks,
+        }))
+    }
+
+    /// The layers around the first element with this ID, and its own, without their drawings:
+    /// what is put inside the last one moves with the element. The outer `None` is that it is
+    /// not below `around`; the inner one, that its motion cannot be followed.
+    fn anchor(
+        &mut self,
+        around: &Element,
+        id: &str,
+        inherited: &mut Vec<Element>,
+    ) -> Result<Option<Option<Vec<Layer>>>, String> {
+        for element in around.elements() {
+            if DEFINITIONS.contains(&element.tag.as_str()) {
+                continue;
+            }
+            let is_it = element.get("id") == Some(id);
+            let mut chain = Vec::new();
+            if !is_it {
+                inherited.push(wrapper(element, &["visibility"]));
+                let inner = self.anchor(element, id, inherited)?;
+                inherited.pop();
+                match inner {
+                    None => continue,
+                    Some(None) => return Ok(Some(None)),
+                    Some(Some(inner)) => chain = inner,
+                }
+                // What is inside these stays still, or is placed another way.
+                let holds = ["clip-path", "mask", "filter"];
+                if element.tag == "svg" || holds.iter().any(|name| element.get(name).is_some()) {
+                    return Ok(Some(None));
+                }
+            }
+            if element.get("display") == Some("none") {
+                return Ok(Some(None));
+            }
+            let Some(mut placed) = self.placed(element, &bare(element), inherited)? else {
+                return Ok(Some(None));
+            };
+            placed.base.opacity = 1.0;
+            placed.tracks.retain(|t| t.property == Property::Transform);
+            let own = (element.get("id")).filter(|id| NAMED_LAYERS.contains(id));
+            let moves = placed.base != Pose::IDENTITY || !placed.tracks.is_empty();
+            if own.is_some() || moves {
+                let layer = Layer {
+                    id: own.map(str::to_string),
+                    image: None,
+                    origin: placed.origin,
+                    base: placed.base,
+                    tracks: placed.tracks,
+                    children: Vec::new(),
+                };
+                chain.insert(0, layer);
+            }
+            return Ok(Some(Some(chain)));
+        }
+        Ok(None)
     }
 
     fn tree(&self, nodes: Vec<Element>, inherited: &[Element]) -> Result<usvg::Tree, String> {

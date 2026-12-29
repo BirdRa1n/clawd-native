@@ -86,12 +86,14 @@ The recipes were made for the original's orange pet. Upstream swaps Vaporwave an
 - [x] **Step 1:** wrote `filters_follow_the_css` (the spec's values), `each_step_is_clamped`, `recipes_are_the_originals`, `unknown_filter_is_none`, `only_themes_that_allow_it_are_tinted`, the pixel tests in `crates/platform/tests/tint.rs`, `kept_per_theme` and the menu test `colors_only_for_themes_that_allow_them`. They failed to build.
 - [x] **Step 2:** implemented; all tests pass, and the panel test reads the coloured pixels back from the real player. Photographed every colour on screen with the first (Core Image) version; the pixel version could not be photographed because the display was asleep, and is to be checked in task 7. Walking with a colour measured as without one (13 MB, 3.5% CPU).
 
-### Task 5: accessories and holidays (later)
+### Task 5: accessories and holidays
+
+**Built on 2026-12-29**, without recorded cases of the original: the rules were read and are tested in `crates/theme/tests/wear.rs`. That the colour leaves the hat alone was seen on macOS.
 
 **Left out of this part by the owner (2026-12-20).** When it comes back, with our own art: One head slot and one mouth slot, placed by the original's layout rules (`pet-accessory-layout.js`), mirrored with the body and outside the colour filter. The holiday outfits (Halloween, Christmas, New Year) replace the head slot on those dates without changing the saved choice.
 
-- [ ] **Step 1:** record the layout and the holiday windows; write `layout_matches_the_original`, `holiday_keeps_the_choice`, `accessory_ignores_the_filter`. Run. Expected: failure.
-- [ ] **Step 2:** implement, run again, commit `feat: accessories`.
+- [ ] **Step 1 (as planned; not recorded):** record the layout and the holiday windows; write `layout_matches_the_original`, `holiday_keeps_the_choice`, `accessory_ignores_the_filter`. Run. Expected: failure.
+- [x] **Step 2:** implemented; all tests pass on macOS. Windows was not compiled.
 
 ### Task 6: variants, dark look and import
 

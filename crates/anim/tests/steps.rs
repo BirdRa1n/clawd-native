@@ -146,6 +146,7 @@ fn clip(tracks: Vec<Track>) -> Clip {
     });
     Clip {
         version: 1,
+        anchors: Default::default(),
         view_box: [0.0, 0.0, 64.0, 64.0],
         duration_ms: 0.0,
         root: layer(1.0, parts.collect()),

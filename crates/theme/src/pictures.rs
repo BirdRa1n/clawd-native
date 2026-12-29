@@ -303,6 +303,7 @@ fn build(
     }
     let clip = Clip {
         version: 1,
+        anchors: Default::default(),
         view_box,
         duration_ms: if is_still {
             0.0

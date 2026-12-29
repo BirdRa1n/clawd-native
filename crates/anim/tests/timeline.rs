@@ -118,6 +118,7 @@ fn opacity_track_leaves_transform_alone() {
 fn json_round_trip() {
     let clip = Clip {
         version: 1,
+        anchors: Default::default(),
         view_box: [0.0, 0.0, 64.0, 64.0],
         duration_ms: 1000.0,
         root: Layer {

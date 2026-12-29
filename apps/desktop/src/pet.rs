@@ -1,5 +1,5 @@
 use crate::report;
-use crate::themes::Skin;
+use crate::themes::{Skin, accessory};
 use anim::{Clip, body_offset, eye_offset, rest_after_of, shadow};
 use clawd_core::{
     DragSamples, Edge, Fall, FallStep, Mini, MiniState, Mover, Path, Room, Shown, Side, State,
@@ -20,7 +20,7 @@ use std::io;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use theme::Facing;
+use theme::{Accessory, Facing, Worn};
 
 type Items = Box<dyn Fn() -> Vec<MenuItem>>;
 type Choose = Box<dyn Fn(usize)>;
@@ -68,6 +68,12 @@ impl OnScreen {
     }
 }
 
+fn read_clip(folder: &std::path::Path) -> io::Result<Clip> {
+    Ok(serde_json::from_slice(&std::fs::read(
+        folder.join("clip.json"),
+    )?)?)
+}
+
 /// The drawings to choose from.
 fn files(skin: &Skin, shown: Shown, mini: Option<MiniState>, walk: Option<bool>) -> &[String] {
     match mini {
@@ -111,6 +117,9 @@ pub struct Pet {
     dragged: Cell<(f64, Option<Side>)>,
     looking: Cell<[f64; 2]>,
     drawn: Cell<Instant>,
+    worn: Cell<Worn>,
+    /// Where the hat on screen is, in the theme's units.
+    hat: Cell<Option<[f64; 4]>>,
     /// How long after that the drawing may stand still, and whether it does.
     rest: Cell<(Option<f64>, bool)>,
     saved_at: PathBuf,
@@ -183,6 +192,8 @@ impl Pet {
             dragged: Cell::default(),
             looking: Cell::default(),
             drawn: Cell::new(Instant::now()),
+            worn: Cell::default(),
+            hat: Cell::default(),
             rest: Cell::default(),
             saved_at,
             clock: OnceCell::new(),
@@ -474,9 +485,24 @@ impl Pet {
         }
     }
 
+    fn dress(&self, clip: &mut Clip, skin: &Skin, file: &str, worn: Accessory) -> io::Result<()> {
+        let folder = accessory(worn);
+        let its = read_clip(&folder)?;
+        let area = skin.theme.dress(clip, file, worn, &its, &folder);
+        if worn.is_hat() {
+            self.hat.set(area);
+        }
+        Ok(())
+    }
+
     fn draw(&self, skin: &Skin, on_screen: OnScreen) -> io::Result<()> {
-        let dir = skin.clips.join(on_screen.drawn(skin));
-        let clip: Clip = serde_json::from_slice(&std::fs::read(dir.join("clip.json"))?)?;
+        let file = on_screen.drawn(skin);
+        let dir = skin.clips.join(file);
+        let mut clip = read_clip(&dir)?;
+        self.hat.set(None);
+        for worn in self.worn.get().all() {
+            report(self.dress(&mut clip, skin, file, worn));
+        }
         let fades = |file| {
             skin.theme
                 .transitions
@@ -967,6 +993,16 @@ impl Pet {
         report(self.draw(&skin, on_screen));
     }
 
+    /// Puts these on the pet, in place of what it wears.
+    pub fn set_worn(&self, worn: Worn) {
+        if self.worn.replace(worn) == worn {
+            return;
+        }
+        let skin = self.skin.borrow().clone();
+        let on_screen = self.on_screen.borrow().clone();
+        report(self.draw(&skin, on_screen));
+    }
+
     /// After the owner chose other motion.
     pub fn follow_motion(&self) {
         self.panel.follow_motion();
@@ -1019,9 +1055,7 @@ impl Pet {
     /// How long a drawing of the current theme plays, in milliseconds.
     pub fn length_of(&self, file: &str) -> Option<f64> {
         let dir = self.skin.borrow().clips.join(file);
-        let clip: Clip =
-            serde_json::from_slice(&std::fs::read(dir.join("clip.json")).ok()?).ok()?;
-        Some(clip.duration_ms).filter(|ms| ms.is_finite() && *ms > 0.0)
+        Some(read_clip(&dir).ok()?.duration_ms).filter(|ms| ms.is_finite() && *ms > 0.0)
     }
 
     fn set_frame(&self, frame: Rect) {
@@ -1053,7 +1087,10 @@ impl Pet {
         let theme = &self.skin.borrow().theme;
         // From the drawing's own file: a variant only turns its text.
         let frame = self.frame.get();
-        let area = theme.hit_rect(on_screen.state(), on_screen.file(), frame.w);
+        let area = {
+            let (state, file) = (on_screen.state(), on_screen.file());
+            theme.hit_rect_wearing(state, file, frame.w, self.hat.get())
+        };
         let mut area = mirrored_rect(rect(area), on_screen.mirrored, frame.w);
         if let Some([left, right]) = self.visible_part() {
             let start = area.x.max(left);

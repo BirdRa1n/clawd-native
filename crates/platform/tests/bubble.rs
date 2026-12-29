@@ -85,6 +85,7 @@ fn main() {
     std::fs::create_dir_all(&folder).unwrap();
     let clip = anim::Clip {
         version: 1,
+        anchors: Default::default(),
         view_box: [0.0, 0.0, 10.0, 10.0],
         duration_ms: 0.0,
         root: anim::Layer {

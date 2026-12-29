@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 9" shape-rendering="crispEdges">
+  <!-- Drawn for this project by tools/draw-accessories.py. AGPL-3.0-only. -->
+  <style>
+    #ember { animation: glow 2000ms step-end infinite; }
+    .puff { opacity: 0; animation: rise 3000ms step-end infinite; }
+    .second { animation-delay: 1000ms; } .third { animation-delay: 2000ms; }
+    @keyframes glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes rise {
+      0% { transform: translate(0px, 0px); opacity: 0.75; }
+      20% { transform: translate(0.5px, -1.25px); opacity: 0.65; }
+      40% { transform: translate(0px, -2.5px); opacity: 0.5; }
+      60% { transform: translate(-0.5px, -3.75px); opacity: 0.35; }
+      80% { transform: translate(0px, -5px); opacity: 0.18; }
+      100% { transform: translate(0.5px, -6px); opacity: 0; }
+    }
+  </style>
+  <path fill="#d99a4e" d="M0.5 7h1v1h-1z"/>
+  <path fill="#f4f1e8" d="M1.5 7h2v1h-2z"/>
+  <path fill="#a33a12" d="M3.5 7h1v1h-1z"/>
+  <path id="ember" fill="#ff7a26" d="M3.5 7h1v1h-1z"/>
+  <path class="puff" fill="#a9a9b2" d="M3.5 5.5h1v1h-1z"/>
+  <path class="puff second" fill="#b8b8c0" d="M3.5 5.5h1v1h-1z"/>
+  <path class="puff third" fill="#c6c6cd" d="M3.5 5.5h1v1h-1z"/>
+</svg>

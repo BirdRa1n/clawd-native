@@ -22,17 +22,19 @@ fn main() {
         let lost = theme::convert_all(&theme, &drawings.join(id)).unwrap();
         assert!(lost.is_empty(), "{id:?}: {lost:?}");
     }
-    let effects = Path::new("../../assets/effects");
-    println!("cargo::rerun-if-changed={}", effects.display());
-    for drawing in std::fs::read_dir(effects).unwrap() {
-        let drawing = drawing.unwrap().path();
-        let Some(name) = drawing.file_name().filter(|_| drawing.is_file()) else {
-            continue;
-        };
-        let to = drawings.join("effects").join(name);
-        // Sharp on a Retina display up to a 480-point pet.
-        let lost = theme::convert_drawing(&drawing, &to, 18.0).unwrap();
-        assert!(lost.is_empty(), "{name:?}: {lost:?}");
+    // Pixels per unit: sharp on a Retina display up to a 480-point pet.
+    for (kind, scale) in [("effects", 18.0), ("accessories", 32.0)] {
+        let folder = Path::new("../../assets").join(kind);
+        println!("cargo::rerun-if-changed={}", folder.display());
+        for drawing in std::fs::read_dir(folder).unwrap() {
+            let drawing = drawing.unwrap().path();
+            let Some(name) = drawing.file_name().filter(|_| drawing.is_file()) else {
+                continue;
+            };
+            let to = drawings.join(kind).join(name);
+            let lost = theme::convert_drawing(&drawing, &to, scale).unwrap();
+            assert!(lost.is_empty(), "{name:?}: {lost:?}");
+        }
     }
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_WINDOWS").is_ok() {

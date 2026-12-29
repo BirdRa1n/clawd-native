@@ -343,6 +343,15 @@ Walking is above the target of 5%, as on macOS, and only lasts while the pet wal
 
 WindowServer took 29 to 46% of a core with no order among the profiles but NASA, the highest: the difference is smaller than the noise of a computer in use.
 
+### Accessories
+
+2026-12-29, macOS, release build, a temporary home for each with Clawd Alive idle, two copies at the same time, `tools/measure.sh <pid> 20` from 9 s after the start, one sample. The first wears the wizard hat, the cigarette and a colour; the second nothing. The computer was in use, so what WindowServer adds is rough: `compare 3 4`, one after the other.
+
+| | Memory | Processor | WindowServer adds |
+|---|---|---|---|
+| With both and a colour | 26 MB | 0.25% | 5.0% (5.0 to 5.0) |
+| With nothing | 24 MB | 0.10% | 2.5% (2.5 to 5.0) |
+
 ### Garden UI on Windows
 
 2026-12-22, the computer of [Windows](#windows), release build, copies at the same time with a temporary home each and Clawd Alive, 20 s from 6 s after the start, one sample. Private memory; processor in cycles. The eyes did not follow the cursor: with the mouse in use that alone took the pet from 1.3 to 5.6% in other runs. What the compositor adds was not measured.

@@ -4,6 +4,7 @@
 //! always ends them.
 
 use crate::State;
+use std::collections::HashMap;
 use std::f64::consts::PI;
 
 const CLICKS_TOGETHER: u64 = 400;
@@ -19,6 +20,16 @@ pub enum Side {
 pub struct Reaction {
     pub files: Vec<String>,
     pub duration: u64,
+}
+
+/// Something rare in place of one of the idle drawings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Surprise {
+    pub drawing: Reaction,
+    /// From 0 to 1, each time an idle drawing is due.
+    pub chance: f64,
+    /// How long until it may play again.
+    pub rest: u64,
 }
 
 /// By the direction of the drag. `any` stands in for a missing one.
@@ -106,6 +117,9 @@ struct Clicks {
 /// Every method that takes the time first runs what was due.
 pub struct Reactions {
     rules: ReactionRules,
+    surprises: Vec<Surprise>,
+    /// When each drawing of theirs last played.
+    surprised: HashMap<String, u64>,
     /// From 0 to 1, without 1.
     random: Box<dyn Fn() -> f64>,
     state: State,
@@ -127,6 +141,8 @@ impl Reactions {
     pub fn new(rules: ReactionRules, now_ms: u64, random: impl Fn() -> f64 + 'static) -> Self {
         Self {
             rules,
+            surprises: Vec::new(),
+            surprised: HashMap::new(),
             random: Box::new(random),
             state: State::Idle,
             do_not_disturb: false,
@@ -198,9 +214,15 @@ impl Reactions {
         self.playing.as_ref().map(|playing| playing.file.as_str())
     }
 
-    /// For another theme.
+    /// What may play now and then with what the pet wears. Ends nothing.
+    pub fn set_surprises(&mut self, surprises: Vec<Surprise>) {
+        self.surprises = surprises;
+    }
+
+    /// For another theme. The surprises go with the one before.
     pub fn set_rules(&mut self, rules: ReactionRules, now_ms: u64) {
         self.rules = rules;
+        self.surprises.clear();
         self.start_over(now_ms);
     }
 
@@ -328,7 +350,8 @@ impl Reactions {
     }
 
     fn idle_at(&self) -> Option<u64> {
-        let waits = !self.idle_played && !self.rules.idle.is_empty() && self.can_play();
+        let any = !self.rules.idle.is_empty() || !self.surprises.is_empty();
+        let waits = !self.idle_played && any && self.can_play();
         waits.then(|| self.still_since + self.rules.idle_after)
     }
 
@@ -362,9 +385,32 @@ impl Reactions {
             self.plan_activity(false, due + activity.duration);
             return;
         }
-        let idle = self.rules.idle[self.pick(self.rules.idle.len())].clone();
-        self.play(&idle, Kind::Idle, due);
         self.idle_played = true;
+        if let Some(surprise) = self.surprise(due) {
+            self.surprised.insert(surprise.files[0].clone(), due);
+            self.play(&surprise, Kind::Idle, due);
+        } else if !self.rules.idle.is_empty() {
+            let idle = self.rules.idle[self.pick(self.rules.idle.len())].clone();
+            self.play(&idle, Kind::Idle, due);
+        }
+    }
+
+    fn surprise(&self, now_ms: u64) -> Option<Reaction> {
+        let rested = |surprise: &&Surprise| {
+            let last = self.surprised.get(surprise.drawing.files.first()?);
+            Some(last.is_none_or(|at| now_ms >= at + surprise.rest))
+        };
+        let ready = self.surprises.iter().filter(|s| rested(s) == Some(true));
+        let ready: Vec<_> = ready.collect();
+        // Without one, the draws of the others stay as they are.
+        let mut left = (!ready.is_empty()).then(|| (self.random)())?;
+        for surprise in ready {
+            if left < surprise.chance {
+                return Some(surprise.drawing.clone());
+            }
+            left -= surprise.chance;
+        }
+        None
     }
 
     fn poke(&mut self, first: Side, now_ms: u64) {

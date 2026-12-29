@@ -412,11 +412,18 @@ impl Settings {
 
     /// Everything chosen for a theme that was deleted.
     pub fn forget_theme(&mut self, theme: &str) -> io::Result<()> {
-        for key in ["petTint", "themeVariant", "themeAppearance"] {
+        for key in [
+            "petTint",
+            "petAccessory",
+            "petMouthAccessory",
+            "themeVariant",
+            "themeAppearance",
+        ] {
             if self.per_theme(key, theme).is_some() {
                 self.set_per_theme(key, theme, None)?;
             }
         }
+        self.set_wears_for_holidays(theme, false)?;
         let left = theme::overrides::reset(self.store.get("themeOverrides"), theme);
         self.set("themeOverrides", left)
     }
@@ -428,6 +435,53 @@ impl Settings {
     pub fn set_tint(&mut self, theme: &str, tint: theme::Tint) -> io::Result<()> {
         let id = (tint != theme::Tint::None).then(|| tint.id());
         self.set_per_theme("petTint", theme, id)
+    }
+
+    /// What the owner put on the pet.
+    pub fn worn(&self, theme: &str) -> theme::Worn {
+        let own = |key| theme::Accessory::from_id(self.per_theme(key, theme)?);
+        theme::Worn {
+            head: own("petAccessory").filter(|own| own.is_hat()),
+            mouth: own("petMouthAccessory").filter(|own| !own.is_hat()),
+        }
+    }
+
+    /// The same with the hat of the holiday on this month and day, where that was asked for.
+    pub fn worn_on(&self, theme: &str, (month, day): (u32, u32)) -> theme::Worn {
+        let worn = self.worn(theme);
+        let holiday = self.wears_for_holidays(theme);
+        let holiday = holiday.then(|| theme::holiday(month, day)).flatten();
+        theme::Worn {
+            head: holiday.or(worn.head),
+            ..worn
+        }
+    }
+
+    pub fn set_worn(&mut self, theme: &str, worn: theme::Worn) -> io::Result<()> {
+        self.set_per_theme("petAccessory", theme, worn.head.map(theme::Accessory::id))?;
+        self.set_per_theme(
+            "petMouthAccessory",
+            theme,
+            worn.mouth.map(theme::Accessory::id),
+        )
+    }
+
+    /// Whether holidays bring their own hat. Off until chosen.
+    pub fn wears_for_holidays(&self, theme: &str) -> bool {
+        self.store.get("holidayAccessoryEnabled").get(theme) == Some(&Value::Bool(true))
+    }
+
+    pub fn set_wears_for_holidays(&mut self, theme: &str, on: bool) -> io::Result<()> {
+        if self.wears_for_holidays(theme) == on {
+            return Ok(());
+        }
+        let saved = self.store.get("holidayAccessoryEnabled");
+        let mut map = saved.as_object().cloned().unwrap_or_default();
+        match on {
+            true => map.insert(theme.into(), true.into()),
+            false => map.remove(theme),
+        };
+        self.set("holidayAccessoryEnabled", Value::Object(map))
     }
 
     /// The variant chosen for the theme; `None` is its default.
@@ -754,6 +808,12 @@ mod tests {
         settings.set_variant("blob", "slow").unwrap();
         settings.set_tint("blob", theme::Tint::Gold).unwrap();
         settings.set_tint("other", theme::Tint::Mono).unwrap();
+        let hat = theme::Worn {
+            head: Some(theme::Accessory::TopHat),
+            mouth: Some(theme::Accessory::Cigarette),
+        };
+        settings.set_worn("blob", hat).unwrap();
+        settings.set_wears_for_holidays("blob", true).unwrap();
         let sound = |file| json!({"sounds": {"complete": {"file": file, "originalName": "B.mp3"}}});
         let all = json!({"blob": sound("a.mp3"), "other": sound("b.mp3")});
         settings.set("themeOverrides", all).unwrap();
@@ -766,6 +826,8 @@ mod tests {
         std::fs::remove_dir_all(folder).unwrap();
         assert_eq!(left.variant("blob"), None);
         assert_eq!(left.tint("blob"), theme::Tint::None);
+        assert_eq!(left.worn("blob"), theme::Worn::default());
+        assert!(!left.wears_for_holidays("blob"));
         assert_eq!(left.overrides("blob"), None);
         assert_eq!(left.tint("other"), theme::Tint::Mono);
         assert!(left.overrides("other").is_some());
@@ -806,6 +868,31 @@ mod tests {
         // The defaults leave no entry, as upstream.
         assert_eq!(raw["themeVariant"], json!({}));
         assert_eq!(raw["themeAppearance"], json!({"other": "light"}));
+    }
+
+    #[test]
+    fn a_holiday_only_borrows_the_head() {
+        use theme::{Accessory, Worn};
+        let folder = folder("settings-worn");
+        let path = folder.join("settings.json");
+        let own = Worn {
+            head: Some(Accessory::TopHat),
+            mouth: Some(Accessory::Cigarette),
+        };
+        Settings::load(path.clone()).set_worn("blob", own).unwrap();
+        let mut settings = Settings::load(path.clone());
+        assert_eq!(settings.worn_on("blob", (12, 25)), own);
+        settings.set_wears_for_holidays("blob", true).unwrap();
+        let settings = Settings::load(path);
+        fs::remove_dir_all(&folder).unwrap();
+        let santa = Worn {
+            head: Some(Accessory::SantaHat),
+            ..own
+        };
+        assert_eq!(settings.worn_on("blob", (12, 25)), santa);
+        assert_eq!(settings.worn_on("blob", (6, 1)), own);
+        assert_eq!(settings.worn("blob"), own, "the choice stays");
+        assert_eq!(settings.worn_on("other", (12, 25)), Worn::default());
     }
 
     #[test]

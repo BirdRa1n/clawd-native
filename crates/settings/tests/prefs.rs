@@ -70,3 +70,27 @@ fn keys_of_later_stages_are_kept_as_they_are() {
     // Not even the right kind: the default.
     assert_eq!(out["remoteSsh"], defaults()["remoteSsh"]);
 }
+
+#[test]
+fn accessories_the_app_does_not_have_are_dropped() {
+    use settings::validate_value;
+    let kept = |key, value| validate_value(key, &value);
+    assert_eq!(
+        kept(
+            "petAccessory",
+            json!({"a": "top-hat", "b": "none", "c": "cigarette", "../d": "halo"})
+        ),
+        Some(json!({"a": "top-hat"}))
+    );
+    assert_eq!(
+        kept("petMouthAccessory", json!({"a": "cigarette", "b": "halo"})),
+        Some(json!({"a": "cigarette"}))
+    );
+    assert_eq!(
+        kept(
+            "holidayAccessoryEnabled",
+            json!({"a": true, "b": false, "c": 1})
+        ),
+        Some(json!({"a": true}))
+    );
+}

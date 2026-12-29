@@ -74,6 +74,23 @@ impl Theme {
         inside(self.on_screen(state, file, *body, side), side).unwrap_or([0.0, 0.0, side, side])
     }
 
+    /// The same with a hat, as `dress` says where it is.
+    pub fn hit_rect_wearing(
+        &self,
+        state: State,
+        file: &str,
+        side: f64,
+        hat: Option<[f64; 4]>,
+    ) -> Area {
+        let body = self.hit_rect(state, file, side);
+        let hat = hat.and_then(|hat| inside(self.on_screen(state, file, hat, side), side));
+        hat.map_or(body, |hat| {
+            let [x, y] = [0, 1].map(|axis| body[axis].min(hat[axis]));
+            let end = |axis: usize| (body[axis] + body[axis + 2]).max(hat[axis] + hat[axis + 2]);
+            [x, y, end(0) - x, end(1) - y]
+        })
+    }
+
     /// Where the pet stands while idle, whatever it is doing: the box its drawings share and its
     /// body, in points in the window. The HUD and the badge follow these, so that a change of
     /// drawing does not move them. The first is `None` for a theme without a layout.

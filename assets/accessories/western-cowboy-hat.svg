@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 6" shape-rendering="crispEdges">
+  <!-- Drawn for this project by tools/draw-accessories.py. AGPL-3.0-only. -->
+  <path fill="#2b2830" d="M4 0h3v1h-3zM8 0h3v1h-3zM4 1h1v1h-1zM6 1h4v1h-4zM4 2h1v1h-1zM6 2h4v1h-4zM1 4h13v1h-13z"/>
+  <path fill="#4d4856" d="M5 1h1v1h-1zM5 2h1v1h-1zM0 4h1v1h-1zM14 4h1v1h-1z"/>
+  <path fill="#19171d" d="M10 1h1v1h-1zM10 2h1v1h-1zM1 5h13v1h-13z"/>
+  <path fill="#b9bcc6" d="M4 3h3v1h-3zM8 3h3v1h-3z"/>
+  <path fill="#f0c040" d="M7 3h1v1h-1z"/>
+</svg>

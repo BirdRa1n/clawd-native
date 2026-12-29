@@ -1,6 +1,6 @@
 # Continue here
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-29
 
 ## Status
 
@@ -8,7 +8,7 @@
 - [x] Stage 1: native test pet (merged into `main`; three small checks by the owner remain)
 - [x] Stage 2, Claude Code: core, server, hooks and app (the owner's real session worked; removing the hooks from the real `settings.json` is still to be checked)
 - [ ] Stage 2b: Codex (done as part of stage 7; not tested in the real Codex, which the owner does not have)
-- [x] Stage 3: themes and character (parts 1 to 4 merged into `main`; accessories left for later by the owner; the owner's checks of part 4 remain: a second display, the file chooser of *Import Theme…*)
+- [x] Stage 3: themes and character (parts 1 to 4 merged into `main`; accessories came on 2026-12-29; the owner's checks of part 4 remain: a second display, the file chooser of *Import Theme…*)
 - [x] Stage 4: permissions, bubbles and notifications (merged into `main`; the owner's check with a real Claude Code session remains)
 - [ ] **Stage 5: screens** ([plan](docs/stages/stage-05.md); merged into `main` by the owner's decision; the memory after closing a window and the check with the keyboard and VoiceOver stay open)
 - [ ] Stage 7: agents and Doctor ([notes and gaps](docs/stages/stage-07.md); merged into `main`)
@@ -25,7 +25,7 @@
 - [ ] Stage 11 (Linux): not started
 - [ ] **New documentation** ([design](docs/superpowers/specs/2026-12-22-documentation-redesign-design.md)): in `main` since 2026-12-22, at the owner's request. It covers 0.1.2
 
-**Next action:** try the draft of 0.1.4 on Windows and on a Mac, and publish it. Wait until people have it before the repository gets its new name ([why](docs/releasing.md#the-two-addresses)). On a Mac with two displays, play a fullscreen video on the one without the pet. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`).
+**Next action:** build and look at the accessories on Windows (the owner does), then try the draft of 0.1.4 on Windows and on a Mac, and publish it. Wait until people have it before the repository gets its new name ([why](docs/releasing.md#the-two-addresses)). On a Mac with two displays, play a fullscreen video on the one without the pet. Also: the owner looks at the garden UI on Windows (`cargo run --release -p desktop`).
 
 On macOS: the [parity audit](docs/parity-audit.md) of 2026-12-22 says what each area does on macOS, what is missing, what waits for a decision and everything only the owner can check. `main` has everything built for macOS so far, since 2026-12-22. Decisions: the memory a closed window leaves (25 to 28 MB for the Dashboard and the first tab of Settings, up to 32 for others, against a limit of 23), the exceptions of the audit, signing, the name. Linux (stage 11) starts when the owner asks.
 
@@ -188,3 +188,4 @@ To try it without touching your own settings, start it with another home folder 
 | 2026-12-25 | *Throw across displays*, part of gravity and off until chosen (`gravityAcrossDisplays`, a key of our own): a thrown pet goes on into the next display, as the system arranges them (`crates/core/src/crossing.rs`). In Settings the Gravity row opens to show it (`Page::folds`), closed at first, and it is pale while gravity is off. 870 Rust tests pass on Windows, clippy clean; the macOS half was only type-checked; tried with two displays side by side of the same size, both ways. Not tried: other scales, one display over the other, macOS. Seen and left: on Windows a throw is sometimes lost, as `CursorMonitor` can see the button up before `WM_LBUTTONUP` and ends the drag as cancelled |
 | 2026-12-26 | At the owner's request: the language is picked from a menu (`Input::Menu`), and Clawd Alive's tantrums grow (`Outburst` in `core`, `app/tantrum/moves.rs`): a warning with steam, stamping its feet, crashing a conjured car with the mouse in its boot (`app/tantrum/car.rs`; the drawings come from `tools/draw-car.py`), running off with the mouse, an explosion, and a sulk under a rain cloud. It starts over after that or after 2 minutes in peace. In a debug build `clawd-native tantrum stomp` plays one part, and with `CLAWD_HANDS_OFF=1` it leaves the mouse alone. **Windows was edited and not compiled** (the menu; the tantrums use what was there) |
 | 2026-12-26 | 0.1.4 prepared at the owner's request. Updates come from `clawd-native` and from `ClawdNative`, its next name (`REPOSITORIES` in `crates/updates`); versions up to 0.1.3 know only the first. 889 Rust tests and 113 hook tests pass on macOS, clippy clean. Not tried: the change of name itself, which is only tested against a stand-in for GitHub |
+| 2026-12-29 | At the owner's request: accessories (`crates/theme/src/wear.rs`). Eight hats and a cigarette with smoke, drawn for this project by `tools/draw-accessories.py`; the hats of Halloween, Christmas and New Year, off until chosen; and Clawd Alive's outlaw drawing, now and then with the western hat and the cigarette on. They are chosen in *Settings › Theme* and in the pet's menu, only for themes that say where they go: Clawd Alive does, the Pebbles do not. Themes are converted again once (`CONVERTER` 5; 3 s for Clawd Alive). 913 Rust tests pass on macOS, clippy clean. Seen on macOS: the hat and the cigarette on all the drawings, composed outside the app; the wizard hat, the cigarette and a colour in the app, and the rows of the Theme tab. **Windows was edited and not compiled**: its player leaves the colours of what is worn alone, the rest is shared. Not tried: clicking the new rows and menu items in the app, a real holiday, the outlaw drawing in the app, mini mode in the app |

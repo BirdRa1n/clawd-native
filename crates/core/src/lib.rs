@@ -49,7 +49,7 @@ pub use mini::{
     Edge, Entry, Mini, MiniRules, MiniState, Peek, PeekMove, Saved as MiniSaved, Screen, Walk,
 };
 pub use movement::{JUMP_HEIGHT, JUMP_MS, Mover, Path};
-pub use reactions::{Drag, Pace, Reaction, ReactionRules, Reactions, Side, Spin};
+pub use reactions::{Drag, Pace, Reaction, ReactionRules, Reactions, Side, Spin, Surprise};
 pub use roam::{
     Hold, POINTS_PER_S as ROAM_POINTS_PER_S, Roam, SHORTEST_WALK_MS, Way, roam_target, walk_to,
 };

@@ -3,6 +3,7 @@
 
 use super::settings_window::{Target, say};
 use super::{App, look_for, report, show_alert, with_app};
+use crate::menu::{accessory_words, wardrobe};
 use crate::settings::{Settings, export_overrides, import_overrides};
 use crate::sounds::{Cue, KINDS, keep_picked};
 use crate::themes::{Look, Skin};
@@ -15,7 +16,7 @@ use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::path::Path;
 use theme::overrides::{self, CAN_BE_OFF, TIMES};
-use theme::{Appearance, Card, Section, Slot, Theme, Tint};
+use theme::{Accessory, Appearance, Card, Section, Slot, Theme, Tint};
 use ui::Lang;
 
 /// The longest fade the window offers, as the original's slider.
@@ -30,6 +31,9 @@ pub(super) enum ThemeRow {
     Variant,
     Appearance,
     Tint,
+    Hat,
+    Mouth,
+    Holidays,
     Import,
     OpenFolder,
     Refresh,
@@ -386,6 +390,38 @@ impl App {
                 },
             );
         }
+        let worn = settings.worn(&theme.id);
+        let mut wearable = |row, label, about, hats, now| {
+            let choices = wardrobe(hats);
+            let options = choices.iter().map(|one| say(lang, accessory_words(*one)));
+            let input = Input::Menu {
+                options: options.collect(),
+                picked: choices.iter().position(|one| *one == now).unwrap_or(0),
+            };
+            own.add(row, label, say(lang, about), input);
+        };
+        if theme.accessories.is_some() {
+            let about = "themePetAccessoryDesc";
+            wearable(ThemeRow::Hat, "rowPetAccessory", about, true, worn.head);
+        }
+        if theme.mouth_accessories.is_some() {
+            let about = "themePetMouthAccessoryDesc";
+            wearable(
+                ThemeRow::Mouth,
+                "rowPetMouthAccessory",
+                about,
+                false,
+                worn.mouth,
+            );
+        }
+        if theme.accessories.is_some() {
+            own.add(
+                ThemeRow::Holidays,
+                "rowHolidayAccessory",
+                say(lang, "themeHolidayAccessoryDesc"),
+                Input::Switch(settings.wears_for_holidays(&theme.id)),
+            );
+        }
         if !own.rows.is_empty() {
             sections.push(own.section("themeCustomize"));
         }
@@ -666,6 +702,20 @@ impl App {
         rows.button(changed, ThemeRow::ResetSlot, "", "animOverridesReset");
     }
 
+    /// Puts this on the head or in the mouth, or takes away what is there.
+    pub(super) fn wear(&self, on_head: bool, accessory: Option<Accessory>) {
+        let id = self.pet.theme();
+        let mut worn = self.settings.borrow().worn(&id);
+        match on_head {
+            true => worn.head = accessory,
+            false => worn.mouth = accessory,
+        }
+        let saved = self.settings.borrow_mut().set_worn(&id, worn);
+        if self.explain_unsaved(saved) {
+            self.apply_worn();
+        }
+    }
+
     /// The owner used a row of one of the two tabs.
     pub(super) fn theme_row_changed(&self, row: ThemeRow, change: Change) {
         let id = self.pet.theme();
@@ -706,6 +756,18 @@ impl App {
                 let saved = self.settings.borrow_mut().set_tint(&id, *tint);
                 if self.explain_unsaved(saved) {
                     self.apply_tint();
+                }
+            }
+            (row @ (ThemeRow::Hat | ThemeRow::Mouth), Change::Pick(at)) => {
+                let hats = row == ThemeRow::Hat;
+                if let Some(one) = wardrobe(hats).get(at) {
+                    self.wear(hats, *one);
+                }
+            }
+            (ThemeRow::Holidays, Change::Flag(on)) => {
+                let saved = self.settings.borrow_mut().set_wears_for_holidays(&id, on);
+                if self.explain_unsaved(saved) {
+                    self.apply_worn();
                 }
             }
             (ThemeRow::Import, Change::Press) => self.import_theme(),
@@ -1075,7 +1137,16 @@ mod tests {
     fn every_word_of_the_tabs_exists() {
         let source = include_str!("theme_tabs.rs");
         let code = source.split("#[cfg(test)]").next().unwrap();
-        let prefixes = ["own", "anim", "theme", "sound", "tint", "sidebar"];
+        let prefixes = [
+            "own",
+            "anim",
+            "theme",
+            "sound",
+            "tint",
+            "sidebar",
+            "accessory",
+            "row",
+        ];
         let words: BTreeSet<_> = (code.split('"').skip(1).step_by(2))
             .filter(|word| prefixes.iter().any(|prefix| word.starts_with(prefix)))
             .filter(|word| word.chars().all(char::is_alphanumeric))

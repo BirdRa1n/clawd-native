@@ -110,11 +110,14 @@ The original's full list is in [AGENTS-original.md](../reference/upstream-docs/A
 
 Both apps can run at the same time. This one has its own folder (`~/.clawd-native/`), ports, server name and mark in the hooks. It never writes to `~/.clawd/`.
 
+## What the pet wears
+
+An accessory is layers added to the drawing (`crates/theme/src/wear.rs`), so neither player knows about it, except to leave its colours alone. `svg2anim` keeps, in `Clip::anchors`, the motion around each element a theme says accessories follow; the accessory goes inside a copy of those layers and moves with them, at no cost of ours.
+
 ## Open
 
 | Question | |
 |---|---|
-| Accessories for the pet | Not built |
 | An editor extension of our own | Tabs of VS Code and Cursor need the original's |
 | Scripts in the drawings of Cloudling themes | Shown as still pictures |
 | Linux: position and click-through on Wayland | Stage 11, not started |
